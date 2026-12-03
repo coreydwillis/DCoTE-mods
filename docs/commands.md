@@ -19,6 +19,19 @@ The following options work with every command:
 | `dcotemod restore` | Copies the backed-up originals back into `Scripts\` |
 | `dcotemod verify` | Splits and rejoins every bundle, and decompiles and recompiles every script, in a temporary folder. The game is not touched |
 
+## Sounds
+
+Each command works on files under the game's `Pc Sound` folder. Originals are kept in `Pc Sound\_dcotemod_original`.
+A `<sound>` is an SFX number (`01234`), a script-style name (`Sound/SFX/01234.wav`), or a path under `Pc Sound`
+(`Voice\04_JAIL_BREAK\000123.ogg`).
+
+| Command | What it does |
+|---|---|
+| `dcotemod sound replace <sound> <file.ogg>` | Replaces a sound. The file must be Ogg Vorbis, and the original is backed up first |
+| `dcotemod sound restore <sound>` / `--all` | Puts originals back |
+| `dcotemod sound list` | Lists the sounds that are currently replaced |
+| `dcotemod sound find <sound> [--work W]` | Lists the extracted scripts that play the sound, with line numbers |
+
 ## Low level
 
 These commands wrap sucklead's DCoTETools programs.

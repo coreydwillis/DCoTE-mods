@@ -37,6 +37,7 @@ namespace DCoTEMods
                     case "compile": return Commands.Compile(opts);
                     case "disasm": return Commands.Disasm(opts);
                     case "functions": return Commands.Functions(opts);
+                    case "sound": return Sounds.Run(opts);
                     case "version": Console.WriteLine(Version); return 0;
                     default:
                         Console.Error.WriteLine($"Unknown command '{args[0]}'. Run 'dcotemod help'.");
@@ -81,6 +82,12 @@ Low level (the sucklead tool chain):
   dcotemod batch     <bin dir> <lst file|dir> <out dir>      join .bin scripts into .bat bundles
   dcotemod decompile <bin dir> <src dir> [files...]          .bin -> .hfs source
   dcotemod compile   <src dir> <bin dir> [files...]          .hfs source -> .bin
+
+Sounds (files under the game's Pc Sound folder; originals kept in Pc Sound\_dcotemod_original):
+  dcotemod sound replace <sound> <file.ogg>  replace a sound; <sound> is an SFX number or a path like Voice\...\x.ogg
+  dcotemod sound restore <sound> | --all     put originals back
+  dcotemod sound list                        sounds currently replaced
+  dcotemod sound find <sound> [--work W]     scripts that play it
 
 Inspection:
   dcotemod disasm <file.bin>                 header, values and opcodes of one compiled script

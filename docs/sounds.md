@@ -42,14 +42,19 @@ Music banks are defined in the `MusicData.xml` settings that are built into the 
 
 These are three ways to change the game's sounds, from safest to most experimental.
 
-1. **Replace a sound file.** Put a different `.ogg` with the same name in place of the original. With DCoTEHook,
-   place it under `mods\Pc Sound\SFX\` instead, so the original stays untouched. No script change is needed.
-   - Encode it as Ogg Vorbis.
-   - Match the original's channel count and sample rate to be safe.
+1. **Replace a sound file.** Put a different `.ogg` with the same name in place of the original. No script change
+   is needed. There are three ways to do it:
+   - In DCoTE Mod Studio's **Sounds** section, use "Replace with…".
+   - Run `dcotemod sound replace 01234 my.ogg`. Either way the original is backed up, and "Restore original" or
+     `dcotemod sound restore` undoes it.
+   - With DCoTEHook, put the file under `mods\Pc Sound\SFX\` instead, so the original stays untouched.
+
+   The file must be Ogg Vorbis. Matching the original's channel count and sample rate is safest.
 2. **Play an existing sound somewhere new.** Add a `D_PlaySound…` call to a script, using any number that exists in
    `Pc Sound\SFX\`, then build and install.
 3. **Add a brand-new sound.** Add `Pc Sound\SFX\<new number>.ogg` and play it as `"Sound/SFX/<new number>.wav"`.
    *Untested.* It works only if the engine opens files by name, not through an index. The fact that every
    referenced number exists as a file suggests it opens them by name. See [roadmap.md](roadmap.md).
 
-To find which number is which sound, listen in any player that handles `.ogg`, or find the script that plays it.
+To find which number is which sound, use the Sounds section, which plays them and finds the scripts that use each
+one. You can also run `dcotemod sound find 01234`, or listen in any player that handles `.ogg`.

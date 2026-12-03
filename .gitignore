@@ -11,3 +11,6 @@ work*/
 *.hfs
 *.bat.bak
 /scratch/
+
+# Godot editor cache
+gui/.godot/

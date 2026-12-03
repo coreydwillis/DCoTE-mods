@@ -1,6 +1,7 @@
 # DCoTE-mods documentation
 
 - [Getting started](getting-started.md)
+- [DCoTE Mod Studio (the app)](mod-studio.md)
 - [Command reference](commands.md)
 - [Game files](game-files.md)
 - Formats

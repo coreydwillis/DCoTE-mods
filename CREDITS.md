@@ -44,7 +44,17 @@ sucklead. Any similar tool here is a separate implementation, written from the f
 
 If sucklead adds a license to any of these, it may be possible to include it here as well.
 
+## Godot Engine
+
+DCoTE Mod Studio is built with the [Godot Engine](https://godotengine.org) (MIT License,
+Copyright (c) 2014-present Godot Engine contributors, (c) 2007-2014 Juan Linietsky, Ariel Manzur). The exported
+`DCoTEModStudio.exe` contains the engine. `build.ps1` writes the engine's license and the notices for its
+third-party components to `dist\LICENSE-Godot.txt`, which must be shipped with the app.
+
 ## Other projects referenced
+
+- [COC_DCoTE_export](https://github.com/Trololp/COC_DCoTE_export) by Trololp converts levels and objects to glTF.
+  It has no license, so nothing from it is included here; it is mentioned as a tool you can run yourself.
 
 - [MinHook](https://github.com/TsudaKageyu/minhook) by Tsuda Kageyu (BSD 2-Clause). DCoTEHook uses it; it is not
   included here.

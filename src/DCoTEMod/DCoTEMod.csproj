@@ -15,7 +15,7 @@
     <Product>DCoTE-mods</Product>
     <Description>Modding tool for Call of Cthulhu: Dark Corners of the Earth (scripts). Uses sucklead's DCoTETools (MIT).</Description>
     <!-- warnings that come from the third-party sources, which are kept unchanged -->
-    <NoWarn>$(NoWarn);CS0168;CS0219;CS0162;CS0414;CS0649;CS0169;CS8981;CA2200;SYSLIB0001;RS1034</NoWarn>
+    <NoWarn>$(NoWarn);CS0168;CS0219;CS0162;CS0414;CS0649;CS0169;CS8981;CA2200;SYSLIB0001;RS1034;CS8073</NoWarn>
     <InvariantGlobalization>false</InvariantGlobalization>
   </PropertyGroup>
 

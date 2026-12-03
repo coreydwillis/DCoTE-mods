@@ -43,12 +43,13 @@
 | 🧪 | Replacing a `.ogg` with one of the same name |
 | 🧪 | Playing any existing sound from a script |
 | ❓ | A new sound file with a new number |
-| 🛠 | Sound browser that lists which scripts play each SFX number |
+| ✅ | Sound browser: play any sound, replace or restore it, and list the scripts that play it (`dcotemod sound`, Sounds section) |
 
 ## Levels and art
 
 | | Item |
 |---|---|
+| 🧪 | Viewing levels. Trololp's [COC_DCoTE_export](https://github.com/Trololp/COC_DCoTE_export) converts a level's `.naf` to glTF, and works on the GOG build (tried on chapter 1). It has no license, so it is not included here; our own exporter is planned |
 | ❓ | New areas. These need geometry (`.naf`), navigation (`.AI*`) and packed data (`.xbd`); a long way off |
 | 🛠 | Taking apart and rebuilding `.xbd`. sucklead's xbdsplit has no license, so this would be a new implementation from the format notes, or would need sucklead's permission |
 | 🛠 | Textures. The same applies to sucklead's DCoTETex |
@@ -58,5 +59,6 @@
 | | Item |
 |---|---|
 | 🛠 | Install through DCoTEHook's `mods\` folder instead of overwriting `Scripts\` |
-| 🛠 | A Windows GUI front end: pick the game, browse scripts, edit, build, install |
+| ✅ | DCoTE Mod Studio (Godot app). Game section (paths, extract/build/install/restore/verify), Scripts section (tree, search, editor with completion, build + install), Sounds section (browse, play, replace, restore, find uses) |
+| 🛠 | Mod Studio: Difficulty presets, Enemies, a Levels 3D viewer (glTF), and a Settings XML editor |
 | 🛠 | A mod package format (zip of changed `.hfs` files plus a manifest) that can be applied to a fresh extract, so mods can be shared without game content |
