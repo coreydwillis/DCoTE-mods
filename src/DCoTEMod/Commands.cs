@@ -1,0 +1,373 @@
+// DCoTE-mods - the dcotemod commands.
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+
+namespace DCoTEMods
+{
+    internal static class Commands
+    {
+        public static int Game(Options opts)
+        {
+            string game = DCoTEMods.Game.Locate(opts);
+            Console.WriteLine(game);
+            string backup = Path.Combine(DCoTEMods.Game.ScriptsDir(game), DCoTEMods.Game.BackupFolder);
+            Console.WriteLine(Directory.Exists(backup)
+                ? "Original scripts are backed up in Scripts\\" + DCoTEMods.Game.BackupFolder + " (modded scripts may be installed)."
+                : "No dcotemod backup: the scripts are the game's own.");
+            return 0;
+        }
+
+        // ---- workflow ------------------------------------------------------------------------
+
+        public static int Extract(Options opts)
+        {
+            Toolchain.Verbose = opts.Flag("verbose");
+            string game = DCoTEMods.Game.Locate(opts);
+            var w = Workspace.From(opts, mustExist: false);
+            if (Directory.Exists(w.Src) && !opts.Flag("force"))
+                throw new ToolException($"'{w.Root}' already has extracted scripts. Use another --work folder, or --force to overwrite (your edits in src would be lost).");
+
+            string scripts = DCoTEMods.Game.OriginalScriptsDir(game);
+            Console.WriteLine($"Game:   {game}");
+            Console.WriteLine($"Source: {scripts}");
+            Console.WriteLine($"Work:   {w.Root}");
+            foreach (string d in new[] { w.Bin, w.Lists, w.Src, w.Bat, w.IsolatedRoot, w.Meta })
+                if (Directory.Exists(d))
+                    Directory.Delete(d, true);
+
+            var sw = Stopwatch.StartNew();
+            var isolated = new List<string>();
+            foreach (string bat in DCoTEMods.Game.Bundles(scripts))
+            {
+                string bundle = Path.GetFileNameWithoutExtension(bat);
+                string tmpBin = Path.Combine(w.Scratch, "unbatch", bundle);
+                Toolchain.Unbatch(bat, tmpBin, w.Lists);
+                var files = Directory.GetFiles(tmpBin, "*.bin", SearchOption.AllDirectories);
+                bool conflict = files.Any(f =>
+                {
+                    string shared = Path.Combine(w.Bin, Path.GetRelativePath(tmpBin, f));
+                    return File.Exists(shared) && !FilesEqual(f, shared);
+                });
+                if (conflict)
+                {
+                    // its copy of a shared script differs: give the bundle its own tree
+                    string dest = Path.Combine(w.IsolatedRoot, bundle, "bin");
+                    Directory.CreateDirectory(Path.GetDirectoryName(dest));
+                    Directory.Move(tmpBin, dest);
+                    isolated.Add(bundle);
+                    Console.WriteLine($"  unbatch {Path.GetFileName(bat)} (own tree: its shared scripts differ from the other bundles')");
+                }
+                else
+                {
+                    foreach (string f in files)
+                    {
+                        string target = Path.Combine(w.Bin, Path.GetRelativePath(tmpBin, f));
+                        Directory.CreateDirectory(Path.GetDirectoryName(target));
+                        if (!File.Exists(target))
+                            File.Copy(f, target);
+                    }
+                    Console.WriteLine("  unbatch " + Path.GetFileName(bat));
+                }
+            }
+            Directory.CreateDirectory(w.Meta);
+            File.WriteAllLines(w.IsolatedFile, isolated);
+            if (Directory.Exists(w.Scratch))
+                Directory.Delete(w.Scratch, true);
+
+            var failures = new List<string>();
+            foreach (var tree in w.Trees())
+            {
+                var bins = Directory.GetFiles(tree.Bin, "*.bin", SearchOption.AllDirectories)
+                    .Select(f => Path.GetRelativePath(tree.Bin, f)).OrderBy(f => f, StringComparer.OrdinalIgnoreCase).ToList();
+                Console.WriteLine($"  decompiling {bins.Count} scripts" + (tree.Bundle != null ? $" of {tree.Bundle}" : "") + "...");
+                int n = 0;
+                foreach (string rel in bins)
+                {
+                    string err = Toolchain.Decompile(tree.Bin, tree.Src, rel);
+                    if (err != null)
+                        failures.Add(Path.GetRelativePath(w.Root, Path.Combine(tree.Bin, rel)) + "\t" + err.Replace('\n', ' ').Replace('\r', ' '));
+                    if (++n % 1000 == 0)
+                        Console.WriteLine($"    {n}/{bins.Count}");
+                }
+            }
+            w.SaveHashes();
+            File.WriteAllLines(w.FailureFile, failures);
+            Console.WriteLine($"Done in {sw.Elapsed.TotalSeconds:0}s: {w.SourceFiles().Count()} scripts decompiled to {w.Src}");
+            if (failures.Count > 0)
+                Console.WriteLine($"{failures.Count} did not decompile (listed in {w.FailureFile}); their compiled .bin is used unchanged.");
+            Console.WriteLine("Edit the .hfs files under src, then run: dcotemod build");
+            return 0;
+        }
+
+        public static int Build(Options opts)
+        {
+            Toolchain.Verbose = opts.Flag("verbose");
+            var w = Workspace.From(opts);
+            var changed = w.ChangedSources(out var added);
+
+            string addTo = opts.Get("add-to");
+            if (added.Count > 0)
+            {
+                if (addTo == null)
+                    Console.WriteLine($"{added.Count} new script(s) are in no bundle yet (use --add-to <bundle>, e.g. --add-to 08_boat): " + string.Join(", ", added));
+                else
+                {
+                    string lst = Path.Combine(w.Lists, addTo + ".lst");
+                    if (!File.Exists(lst))
+                        throw new ToolException($"no bundle '{addTo}' (see {w.Lists})");
+                    var tree = w.TreeOfBundle(addTo);
+                    var lines = File.ReadAllLines(lst).ToList();
+                    foreach (string a in added)
+                    {
+                        var (t, rel) = w.Locate(a);
+                        if (t != tree)
+                            throw new ToolException($"{a} is not in the source tree of bundle {addTo} ({tree.Src})");
+                        string bin = Path.ChangeExtension(rel, ".bin");
+                        if (!lines.Any(l => string.Equals(l, bin, StringComparison.OrdinalIgnoreCase)))
+                            lines.Add(bin);
+                    }
+                    File.WriteAllLines(lst, lines);
+                }
+            }
+
+            var toCompile = changed.Concat(added).ToList();
+            int errors = 0;
+            foreach (string rel in toCompile)
+            {
+                var (tree, treeRel) = w.Locate(rel);
+                string err = Toolchain.Compile(tree.Src, tree.Bin, treeRel, w.Scratch);
+                string where = string.Join(", ", w.BundlesContaining(rel));
+                if (err == null)
+                    Console.WriteLine($"  compiled {rel}" + (where.Length > 0 ? $"  [{where}]" : ""));
+                else
+                {
+                    errors++;
+                    Console.WriteLine($"  FAILED   {rel}\n{Indent(err)}");
+                }
+            }
+            if (errors > 0)
+                throw new ToolException($"{errors} script(s) failed to compile; bundles not rebuilt.");
+            if (toCompile.Count == 0)
+                Console.WriteLine("No changed scripts; rebuilding bundles from the extracted ones.");
+
+            Directory.CreateDirectory(w.Bat);
+            foreach (string lst in Directory.GetFiles(w.Lists, "*.lst").OrderBy(f => f, StringComparer.OrdinalIgnoreCase))
+                Toolchain.Batch(w.TreeOfBundle(Path.GetFileNameWithoutExtension(lst)).Bin, lst,
+                                Path.Combine(w.Bat, Path.GetFileNameWithoutExtension(lst) + ".bat"));
+            Console.WriteLine($"Bundles written to {w.Bat}. Next: dcotemod install");
+            return 0;
+        }
+
+        public static int Install(Options opts)
+        {
+            var w = Workspace.From(opts);
+            string game = DCoTEMods.Game.Locate(opts);
+            string scripts = DCoTEMods.Game.ScriptsDir(game);
+            string backup = Path.Combine(scripts, DCoTEMods.Game.BackupFolder);
+            var built = Directory.Exists(w.Bat) ? Directory.GetFiles(w.Bat, "*.bat") : Array.Empty<string>();
+            if (built.Length == 0)
+                throw new ToolException("nothing built - run 'dcotemod build' first.");
+
+            if (!Directory.Exists(backup) || Directory.GetFiles(backup, "*.bat").Length == 0)
+            {
+                Directory.CreateDirectory(backup);
+                foreach (string bat in DCoTEMods.Game.Bundles(scripts))
+                    File.Copy(bat, Path.Combine(backup, Path.GetFileName(bat)), false);
+                Console.WriteLine($"Backed up the original bundles to {backup}");
+            }
+
+            int modded = 0;
+            foreach (string bat in built.OrderBy(f => f, StringComparer.OrdinalIgnoreCase))
+            {
+                string name = Path.GetFileName(bat);
+                string original = Path.Combine(backup, name);
+                bool differs = !File.Exists(original) || !FilesEqual(bat, original);
+                File.Copy(bat, Path.Combine(scripts, name), true);
+                if (differs)
+                {
+                    modded++;
+                    Console.WriteLine("  installed (modded) " + name);
+                }
+            }
+            Console.WriteLine(modded == 0
+                ? "Installed: all bundles match the originals."
+                : $"Installed {modded} modded bundle(s). Undo with: dcotemod restore");
+            return 0;
+        }
+
+        public static int Restore(Options opts)
+        {
+            string game = DCoTEMods.Game.Locate(opts);
+            string scripts = DCoTEMods.Game.ScriptsDir(game);
+            string backup = Path.Combine(scripts, DCoTEMods.Game.BackupFolder);
+            if (!Directory.Exists(backup))
+                throw new ToolException("no backup found - the scripts were never replaced by dcotemod.");
+            foreach (string bat in DCoTEMods.Game.Bundles(backup))
+                File.Copy(bat, Path.Combine(scripts, Path.GetFileName(bat)), true);
+            Console.WriteLine("Original scripts restored. (The backup stays in Scripts\\" + DCoTEMods.Game.BackupFolder + ".)");
+            return 0;
+        }
+
+        public static int Status(Options opts)
+        {
+            var w = Workspace.From(opts);
+            var changed = w.ChangedSources(out var added);
+            foreach (string c in changed)
+                Console.WriteLine($"  modified  {c}  [{string.Join(", ", w.BundlesContaining(c))}]");
+            foreach (string a in added)
+                Console.WriteLine($"  new       {a}  [{string.Join(", ", w.BundlesContaining(a))}]");
+            if (changed.Count + added.Count == 0)
+                Console.WriteLine("No changes.");
+            return 0;
+        }
+
+        /// <summary>Round trip on the game's own scripts: unbatch+batch must give identical bundles,
+        /// and decompile+compile is counted per script (identical, same size, failed).</summary>
+        public static int Verify(Options opts)
+        {
+            string game = DCoTEMods.Game.Locate(opts);
+            string scripts = DCoTEMods.Game.OriginalScriptsDir(game);
+            string tmp = Path.Combine(Path.GetTempPath(), "dcotemod-verify-" + Guid.NewGuid().ToString("N").Substring(0, 8));
+            try
+            {
+                var w = new Workspace(tmp);
+                int same = 0, diff = 0;
+                foreach (string bat in DCoTEMods.Game.Bundles(scripts))
+                {
+                    Toolchain.Unbatch(bat, w.Bin, w.Lists);
+                    string lst = Path.Combine(w.Lists, Path.GetFileNameWithoutExtension(bat) + ".lst");
+                    string rebuilt = Path.Combine(w.Bat, Path.GetFileName(bat));
+                    Toolchain.Batch(w.Bin, lst, rebuilt);
+                    bool eq = FilesEqual(bat, rebuilt);
+                    if (eq) same++; else diff++;
+                    Console.WriteLine($"  {(eq ? "identical" : "DIFFERS  ")}  {Path.GetFileName(bat)}");
+                }
+                Console.WriteLine($"Bundles: {same} identical, {diff} different after unbatch+batch.");
+
+                var bins = Directory.GetFiles(w.Bin, "*.bin", SearchOption.AllDirectories).Select(f => Path.GetRelativePath(w.Bin, f)).ToList();
+                string rebin = Path.Combine(tmp, "rebin");
+                int ident = 0, size = 0, other = 0, decFail = 0, compFail = 0;
+                foreach (string rel in bins)
+                {
+                    if (Toolchain.Decompile(w.Bin, w.Src, rel) != null) { decFail++; continue; }
+                    if (Toolchain.Compile(w.Src, rebin, rel, w.Scratch) != null) { compFail++; continue; }
+                    string a = Path.Combine(w.Bin, rel), b = Path.Combine(rebin, rel);
+                    if (FilesEqual(a, b)) ident++;
+                    else if (new FileInfo(a).Length == new FileInfo(b).Length) size++;
+                    else other++;
+                }
+                Console.WriteLine($"Scripts: {bins.Count} - {ident} recompile identical, {size} same size, {other} different, " +
+                                  $"{decFail} did not decompile, {compFail} did not recompile.");
+                return diff == 0 ? 0 : 1;
+            }
+            finally
+            {
+                try { Directory.Delete(tmp, true); } catch { /* temp */ }
+            }
+        }
+
+        // ---- low level -----------------------------------------------------------------------
+
+        public static int Unbatch(Options opts)
+        {
+            Toolchain.Verbose = opts.Flag("verbose");
+            string input = opts.Arg(0, "bat file or folder"), output = opts.Arg(1, "bin folder");
+            string lists = opts.Get("lists", output);
+            var bats = Directory.Exists(input) ? DCoTEMods.Game.Bundles(input) : new[] { input };
+            foreach (string bat in bats)
+            {
+                Toolchain.Unbatch(bat, output, lists);
+                Console.WriteLine("unbatched " + Path.GetFileName(bat));
+            }
+            return 0;
+        }
+
+        public static int Batch(Options opts)
+        {
+            Toolchain.Verbose = opts.Flag("verbose");
+            string bin = opts.Arg(0, "bin folder"), lst = opts.Arg(1, "lst file or folder"), output = opts.Arg(2, "output folder");
+            var lists = Directory.Exists(lst) ? Directory.GetFiles(lst, "*.lst") : new[] { lst };
+            foreach (string l in lists)
+            {
+                string bat = Path.Combine(output, Path.GetFileNameWithoutExtension(l) + ".bat");
+                Toolchain.Batch(bin, l, bat);
+                Console.WriteLine("wrote " + bat);
+            }
+            return 0;
+        }
+
+        public static int Decompile(Options opts)
+        {
+            Toolchain.Verbose = opts.Flag("verbose");
+            string bin = opts.Arg(0, "bin folder"), src = opts.Arg(1, "src folder");
+            var files = opts.Positional.Skip(2).ToList();
+            if (files.Count == 0)
+                files = Directory.GetFiles(bin, "*.bin", SearchOption.AllDirectories).Select(f => Path.GetRelativePath(bin, f)).ToList();
+            int failed = 0;
+            foreach (string f in files)
+            {
+                string rel = Path.IsPathRooted(f) ? Path.GetRelativePath(bin, f) : f;
+                string err = Toolchain.Decompile(bin, src, rel);
+                if (err != null) { failed++; Console.WriteLine($"FAILED {rel}: {err}"); }
+            }
+            Console.WriteLine($"{files.Count - failed} decompiled, {failed} failed.");
+            return failed == 0 ? 0 : 1;
+        }
+
+        public static int Compile(Options opts)
+        {
+            Toolchain.Verbose = opts.Flag("verbose");
+            string src = opts.Arg(0, "src folder"), bin = opts.Arg(1, "bin folder");
+            var files = opts.Positional.Skip(2).ToList();
+            if (files.Count == 0)
+                files = Directory.GetFiles(src, "*.hfs", SearchOption.AllDirectories).Select(f => Path.GetRelativePath(src, f)).ToList();
+            string scratch = Path.Combine(Path.GetTempPath(), "dcotemod-compile");
+            int failed = 0;
+            foreach (string f in files)
+            {
+                string rel = Path.IsPathRooted(f) ? Path.GetRelativePath(src, f) : f;
+                string err = Toolchain.Compile(src, bin, rel, scratch);
+                if (err != null) { failed++; Console.WriteLine($"FAILED {rel}\n{Indent(err)}"); }
+            }
+            Console.WriteLine($"{files.Count - failed} compiled, {failed} failed.");
+            return failed == 0 ? 0 : 1;
+        }
+
+        public static int Disasm(Options opts)
+        {
+            Console.Write(Disassembler.Disassemble(opts.Arg(0, ".bin file")));
+            return 0;
+        }
+
+        public static int Functions(Options opts)
+        {
+            string filter = opts.Positional.FirstOrDefault();
+            string csv = Path.Combine(Toolchain.ToolDir, "functiontable.csv");
+            foreach (string line in File.ReadLines(csv))
+            {
+                string[] p = line.Split(',');
+                if (p.Length < 2 || p[0].StartsWith("//"))
+                    continue;
+                if (filter == null || p[0].Contains(filter, StringComparison.OrdinalIgnoreCase))
+                    Console.WriteLine($"{p[1],5}  {p[0]}");
+            }
+            return 0;
+        }
+
+        // ---- helpers -------------------------------------------------------------------------
+
+        private static bool FilesEqual(string a, string b)
+        {
+            var fa = new FileInfo(a);
+            var fb = new FileInfo(b);
+            if (!fa.Exists || !fb.Exists || fa.Length != fb.Length)
+                return false;
+            return File.ReadAllBytes(a).AsSpan().SequenceEqual(File.ReadAllBytes(b));
+        }
+
+        private static string Indent(string s) => string.Join("\n", s.Split('\n').Select(l => "      " + l.TrimEnd('\r')));
+    }
+}

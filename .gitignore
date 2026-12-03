@@ -1,0 +1,13 @@
+# build output
+bin/
+obj/
+dist/
+*.user
+.vs/
+
+# dcotemod work folders: decompiled game scripts must never be committed
+work/
+work*/
+*.hfs
+*.bat.bak
+/scratch/

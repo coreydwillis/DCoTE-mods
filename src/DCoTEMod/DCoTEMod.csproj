@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    dcotemod.exe - the DCoTE-mods command line tool.
+    It compiles sucklead's MIT-licensed DCoTETools sources (third_party/sucklead/DCoTETools, unchanged)
+    into this assembly, without their own Program.cs entry points, and adds the workflow on top.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0-windows</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AssemblyName>dcotemod</AssemblyName>
+    <RootNamespace>DCoTEMods</RootNamespace>
+    <Version>0.1.0</Version>
+    <Product>DCoTE-mods</Product>
+    <Description>Modding tool for Call of Cthulhu: Dark Corners of the Earth (scripts). Uses sucklead's DCoTETools (MIT).</Description>
+    <!-- warnings that come from the third-party sources, which are kept unchanged -->
+    <NoWarn>$(NoWarn);CS0168;CS0219;CS0162;CS0414;CS0649;CS0169;CS8981;CA2200;SYSLIB0001;RS1034</NoWarn>
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <SuckleadTools>../../third_party/sucklead/DCoTETools</SuckleadTools>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(SuckleadTools)/banallib/*.cs" />
+    <Compile Include="$(SuckleadTools)/SucUnBatch/Cutter.cs" />
+    <Compile Include="$(SuckleadTools)/SucBatch/Batcher.cs" />
+    <Compile Include="$(SuckleadTools)/SucDecompiler/*.cs" Exclude="$(SuckleadTools)/SucDecompiler/Program.cs" />
+    <Compile Include="$(SuckleadTools)/SucCompiler/**/*.cs" Exclude="$(SuckleadTools)/SucCompiler/Program.cs;$(SuckleadTools)/SucCompiler/Properties/**" />
+    <Compile Include="../sucklead/Shared/CodePages.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="4.14.0" />
+    <PackageReference Include="System.Text.Encoding.CodePages" Version="9.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="$(SuckleadTools)/SucCompiler/functiontable.csv" Link="functiontable.csv" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="$(SuckleadTools)/SucDecompiler/FixTable.csv" Link="fixtable.csv" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
