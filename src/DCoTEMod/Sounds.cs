@@ -3,12 +3,18 @@
 //   dcotemod sound restore <sound> | --all
 //   dcotemod sound list                         sounds currently replaced
 //   dcotemod sound find <sound> [--work W]      scripts that play it
+//   dcotemod sound info [<sound>] [--out F]     what is known about a sound: its subtitle, the scripts that play
+//                                               it, the levels whose sound bank holds it, and your note
+//   dcotemod sound note <sound> [text]          set (or, without text, clear) your note for a sound
 // <sound> is an SFX number (e.g. 01234) or a path under "Pc Sound" (e.g. Voice\04_JAIL_BREAK\000123.ogg).
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using DCoTEMods.Formats;
 
 namespace DCoTEMods
 {
@@ -20,14 +26,16 @@ namespace DCoTEMods
 
         public static int Run(Options opts)
         {
-            string sub = opts.Arg(0, "sound command (replace, restore, list, find)");
+            string sub = opts.Arg(0, "sound command (replace, restore, list, find, info, note)");
             switch (sub)
             {
                 case "replace": return Replace(opts);
                 case "restore": return Restore(opts);
                 case "list": return List(opts);
                 case "find": return Find(opts);
-                default: throw new ToolException($"unknown sound command '{sub}' (replace, restore, list, find)");
+                case "info": return Info(opts);
+                case "note": return Note(opts);
+                default: throw new ToolException($"unknown sound command '{sub}' (replace, restore, list, find, info, note)");
             }
         }
 
@@ -151,6 +159,199 @@ namespace DCoTEMods
                 }
             }
             Console.WriteLine(n == 0 ? "Not used by any script." : $"{n} use(s).");
+            return 0;
+        }
+
+        // ---- descriptions: subtitles, script uses, sound banks and notes -------------------------------------
+
+        private const string NotesFile = "sound-notes.json";
+        private const int MaxUses = 25;
+
+        /// <summary>A sound path relative to Pc Sound with forward slashes, as the Studio lists it: SFX/07529.ogg.</summary>
+        private static string Key(string rel) => rel.Replace('\\', '/');
+
+        private static string NotesPath(Workspace w) => Path.Combine(w.Root, NotesFile);
+
+        internal static Dictionary<string, string> ReadNotes(Workspace w)
+        {
+            var notes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            string f = NotesPath(w);
+            if (File.Exists(f) && JsonNode.Parse(File.ReadAllText(f)) is JsonObject o)
+                foreach (var kv in o)
+                    if (kv.Value is JsonValue v && v.TryGetValue(out string text) && text.Trim() != "")
+                        notes[kv.Key] = text;
+            return notes;
+        }
+
+        private static int Note(Options opts)
+        {
+            var w = Workspace.From(opts, mustExist: false);
+            string key = Key(Resolve(opts.Arg(1, "sound")));
+            string text = string.Join(" ", opts.Positional.Skip(2)).Trim();
+            var notes = ReadNotes(w);
+            if (text == "")
+                notes.Remove(key);
+            else
+                notes[key] = text;
+            var o = new JsonObject();
+            foreach (var kv in notes.OrderBy(kv => kv.Key, StringComparer.OrdinalIgnoreCase))
+                o[kv.Key] = kv.Value;
+            Directory.CreateDirectory(w.Root);
+            File.WriteAllText(NotesPath(w), o.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+            Console.WriteLine(text == "" ? $"cleared the note for {key}" : $"noted {key}: {text}");
+            return 0;
+        }
+
+        /// <summary>Voice lines are named by their text id: Voice\GLOBAL\005960.ogg is line 5960.</summary>
+        private static int VoiceId(string key)
+        {
+            if (!key.StartsWith("Voice/", StringComparison.OrdinalIgnoreCase))
+                return -1;
+            string stem = Path.GetFileNameWithoutExtension(key);
+            return int.TryParse(stem, out int id) ? id : -1;
+        }
+
+        /// <summary>The levels whose XACT project (Pc Sound\XACT\LEVEL\LEVEL.xap) puts a sound in its wave bank.</summary>
+        private static Dictionary<string, SortedSet<string>> Banks(string game)
+        {
+            var banks = new Dictionary<string, SortedSet<string>>(StringComparer.OrdinalIgnoreCase);
+            string xact = Path.Combine(SoundDir(game), "XACT");
+            if (!Directory.Exists(xact))
+                return banks;
+            var rx = new Regex(@"^\s*File\s*=\s*(?:\.\.\\)*Sound\\(.+?)\.wav\s*;", RegexOptions.IgnoreCase);
+            foreach (string xap in Directory.GetFiles(xact, "*.xap", SearchOption.AllDirectories))
+            {
+                string level = Path.GetFileName(Path.GetDirectoryName(xap));
+                foreach (string line in File.ReadLines(xap))
+                {
+                    var m = rx.Match(line);
+                    if (!m.Success)
+                        continue;
+                    string key = Key(m.Groups[1].Value) + ".ogg";
+                    if (!banks.TryGetValue(key, out var set))
+                        banks[key] = set = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
+                    set.Add(level);
+                }
+            }
+            return banks;
+        }
+
+        private sealed class Use
+        {
+            public string Script, Call;
+            public int Line;
+        }
+
+        /// <summary>Every place a script names a sound (Sound/SFX/01234.wav), with the function it is passed to.</summary>
+        private static Dictionary<string, List<Use>> Uses(Workspace w)
+        {
+            var uses = new Dictionary<string, List<Use>>(StringComparer.OrdinalIgnoreCase);
+            var rx = new Regex(@"(?:(\w+)\s*\(\s*)?""Sound[/\\]+((?:SFX|Voice|Music)[/\\][^""]+?)\.wav""", RegexOptions.IgnoreCase);
+            var latin = System.Text.Encoding.GetEncoding(1252);
+            foreach (string f in w.SourceFiles())
+            {
+                int n = 0;
+                foreach (string text in File.ReadLines(Path.Combine(w.Root, f), latin))
+                {
+                    n++;
+                    foreach (Match m in rx.Matches(text))
+                    {
+                        string key = Key(m.Groups[2].Value) + ".ogg";
+                        if (!uses.TryGetValue(key, out var list))
+                            uses[key] = list = new List<Use>();
+                        list.Add(new Use { Script = f.Replace('\\', '/'), Line = n, Call = m.Groups[1].Value });
+                    }
+                }
+            }
+            return uses;
+        }
+
+        /// <summary>dcotemod sound info [sound] [--out file]: with a sound, describes it; without, writes what is
+        /// known about every sound as JSON (to --out, or the console) for DCoTE Mod Studio's Sounds screen.</summary>
+        private static int Info(Options opts)
+        {
+            string game = Game.Locate(opts);
+            var w = Workspace.From(opts, mustExist: false);
+            bool extracted = File.Exists(w.HashFile);
+            var lines = LanguageTable.ReadGame(game);
+            var banks = Banks(game);
+            var uses = extracted ? Uses(w) : new Dictionary<string, List<Use>>();
+            var notes = ReadNotes(w);
+
+            string one = opts.Positional.Count > 1 ? Key(Resolve(opts.Positional[1])) : null;
+            var keys = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (one != null)
+                keys.Add(one);
+            else
+            {
+                string root = SoundDir(game);
+                foreach (string sub in new[] { "SFX", "Voice", "Music" })
+                    if (Directory.Exists(Path.Combine(root, sub)))
+                        foreach (string f in Directory.GetFiles(Path.Combine(root, sub), "*.ogg", SearchOption.AllDirectories))
+                            keys.Add(Key(Path.GetRelativePath(root, f)));
+            }
+
+            var sounds = new JsonObject();
+            foreach (string key in keys)
+            {
+                var o = new JsonObject();
+                int id = VoiceId(key);
+                if (id >= 0 && lines.TryGetValue(id, out var line))
+                    o["text"] = line.Text;
+                if (uses.TryGetValue(key, out var u))
+                {
+                    o["useCount"] = u.Count;
+                    var arr = new JsonArray();
+                    foreach (var x in u.Take(MaxUses))
+                        arr.Add(new JsonArray(x.Script, x.Line, x.Call));
+                    o["uses"] = arr;
+                }
+                if (banks.TryGetValue(key, out var b))
+                    o["banks"] = new JsonArray(b.Select(s => (JsonNode)s).ToArray());
+                if (notes.TryGetValue(key, out string note))
+                    o["note"] = note;
+                if (o.Count > 0 || one != null)
+                    sounds[key] = o;
+            }
+
+            if (one != null && opts.Get("out") == null)
+            {
+                var o = (JsonObject)sounds[one];
+                Console.WriteLine(one);
+                Console.WriteLine("  subtitle: " + ((string)o["text"] ?? "(none; only voice lines have one)"));
+                Console.WriteLine("  sound bank of: " + (o["banks"] is JsonArray ba ? string.Join(", ", ba) : "(no level)"));
+                Console.WriteLine("  note: " + ((string)o["note"] ?? "(none)"));
+                if (!extracted)
+                    Console.WriteLine("  played by: (extract the scripts to search them)");
+                else if (o["uses"] is JsonArray ua)
+                {
+                    Console.WriteLine($"  played by {(int)o["useCount"]} script line(s):");
+                    foreach (var x in ua)
+                        Console.WriteLine($"    {(string)x[0]}:{(int)x[1]} {(string)x[2]}");
+                }
+                else
+                    Console.WriteLine("  played by: no script (the engine may play it itself)");
+                return 0;
+            }
+
+            var doc = new JsonObject
+            {
+                ["version"] = 1,
+                ["extracted"] = extracted,
+                ["subtitles"] = lines.Count,
+                ["sounds"] = sounds,
+            };
+            string json = doc.ToJsonString(new JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
+            string outFile = opts.Get("out");
+            if (outFile == null)
+                Console.WriteLine(json);
+            else
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(outFile)));
+                File.WriteAllText(outFile, json);
+                Console.WriteLine($"{sounds.Count} sounds described ({lines.Count} lines of text, {banks.Count} in sound banks" +
+                                  (extracted ? $", {uses.Count} named in scripts" : ", scripts not extracted") + $") -> {outFile}");
+            }
             return 0;
         }
     }

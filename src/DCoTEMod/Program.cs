@@ -99,6 +99,9 @@ Sounds (files under the game's Pc Sound folder; originals kept in Pc Sound\_dcot
   dcotemod sound restore <sound> | --all     put originals back
   dcotemod sound list                        sounds currently replaced
   dcotemod sound find <sound> [--work W]     scripts that play it
+  dcotemod sound info [<sound>] [--out F]    a voice line's words, the scripts and sound banks that use a sound,
+                                             and your note; without <sound>, all of them as JSON
+  dcotemod sound note <sound> [text]         save (or clear) your note for a sound
 
 Mod packs (folders in <game>\ModPacks, see docs/mod-packs.md; the HD Patch launcher has a Mods tab for these):
   dcotemod mods [list]                       the packs found, [x] = enabled

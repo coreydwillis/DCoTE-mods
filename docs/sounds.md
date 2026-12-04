@@ -58,3 +58,30 @@ These are three ways to change the game's sounds, from safest to most experiment
 
 To find which number is which sound, use the Sounds section, which plays them and finds the scripts that use each
 one. You can also run `dcotemod sound find 01234`, or listen in any player that handles `.ogg`.
+
+## Telling sounds apart
+
+The files have only numbers for names, and no list of names has been published. The Sounds section and
+`dcotemod sound info` describe each sound from what the game itself records:
+
+| Source | Covers | What it tells you |
+|---|---|---|
+| The game's text tables (`LNGC`, `LNGL`) | 4,950 of 4,953 voice lines | The words of the line, as its subtitle |
+| The extracted scripts | About 1,400 sound effects | The scripts that play it, and how |
+| The XACT sound projects (`Pc Sound\XACT`) | About half of the sound effects | Which levels' sound banks hold it |
+| Your notes | Any sound | Whatever you write |
+
+The text is read from your copy of the game each time and kept only in your work folder, so nothing from the game
+is copied into this repository. See [formats/language-tables.md](formats/language-tables.md) for the layout.
+
+About half of the sound effects appear in no script and no sound bank: the engine plays them itself, probably for
+the speech and effects of enemies and objects. Some of them are recordings of lines that also exist as voice lines (`SFX\07529.ogg`
+says the same as voice line 5960), but the game files do not link them. Notes are the way to label these. Write one
+in the Inspector, or run:
+
+```powershell
+dcotemod sound note 07529 "Hybrid taunt"
+```
+
+Notes are saved in `sound-notes.json` in the work folder, and the Sounds filter searches them along with the
+subtitles.

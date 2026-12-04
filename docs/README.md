@@ -8,6 +8,7 @@
   - [Script bundles (.bat)](formats/script-bundle.md)
   - [Compiled scripts (.bin)](formats/script-bin.md)
   - [Levels and objects (.naf, .xbd)](formats/levels-and-objects.md)
+  - [Text tables (LNGC, LNGL)](formats/language-tables.md)
 - [The script language](scripting.md)
 - [Characters and spawning](characters-and-spawning.md)
 - [Difficulty](difficulty.md)

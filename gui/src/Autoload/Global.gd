@@ -20,6 +20,8 @@ signal search_results_ready(title: String, results: Array)
 signal busy_changed(busy: bool)
 ## A sound started or stopped playing.
 signal playback_changed(rel: String, playing: bool)
+## The sound descriptions (subtitles, script uses, sound banks) or a note changed.
+signal sound_info_changed
 
 enum LogKind { NORMAL, COMMAND, ERROR, SUCCESS }
 
@@ -46,6 +48,14 @@ var player: AudioStreamPlayer
 var playing_rel := ""
 
 var _status_pending := false
+
+## What dcotemod knows about each sound, by path relative to Pc Sound: text, uses, useCount, banks.
+var sound_info := {}
+## The user's own notes, by the same path; kept in the work folder's sound-notes.json.
+var sound_notes := {}
+var _sound_info_loaded := false
+var _sound_info_pending := false
+var _sound_info_retried := false
 
 
 func _ready() -> void:
@@ -289,6 +299,101 @@ func open_folder(path: String) -> void:
 		log_error("Folder not found: " + path)
 		return
 	OS.shell_open(path)
+
+
+# ---- sound descriptions ---------------------------------------------------------------------------
+
+const SOUND_NOTES_FILE := "sound-notes.json"
+
+
+func _sound_index_path() -> String:
+	return work_dir().path_join(".dcotemod/sounds.json")
+
+
+## Builds the sound index (dcotemod sound info) unless it is loaded already; rebuild forces it, after an
+## extract or a change of game or work folder.
+func load_sound_info(rebuild := false) -> void:
+	_load_sound_notes()
+	if _sound_info_loaded and not rebuild:
+		return
+	if not is_game_valid():
+		return
+	if runner.busy:
+		if not _sound_info_pending:
+			_sound_info_pending = true
+			get_tree().create_timer(0.5).timeout.connect(func() -> void:
+				_sound_info_pending = false
+				load_sound_info(rebuild))
+		return
+	_sound_info_loaded = true
+	var out := _sound_index_path()
+	run(PackedStringArray(["sound", "info", "--out", out]) + work_args() + game_args(), _on_sound_info.bind(out), true)
+
+
+func _on_sound_info(code: int, out: String, path: String) -> void:
+	var data = JSON.parse_string(FileAccess.get_file_as_string(path)) if code == 0 else null
+	if not data is Dictionary:
+		_sound_info_loaded = false
+		# a just-built dcotemod.exe can be refused for a moment while it is scanned: try once more
+		if not _sound_info_retried:
+			_sound_info_retried = true
+			get_tree().create_timer(3.0).timeout.connect(load_sound_info)
+			return
+		log_error("Could not read the sound descriptions: " + out.strip_edges())
+		return
+	_sound_info_retried = false
+	sound_info = data.get("sounds", {})
+	sound_info_changed.emit()
+
+
+func _load_sound_notes() -> void:
+	var path := work_dir().path_join(SOUND_NOTES_FILE)
+	var data = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
+	sound_notes = data if data is Dictionary else {}
+
+
+## Saves (or, with empty text, removes) the user's note for a sound. Same file as "dcotemod sound note".
+func set_sound_note(rel: String, text: String) -> void:
+	text = text.strip_edges()
+	if text == String(sound_notes.get(rel, "")):
+		return
+	if text == "":
+		sound_notes.erase(rel)
+	else:
+		sound_notes[rel] = text
+	var keys := sound_notes.keys()
+	keys.sort_custom(func(a: String, b: String) -> bool: return a.naturalnocasecmp_to(b) < 0)
+	var ordered := {}
+	for k in keys:
+		ordered[k] = sound_notes[k]
+	DirAccess.make_dir_recursive_absolute(work_dir())
+	var f := FileAccess.open(work_dir().path_join(SOUND_NOTES_FILE), FileAccess.WRITE)
+	if f == null:
+		log_error("Could not save the note: %s" % error_string(FileAccess.get_open_error()))
+		return
+	f.store_string(JSON.stringify(ordered, "  "))
+	f.close()
+	sound_info_changed.emit()
+
+
+## A one-line description: the user's note, else the subtitle, else where the sound is used.
+func sound_description(rel: String) -> String:
+	if sound_notes.has(rel):
+		return sound_notes[rel]
+	var i: Dictionary = sound_info.get(rel, {})
+	if i.has("text"):
+		return "“%s”" % i["text"]
+	var parts := []
+	if i.has("uses"):
+		var scripts := {}
+		for u in i["uses"]:
+			scripts[String(u[0]).get_file().get_basename()] = true
+		var names := scripts.keys()
+		parts.append("Played by " + ", ".join(names.slice(0, 3)) + (" and %d more" % (names.size() - 3) if names.size() > 3 else ""))
+	if i.has("banks"):
+		var banks: Array = i["banks"]
+		parts.append("Sound bank: " + ", ".join(banks.slice(0, 3)) + (" +%d" % (banks.size() - 3) if banks.size() > 3 else ""))
+	return "; ".join(parts)
 
 
 # ---- sound preview ------------------------------------------------------------------------------

@@ -114,7 +114,7 @@ An `.xbd` file is a chunk archive:
 
 Each chunk is a 4-byte signature, stored reversed, a u32 size and the data. A level archive has `RESL`, `DYNL`, `LNGL`,
 `CHAR`, `DOBS` and `PHYS`; `common.xbd` has `RESC`, `DYNC`, `SHDR`, `ARMS` and `LNGC`. The exporter reads `DYNL`, the
-level's placed props.
+level's placed props. `LNGL` and `LNGC` hold the game's text; see [language-tables.md](language-tables.md).
 
 ### `DYNL`
 

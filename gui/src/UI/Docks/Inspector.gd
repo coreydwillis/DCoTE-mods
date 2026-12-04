@@ -25,6 +25,7 @@ func _ready() -> void:
 	Global.selection_changed.connect(inspect)
 	Global.script_status_changed.connect(_refresh_if.bind("script"))
 	Global.sounds_changed.connect(_refresh_if.bind("sound"))
+	Global.sound_info_changed.connect(_on_sound_info_changed)
 	Global.playback_changed.connect(_on_playback)
 	Global.busy_changed.connect(func(_b: bool) -> void: _refresh())
 	_refresh()
@@ -149,6 +150,7 @@ func _show_sound() -> void:
 		f.close()
 	_property("Status", "Replaced (original backed up)" if replaced else "Original")
 	stream = null
+	_show_sound_description()
 	_category("Preview")
 	var playing := Global.playing_rel == rel
 	_play_button = _button("Stop" if playing else "Play", STOP_ICON if playing else PLAY_ICON, "Double-clicking it in the FileSystem dock also plays it", _toggle_play)
@@ -193,3 +195,77 @@ func pick_replacement(sound_rel: String) -> void:
 	fd.file_selected.connect(func(_f: String) -> void: fd.queue_free())
 	add_child(fd)
 	fd.popup_centered_ratio(0.6)
+
+
+# ---- sound descriptions -------------------------------------------------------------------------
+
+var _note_edit: TextEdit
+
+
+## Refreshes the sound's description when the index arrives, but not while its note is being typed.
+func _on_sound_info_changed() -> void:
+	if kind == "sound" and not (_note_edit and is_instance_valid(_note_edit) and _note_edit.has_focus()):
+		_refresh()
+
+
+func _show_sound_description() -> void:
+	var info: Dictionary = Global.sound_info.get(rel, {})
+	_category("Description")
+	if info.has("text"):
+		_wrapped("Subtitle", "“%s”" % info["text"])
+	elif rel.begins_with("Voice/"):
+		_wrapped("Subtitle", "No subtitle in the game's text tables.", true)
+	if info.has("banks"):
+		_property("Sound Bank", ", ".join(info["banks"]), "Levels whose XACT sound project (Pc Sound/XACT) includes it")
+	var uses: Array = info.get("uses", [])
+	if not uses.is_empty():
+		var n: int = info.get("useCount", uses.size())
+		_wrapped("Played By", "%d script line%s:" % [n, "" if n == 1 else "s"], true)
+		for u in uses:
+			var b := _button("%s:%d  %s" % [String(u[0]).get_file(), int(u[1]), u[2]], SCRIPT_ICON,
+				"%s, line %d" % [u[0], int(u[1])], Global.open_script.bind(String(u[0]), int(u[1])))
+			b.flat = true
+			b.clip_text = true
+		if n > uses.size():
+			_wrapped("", "and %d more: use Find Scripts That Play It." % (n - uses.size()), true)
+	elif not Global.is_extracted():
+		_wrapped("Played By", "Extract the scripts to see which play it.", true)
+	elif not Global.sound_info.is_empty():
+		_wrapped("Played By", "No script names it; the game engine plays it itself.", true)
+	var l := Label.new()
+	l.text = "Your Note"
+	l.theme_type_variation = &"DimLabel"
+	content.add_child(l)
+	_note_edit = TextEdit.new()
+	_note_edit.text = Global.sound_notes.get(rel, "")
+	_note_edit.placeholder_text = "What it is, e.g. a hybrid's taunt. Saved in the work folder; the list and its filter use it."
+	_note_edit.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	_note_edit.scroll_fit_content_height = true
+	_note_edit.custom_minimum_size.y = 64
+	var sound := rel
+	_note_edit.focus_exited.connect(func() -> void: Global.set_sound_note(sound, _note_edit.text))
+	_note_edit.gui_input.connect(func(e: InputEvent) -> void:
+		if e is InputEventKey and e.pressed and e.keycode == KEY_ENTER and not e.shift_pressed:
+			_note_edit.accept_event()
+			Global.set_sound_note(sound, _note_edit.text)
+			_note_edit.release_focus())
+	content.add_child(_note_edit)
+
+
+## A label and a wrapped value under it, for text too long for a property row.
+func _wrapped(label: String, value: String, dim := false) -> void:
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 0)
+	if label != "":
+		var l := Label.new()
+		l.text = label
+		l.theme_type_variation = &"DimLabel"
+		box.add_child(l)
+	var v := Label.new()
+	v.text = value
+	v.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.mouse_filter = Control.MOUSE_FILTER_PASS
+	if dim:
+		v.theme_type_variation = &"DimLabel"
+	box.add_child(v)
+	content.add_child(box)

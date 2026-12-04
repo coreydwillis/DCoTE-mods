@@ -31,6 +31,9 @@ A `<sound>` is an SFX number (`01234`), a script-style name (`Sound/SFX/01234.wa
 | `dcotemod sound restore <sound>` / `--all` | Puts originals back |
 | `dcotemod sound list` | Lists the sounds that are currently replaced |
 | `dcotemod sound find <sound> [--work W]` | Lists the extracted scripts that play the sound, with line numbers |
+| `dcotemod sound info <sound> [--work W]` | Describes a sound: the subtitle of a voice line, the levels whose sound bank holds it, your note, and the scripts that play it |
+| `dcotemod sound info --out F [--work W]` | Writes the same for every sound as JSON, for DCoTE Mod Studio's Sounds section |
+| `dcotemod sound note <sound> [text] [--work W]` | Saves your note for a sound in the work folder's `sound-notes.json`. Without text, clears it |
 
 ## Mod packs
 

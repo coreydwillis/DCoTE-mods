@@ -1,10 +1,13 @@
-## The Sounds main screen: a table of the game's sounds. Selecting one shows it in the Inspector, where it
-## can be played, replaced or restored; double-click plays it.
+## The Sounds main screen: a table of the game's sounds with a description of each (your note, the subtitle of
+## a voice line, or the scripts and sound banks that use it). Selecting one shows it in the Inspector, where it
+## can be played, replaced, restored or given a note; double-click plays it.
 extends VBoxContainer
 
 const CATEGORIES := ["SFX", "Voice", "Music"]
 const SOUND_ICON := preload("res://assets/graphics/icons/godot/AudioStreamOggVorbis.svg")
 const CHANGED_COLOR := Color("ffd07b")
+const NOTE_COLOR := Color("8fd4ff")       # your own notes
+const DIM_COLOR := Color(1, 1, 1, 0.55)   # where it is used, when there is no text
 
 var all_sounds: PackedStringArray = []  # relative to Pc Sound
 var replaced := {}
@@ -22,11 +25,12 @@ func _ready() -> void:
 	for c in CATEGORIES:
 		category.add_item(c)
 	list.set_column_title(0, "Sound")
-	list.set_column_title(1, "Name in Scripts")
+	list.set_column_title(1, "Description")
 	list.set_column_title(2, "Status")
-	list.set_column_expand_ratio(0, 3)
-	list.set_column_expand_ratio(1, 3)
+	list.set_column_expand_ratio(0, 2)
+	list.set_column_expand_ratio(1, 6)
 	list.set_column_expand_ratio(2, 1)
+	list.set_column_clip_content(1, true)
 	for i in 3:
 		list.set_column_title_alignment(i, HORIZONTAL_ALIGNMENT_LEFT)
 	category.item_selected.connect(func(_i: int) -> void: _load())
@@ -38,6 +42,7 @@ func _ready() -> void:
 	%Play.pressed.connect(_on_activated)
 	%Stop.pressed.connect(Global.stop_sound)
 	Global.sounds_changed.connect(_load)
+	Global.sound_info_changed.connect(_fill)
 	Global.settings_changed.connect(_on_settings_changed)
 	visibility_changed.connect(_on_visibility_changed)
 
@@ -48,7 +53,8 @@ func _on_visibility_changed() -> void:
 
 
 func _on_settings_changed(key: String) -> void:
-	if key == "game":
+	if key == "game" or key == "work":
+		Global.load_sound_info(true)
 		_load()
 
 
@@ -68,6 +74,7 @@ func select_sound(s: String) -> void:
 
 func _load() -> void:
 	_loaded = true
+	Global.load_sound_info()
 	all_sounds.clear()
 	replaced.clear()
 	var root := Global.sound_dir()
@@ -104,7 +111,8 @@ func _fill() -> void:
 	var n := 0
 	var sel_item: TreeItem = null
 	for rel in all_sounds:
-		if needle != "" and not rel.to_lower().contains(needle):
+		var desc := Global.sound_description(rel)
+		if needle != "" and not (rel.to_lower().contains(needle) or desc.to_lower().contains(needle)):
 			continue
 		var is_replaced := replaced.has(rel)
 		if replaced_only.button_pressed and not is_replaced:
@@ -112,8 +120,12 @@ func _fill() -> void:
 		var it := list.create_item(root)
 		it.set_text(0, rel.substr(rel.find("/") + 1))
 		it.set_icon(0, SOUND_ICON)
-		if rel.begins_with("SFX/"):
-			it.set_text(1, "Sound/SFX/%s.wav" % rel.get_file().get_basename())
+		it.set_text(1, desc)
+		it.set_tooltip_text(1, desc)
+		if Global.sound_notes.has(rel):
+			it.set_custom_color(1, NOTE_COLOR)
+		elif not Global.sound_info.get(rel, {}).has("text"):
+			it.set_custom_color(1, DIM_COLOR)
 		it.set_text(2, "Replaced" if is_replaced else "")
 		if is_replaced:
 			for c in 3:
