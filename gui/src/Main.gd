@@ -6,6 +6,9 @@ extends Control
 var _confirm_action := Callable()
 var _quitting := false
 var _quit_dialog: ConfirmationDialog
+var _left_docks_dragged := false
+var _fitting := false
+var _refit := false
 
 @onready var top_menu := %TopMenuContainer
 @onready var ui_split: VSplitContainer = %UI
@@ -13,6 +16,8 @@ var _quit_dialog: ConfirmationDialog
 @onready var bottom_panel := %BottomPanel
 @onready var script_editor := %Scripts
 @onready var confirm_dialog: ConfirmationDialog = %ConfirmDialog
+@onready var left_docks: VSplitContainer = $Background/MenuAndUI/UI/Docks/LeftDocks
+@onready var mod_dock: ScrollContainer = $Background/MenuAndUI/UI/Docks/LeftDocks/DockSlotLeftUL/Mod
 
 
 func _ready() -> void:
@@ -35,7 +40,31 @@ func _ready() -> void:
 	if Global.game_dir() == "":
 		Workflow.detect_game()
 		Global.busy_changed.connect(_first_run_check, CONNECT_ONE_SHOT)
+	# open the Mod dock tall enough to show all of it; once the divider is dragged, leave it where it was put
+	left_docks.dragged.connect(func(_o: int) -> void: _left_docks_dragged = true)
+	mod_dock.get_child(0).minimum_size_changed.connect(_fit_mod_dock, CONNECT_DEFERRED)
+	_fit_mod_dock.call_deferred()
 	_cmdline_actions()
+
+
+## Moves the divider between the Mod and FileSystem docks so the Mod dock needs no scrollbar, keeping at least
+## a third of the column for the FileSystem dock.
+func _fit_mod_dock() -> void:
+	if _fitting:
+		_refit = true   # the content changed again while waiting: measure once more afterwards
+		return
+	_fitting = true
+	_refit = true
+	while _refit and not _left_docks_dragged:
+		_refit = false
+		for i in 2:
+			await get_tree().process_frame   # let the dock and its wrapped hint text take their size first
+		var want: float = (mod_dock.get_child(0) as Control).get_combined_minimum_size().y
+		var most := left_docks.size.y * 2.0 / 3.0
+		var change := roundi(minf(want, most) - mod_dock.size.y)
+		if change != 0 and not _left_docks_dragged:
+			left_docks.split_offset += change
+	_fitting = false
 
 
 func _first_run_check(_busy: bool) -> void:
