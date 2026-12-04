@@ -54,7 +54,7 @@ the command-line tool that does the work. The app runs it for every action, and 
 ```
 
 This writes `dist\dcotemod.exe`, a single file that runs without .NET installed, and `dist\DCoTEModStudio.exe`.
-Without `-Godot`, only the command-line tool is built.
+Without `-Godot`, the script looks for Godot in the usual places; `-NoGui` builds only the command-line tool.
 
 ### Use the app
 
