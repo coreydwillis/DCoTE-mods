@@ -14,6 +14,7 @@ namespace DCoTEMods.Formats
     {
         public int Index, Type, Parent, Child, Sibling, Id;
         public Matrix4x4 Local, World; // row vectors: p' = p * M (Direct3D)
+        public int LocalAt = -1;       // DYNL only: where Local starts in the chunk (World follows it)
     }
 
     internal sealed class XbdShape
@@ -99,7 +100,7 @@ namespace DCoTEMods.Formats
         {
             string dir = Dir(game);
             var x = new XbdLevel { Name = name };
-            x.ReadChunks(File.ReadAllBytes(Path.Combine(dir, name + ".xbd")));
+            x.ReadChunks(File.ReadAllBytes(ModCopy(game, Path.Combine(dir, name + ".xbd"))));   // with moved props
             x.Resources = File.ReadAllBytes(ModCopy(game, Path.Combine(dir, name + ".pc.xbd")));
             x.ReadResources(x.Resources, x.Textures, x.Buffers);
             // textures shared by all levels: object texture ids below 20000
@@ -167,6 +168,14 @@ namespace DCoTEMods.Formats
             }
         }
 
+        /// <summary>The props of a DYNL chunk alone (no resources): for finding where their matrices are.</summary>
+        public static List<XbdObject> ParseObjects(byte[] dynl, string name)
+        {
+            var x = new XbdLevel { Name = name };
+            x.ReadObjects(dynl);
+            return x.Objects;
+        }
+
         private void ReadObjects(byte[] d)
         {
             var r = new NafLevel.Reader(d, Name + ".xbd DYNL");
@@ -199,6 +208,7 @@ namespace DCoTEMods.Formats
             {
                 var n = new XbdNode { Index = k, Type = r.U16(), Parent = Opt(r.U16()), Child = Opt(r.U16()), Sibling = Opt(r.U16()), Id = r.U16() };
                 r.U16();
+                n.LocalAt = r.Pos;
                 n.Local = Matrix(r);
                 n.World = Matrix(r);
                 o.Nodes.Add(n);

@@ -10,6 +10,8 @@ const ViewerCamera := preload("res://src/UI/MainScreens/LevelViewer/ViewerCamera
 
 var _loaded := false
 var _archives: PackedStringArray = []
+var _last_stats: Array = []      # the open object's numbers, to show the Inspector again
+var _moves := {}                 # level -> {prop id: [x, y, z metres, turn degrees]} (dcotemod model moves)
 var _contents := {}              # archive -> [[group, id, label, detail], ...] once read
 var _archive := ""
 var _object := ""                # the id dcotemod model export takes: "5" for a prop
@@ -188,6 +190,7 @@ func _load_archives() -> void:
 			(_contents[a] as Array).sort_custom(func(x: Array, y: Array) -> bool: return x[0] > y[0] if x[0] != y[0] else x[1].naturalnocasecmp_to(y[1]) < 0)
 		_fill_lists()
 		_fill_tree()
+		_load_moves()
 		status_label.text = "Open a level on the left and pick a prop or character."
 		if _pending.has("object"):
 			var o: Array = _pending["object"]
@@ -485,6 +488,7 @@ func _load(path: String) -> void:
 
 ## The open object's details in the Inspector, and for a character, links to its voice lines and textures.
 func _inspect(verts: int, tris: int, meshes: int, textures: int) -> void:
+	_last_stats = [verts, tris, meshes, textures]
 	var entry: Array = []
 	for e in _contents.get(_archive, []):
 		if e[1] == _object:
@@ -526,8 +530,63 @@ func _inspect(verts: int, tris: int, meshes: int, textures: int) -> void:
 			"The textures this prop uses"])
 	buttons.append(["Sounds of " + sound_level, func() -> void: Global.sound_filter_requested.emit("level", sound_level),
 		"The Sounds screen, filtered to this level's sounds"])
+	if not character:
+		sections.append(_placement_section())
 	sections.append({"name": "Links", "buttons": buttons})
 	Global.inspect_info({"title": _object_label, "sections": sections})
+
+
+## Moving the open prop: nudges along each axis (Z is up), a quarter turn, and back to where the game has it. The
+## moved copy of the level goes to the game's mods folder (dcotemod model move).
+func _placement_section() -> Dictionary:
+	var m: Array = _moves.get(_archive.to_upper(), {}).get(_object, [0, 0, 0, 0])
+	var rows := [["Moved", "%.2f, %.2f, %.2f m" % [m[0], m[1], m[2]], "From where the game places it: X, Y, Z (up)"],
+		["Turned", "%d degrees" % int(m[3])]]
+	var step := 0.5
+	var b := []
+	for axis in [["X", Vector3(1, 0, 0)], ["Y", Vector3(0, 1, 0)], ["Z (up)", Vector3(0, 0, 1)]]:
+		var v: Vector3 = axis[1] * step
+		b.append(["%s +%.1f m" % [axis[0], step], _move.bind("%s,%s,%s" % [v.x, v.y, v.z], ""), "Move it %.1f m along %s" % [step, axis[0]]])
+		b.append(["%s -%.1f m" % [axis[0], step], _move.bind("%s,%s,%s" % [-v.x, -v.y, -v.z], ""), "Move it %.1f m back along %s" % [step, axis[0]]])
+	b.append(["Turn 45 degrees", _move.bind("", "45"), "Turn it about its middle (seen from above, anticlockwise)"])
+	b.append(["Put It Back", _move.bind("", "", true), "Where the game has it"])
+	return {"name": "Placement", "rows": rows, "buttons": b,
+		"text": "Moves go in the level's copy in the game's mods folder. Whether its collision moves with it is not known yet."}
+
+
+func _move(by: String, turn: String, reset := false) -> void:
+	var args := PackedStringArray(["model", "move", _archive, _object])
+	if reset:
+		args.append("--reset")
+	if by != "":
+		args += PackedStringArray(["--by", by])
+	if turn != "":
+		args += PackedStringArray(["--turn", turn])
+	var archive := _archive
+	var id := _object
+	_run(args, func(code: int, _out: String) -> void:
+		if code != 0:
+			status_label.text = "Could not move it. See the Output panel."
+			return
+		# the conversions of this level are out of date
+		DirAccess.remove_absolute(ProjectSettings.globalize_path("user://cache/models/%s/%s_%s.glb" % [CACHE_VERSION, archive, id]))
+		var lv := Global.work_dir().path_join("viewer")
+		for v in DirAccess.get_directories_at(lv):
+			for f in DirAccess.get_files_at(lv.path_join(v)):
+				if f.get_basename().to_upper() == archive.to_upper():
+					DirAccess.remove_absolute(lv.path_join(v).path_join(f))
+		get_tree().call_group("mod_dock", "refresh")
+		_load_moves(func() -> void: _open_object(id, _object_label)))
+
+
+func _load_moves(then := Callable()) -> void:
+	_run(PackedStringArray(["model", "moves", "--json"]), func(code: int, out: String) -> void:
+		var j = JSON.parse_string(out.strip_edges()) if code == 0 else null
+		_moves = j if j is Dictionary else {}
+		if not _last_stats.is_empty() and not then.is_valid():
+			_inspect.callv(_last_stats)
+		if then.is_valid():
+			then.call(), )
 
 
 func _frame() -> void:

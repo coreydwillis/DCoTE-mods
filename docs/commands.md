@@ -102,6 +102,9 @@ holds the game's art: keep it on your own PC and don't share it.
 | `dcotemod level textures <level> --out DIR` | Saves the level's textures as PNG files |
 | `dcotemod model list [<archive>]` | Lists the object archives (`Resources\Xbox\*.xbd`), or the objects in one |
 | `dcotemod model export <archive> <n,n\|all> [--out F] [--no-textures] [--scale S]` | Writes some or all of an archive's objects to a `.glb` |
+| `dcotemod model move <level> <n> --by X,Y,Z [--turn DEG]` | Moves prop n by X,Y,Z metres (Z up) and turns it about its middle, adding to earlier moves; written to the level's copy in the mods folder |
+| `dcotemod model move <level> <n> --reset` / `--all` | Puts one prop, or every prop of the level, back |
+| `dcotemod model moves [--json]` | Lists the moved props |
 
 Objects with a skinned body (characters and creatures) export with that body misshapen at the origin, because the
 bones are not read yet; their rigid parts come out where they belong.

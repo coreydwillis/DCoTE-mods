@@ -23,6 +23,8 @@ func _ready() -> void:
 	get_ok_button().text = "Export"
 	confirmed.connect(_export)
 	name_edit.text_changed.connect(func(_t: String) -> void: _update())
+	if Global.cmd_arg("export-pack") != "":   # testing
+		get_tree().create_timer(3.0).timeout.connect(popup_export)
 
 
 ## The folder name for a pack name; the same rule as dcotemod's ModPack.MakeId.
@@ -67,7 +69,7 @@ func popup_export() -> void:
 	settings_box.button_pressed = true
 	sounds_box.button_pressed = sounds > 0
 	_update()
-	popup_centered(Vector2i(560, 0))
+	popup_centered(Vector2i(int(560 * Global.ui_scale()), 0))
 	name_edit.grab_focus()
 	name_edit.select_all()
 
@@ -87,6 +89,7 @@ func _update() -> void:
 	id_label.text = id
 	var exists := FileAccess.file_exists(dest.path_join("modpack.json"))
 	summary.text = ("Replaces the pack in " if exists else "Saved to ") + dest
+	summary.tooltip_text = summary.text
 	get_ok_button().disabled = name_edit.text.strip_edges() == ""
 
 

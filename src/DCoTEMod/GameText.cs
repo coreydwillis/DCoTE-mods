@@ -181,6 +181,7 @@ namespace DCoTEMods
                 string mod = Path.Combine(Game.ModsDir(game), Path.GetRelativePath(game, file));
                 byte[] data = File.ReadAllBytes(file);
                 byte[] changed = edits.Count > 0 ? Rewrite(data, sig, edits) : null;
+                changed = PropMoves.Apply(game, file, changed ?? data) ?? changed;   // a level's moved props go in the same copy
                 if (changed == null)
                 {
                     if (File.Exists(mod)) File.Delete(mod);
@@ -191,6 +192,16 @@ namespace DCoTEMods
                 written++;
             }
             return written;
+        }
+
+        /// <summary>A level archive with the text edits applied, or null when it has none (for PropMoves).</summary>
+        public static byte[] Rewritten(string game, string file, byte[] data)
+        {
+            var edits = Edits(game);
+            if (edits.Count == 0) return null;
+            if (LanguageTable.ReadChunk(file, "LNGL") != null) return Rewrite(data, "LNGL", edits);
+            if (LanguageTable.ReadChunk(file, "LNGC") != null) return Rewrite(data, "LNGC", edits);
+            return null;
         }
 
         /// <summary>The archive with its text chunk's lines changed, or null when none of them is.</summary>

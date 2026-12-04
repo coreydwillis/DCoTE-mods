@@ -55,6 +55,7 @@
 | ✅ | Animated props (skinned meshes in `DYNL`) placed by their bones: each vertex goes through its bones' inverse bind matrices and node matrices, blended by its weights (4 bone bytes at 12, 4 weight bytes at 16; a missing last weight is the rest of 255). The car in 02_STREETS_ONE_PT1 (object 13) is right |
 | ✅ | Animated props whose texture set names a normal map as the colour (02_STREETS_ONE_PT1 object 14) get the object's other colour texture; normal maps are told apart by their colours (olive: red and green near the middle, little blue) |
 | ✅ | Animated props' triangles: a skinned shape in `DYNL` stores its index list twice, and only the second matches the order of its vertex buffer (the first draws shards). Using the second fixed 02_STREETS_ONE_PT1 objects 13, 14 and 16. Checked and ruled out on the way: the vertex buffer matching (by order, exact counts), bone palettes (one, listing every bone) and bone matrices |
+| 🧪 | Moving and turning props: `dcotemod model move <LEVEL> <n> --by X,Y,Z --turn DEG` (metres, Z up) and the Placement buttons in the Models screen's Inspector. Every node matrix of the prop is changed in a copy of the level's `.xbd` in the mods folder (the same copy text edits use; both are applied together). Checked by reading the copy back: the prop moves and turns about its middle. Not yet seen in the game |
 | ✅ | Links between screens: a character to its voice lines, its textures and the same character in other levels; a sound's speaker to their model; a texture to the models that use it |
 | ✅ | Textures: view every texture of a `.pc.xbd`, `.pc.naf` or `.bmp`, see which models use it, replace it or restore it, written to the mods folder |
 | 🧪 | Replaced menu pictures (such as `MainMenu\SEPIA_OVERLAY.tga`) in the game. The game loads these through `d3dx9_28.dll`, which the mods-folder hook did not cover; HD Patch PR #9 adds it. Needs the new `CoCHD_Setup.exe` installed and a check in game |
@@ -105,7 +106,7 @@ The level geometry itself (rooms, walls, floors) is in `Backgrounds\<LEVEL>\NifE
 | Feature | Status | Feasibility | Next step |
 |---|---|---|---|
 | Animations (play them in the Models screen, export them) | ❓ | Hard: `RESL` must be decoded | Find the per-bone key layout in `RESL` |
-| Moving props in a level | ❓ | Likely for props, with care | Change one prop's root matrix in `DYNL` and look in game |
+| Moving props in a level | 🧪 | Built: `dcotemod model move` and the Models screen's Placement buttons | Look in game: does it draw, in which rooms, and does its collision follow |
 | Moving doors, triggers, spawn points | ❓ | Unknown until `DOBS` is decoded | Decode the data after the `DOBS` name table |
 | Placing things with scripts | ✅ | Possible today | Scripts spawn characters at named points, open doors, move cameras |
 | Hit boxes and collision | ❓ | Possibly, by editing values in place | Grow one bone record in `CHAR` and test shots |
@@ -124,6 +125,10 @@ This is the biggest remaining piece of work on the formats. Animated props in `D
 Trololp's COC_DCoTE_export (no license, so only read for reference) may describe more of it.
 
 ### Moving objects (level editing)
+
+**Built, not yet tried in the game.** `dcotemod model move` rewrites the prop's node matrices (the root's local and
+every node's world matrix) in the mods copy; `model moves` lists them and `--reset` / `--all` put them back. The open
+questions below are what a test in the game answers.
 
 **Likely possible for props, with care.** A prop's place is the world matrix of its root node in `DYNL`, a plain 4x4
 float matrix that the reader already finds. Changing those 64 bytes keeps the file the same size, so an edited
