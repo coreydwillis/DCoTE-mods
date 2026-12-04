@@ -17,6 +17,7 @@ The following options work with every command:
 | `dcotemod build [--add-to <bundle>]` | Compiles changed sources and rebuilds all bundles into `work\bat`. `--add-to` adds new sources to the end of that bundle's list |
 | `dcotemod install` | Backs up the original bundles once to `Scripts\_dcotemod_original`, then copies `work\bat\*.bat` into `Scripts\` |
 | `dcotemod restore` | Copies the backed-up originals back into `Scripts\` |
+| `dcotemod run` | Starts the game the way the HD Patch launcher does: from its `Engine` folder, with the foreground. Mod Studio's Run button uses it |
 | `dcotemod verify` | Splits and rejoins every bundle, and decompiles and recompiles every script, in a temporary folder. The game is not touched |
 
 ## Sounds

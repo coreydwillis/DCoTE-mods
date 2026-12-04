@@ -25,6 +25,7 @@ namespace DCoTEMods
                 switch (args[0].ToLowerInvariant())
                 {
                     case "game": return Commands.Game(opts);
+                    case "run": return Commands.Run(opts);
                     case "extract": return Commands.Extract(opts);
                     case "build": return Commands.Build(opts);
                     case "install": return Commands.Install(opts);
@@ -86,6 +87,7 @@ Workflow (game = the folder that holds Engine\ and Scripts\; found automatically
                                              --add-to puts new .hfs files into bundle B (e.g. 04_jail_break)
   dcotemod install [--work W] [--game G]     back up the original .bat files once, copy the rebuilt ones in
   dcotemod restore [--game G]                put the original .bat files back
+  dcotemod run     [--game G]                start the game the way the HD Patch launcher does
   dcotemod status  [--work W]                list the scripts you changed
 
 Low level (the sucklead tool chain):

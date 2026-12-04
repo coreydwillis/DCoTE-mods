@@ -20,6 +20,44 @@ namespace DCoTEMods
             return 0;
         }
 
+        /// <summary>Starts the game as the HD Patch launcher does: from its Engine folder, through the shell, and
+        /// lets it take the foreground, which it needs at startup. Started through "cmd /c start", it closed after a
+        /// few seconds.</summary>
+        public static int Run(Options opts)
+        {
+            string game = DCoTEMods.Game.Locate(opts);
+            string engine = Path.Combine(game, "Engine");
+            string exe = Path.Combine(engine, "CoCMainWin32.exe");
+            if (!File.Exists(exe))
+                throw new FileNotFoundException("Game program not found: " + exe);
+            AllowSetForegroundWindow(-1);   // ASFW_ANY
+            var p = Process.Start(new ProcessStartInfo(exe) { WorkingDirectory = engine, UseShellExecute = true });
+            // bring its window to the front once it has one
+            var until = DateTime.Now.AddSeconds(20);
+            while (p != null && !p.HasExited && DateTime.Now < until)
+            {
+                p.Refresh();
+                if (p.MainWindowHandle != IntPtr.Zero)
+                {
+                    SetForegroundWindow(p.MainWindowHandle);
+                    break;
+                }
+                System.Threading.Thread.Sleep(100);
+            }
+            if (p == null || p.HasExited)
+            {
+                Console.Error.WriteLine("The game closed right after starting.");
+                return 1;
+            }
+            Console.WriteLine("Started " + exe);
+            return 0;
+        }
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern bool AllowSetForegroundWindow(int processId);
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern bool SetForegroundWindow(IntPtr hWnd);
+
         // ---- workflow ------------------------------------------------------------------------
 
         public static int Extract(Options opts)

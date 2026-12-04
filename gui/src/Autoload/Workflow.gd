@@ -92,7 +92,15 @@ func _install_after_build(ok: bool, then_call: Callable) -> void:
 	if not ok:
 		Global.log_error("Build failed; nothing was installed.")
 		return
-	Global.run(PackedStringArray(["install"]) + Global.work_args() + Global.game_args(), _after_install.bind(then_call))
+	_run_when_free(PackedStringArray(["install"]) + Global.work_args() + Global.game_args(), _after_install.bind(then_call))
+
+
+## Runs dcotemod once the current task is done. A step of a chain uses this: the step before it may have set off
+## another task (a script status check after a build), and the runner takes one task at a time.
+func _run_when_free(args: PackedStringArray, on_done := Callable()) -> void:
+	while Global.is_busy():
+		await Global.runner.busy_changed
+	Global.run(args, on_done)
 
 
 func _after_install(code: int, _out: String, then_call: Callable) -> void:
@@ -147,16 +155,14 @@ func launch_game() -> void:
 	if not FileAccess.file_exists(exe):
 		Global.log_error("Game program not found: " + exe)
 		return
-	# "start /D" sets the working folder; the game expects to run from its Engine folder.
-	# start takes its first quoted argument as the window title. Godot drops an empty "" argument, which made start
-	# take the game's path as the title and run nothing, so the title must be non-empty and contain a space, which
-	# makes Godot quote it.
-	var pid := OS.create_process("cmd.exe", ["/c", "start", "Call of Cthulhu", "/D", exe.get_base_dir().replace("/", "\\"), exe.replace("/", "\\")])
-	if pid <= 0:
-		Global.log_error("Could not start " + exe)
-		return
-	Global.log_message("> Started " + exe.get_file(), Global.LogKind.COMMAND)
-	_set_running(true)
+	# dcotemod starts it as the HD Patch launcher does: from its Engine folder, and lets it take the foreground.
+	# Started through "cmd /c start", it closed after a few seconds.
+	_run_when_free(PackedStringArray(["run"]) + Global.game_args(), _after_launch)
+
+
+func _after_launch(code: int, _out: String) -> void:
+	if code == 0:
+		_set_running(true)
 
 
 ## Like Stop (F8) in Godot: closes the game.

@@ -21,6 +21,7 @@ func _ready() -> void:
 func popup_settings() -> void:
 	for key in edits:
 		edits[key].text = _current(key)
+	reset_size()   # fit the content: the window keeps a size it grew to before
 	popup_centered()
 
 
