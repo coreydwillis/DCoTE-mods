@@ -4,9 +4,9 @@
 ## rooms and objects, isolate one, and export the .glb for Blender or any glTF tool.
 extends HSplitContainer
 
-enum ViewMenu { TEXTURES, LIGHTING, LIGHTMAPS, ROOMS, OBJECTS, WIREFRAME, FRAME, ISOLATE, HELPERS }
+enum ViewMenu { TEXTURES, LIGHTING, LIGHTMAPS, ROOMS, OBJECTS, WIREFRAME, FRAME, ISOLATE, HELPERS, ANIMATED }
 
-const CACHE_FOLDER := "viewer"
+const CACHE_FOLDER := "viewer/v2"   # bump when dcotemod converts levels differently
 const ROOM_ICON := preload("res://assets/graphics/icons/godot/3D.svg")
 const OBJECT_ICON := preload("res://assets/graphics/icons/godot/Tools.svg")
 const FOLDER_ICON := preload("res://assets/graphics/icons/godot/Folder.svg")
@@ -19,7 +19,7 @@ var _materials: Array[BaseMaterial3D] = []
 var _lightmaps := {}  # material -> Texture2D
 # the baked lighting is very dark without the game's dynamic lights, so it starts off
 var _show := {"textures": true, "lighting": false, "lightmaps": false, "rooms": true, "objects": true, "helpers": false,
-	"wireframe": false}
+	"wireframe": false, "animated": false}
 var _isolated: Node3D
 var _filling := false
 var _load_thread: Thread
@@ -78,6 +78,8 @@ func _ready() -> void:
 	popup.add_check_item("Rooms", ViewMenu.ROOMS)
 	popup.add_check_item("Objects", ViewMenu.OBJECTS)
 	popup.add_check_item("Untextured Surfaces", ViewMenu.HELPERS)
+	popup.add_check_item("Animated Objects (rest pose)", ViewMenu.ANIMATED)
+	popup.set_item_tooltip(popup.get_item_index(ViewMenu.ANIMATED), "Skinned props (ropes, arms, creatures) the game poses by animation. Without it they show in their rest pose, which looks scrambled")
 	popup.add_separator()
 	popup.add_check_item("Wireframe", ViewMenu.WIREFRAME)
 	popup.add_separator()
@@ -271,6 +273,10 @@ func _apply_view() -> void:
 			var n := _group_node(group)
 			if n:
 				n.visible = _show[group]
+		var objects := _group_node("objects")
+		if objects:
+			for mi in objects.find_children("*(animated)*", "MeshInstance3D", true, false):
+				mi.visible = _show["animated"]
 
 
 func _on_view_menu(id: int) -> void:
@@ -282,6 +288,7 @@ func _on_view_menu(id: int) -> void:
 		ViewMenu.OBJECTS: _show["objects"] = not _show["objects"]
 		ViewMenu.WIREFRAME: _show["wireframe"] = not _show["wireframe"]
 		ViewMenu.HELPERS: _show["helpers"] = not _show["helpers"]
+		ViewMenu.ANIMATED: _show["animated"] = not _show["animated"]
 		ViewMenu.FRAME:
 			frame_selected()
 			return
@@ -292,7 +299,7 @@ func _on_view_menu(id: int) -> void:
 func _sync_view_menu() -> void:
 	var p := view_menu.get_popup()
 	var keys := {ViewMenu.TEXTURES: "textures", ViewMenu.LIGHTING: "lighting", ViewMenu.LIGHTMAPS: "lightmaps",
-		ViewMenu.ROOMS: "rooms", ViewMenu.OBJECTS: "objects", ViewMenu.HELPERS: "helpers", ViewMenu.WIREFRAME: "wireframe"}
+		ViewMenu.ROOMS: "rooms", ViewMenu.OBJECTS: "objects", ViewMenu.HELPERS: "helpers", ViewMenu.WIREFRAME: "wireframe", ViewMenu.ANIMATED: "animated"}
 	for id in keys:
 		p.set_item_checked(p.get_item_index(id), _show[keys[id]])
 

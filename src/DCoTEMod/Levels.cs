@@ -381,7 +381,8 @@ namespace DCoTEMods
                     string kind = meshGroup.First().Kind;
                     g.Node(new JsonObject
                     {
-                        ["name"] = characters ? $"{title} {meshGroup.First().Part}" : $"Object {o.Index} mesh {meshGroup.Key}",
+                        // skinned meshes of props (ropes, arms, creatures) are posed by animation in the game; here they are in their rest pose
+                        ["name"] = characters ? $"{title} {meshGroup.First().Part}" : $"Object {o.Index} mesh {meshGroup.Key}{(kind == "skinned" ? " (animated)" : "")}",
                         ["mesh"] = g.Mesh($"mesh {meshGroup.Key}", prims),
                         ["extras"] = new JsonObject { ["dcote"] = new JsonObject { [key] = o.Index, ["kind"] = kind } },
                     }, objectNode);
