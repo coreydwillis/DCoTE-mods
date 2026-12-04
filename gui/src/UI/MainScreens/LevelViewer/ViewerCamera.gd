@@ -1,0 +1,105 @@
+## The viewer's camera, driven like the Godot editor's 3D viewport: hold the right mouse button to look around and
+## move with W A S D (Q and E down and up, Shift faster), the wheel changes the fly speed while looking; the middle
+## mouse button orbits around the point in front, Shift + middle pans, the wheel alone zooms.
+extends Camera3D
+
+signal speed_changed(speed: float)
+
+var fly_speed := 8.0
+var orbit_distance := 10.0
+var _looking := false
+var _orbiting := false
+var _panning := false
+var _yaw := 0.0
+var _pitch := 0.0
+
+
+func _ready() -> void:
+	_sync_angles()
+
+
+func _sync_angles() -> void:
+	var e := global_transform.basis.get_euler()
+	_pitch = e.x
+	_yaw = e.y
+
+
+## Looks at the box from a three-quarter view, far enough to fit it.
+func frame(box: AABB) -> void:
+	var radius := maxf(box.size.length() * 0.5, 0.5)
+	orbit_distance = radius / tan(deg_to_rad(fov * 0.5)) * 1.1
+	var dir := Vector3(0.6, 0.55, 0.6).normalized()
+	global_position = box.get_center() + dir * orbit_distance
+	look_at(box.get_center())
+	_sync_angles()
+	fly_speed = clampf(radius * 0.25, 1.0, 40.0)
+	speed_changed.emit(fly_speed)
+	far = maxf(1000.0, orbit_distance * 8.0)
+
+
+func handle_input(event: InputEvent) -> bool:
+	if event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		match mb.button_index:
+			MOUSE_BUTTON_RIGHT:
+				_looking = mb.pressed
+				Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if _looking else Input.MOUSE_MODE_VISIBLE
+				return true
+			MOUSE_BUTTON_MIDDLE:
+				_orbiting = mb.pressed and not mb.shift_pressed
+				_panning = mb.pressed and mb.shift_pressed
+				return true
+			MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN:
+				if not mb.pressed:
+					return true
+				var up := mb.button_index == MOUSE_BUTTON_WHEEL_UP
+				if _looking:
+					fly_speed = clampf(fly_speed * (1.2 if up else 1.0 / 1.2), 0.25, 500.0)
+					speed_changed.emit(fly_speed)
+				else:
+					var step := orbit_distance * 0.15 * (1.0 if up else -1.0)
+					global_position -= global_transform.basis.z * step
+					orbit_distance = maxf(orbit_distance - step, 0.5)
+				return true
+	elif event is InputEventMouseMotion:
+		var mm := event as InputEventMouseMotion
+		if _looking:
+			_yaw -= mm.relative.x * 0.004
+			_pitch = clampf(_pitch - mm.relative.y * 0.004, -1.55, 1.55)
+			global_transform.basis = Basis.from_euler(Vector3(_pitch, _yaw, 0))
+			return true
+		if _orbiting:
+			var pivot := global_position - global_transform.basis.z * orbit_distance
+			_yaw -= mm.relative.x * 0.006
+			_pitch = clampf(_pitch - mm.relative.y * 0.006, -1.55, 1.55)
+			global_transform.basis = Basis.from_euler(Vector3(_pitch, _yaw, 0))
+			global_position = pivot + global_transform.basis.z * orbit_distance
+			return true
+		if _panning:
+			var k := orbit_distance * 0.0015
+			global_position += (-global_transform.basis.x * mm.relative.x + global_transform.basis.y * mm.relative.y) * k
+			return true
+	return false
+
+
+func release() -> void:
+	_looking = false
+	_orbiting = false
+	_panning = false
+	if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func _process(delta: float) -> void:
+	if not _looking:
+		return
+	var dir := Vector3.ZERO
+	if Input.is_key_pressed(KEY_W): dir -= global_transform.basis.z
+	if Input.is_key_pressed(KEY_S): dir += global_transform.basis.z
+	if Input.is_key_pressed(KEY_A): dir -= global_transform.basis.x
+	if Input.is_key_pressed(KEY_D): dir += global_transform.basis.x
+	if Input.is_key_pressed(KEY_E): dir += Vector3.UP
+	if Input.is_key_pressed(KEY_Q): dir -= Vector3.UP
+	if dir != Vector3.ZERO:
+		var speed := fly_speed * (3.0 if Input.is_key_pressed(KEY_SHIFT) else 1.0)
+		global_position += dir.normalized() * speed * delta

@@ -66,10 +66,8 @@ icon = ExtResource("8")
 
 [node name="Levels" type="Button" parent="HBox/MainScreens"]
 layout_mode = 2
-visible = false
-tooltip_text = "3D level viewer (coming later)"
+tooltip_text = "View the levels and their objects in 3D, and export them to glTF"
 theme_type_variation = &"MainScreenButton"
-disabled = true
 toggle_mode = true
 text = "Levels"
 icon = ExtResource("4")

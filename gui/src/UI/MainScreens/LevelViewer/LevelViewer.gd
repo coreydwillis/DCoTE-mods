@@ -1,0 +1,507 @@
+## The Levels main screen: a 3D viewer for the game's levels and the objects in them (props, doors, machinery,
+## characters in their bind pose). dcotemod converts a level to glTF once (cached in the work folder's viewer
+## folder); this screen loads it, applies the game's blend modes and lightmaps, and lets you fly through it, hide
+## rooms and objects, isolate one, and export the .glb for Blender or any glTF tool.
+extends HSplitContainer
+
+enum ViewMenu { TEXTURES, LIGHTING, LIGHTMAPS, ROOMS, OBJECTS, WIREFRAME, FRAME, ISOLATE, HELPERS }
+
+const CACHE_FOLDER := "viewer"
+const ROOM_ICON := preload("res://assets/graphics/icons/godot/3D.svg")
+const OBJECT_ICON := preload("res://assets/graphics/icons/godot/Tools.svg")
+const FOLDER_ICON := preload("res://assets/graphics/icons/godot/Folder.svg")
+
+var level := ""
+var _levels_loaded := false
+var _scene: Node3D
+var _state: GLTFState
+var _materials: Array[BaseMaterial3D] = []
+var _lightmaps := {}  # material -> Texture2D
+# the baked lighting is very dark without the game's dynamic lights, so it starts off
+var _show := {"textures": true, "lighting": false, "lightmaps": false, "rooms": true, "objects": true, "helpers": false,
+	"wireframe": false}
+var _isolated: Node3D
+var _filling := false
+var _load_thread: Thread
+var _pending_export := ""
+
+@onready var level_list: ItemList = %LevelList
+@onready var filter_edit: LineEdit = %ContentFilter
+@onready var content: Tree = %Content
+@onready var view_menu: MenuButton = %ViewMenu
+@onready var isolate_button: Button = %Isolate
+@onready var export_button: Button = %ExportGltf
+@onready var reconvert_button: Button = %Reconvert
+@onready var viewport_container: SubViewportContainer = %ViewportContainer
+@onready var viewport: SubViewport = %Viewport
+@onready var world_root: Node3D = %World
+@onready var camera: Camera3D = %Camera
+@onready var environment: WorldEnvironment = %Environment
+@onready var overlay: Label = %Overlay
+@onready var status_label: Label = %Status
+@onready var export_dialog: FileDialog = %ExportDialog
+
+
+func _ready() -> void:
+	visibility_changed.connect(_on_visibility_changed)
+	level_list.item_selected.connect(func(i: int) -> void: open_level(level_list.get_item_text(i)))
+	content.item_edited.connect(_on_item_edited)
+	content.item_activated.connect(_on_item_activated)
+	content.item_selected.connect(_on_item_selected)
+	filter_edit.text_changed.connect(func(_t: String) -> void: _fill_tree())
+	isolate_button.toggled.connect(_on_isolate_toggled)
+	export_button.pressed.connect(_on_export_pressed)
+	reconvert_button.pressed.connect(func() -> void: if level != "": open_level(level, true))
+	export_dialog.file_selected.connect(_on_export_file)
+	viewport_container.gui_input.connect(_on_viewport_input)
+	viewport_container.mouse_exited.connect(func() -> void: camera.release())
+	camera.speed_changed.connect(func(_s: float) -> void: _update_overlay())
+	content.set_column_expand(0, true)
+	var popup := view_menu.get_popup()
+	popup.add_check_item("Textures", ViewMenu.TEXTURES)
+	popup.add_check_item("Baked Lighting", ViewMenu.LIGHTING)
+	popup.add_check_item("Lightmaps", ViewMenu.LIGHTMAPS)
+	popup.add_separator()
+	popup.add_check_item("Rooms", ViewMenu.ROOMS)
+	popup.add_check_item("Objects", ViewMenu.OBJECTS)
+	popup.add_check_item("Untextured Surfaces", ViewMenu.HELPERS)
+	popup.add_separator()
+	popup.add_check_item("Wireframe", ViewMenu.WIREFRAME)
+	popup.add_separator()
+	popup.add_item("Frame Selection", ViewMenu.FRAME, KEY_F)
+	popup.id_pressed.connect(_on_view_menu)
+	for key in _show:
+		var v := Global.cmd_arg(key)
+		if v != "":
+			_show[key] = v == "1"
+	_sync_view_menu()
+	_set_loaded(false)
+	_update_overlay()
+
+
+func _on_visibility_changed() -> void:
+	if is_visible_in_tree() and not _levels_loaded:
+		load_levels()
+
+
+func load_levels() -> void:
+	if not Global.is_game_valid():
+		status_label.text = "Set the game folder first (Project > Project Settings)."
+		return
+	_levels_loaded = true
+	Global.run(PackedStringArray(["level", "list"]) + Global.game_args(), _on_levels, true)
+
+
+func _on_levels(code: int, out: String) -> void:
+	level_list.clear()
+	if code != 0:
+		_levels_loaded = false
+		status_label.text = "Could not list the levels. See the Output panel."
+		return
+	for l in out.split("\n", false):
+		var name := l.strip_edges().get_slice(" ", 0)
+		if name == "" or name.begins_with("Note"):
+			continue
+		var i := level_list.add_item(name, ROOM_ICON)
+		level_list.set_item_tooltip(i, l.strip_edges())
+	status_label.text = "%d levels. Pick one to view it." % level_list.item_count
+	var wanted := Global.cmd_arg("level")
+	if wanted != "":
+		open_level(wanted)
+
+
+func _cache_path(name: String) -> String:
+	return Global.work_dir().path_join(CACHE_FOLDER).path_join(name + ".glb")
+
+
+## Converts the level if it is not cached yet, then loads it.
+func open_level(name: String, reconvert := false) -> void:
+	if Global.is_busy() or _load_thread != null:
+		status_label.text = "Busy; try again in a moment."
+		return
+	level = name
+	for i in level_list.item_count:
+		if level_list.get_item_text(i).to_lower() == name.to_lower():
+			level_list.select(i)
+	var path := _cache_path(name)
+	if reconvert or not FileAccess.file_exists(path):
+		status_label.text = "Converting %s..." % name
+		DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+		Global.run(PackedStringArray(["level", "export", name, "--out", path]) + Global.game_args(),
+			func(code: int, _out: String) -> void:
+				if code == 0:
+					_load(path)
+				else:
+					status_label.text = "Converting %s failed. See the Output panel." % name)
+	else:
+		_load(path)
+
+
+func _load(path: String) -> void:
+	status_label.text = "Loading %s..." % level
+	_set_loaded(false)
+	_load_thread = Thread.new()
+	_load_thread.start(_load_work.bind(path))
+
+
+func _load_work(path: String) -> void:
+	var doc := GLTFDocument.new()
+	var state := GLTFState.new()
+	var err := doc.append_from_file(path, state)
+	var scene: Node3D = doc.generate_scene(state) if err == OK else null
+	call_deferred("_on_loaded", scene, state, err)
+
+
+func _on_loaded(scene: Node3D, state: GLTFState, err: int) -> void:
+	_load_thread.wait_to_finish()
+	_load_thread = null
+	if _scene:
+		_scene.queue_free()
+		_scene = null
+	_isolated = null
+	isolate_button.set_pressed_no_signal(false)
+	if scene == null:
+		status_label.text = "Could not load the converted level (error %d). Try Reconvert." % err
+		return
+	_scene = scene
+	_state = state
+	world_root.add_child(scene)
+	_prepare_materials()
+	_apply_view()
+	_fill_tree()
+	var rooms := _group_node("rooms")
+	camera.frame(_bounds(rooms if rooms else scene))
+	_set_loaded(true)
+	status_label.text = "%s: %d rooms, %d objects, %s triangles." % [level, _count("rooms"), _count("objects"), _tri_text()]
+	_update_overlay()
+	var room := Global.cmd_arg("room")
+	if room != "":
+		_select_by_name(room)
+
+
+func _set_loaded(loaded: bool) -> void:
+	export_button.disabled = not loaded
+	reconvert_button.disabled = level == ""
+	isolate_button.disabled = not loaded
+	view_menu.disabled = not loaded
+
+
+# ---- materials --------------------------------------------------------------------------------------
+
+## The glTF materials carry the game's blend mode and lightmap in their extras ("dcote").
+func _prepare_materials() -> void:
+	_materials.clear()
+	_lightmaps.clear()
+	var json: Dictionary = _state.json
+	var extras_by_name := {}
+	for md in json.get("materials", []):
+		var d := md as Dictionary
+		extras_by_name[String(d.get("name", ""))] = d.get("extras", {}).get("dcote", {})
+	var textures := _state.get_textures()
+	var images := _state.get_images()
+	var seen := {}
+	for mi in _scene.find_children("*", "MeshInstance3D", true, false):
+		var mesh: Mesh = (mi as MeshInstance3D).mesh
+		for s in mesh.get_surface_count():
+			var m := mesh.surface_get_material(s) as BaseMaterial3D
+			if m == null or seen.has(m):
+				continue
+			seen[m] = true
+			_materials.append(m)
+			var extras: Dictionary = extras_by_name.get(m.resource_name, {})
+			# the game's lighting is baked into vertex colours and lightmaps: draw without scene lights
+			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+			match String(extras.get("blend", "opaque")):
+				"multiply":
+					m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+					m.blend_mode = BaseMaterial3D.BLEND_MODE_MUL
+				"add":
+					m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+					m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+				"alpha":
+					m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			m.set_meta("albedo_texture", m.albedo_texture)
+			# surfaces with no texture are mostly invisible helpers (portals, occluders)
+			m.set_meta("helper", m.albedo_texture == null)
+			m.set_meta("blend", String(extras.get("blend", "opaque")))
+			if extras.has("lightmap"):
+				var t: int = extras["lightmap"]
+				if t < textures.size():
+					var img := textures[t].src_image
+					if img >= 0 and img < images.size():
+						_lightmaps[m] = images[img]
+
+
+func _apply_view() -> void:
+	for m in _materials:
+		m.albedo_texture = m.get_meta("albedo_texture") if _show["textures"] else null
+		# additive glows take their strength from the vertex colours, so they always use them; multiply decals carry
+		# overbright vertex colours meant for the game's 2x modulate, so they never do
+		var blend: String = m.get_meta("blend", "")
+		m.vertex_color_use_as_albedo = blend == "add" or (_show["lighting"] and blend != "multiply")
+		if m.get_meta("helper", false):
+			m.albedo_color.a = 0.6 if _show["helpers"] else 0.0
+			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		var lm: Texture2D = _lightmaps.get(m)
+		m.detail_enabled = lm != null and _show["lightmaps"]
+		if m.detail_enabled:
+			m.detail_albedo = lm
+			m.detail_uv_layer = BaseMaterial3D.DETAIL_UV_2
+			m.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MUL
+	viewport.debug_draw = Viewport.DEBUG_DRAW_WIREFRAME if _show["wireframe"] else Viewport.DEBUG_DRAW_DISABLED
+	if _scene:
+		for group in ["rooms", "objects"]:
+			var n := _group_node(group)
+			if n:
+				n.visible = _show[group]
+
+
+func _on_view_menu(id: int) -> void:
+	match id:
+		ViewMenu.TEXTURES: _show["textures"] = not _show["textures"]
+		ViewMenu.LIGHTING: _show["lighting"] = not _show["lighting"]
+		ViewMenu.LIGHTMAPS: _show["lightmaps"] = not _show["lightmaps"]
+		ViewMenu.ROOMS: _show["rooms"] = not _show["rooms"]
+		ViewMenu.OBJECTS: _show["objects"] = not _show["objects"]
+		ViewMenu.WIREFRAME: _show["wireframe"] = not _show["wireframe"]
+		ViewMenu.HELPERS: _show["helpers"] = not _show["helpers"]
+		ViewMenu.FRAME:
+			frame_selected()
+			return
+	_sync_view_menu()
+	_apply_view()
+
+
+func _sync_view_menu() -> void:
+	var p := view_menu.get_popup()
+	var keys := {ViewMenu.TEXTURES: "textures", ViewMenu.LIGHTING: "lighting", ViewMenu.LIGHTMAPS: "lightmaps",
+		ViewMenu.ROOMS: "rooms", ViewMenu.OBJECTS: "objects", ViewMenu.HELPERS: "helpers", ViewMenu.WIREFRAME: "wireframe"}
+	for id in keys:
+		p.set_item_checked(p.get_item_index(id), _show[keys[id]])
+
+
+# ---- content tree -----------------------------------------------------------------------------------
+
+func _group_node(group: String) -> Node3D:
+	if _scene == null:
+		return null
+	for c in _scene.get_children():
+		if c is Node3D and String(c.name).to_lower() == group:
+			return c
+	return null
+
+
+func _count(group: String) -> int:
+	var n := _group_node(group)
+	return n.get_child_count() if n else 0
+
+
+func _tri_text() -> String:
+	var tris := 0
+	for m in _scene.find_children("*", "MeshInstance3D", true, false):
+		var mesh: Mesh = (m as MeshInstance3D).mesh
+		for s in mesh.get_surface_count():
+			var arrays := mesh.surface_get_arrays(s)
+			var idx: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+			tris += idx.size() / 3
+	return _thousands(tris)
+
+
+func _thousands(n: int) -> String:
+	var s := str(n)
+	var out := ""
+	while s.length() > 3:
+		out = "," + s.right(3) + out
+		s = s.left(s.length() - 3)
+	return s + out
+
+
+func _fill_tree() -> void:
+	_filling = true
+	content.clear()
+	if _scene == null:
+		_filling = false
+		return
+	var filter := filter_edit.text.strip_edges().to_lower()
+	var root := content.create_item()
+	for group in ["rooms", "objects"]:
+		var g := _group_node(group)
+		if g == null:
+			continue
+		var gi := content.create_item(root)
+		_check_item(gi, group.capitalize(), g, FOLDER_ICON)
+		for child in g.get_children():
+			var node := child as Node3D
+			var children := node.get_children().filter(func(c: Node) -> bool: return c is Node3D)
+			var label := _label(node)
+			if group == "objects" and not children.is_empty():
+				var oi := content.create_item(gi)
+				_check_item(oi, label + "  (%d)" % children.size(), node, OBJECT_ICON)
+				var any := filter == "" or label.to_lower().contains(filter)
+				for c in children:
+					var cl := _label(c)
+					if filter != "" and not cl.to_lower().contains(filter) and not label.to_lower().contains(filter):
+						continue
+					any = true
+					_check_item(content.create_item(oi), cl, c, OBJECT_ICON)
+				oi.collapsed = filter == ""
+				if not any:
+					oi.free()
+			else:
+				if filter != "" and not label.to_lower().contains(filter):
+					continue
+				_check_item(content.create_item(gi), label, node, ROOM_ICON)
+	_filling = false
+
+
+## Room names come as NDLRM_HOUSE_MORGUE_01: drop the prefix the game gives every room.
+func _label(node: Node) -> String:
+	var n := String(node.name)
+	if n.begins_with("Object"):
+		return n
+	for prefix in ["NDLRM_", "NDLRM"]:
+		if n.begins_with(prefix):
+			n = n.substr(prefix.length())
+	return n.replace("_", " ").strip_edges()
+
+
+func _check_item(item: TreeItem, text: String, node: Node3D, icon: Texture2D) -> void:
+	item.set_cell_mode(0, TreeItem.CELL_MODE_CHECK)
+	item.set_editable(0, true)
+	item.set_checked(0, node.visible)
+	item.set_text(0, text)
+	item.set_icon(0, icon)
+	item.set_metadata(0, node)
+	item.set_tooltip_text(0, "Double-click to frame it")
+
+
+func _on_item_edited() -> void:
+	if _filling:
+		return
+	var item := content.get_edited()
+	var node: Node3D = item.get_metadata(0)
+	if node:
+		node.visible = item.is_checked(0)
+
+
+func _on_item_activated() -> void:
+	frame_selected()
+
+
+func _on_item_selected() -> void:
+	var node := _selected_node()
+	if node == null:
+		return
+	if isolate_button.button_pressed:
+		_isolate(node)
+	var box := _bounds(node)
+	overlay.text = "%s\nSize %.1f x %.1f x %.1f m" % [_label(node), box.size.x, box.size.y, box.size.z]
+
+
+func _selected_node() -> Node3D:
+	var item := content.get_selected()
+	return item.get_metadata(0) if item else null
+
+
+func _select_by_name(text: String) -> void:
+	var item := content.get_root()
+	while item:
+		if item.get_text(0).to_lower().contains(text.to_lower()) and item.get_metadata(0) != null and item.get_parent() != content.get_root():
+			item.select(0)
+			content.scroll_to_item(item)
+			frame_selected()
+			return
+		item = item.get_next_in_tree()
+
+
+func frame_selected() -> void:
+	var node := _selected_node()
+	if node == null and _scene:
+		node = _scene
+	if node:
+		camera.frame(_bounds(node))
+
+
+func _bounds(node: Node3D) -> AABB:
+	var box := AABB()
+	var first := true
+	for m in [node] + node.find_children("*", "MeshInstance3D", true, false):
+		if m is MeshInstance3D and (m as MeshInstance3D).is_visible_in_tree():
+			var b: AABB = (m as MeshInstance3D).global_transform * (m as MeshInstance3D).get_aabb()
+			box = b if first else box.merge(b)
+			first = false
+	return box
+
+
+# ---- isolate ----------------------------------------------------------------------------------------
+
+func _on_isolate_toggled(on: bool) -> void:
+	if on:
+		var node := _selected_node()
+		if node == null:
+			isolate_button.set_pressed_no_signal(false)
+			status_label.text = "Select a room or object in the list to isolate it."
+			return
+		_isolate(node)
+		camera.frame(_bounds(node))
+	else:
+		_isolated = null
+		for m in _scene.find_children("*", "MeshInstance3D", true, false):
+			(m as Node3D).set_meta("isolated_hidden", false)
+			(m as GeometryInstance3D).visible = true
+		_fill_tree()
+		_apply_view()
+
+
+func _isolate(node: Node3D) -> void:
+	_isolated = node
+	for m in _scene.find_children("*", "MeshInstance3D", true, false):
+		var inside := m == node or node.is_ancestor_of(m)
+		(m as Node3D).visible = inside
+	var n: Node = node
+	while n and n != _scene:
+		(n as Node3D).visible = true
+		n = n.get_parent()
+
+
+# ---- export -----------------------------------------------------------------------------------------
+
+func _on_export_pressed() -> void:
+	export_dialog.current_file = level + ".glb"
+	export_dialog.popup_centered_ratio(0.6)
+
+
+func _on_export_file(path: String) -> void:
+	var src := _cache_path(level)
+	var err := DirAccess.copy_absolute(src, path)
+	if err == OK:
+		Global.log_message("Exported %s to %s. It contains the game's geometry and textures: keep it on your own PC." % [level, path])
+		status_label.text = "Exported to " + path
+	else:
+		Global.log_error("Could not write %s (error %d)." % [path, err])
+
+
+# ---- input ------------------------------------------------------------------------------------------
+
+func _on_viewport_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
+		viewport_container.grab_focus()
+	if camera.handle_input(event):
+		viewport_container.accept_event()
+		return
+	if event is InputEventKey and (event as InputEventKey).pressed and (event as InputEventKey).keycode == KEY_F:
+		frame_selected()
+		viewport_container.accept_event()
+
+
+func _update_overlay() -> void:
+	if _scene == null:
+		overlay.text = "Pick a level on the left.\nThe first time, it is converted from the game's files (a few seconds)."
+		return
+	overlay.text = "Right mouse: look, W A S D Q E: move (Shift faster), wheel: speed %.1f m/s\nMiddle mouse: orbit, Shift + middle: pan, wheel: zoom, F: frame selection" % camera.fly_speed
+
+
+func _exit_tree() -> void:
+	if _load_thread and _load_thread.is_started():
+		_load_thread.wait_to_finish()

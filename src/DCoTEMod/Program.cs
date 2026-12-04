@@ -41,6 +41,8 @@ namespace DCoTEMods
                     case "mods": return ModCommands.Mods(opts);
                     case "pack": return ModCommands.Pack(opts);
                     case "xml": return ModCommands.Xml(opts);
+                    case "level": return Levels.Run(opts);
+                    case "model": return Levels.Models(opts);
                     case "version": Console.WriteLine(Version); return 0;
                     default:
                         Console.Error.WriteLine($"Unknown command '{args[0]}'. Run 'dcotemod help'.");
@@ -116,6 +118,17 @@ Settings XMLs built into the game's exe (weapons, inventory, AI, ...):
   dcotemod xml get <name> <path>             one value, e.g. xml get Inventory tommygunammo/Max_Quantity
   dcotemod xml set <name> <path> <value> [--reset]
                                              keep a tweak in the work folder (pack export puts it in a pack)
+
+Levels and models (converted to glTF .glb for Blender or any glTF viewer; the files hold the game's art, so
+keep them on your own PC):
+  dcotemod level list                        the levels with geometry (the Backgrounds folders)
+  dcotemod level info <level>                rooms, shapes and textures
+  dcotemod level export <level> [--out F] [--rooms 1,2] [--no-objects] [--no-textures] [--scale S]
+                                             the level's rooms and props as one .glb (scale 0.01 = metres)
+  dcotemod level textures <level> --out DIR  the level's textures as PNG files
+  dcotemod model list [<archive>]            the object archives, or the objects in one
+  dcotemod model export <archive> <n,n|all> [--out F] [--no-textures] [--scale S]
+                                             objects as a .glb
 
 Inspection:
   dcotemod disasm <file.bin>                 header, values and opcodes of one compiled script
