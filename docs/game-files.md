@@ -7,8 +7,8 @@ each part is for.
 |---|---|---|
 | `Engine\` | `CoCMainWin32.exe` (the game) and the launcher. Also third-party DLLs and fixes, such as the widescreen and HD patches (`.asi` and `.ini`) | The built-in settings XML can be dumped and overridden with DCoTEHook (see below) |
 | `Scripts\` | 17 script bundles (`.bat`) | **Fully moddable with `dcotemod`** |
-| `Backgrounds\<LEVEL>\` | Level geometry: `NifExport.naf` / `.pc.naf`, `rooms.txt`, `PVS.txt`, `PLS.txt`, `trishapes.txt`, `textures.txt`, `banks.inf` and `Bank_*.h` | Format partly known (see `.naf` below). No tools here yet |
-| `Resources\Xbox\` | Per-level packed data `<LEVEL>.xbd` and `<LEVEL>.pc.xbd`, plus `common.xbd`. These hold character models, textures and animations | sucklead's xbdsplit (unlicensed) shows they can be taken apart and rebuilt. No tools here yet |
+| `Backgrounds\<LEVEL>\` | Level geometry: `NifExport.naf` / `.pc.naf`, `rooms.txt`, `PVS.txt`, `PLS.txt`, `trishapes.txt`, `textures.txt`, `banks.inf` and `Bank_*.h` | Read by `dcotemod level` (rooms and DDS textures to glTF and PNG) and the Levels screen; see [levels-and-objects.md](formats/levels-and-objects.md) |
+| `Resources\Xbox\` | Per-level packed data `<LEVEL>.xbd` and `<LEVEL>.pc.xbd`, plus `common.xbd`. These hold character models, textures and animations | Objects (props and skinned meshes in their bind pose) and their DDS textures are read by `dcotemod model` and the Levels screen. Animations are not decoded yet. sucklead's xbdsplit (unlicensed) shows the archives can be taken apart and rebuilt |
 | `Resources\PC\SHADERS` | Vertex and pixel shaders (`.vso`, `.pso`) | |
 | `Pc Sound\` | `SFX`, `Voice`, `Music` and `XACT`, as Ogg Vorbis | Replace files. See [sounds.md](sounds.md) |
 | `Development\` | AI navigation data per level (`.AI1`, `.AI2`, `.AI3`), arm animations (`.anm`), camera data and videos (`.wmv`) | The AI files probably say where characters can walk. Unexplored |
