@@ -39,43 +39,7 @@ namespace DCoTEMods
                     Directory.Delete(d, true);
 
             var sw = Stopwatch.StartNew();
-            var isolated = new List<string>();
-            foreach (string bat in DCoTEMods.Game.Bundles(scripts))
-            {
-                string bundle = Path.GetFileNameWithoutExtension(bat);
-                string tmpBin = Path.Combine(w.Scratch, "unbatch", bundle);
-                Toolchain.Unbatch(bat, tmpBin, w.Lists);
-                var files = Directory.GetFiles(tmpBin, "*.bin", SearchOption.AllDirectories);
-                bool conflict = files.Any(f =>
-                {
-                    string shared = Path.Combine(w.Bin, Path.GetRelativePath(tmpBin, f));
-                    return File.Exists(shared) && !FilesEqual(f, shared);
-                });
-                if (conflict)
-                {
-                    // its copy of a shared script differs: give the bundle its own tree
-                    string dest = Path.Combine(w.IsolatedRoot, bundle, "bin");
-                    Directory.CreateDirectory(Path.GetDirectoryName(dest));
-                    Directory.Move(tmpBin, dest);
-                    isolated.Add(bundle);
-                    Console.WriteLine($"  unbatch {Path.GetFileName(bat)} (own tree: its shared scripts differ from the other bundles')");
-                }
-                else
-                {
-                    foreach (string f in files)
-                    {
-                        string target = Path.Combine(w.Bin, Path.GetRelativePath(tmpBin, f));
-                        Directory.CreateDirectory(Path.GetDirectoryName(target));
-                        if (!File.Exists(target))
-                            File.Copy(f, target);
-                    }
-                    Console.WriteLine("  unbatch " + Path.GetFileName(bat));
-                }
-            }
-            Directory.CreateDirectory(w.Meta);
-            File.WriteAllLines(w.IsolatedFile, isolated);
-            if (Directory.Exists(w.Scratch))
-                Directory.Delete(w.Scratch, true);
+            w.Unpack(scripts, Console.WriteLine);
 
             var failures = new List<string>();
             foreach (var tree in w.Trees())
@@ -359,7 +323,7 @@ namespace DCoTEMods
 
         // ---- helpers -------------------------------------------------------------------------
 
-        private static bool FilesEqual(string a, string b)
+        internal static bool FilesEqual(string a, string b)
         {
             var fa = new FileInfo(a);
             var fb = new FileInfo(b);

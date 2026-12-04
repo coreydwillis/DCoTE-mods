@@ -58,7 +58,9 @@
 
 | | Item |
 |---|---|
-| 🛠 | Install through DCoTEHook's `mods\` folder instead of overwriting `Scripts\` |
+| ✅ | Mod packs applied through a `mods\` folder (DCoTEHook's layout) instead of overwriting `Scripts\`; the HD Patch's CoCHD.asi reads it, and the launcher has a Mods tab |
 | ✅ | DCoTE Mod Studio (Godot app). Game section (paths, extract/build/install/restore/verify), Scripts section (tree, search, editor with completion, build + install), Sounds section (browse, play, replace, restore, find uses) |
-| 🛠 | Mod Studio: Difficulty presets, Enemies, a Levels 3D viewer (glTF), and a Settings XML editor |
-| 🛠 | A mod package format (zip of changed `.hfs` files plus a manifest) that can be applied to a fresh extract, so mods can be shared without game content |
+| ✅ | Mod Studio: a Settings screen for the 25 XMLs built into the exe, and Export Mod Pack |
+| ✅ | A mod pack format: script find/replace edits, settings values and replacement files, applied on the player's own copy, so packs hold no game content ([mod-packs.md](mod-packs.md)) |
+| 🛠 | Mod Studio: Difficulty presets, Enemies, a Levels 3D viewer (glTF) |
+| 🛠 | Mod packs: new scripts (not only edits), zip import on the launcher's Mods tab, and finding what AllowDebugMenu opens |

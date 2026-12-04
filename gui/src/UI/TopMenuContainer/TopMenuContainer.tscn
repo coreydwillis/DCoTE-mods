@@ -7,6 +7,7 @@
 [ext_resource type="Texture2D" path="res://assets/graphics/icons/godot/BuildCSharp.svg" id="5"]
 [ext_resource type="Texture2D" path="res://assets/graphics/icons/godot/Play.svg" id="6"]
 [ext_resource type="Texture2D" path="res://assets/graphics/icons/godot/Stop.svg" id="7"]
+[ext_resource type="Texture2D" path="res://assets/graphics/icons/godot/Tools.svg" id="8"]
 
 [node name="TopMenuContainer" type="PanelContainer"]
 theme_type_variation = &"EditorBackground"
@@ -22,6 +23,7 @@ size_flags_horizontal = 3
 [node name="MenuBar" type="MenuBar" parent="HBox/Left"]
 unique_name_in_owner = true
 layout_mode = 2
+theme_type_variation = &"MainMenuBar"
 flat = true
 
 [node name="Project" type="PopupMenu" parent="HBox/Left/MenuBar"]
@@ -54,8 +56,17 @@ toggle_mode = true
 text = "Sounds"
 icon = ExtResource("3")
 
+[node name="Settings" type="Button" parent="HBox/MainScreens"]
+layout_mode = 2
+tooltip_text = "Change the game's built-in settings: weapons, ammo, AI, the player"
+theme_type_variation = &"MainScreenButton"
+toggle_mode = true
+text = "Settings"
+icon = ExtResource("8")
+
 [node name="Levels" type="Button" parent="HBox/MainScreens"]
 layout_mode = 2
+visible = false
 tooltip_text = "3D level viewer (coming later)"
 theme_type_variation = &"MainScreenButton"
 disabled = true

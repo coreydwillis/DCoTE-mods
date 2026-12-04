@@ -1,16 +1,17 @@
 <#
 .SYNOPSIS
-  Builds dcotemod.exe (self-contained, single file, no .NET install needed to run it) and, if Godot 4.4
+  Builds dcotemod.exe (self-contained, single file, no .NET install needed to run it) and, if Godot 4.7
   is installed, DCoTE Mod Studio (the GUI) into .\dist.
 .PARAMETER Godot
-  Path to a Godot 4.4.x editor (the _console.exe) with Windows export templates, to also export
+  Path to a Godot 4.7.x editor exe (the main exe, standard or .NET build, not _console.exe) with its Windows
+  export templates, to also export
   DCoTE Mod Studio (the GUI in .\gui) into .\dist. Defaults to $env:GODOT, then the usual install folder.
 .PARAMETER FrameworkDependent
   Build a small exe that needs the .NET 9 runtime installed instead.
 #>
 param(
     [switch]$FrameworkDependent,
-    # Godot 4.4 editor (console build) used to export the GUI; skipped if not found.
+    # Godot 4.7 editor used to export the GUI; skipped if not found.
     [string]$Godot = $env:GODOT
 )
 $ErrorActionPreference = 'Stop'
@@ -41,7 +42,7 @@ Copy-Item (Join-Path $root 'CREDITS.md') (Join-Path $dist 'CREDITS.md')
 
 # The GUI (Godot project in .\gui), exported next to dcotemod.exe, which it uses.
 if (-not $Godot) {
-    $Godot = Get-ChildItem 'C:\Program Files\Godot*' -Recurse -Filter 'Godot_v4.4*_console.exe' -ErrorAction SilentlyContinue |
+    $Godot = Get-ChildItem 'C:\Program Files\Godot*', "$env:USERPROFILE\Downloads\Godot_v4.7*" -Recurse -Filter 'Godot_v4.7*_win64.exe' -ErrorAction SilentlyContinue |
         Select-Object -First 1 -ExpandProperty FullName
 }
 if ($Godot -and (Test-Path $Godot)) {
@@ -53,7 +54,7 @@ if ($Godot -and (Test-Path $Godot)) {
     & $Godot --headless --path $gui --script res://tools/write_godot_license.gd -- (Join-Path $dist 'LICENSE-Godot.txt') | Out-Null
     Write-Host "Built $(Join-Path $dist 'DCoTEModStudio.exe')"
 } else {
-    Write-Host 'Godot 4.4 not found: skipped the GUI (pass -Godot <path to Godot_v4.4.x_console.exe>).'
+    Write-Host 'Godot 4.7 not found: skipped the GUI (pass -Godot <path to Godot_v4.7.x ... _win64.exe>).'
 }
 
 Write-Host ''

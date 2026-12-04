@@ -10,6 +10,8 @@
 [ext_resource type="PackedScene" path="res://src/UI/BottomPanel/BottomPanel.tscn" id="8"]
 [ext_resource type="PackedScene" path="res://src/UI/Dialogs/ProjectSettings.tscn" id="9"]
 [ext_resource type="PackedScene" path="res://src/UI/Dialogs/About.tscn" id="10"]
+[ext_resource type="PackedScene" path="res://src/UI/MainScreens/SettingsScreen/SettingsScreen.tscn" id="11"]
+[ext_resource type="PackedScene" path="res://src/UI/Dialogs/ExportPack.tscn" id="12"]
 
 [node name="Main" type="Control"]
 layout_mode = 3
@@ -91,6 +93,11 @@ unique_name_in_owner = true
 visible = false
 layout_mode = 2
 
+[node name="Settings" parent="Background/MenuAndUI/UI/Docks/CenterAndRight/MainScreen" instance=ExtResource("11")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+
 [node name="DockSlotRightUL" type="TabContainer" parent="Background/MenuAndUI/UI/Docks/CenterAndRight"]
 custom_minimum_size = Vector2(300, 0)
 layout_mode = 2
@@ -114,6 +121,9 @@ unique_name_in_owner = true
 visible = false
 
 [node name="About" parent="Dialogs" instance=ExtResource("10")]
+visible = false
+
+[node name="ExportPack" parent="Dialogs" instance=ExtResource("12")]
 visible = false
 
 [node name="ConfirmDialog" type="ConfirmationDialog" parent="Dialogs"]

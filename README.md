@@ -4,7 +4,8 @@ Documentation and Windows tools for modding **Call of Cthulhu: Dark Corners of t
 
 There are two tools:
 
-- **DCoTE Mod Studio** (`DCoTEModStudio.exe`), a Windows app with sections for the game, scripts and sounds. See
+- **DCoTE Mod Studio** (`DCoTEModStudio.exe`), a Windows app laid out like the Godot editor. It has screens for
+  scripts, sounds and the game's built-in settings, and it exports mod packs. See
   [docs/mod-studio.md](docs/mod-studio.md).
 - **`dcotemod.exe`**, the command-line tool that does the work. The app runs it for every action, and you can also
   use it on its own. It does the following:
@@ -14,6 +15,9 @@ There are two tools:
   - installs your changes, with a backup of the originals
   - puts the originals back when you want
   - replaces sounds, with a backup of the originals
+  - reads and changes the 25 settings XMLs built into the game's exe (weapons, ammo, AI, god mode, ...)
+  - makes and applies [mod packs](docs/mod-packs.md), which the
+    [HD Patch launcher](https://github.com/coreydwillis/CoC-DCotE-HD-Patch) lists on its Mods tab
 
 With them you can change enemy behaviour, health and difficulty. You can also change level events, change which
 sounds play, and replace sounds.
@@ -29,8 +33,8 @@ sounds play, and replace sounds.
    .\build.ps1
    ```
 
-   The result is `dist\dcotemod.exe`, a single file that runs without .NET installed. If Godot 4.4 is installed,
-   the build also produces `dist\DCoTEModStudio.exe`. From there you can use the app, or follow the command-line
+   The result is `dist\dcotemod.exe`, a single file that runs without .NET installed. With `-Godot <path to
+   Godot 4.7>`, the build also produces `dist\DCoTEModStudio.exe`. From there you can use the app, or follow the command-line
    steps below.
 
 2. Unpack the scripts. This step takes about a minute and a half.
@@ -68,7 +72,8 @@ See [docs/getting-started.md](docs/getting-started.md) for the full workflow.
 | Topic | |
 |---|---|
 | [Getting started](docs/getting-started.md) | install, extract, edit, build, install, restore |
-| [DCoTE Mod Studio](docs/mod-studio.md) | the Windows app: sections, building it, testing switches |
+| [DCoTE Mod Studio](docs/mod-studio.md) | the Windows app: layout, screens, building it, testing switches |
+| [Mod packs](docs/mod-packs.md) | the pack format, the built-in packs, how the launcher and the game use them |
 | [Command reference](docs/commands.md) | every `dcotemod` command and option |
 | [Game files](docs/game-files.md) | what is in the game folder and what each part is for |
 | [Script bundles (.bat)](docs/formats/script-bundle.md) | the container format the game loads scripts from |
@@ -85,7 +90,7 @@ The script tool chain (unbatcher, batcher, decompiler, compiler and the function
 **[sucklead](https://github.com/sucklead)**, used under the MIT License. Much of what is documented here was first
 worked out by sucklead and published at [dcotetools.sucklead.com](https://dcotetools.sucklead.com/). See
 [CREDITS.md](CREDITS.md) for full attribution and the license notices. The app is built with the
-[Godot Engine](https://godotengine.org) (MIT).
+[Godot Engine](https://godotengine.org) (MIT) and uses the Godot editor's own theme, icons and fonts.
 
 ## License
 

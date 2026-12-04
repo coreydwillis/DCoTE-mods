@@ -38,6 +38,9 @@ namespace DCoTEMods
                     case "disasm": return Commands.Disasm(opts);
                     case "functions": return Commands.Functions(opts);
                     case "sound": return Sounds.Run(opts);
+                    case "mods": return ModCommands.Mods(opts);
+                    case "pack": return ModCommands.Pack(opts);
+                    case "xml": return ModCommands.Xml(opts);
                     case "version": Console.WriteLine(Version); return 0;
                     default:
                         Console.Error.WriteLine($"Unknown command '{args[0]}'. Run 'dcotemod help'.");
@@ -45,6 +48,11 @@ namespace DCoTEMods
                 }
             }
             catch (ToolException ex)
+            {
+                Console.Error.WriteLine("ERROR: " + ex.Message);
+                return 2;
+            }
+            catch (DCoTEMods.Packs.ModPackException ex)
             {
                 Console.Error.WriteLine("ERROR: " + ex.Message);
                 return 2;
@@ -88,6 +96,26 @@ Sounds (files under the game's Pc Sound folder; originals kept in Pc Sound\_dcot
   dcotemod sound restore <sound> | --all     put originals back
   dcotemod sound list                        sounds currently replaced
   dcotemod sound find <sound> [--work W]     scripts that play it
+
+Mod packs (folders in <game>\ModPacks, see docs/mod-packs.md; the HD Patch launcher has a Mods tab for these):
+  dcotemod mods [list]                       the packs found, [x] = enabled
+  dcotemod mods enable|disable <id>...       turn packs on or off (later packs in the list win)
+  dcotemod mods move <id> up|down            change the order
+  dcotemod mods apply                        write the enabled packs into <game>\mods (the launcher does this on Play)
+  dcotemod mods clear                        remove what apply wrote
+  dcotemod pack new <id> [--name N]          an empty pack to fill by hand
+  dcotemod pack export --name N [--id I] [--author A] [--description D] [--version V] [--new-game] [--work W] [--out DIR]
+                                             a pack from your work: changed scripts (as small edits, no game
+                                             scripts included), settings tweaks (xml set) and replaced sounds
+
+Settings XMLs built into the game's exe (weapons, inventory, AI, ...):
+  dcotemod xml list                          their names
+  dcotemod xml dump <name>|--all [--out DIR] print or save them (for reading; they are the game's, don't share them)
+  dcotemod xml values <name>|--all [--original]
+                                             every value: path, value, comment (with your tweaks unless --original)
+  dcotemod xml get <name> <path>             one value, e.g. xml get Inventory tommygunammo/Max_Quantity
+  dcotemod xml set <name> <path> <value> [--reset]
+                                             keep a tweak in the work folder (pack export puts it in a pack)
 
 Inspection:
   dcotemod disasm <file.bin>                 header, values and opcodes of one compiled script

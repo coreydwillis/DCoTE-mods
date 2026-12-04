@@ -4,7 +4,7 @@ extends PanelContainer
 
 signal main_screen_selected(screen_name: String)
 
-enum ProjectMenu { SETTINGS, EXTRACT, BUILD, INSTALL, RESTORE, VERIFY, OPEN_GAME, OPEN_WORK, QUIT }
+enum ProjectMenu { SETTINGS, EXTRACT, BUILD, INSTALL, RESTORE, VERIFY, EXPORT_PACK, OPEN_PACKS, OPEN_GAME, OPEN_WORK, QUIT }
 enum EditorMenu { TOGGLE_BOTTOM, SCREENSHOT, FULLSCREEN, OPEN_DATA }
 enum HelpMenu { DOCS, SCRIPTING_DOCS, ISSUES, ABOUT }
 
@@ -63,6 +63,9 @@ func _setup_project_menu() -> void:
 	m.add_item("Restore Original Scripts...", ProjectMenu.RESTORE)
 	m.add_item("Verify Tool Chain", ProjectMenu.VERIFY)
 	m.add_separator()
+	m.add_item("Export Mod Pack...", ProjectMenu.EXPORT_PACK)
+	m.add_item("Open Mod Packs Folder", ProjectMenu.OPEN_PACKS)
+	m.add_separator()
 	m.add_item("Open Game Folder", ProjectMenu.OPEN_GAME)
 	m.add_item("Open Work Folder", ProjectMenu.OPEN_WORK)
 	m.add_separator()
@@ -109,6 +112,12 @@ func _on_project_menu(id: int) -> void:
 			Workflow.restore()
 		ProjectMenu.VERIFY:
 			Workflow.verify()
+		ProjectMenu.EXPORT_PACK:
+			get_tree().call_group("export_pack", "popup_export")
+		ProjectMenu.OPEN_PACKS:
+			var packs := Global.game_dir().path_join("ModPacks")
+			DirAccess.make_dir_recursive_absolute(packs)
+			Global.open_folder(packs)
 		ProjectMenu.OPEN_GAME:
 			Global.open_folder(Global.game_dir())
 		ProjectMenu.OPEN_WORK:

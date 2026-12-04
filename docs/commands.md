@@ -32,6 +32,32 @@ A `<sound>` is an SFX number (`01234`), a script-style name (`Sound/SFX/01234.wa
 | `dcotemod sound list` | Lists the sounds that are currently replaced |
 | `dcotemod sound find <sound> [--work W]` | Lists the extracted scripts that play the sound, with line numbers |
 
+## Mod packs
+
+See [mod-packs.md](mod-packs.md) for the format. `--game <dir>` picks the game folder where the commands need one.
+
+| Command | What it does |
+|---|---|
+| `dcotemod mods [list]` | Lists the packs in `<game>\ModPacks`; `[x]` marks the ones that are on |
+| `dcotemod mods enable\|disable <id>...` | Turns packs on or off |
+| `dcotemod mods move <id> up\|down\|<position>` | Changes the order; a later pack wins when two change the same thing |
+| `dcotemod mods apply` | Writes the enabled packs into `<game>\mods`, rebuilding the scripts they edit. The launcher runs this on Play |
+| `dcotemod mods clear` | Removes what the last apply wrote to `mods\` |
+| `dcotemod pack new <id> [--name N]` | Makes an empty pack to write by hand |
+| `dcotemod pack export --name N [--work W] [--id I] [--version V] [--author A] [--description D] [--tags a,b] [--new-game] [--no-scripts] [--no-settings] [--no-sounds] [--out DIR]` | Makes a pack from your work: changed scripts as find/replace edits, settings changes, and replaced sounds. It goes to `<game>\ModPacks\<id>` unless `--out` is given |
+
+## Settings XMLs
+
+The 25 settings XMLs built into `CoCMainWin32.exe`.
+
+| Command | What it does |
+|---|---|
+| `dcotemod xml list` | Names the XMLs, with their sizes |
+| `dcotemod xml dump <name> \| --all [--out DIR]` | Prints an XML, or saves them all to a folder for your own reading (don't share them: they are game content) |
+| `dcotemod xml values <name> \| --all [--original]` | Lists every value with its path; `--original` adds the game's value next to your change |
+| `dcotemod xml get <name> <path>` | Prints one value |
+| `dcotemod xml set <name> <path> <value> [--work W]` / `--reset` | Records a change in the work folder's `settings.json`, for `pack export` |
+
 ## Low level
 
 These commands wrap sucklead's DCoTETools programs.

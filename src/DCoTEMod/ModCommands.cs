@@ -1,0 +1,327 @@
+// DCoTE-mods - mod pack commands (format: docs/mod-packs.md).
+//   dcotemod mods [list] | enable <id>... | disable <id>... | move <id> up|down | apply | clear
+//   dcotemod pack new <id> | export
+//   dcotemod xml list | dump | values | get | set
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
+using DCoTEMods.Packs;
+
+namespace DCoTEMods
+{
+    internal static class ModCommands
+    {
+        /// <summary>The Studio keeps settings tweaks here: { "Inventory": { "tommygunammo/Max_Quantity": "400" } }.</summary>
+        public const string SettingsEditsFile = "settings.json";
+
+        private static ModLibrary Library(Options opts)
+        {
+            var lib = new ModLibrary(Game.Locate(opts));
+            foreach (var kv in lib.Broken)
+                Console.Error.WriteLine($"WARNING: {kv.Key}: {kv.Value}");
+            return lib;
+        }
+
+        /// <summary>Records this dcotemod.exe in modpacks.json, so the launcher can build script packs with it.</summary>
+        private static void RememberTool(ModLibrary lib)
+        {
+            string self = Environment.ProcessPath;
+            if (self != null && !string.Equals(lib.Tool, self, StringComparison.OrdinalIgnoreCase))
+                lib.Tool = self;
+        }
+
+        public static int Mods(Options opts)
+        {
+            string sub = opts.Positional.Count > 0 ? opts.Positional[0] : "list";
+            var lib = Library(opts);
+            switch (sub)
+            {
+                case "list":
+                    if (lib.Packs.Count == 0)
+                        Console.WriteLine($"No mod packs in {lib.Root}");
+                    foreach (var p in lib.Packs)
+                    {
+                        var what = new List<string>();
+                        if (p.Scripts.Count > 0) what.Add($"{p.Scripts.Count} script(s)");
+                        if (p.Settings.Count > 0) what.Add($"{p.Settings.Count} setting(s)");
+                        int files = p.OverrideFiles().Count;
+                        if (files > 0) what.Add($"{files} file(s)");
+                        Console.WriteLine($"  [{(lib.IsEnabled(p.Id) ? "x" : " ")}] {p.Id,-24} {p.Name} {p.Version}" +
+                                          (what.Count > 0 ? "  (" + string.Join(", ", what) + ")" : "") + (p.NewGame ? "  [new game]" : ""));
+                    }
+                    return 0;
+                case "enable":
+                case "disable":
+                    if (opts.Positional.Count < 2)
+                        throw new ToolException("which pack? (dcotemod mods list)");
+                    foreach (string id in opts.Positional.Skip(1))
+                        lib.SetEnabled(id, sub == "enable");
+                    RememberTool(lib);
+                    lib.Save();
+                    Console.WriteLine($"{(sub == "enable" ? "Enabled" : "Disabled")}: {string.Join(", ", opts.Positional.Skip(1))}. Run 'dcotemod mods apply' (the launcher does it on Play).");
+                    return 0;
+                case "move":
+                    lib.Move(opts.Arg(1, "pack id"), opts.Arg(2, "up or down") == "up" ? -1 : 1);
+                    lib.Save();
+                    return 0;
+                case "apply":
+                    return Apply(lib, opts);
+                case "clear":
+                    int n = lib.Clear();
+                    Console.WriteLine($"Removed {n} file(s) that mod packs had put in {lib.Overlay}.");
+                    return 0;
+                default:
+                    throw new ToolException($"unknown mods command '{sub}' (list, enable, disable, move, apply, clear)");
+            }
+        }
+
+        private static int Apply(ModLibrary lib, Options opts)
+        {
+            Toolchain.Verbose = opts.Flag("verbose");
+            RememberTool(lib);
+            lib.Save();
+            var enabled = lib.EnabledPacks();
+            if (enabled.Count == 0)
+            {
+                int n = lib.Clear();
+                Console.WriteLine("No mod packs enabled" + (n > 0 ? $"; removed {n} file(s) from {lib.Overlay}." : "."));
+                return 0;
+            }
+            Console.WriteLine("Applying: " + string.Join(", ", enabled.Select(p => p.Name)));
+            ScriptBuilder builder = enabled.Any(p => p.HasScripts) ? new ScriptBuilder(lib.Game, lib.CacheDir, Console.WriteLine) : null;
+            var r = lib.Apply(builder, Console.WriteLine);
+            foreach (string w in r.Warnings) Console.WriteLine("  warning: " + w);
+            foreach (string e in r.Errors) Console.Error.WriteLine("ERROR: " + e);
+            Console.WriteLine($"Applied {r.Applied.Count} pack(s), {r.Files} file(s) in {lib.Overlay}.");
+            if (r.NewGame)
+                Console.WriteLine("Some of these packs only take effect in a new game.");
+            if (r.Files > 0 && !HookPresent(lib.Game))
+                Console.WriteLine("Note: the game reads the mods folder only with the HD Patch launcher's CoCHD.asi (or sucklead's DCoTEHook).");
+            return r.Errors.Count == 0 ? 0 : 1;
+        }
+
+        private static bool HookPresent(string game) =>
+            File.Exists(Path.Combine(game, "Engine", "CoCHD.asi")) || File.Exists(Path.Combine(game, "Engine", "scripts", "CoCHD.asi"))
+            || File.Exists(Path.Combine(game, "Engine", "HookDll.dll"));
+
+        // ---- making packs ---------------------------------------------------------------------
+
+        public static int Pack(Options opts)
+        {
+            string sub = opts.Arg(0, "pack command (new, export)");
+            switch (sub)
+            {
+                case "new": return New(opts);
+                case "export": return Export(opts);
+                default: throw new ToolException($"unknown pack command '{sub}' (new, export)");
+            }
+        }
+
+        private static string PackFolder(Options opts, string id)
+        {
+            string out_ = opts.Get("out");
+            if (out_ != null)
+                return Path.GetFullPath(out_);
+            return Path.Combine(Game.Locate(opts), ModLibrary.PacksFolder, id);
+        }
+
+        private static int New(Options opts)
+        {
+            string name = opts.Get("name") ?? opts.Arg(1, "pack id");
+            string id = ModPack.MakeId(opts.Positional.Count > 1 ? opts.Positional[1] : name);
+            string folder = PackFolder(opts, id);
+            if (File.Exists(Path.Combine(folder, ModPack.FileName)))
+                throw new ToolException("there is already a pack in " + folder);
+            var p = new ModPack { Id = id, Name = name, Version = "1.0", Author = opts.Get("author", ""), Description = opts.Get("description", ""), Folder = folder };
+            p.Save();
+            Directory.CreateDirectory(p.FilesDir);
+            Console.WriteLine("Created " + Path.Combine(folder, ModPack.FileName));
+            return 0;
+        }
+
+        /// <summary>Makes a pack from the work folder's changed scripts, the Studio's settings tweaks and the
+        /// replaced sounds. Scripts become find/replace edits, so no game script goes into the pack.</summary>
+        private static int Export(Options opts)
+        {
+            Toolchain.Verbose = opts.Flag("verbose");
+            string game = Game.Locate(opts);
+            string name = opts.Get("name") ?? throw new ToolException("--name is required");
+            string id = ModPack.MakeId(opts.Get("id") ?? name);
+            string folder = PackFolder(opts, id);
+            ModPack p = File.Exists(Path.Combine(folder, ModPack.FileName)) ? ModPack.Load(folder) : new ModPack { Folder = folder };
+            p.Id = id;
+            p.Name = name;
+            p.Version = opts.Get("version", p.Version ?? "1.0");
+            p.Author = opts.Get("author", p.Author ?? "");
+            p.Description = opts.Get("description", p.Description ?? "");
+            p.NewGame = opts.Flag("new-game") || p.NewGame;
+            p.Scripts.Clear();
+            p.Settings.Clear();
+            if (opts.Get("tags") != null)
+                p.Tags = opts.Get("tags").Split(',').Select(t => t.Trim()).Where(t => t.Length > 0).ToList();
+
+            // scripts
+            var w = Workspace.From(opts, mustExist: false);
+            if (File.Exists(w.HashFile) && !opts.Flag("no-scripts"))
+            {
+                var changed = w.ChangedSources(out var added);
+                foreach (string a in added)
+                    Console.WriteLine($"  skipped {a}: new scripts can't go in a pack yet (only edits to the game's own)");
+                if (changed.Count > 0)
+                {
+                    var lib = new ModLibrary(game);
+                    var builder = new ScriptBuilder(game, lib.CacheDir, Console.WriteLine);
+                    foreach (string c in changed)
+                    {
+                        var (tree, rel) = w.Locate(c);
+                        if (tree.Bundle != null)
+                        {
+                            Console.WriteLine($"  skipped {c}: edits to {tree.Bundle}'s own copy of a script can't go in a pack yet");
+                            continue;
+                        }
+                        string script = rel.Replace('\\', '/');
+                        var originals = builder.Sources(script);
+                        if (!originals.TryGetValue("", out string original))
+                            throw new ToolException("the game has no script " + script);
+                        string edited = File.ReadAllText(Path.Combine(w.Root, c), Encoding.GetEncoding(1252));
+                        var edits = ScriptDiff.Edits(original, edited);
+                        if (edits.Count == 0) continue;
+                        p.Scripts.Add(new ScriptPatch { File = script, Edits = edits });
+                        Console.WriteLine($"  script {script}: {edits.Count} edit(s)");
+                    }
+                }
+            }
+
+            // settings tweaks
+            string settingsFile = Path.Combine(w.Root, SettingsEditsFile);
+            if (File.Exists(settingsFile) && !opts.Flag("no-settings"))
+            {
+                foreach (var e in ReadSettingsEdits(settingsFile))
+                    p.Settings.Add(e);
+                if (p.Settings.Count > 0)
+                    Console.WriteLine($"  {p.Settings.Count} setting(s)");
+            }
+
+            // replaced sounds: the player's own files go in files\Pc Sound
+            string soundsOut = Path.Combine(p.FilesDir, "Pc Sound");
+            if (Directory.Exists(soundsOut))
+                Directory.Delete(soundsOut, true);
+            if (!opts.Flag("no-sounds"))
+            {
+                foreach (string rel in Sounds.Replaced(game))
+                {
+                    string dest = Path.Combine(soundsOut, rel);
+                    Directory.CreateDirectory(Path.GetDirectoryName(dest));
+                    File.Copy(Path.Combine(Sounds.SoundDir(game), rel), dest, true);
+                    Console.WriteLine("  sound " + rel);
+                }
+            }
+            if (Directory.Exists(p.FilesDir) && !Directory.EnumerateFileSystemEntries(p.FilesDir).Any())
+                Directory.Delete(p.FilesDir);
+
+            p.Save();
+            Console.WriteLine($"Exported '{p.Name}' to {folder}");
+            if (p.Scripts.Count + p.Settings.Count + p.OverrideFiles().Count == 0)
+                Console.WriteLine("(it is empty: nothing was changed)");
+            return 0;
+        }
+
+        public static List<SettingEdit> ReadSettingsEdits(string file)
+        {
+            var list = new List<SettingEdit>();
+            if (!(MiniJson.Parse(File.ReadAllText(file, Encoding.UTF8)) is Dictionary<string, object> o))
+                return list;
+            foreach (var kv in o)
+                if (kv.Value is Dictionary<string, object> values)
+                    foreach (var v in values)
+                        list.Add(new SettingEdit { Xml = SettingsXml.Normalize(kv.Key), Path = v.Key, Value = MiniJson.Str(values, v.Key, "") });
+            return list;
+        }
+
+        // ---- the settings XMLs ----------------------------------------------------------------
+
+        public static int Xml(Options opts)
+        {
+            string sub = opts.Arg(0, "xml command (list, dump, values, get, set)");
+            switch (sub)
+            {
+                case "list":
+                    foreach (var e in SettingsXml.Table)
+                        Console.WriteLine($"  {e.Name,-24} <{e.Root}>");
+                    return 0;
+                case "dump":
+                {
+                    string game = Game.Locate(opts);
+                    string exe = Path.Combine(game, "Engine", "CoCMainWin32.exe");
+                    string outDir = opts.Get("out");
+                    var names = opts.Flag("all") ? SettingsXml.Table.Select(e => e.Name).ToList() : new List<string> { opts.Arg(1, "xml name (dcotemod xml list) or --all") };
+                    foreach (string n in names)
+                    {
+                        string text = SettingsXml.ReadFromExe(exe, n);
+                        if (outDir == null) { Console.Write(text); continue; }
+                        Directory.CreateDirectory(outDir);
+                        string f = Path.Combine(outDir, SettingsXml.Normalize(n) + ".xml");
+                        File.WriteAllText(f, text, SettingsXml.Encoding);
+                        Console.WriteLine("wrote " + f);
+                    }
+                    return 0;
+                }
+                case "values":
+                {
+                    // path <TAB> value <TAB> comment; with --all every XML, its name first (the Studio's Settings screen)
+                    bool all = opts.Flag("all");
+                    var names = all ? SettingsXml.Table.Select(e => e.Name).ToList() : new List<string> { opts.Arg(1, "xml name or --all") };
+                    foreach (string n in names)
+                        foreach (var l in SettingsXml.Leaves(Current(opts, n)))
+                            Console.WriteLine((all ? n + "\t" : "") + SettingsXml.Display(l.Path) + "\t" + Flat(l.Value.Trim()) + "\t" + Flat(l.Comment ?? ""));
+                    return 0;
+                }
+                case "get":
+                    Console.WriteLine(SettingsXml.Get(Current(opts, opts.Arg(1, "xml name")), opts.Arg(2, "path")) ?? throw new ToolException("no such setting"));
+                    return 0;
+                case "set":
+                {
+                    // stores a tweak in the work folder's settings.json (exported with 'pack export')
+                    string xml = SettingsXml.Normalize(opts.Arg(1, "xml name"));
+                    if (SettingsXml.Find(xml) == null) throw new ToolException("unknown settings XML " + xml);
+                    string path = opts.Arg(2, "path"), value = opts.Arg(3, "value");
+                    string original = SettingsXml.ReadFromExe(Path.Combine(Game.Locate(opts), "Engine", "CoCMainWin32.exe"), xml);
+                    SettingsXml.Set(original, path, value); // throws if there is no such setting
+                    var w = Workspace.From(opts, mustExist: false);
+                    string file = Path.Combine(w.Root, SettingsEditsFile);
+                    var all = File.Exists(file) ? MiniJson.Parse(File.ReadAllText(file, Encoding.UTF8)) as Dictionary<string, object> : null;
+                    all ??= new Dictionary<string, object>();
+                    if (!(all.TryGetValue(xml, out object o) && o is Dictionary<string, object> values))
+                        all[xml] = values = new Dictionary<string, object>();
+                    if (opts.Flag("reset") || SettingsXml.Get(original, path) == value) values.Remove(path);
+                    else values[path] = value;
+                    if (values.Count == 0) all.Remove(xml);
+                    Directory.CreateDirectory(w.Root);
+                    File.WriteAllText(file, MiniJson.Write(all), new UTF8Encoding(false));
+                    Console.WriteLine($"{xml}: {path} = {value}");
+                    return 0;
+                }
+                default:
+                    throw new ToolException($"unknown xml command '{sub}' (list, dump, values, get, set)");
+            }
+        }
+
+        private static string Flat(string s) => s.Replace("\t", " ").Replace("\r", " ").Replace("\n", " ");
+
+        /// <summary>An XML from the exe, with the work folder's tweaks applied unless --original.</summary>
+        private static string Current(Options opts, string name)
+        {
+            string game = Game.Locate(opts);
+            string text = SettingsXml.ReadFromExe(Path.Combine(game, "Engine", "CoCMainWin32.exe"), name);
+            if (opts.Flag("original"))
+                return text;
+            string file = Path.Combine(Workspace.From(opts, mustExist: false).Root, SettingsEditsFile);
+            if (File.Exists(file))
+                foreach (var e in ReadSettingsEdits(file).Where(e => e.Xml == SettingsXml.Normalize(name)))
+                    text = SettingsXml.Set(text, e.Path, e.Value);
+            return text;
+        }
+    }
+}

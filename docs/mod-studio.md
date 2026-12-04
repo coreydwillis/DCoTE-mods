@@ -1,67 +1,122 @@
 # DCoTE Mod Studio (the GUI)
 
 `DCoTEModStudio.exe` is a Windows app for the whole modding workflow. It is built with the
-[Godot Engine](https://godotengine.org) (MIT), and its source is in `gui/`.
+[Godot Engine](https://godotengine.org) 4.7 (MIT), and its source is in `gui/`.
 
-The app does no conversion work itself. Every action runs `dcotemod.exe`, the same command-line tool documented in
-[commands.md](commands.md), and the app shows its output in the **Output** panel. Keep the two exes in the same
+The app does no conversion work itself. Every action runs `dcotemod.exe`, the command-line tool documented in
+[commands.md](commands.md). The app shows the tool's output in the **Output** panel. Keep the two exes in the same
 folder; `build.ps1` puts both in `dist\`.
 
-## Sections
+## Layout
 
-| Section | What it does |
+The window is laid out like the Godot editor. If you know Godot, things are where you expect them, and the look is
+Godot's own (see [Look and feel](#look-and-feel)).
+
+| Where | Godot editor | DCoTE Mod Studio |
+|---|---|---|
+| Title bar, left | Scene / Project / Debug / Editor / Help menus | **Project** (settings, extract, build, install, restore, export mod pack), **Editor**, **Help** |
+| Title bar, middle | 2D / 3D / Script / Game / AssetLib | **Scripts** (Ctrl+F1), **Sounds** (Ctrl+F2), **Settings** (Ctrl+F3) |
+| Title bar, right | Run (F5), Stop (F8), Build (Alt+B, C#) | **Build** (Alt+B) rebuilds changed scripts. **Run** (F5) builds, installs and starts the game. **Stop** (F8) |
+| Upper left dock | Scene | **Mod**: game folder, backup state, changed scripts, and the workflow buttons |
+| Lower left dock | FileSystem | **FileSystem**: the extracted scripts and the game's sounds; (*) marks changed scripts |
+| Right dock | Inspector | **Inspector**: the properties and actions of the selected script or sound |
+| Bottom panel | Output, Debugger, ... (Ctrl+J) | **Output** and **Search Results** (Ctrl+J) |
+
+### Main screens
+
+| Screen | What it does |
 |---|---|
-| **Game** | Sets the game folder (Detect finds GOG and Steam installs), the work folder, and where `dcotemod.exe` is. Has buttons for Extract, Build, Install, Restore and Verify, and shows whether a backup exists and how many scripts you changed |
-| **Scripts** | A file tree of every extracted script, with a name filter and a "changed only" view, and a search across all scripts. Opens a script in an editor with highlighting and line numbers. Ctrl+Space completes function names from the function table. Has Save, Build, and Build + Install |
-| **Sounds** | Lists SFX, Voice or Music sounds, with a filter. You can play a sound, replace it with your own `.ogg` (the original is backed up), play the original or restore it, and find the scripts that play it (click one to open it) |
-| Difficulty, Enemies, Levels, Settings XML | Planned; see [roadmap.md](roadmap.md) |
+| **Scripts** | Opens several scripts at once, like Godot's script editor. It has highlighting and line numbers, and completes function names from the function table (Ctrl+Space). Find and Replace (Ctrl+F, Ctrl+R), Find in Files (Ctrl+Shift+F), Go to Line (Ctrl+L), toggle comment (Ctrl+K), and search for a script function and its uses |
+| **Sounds** | Lists SFX, Voice or Music, with a filter. Play a sound, replace it with your own `.ogg` (the original is backed up), play the original or restore it, and find the scripts that play it |
+| **Settings** | The 25 settings XMLs built into the game's exe, about 5,000 values in all: weapon damage and magazines, ammo capacity, pickups, AI health, senses and speeds, god mode, and more. Edit a value in the **Value** column; **Game Value** shows the original. Changes are kept in the work folder's `settings.json`, and Export Mod Pack puts them in a pack |
 
-Settings are kept in `%APPDATA%\Godot\app_userdata\DCoTE Mod Studio\settings.cfg`.
+### Mod packs
+
+**Project > Export Mod Pack** makes a [mod pack](mod-packs.md) from your work. A pack can hold:
+
+- your changed scripts, saved as small find/replace edits rather than whole scripts
+- your changed settings
+- your replaced sounds
+
+The pack is saved to `<game>\ModPacks\<id>`, where the HD Patch launcher's **Mods** tab lists it. Tick **Turn it on**
+and the pack is enabled right away. **Project > Open Mod Packs Folder** opens that folder.
+
+Settings are kept in `%APPDATA%\DCoTE Mod Studio\settings.cfg`. Version 0.1 kept them under `Godot\app_userdata`;
+the app copies them over once.
 
 ## Things to know
 
-- **Script changes need a new game.** A saved game holds the scripts that were running when it was saved, so
-  loading a save does not show your edits. Start a New Game, or reach the level from the previous one.
-- **Sound replacements apply at once.** They change files in `Pc Sound\` directly and don't need a build. Close
-  the game first.
-- **Scripts are Windows-1252 text.** The editor reads and writes that encoding, so curly quotes and `£` signs in a
-  few scripts survive editing.
-- **Write access.** If the game is under `Program Files` and Windows refuses to let you write there, start the app
-  as administrator for Install, Restore and sound replacement.
+- **Script changes need a new game.** A saved game holds the scripts that were running when it was saved, so loading a
+  save does not show your edits. Start a New Game, or reach the level from the previous one.
+- **Sound replacements apply at once.** They change files in `Pc Sound\` directly and don't need a build. Close the game
+  first.
+- **Settings changes reach the game through a mod pack.** The XMLs are inside the exe. Export a pack, tick it in the
+  launcher, and press Play. `CoCHD.asi` loads it into the game.
+- **Scripts are Windows-1252 text.** The editor reads and writes that encoding, so curly quotes and `£` signs in a few
+  scripts survive editing.
+- **Write access.** If the game is under `Program Files` and Windows refuses to let you write there, start the app as
+  administrator for Install, Restore, sound replacement and Export Mod Pack.
+
+## Look and feel
+
+The app uses the Godot editor's own theme. Its styles, colours, icons and fonts are generated by the engine's
+editor theme code, not drawn to look alike. `gui/assets/themes/editor_theme.tres` is a saved copy of the theme that
+Godot 4.7.2 builds for itself. Regenerate it after a Godot update:
+
+```powershell
+.\gui\tools\export_editor_theme.ps1 -Godot "C:\...\Godot_v4.7.2-stable_mono_win64.exe"
+```
+
+The script works as follows:
+
+1. It runs a self-contained copy of the editor at 100% scale, so your own editor settings are not touched.
+2. The editor plugin in `gui/addons/editor_theme_export` saves the theme.
+3. The plugin maps the app's few own style names (`EditorBackground`, `DockPanel`, `OutputLog` and so on) to the
+   editor styles that play the same part.
+
+The editor icons in `gui/assets/graphics/icons/godot/` are copied from Godot's source (MIT).
 
 ## Building
 
 ```powershell
-.\build.ps1                                     # finds Godot 4.4 under C:\Program Files\Godot*
-.\build.ps1 -Godot "D:\Godot\Godot_v4.4.1-stable_win64_console.exe"
+.\build.ps1 -Godot "C:\...\Godot_v4.7.2-stable_mono_win64.exe"
 ```
 
 The build needs:
 
-- the standard (non-.NET) Godot 4.4 editor
-- its Windows export templates (Editor → Manage Export Templates)
+- Godot 4.7, the standard or .NET editor (the app uses only GDScript). Use the main exe, not `_console.exe`.
+- the matching Windows export templates (Editor → Manage Export Templates)
 
-The build also writes `LICENSE-Godot.txt`, the engine's license and third-party notices, which must ship with the
-app.
+The build also writes `LICENSE-Godot.txt`, the engine's license and third-party notices, which must ship with the app.
 
-To work on the app, open `gui/project.godot` in Godot 4.4. Each section is one script in `gui/sections/`, and the UI
-is built in code. `runner.gd` runs `dcotemod.exe` on a background thread.
+To work on the app, open `gui/project.godot` in Godot 4.7. The layout follows Pixelorama's (a large Godot app):
+
+| Folder | What is in it |
+|---|---|
+| `src/Main.tscn` | the window |
+| `src/Autoload/` | `Global` (settings, paths, signals, the dcotemod runner) and `Workflow` (extract, build, install, run) |
+| `src/UI/` | one scene per part: `TopMenuContainer`, `Docks`, `MainScreens`, `BottomPanel`, `Dialogs` |
+| `src/Classes/` | `DcoteRunner`, which runs `dcotemod.exe` on a background thread |
+| `assets/`, `addons/`, `tools/` | the theme, icons and helpers |
+
+Keyboard shortcuts are input actions in Project Settings → Input Map.
 
 ### Command-line switches for testing
 
 | Switch | Effect |
 |---|---|
 | `--set=game=…`, `--set=work=…`, `--set=dcotemod=…` | Store a setting |
-| `--section=Sounds` | Open a section |
+| `--section=Sounds` | Open a main screen (Scripts, Sounds, Settings) |
 | `--open=src/scripts/…/x.hfs:120` | Open a script at a line |
 | `--search=text` | Search all scripts |
 | `--sound=05016` | Select a sound |
 | `--sound=05016 --uses=1` | Select a sound and list the scripts that play it |
+| `--bottom=0` | Start with the bottom panel closed |
 | `--screenshot=out.png [--wait=6]` | Save a picture of the window after loading, then quit |
 
 Pass them after `--`, for example:
 
 ```powershell
-DCoTEModStudio.exe -- --section=Sounds
-godot --path gui -- --section=Sounds
+DCoTEModStudio.exe -- --section=Settings
+Godot_v4.7.2-stable_mono_win64.exe --path gui -- --section=Settings
 ```

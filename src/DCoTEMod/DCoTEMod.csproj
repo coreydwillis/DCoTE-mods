@@ -30,6 +30,8 @@
     <Compile Include="$(SuckleadTools)/SucDecompiler/*.cs" Exclude="$(SuckleadTools)/SucDecompiler/Program.cs" />
     <Compile Include="$(SuckleadTools)/SucCompiler/**/*.cs" Exclude="$(SuckleadTools)/SucCompiler/Program.cs;$(SuckleadTools)/SucCompiler/Properties/**" />
     <Compile Include="../sucklead/Shared/CodePages.cs" />
+    <!-- mod packs: shared with the HD Patch launcher, so C# 7.3 only -->
+    <Compile Include="../shared/*.cs" />
   </ItemGroup>
 
   <ItemGroup>

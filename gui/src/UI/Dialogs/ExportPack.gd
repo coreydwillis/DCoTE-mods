@@ -1,0 +1,121 @@
+## Project > Export Mod Pack: turns your work (changed scripts, settings changes, replaced sounds) into a mod
+## pack in <game>\ModPacks\<id>, where the HD Patch launcher's Mods tab finds it. Changed scripts are saved
+## as small find/replace edits, so the pack holds none of the game's own files.
+extends ConfirmationDialog
+
+const SECTION := "pack"
+
+@onready var name_edit: LineEdit = %PackName
+@onready var id_label: Label = %PackId
+@onready var version_edit: LineEdit = %Version
+@onready var author_edit: LineEdit = %Author
+@onready var description_edit: TextEdit = %Description
+@onready var new_game: CheckBox = %NewGame
+@onready var scripts_box: CheckBox = %IncludeScripts
+@onready var settings_box: CheckBox = %IncludeSettings
+@onready var sounds_box: CheckBox = %IncludeSounds
+@onready var enable_box: CheckBox = %EnableAfter
+@onready var summary: Label = %Summary
+
+
+func _ready() -> void:
+	add_to_group("export_pack")
+	get_ok_button().text = "Export"
+	confirmed.connect(_export)
+	name_edit.text_changed.connect(func(_t: String) -> void: _update())
+
+
+## The folder name for a pack name; the same rule as dcotemod's ModPack.MakeId.
+static func make_id(pack_name: String) -> String:
+	var out := ""
+	for c in pack_name.to_lower():
+		if (c >= "a" and c <= "z") or (c >= "0" and c <= "9"):
+			out += c
+		elif out != "" and not out.ends_with("-"):
+			out += "-"
+	out = out.trim_suffix("-")
+	return out if out != "" else "my-mod"
+
+
+func popup_export() -> void:
+	if not Global.is_game_valid():
+		Global.log_error("Set the game folder first (Project > Project Settings).")
+		return
+	var c := Global.config
+	name_edit.text = c.get_value(SECTION, "name", "My Mod")
+	version_edit.text = c.get_value(SECTION, "version", "1.0")
+	author_edit.text = c.get_value(SECTION, "author", "")
+	description_edit.text = c.get_value(SECTION, "description", "")
+	new_game.button_pressed = c.get_value(SECTION, "new_game", false)
+	enable_box.button_pressed = c.get_value(SECTION, "enable", true)
+	var sounds := 0
+	var backup := Global.sound_dir().path_join(Global.SOUND_BACKUP)
+	if DirAccess.dir_exists_absolute(backup):
+		sounds = _count_files(backup)
+	var settings := 0
+	for n in get_tree().get_nodes_in_group("settings_screen"):
+		settings = n.change_count()
+	var scripts := Global.modified.values().count("modified")
+	scripts_box.text = "Changed scripts (%d)" % scripts
+	settings_box.text = "Changed settings (%d)" % settings if settings >= 0 else "Changed settings"
+	sounds_box.text = "Replaced sounds (%d)" % sounds
+	scripts_box.button_pressed = scripts > 0
+	settings_box.button_pressed = true
+	sounds_box.button_pressed = sounds > 0
+	_update()
+	popup_centered(Vector2i(560, 0))
+	name_edit.grab_focus()
+	name_edit.select_all()
+
+
+func _count_files(dir: String) -> int:
+	var n := 0
+	for f in DirAccess.get_files_at(dir):
+		n += 1
+	for d in DirAccess.get_directories_at(dir):
+		n += _count_files(dir.path_join(d))
+	return n
+
+
+func _update() -> void:
+	var id := make_id(name_edit.text)
+	var dest := Global.game_dir().path_join("ModPacks").path_join(id).replace("/", "\\")
+	id_label.text = id
+	var exists := FileAccess.file_exists(dest.path_join("modpack.json"))
+	summary.text = ("Replaces the pack in " if exists else "Saved to ") + dest
+	get_ok_button().disabled = name_edit.text.strip_edges() == ""
+
+
+func _export() -> void:
+	var c := Global.config
+	c.set_value(SECTION, "name", name_edit.text.strip_edges())
+	c.set_value(SECTION, "version", version_edit.text.strip_edges())
+	c.set_value(SECTION, "author", author_edit.text.strip_edges())
+	c.set_value(SECTION, "description", description_edit.text.strip_edges())
+	c.set_value(SECTION, "new_game", new_game.button_pressed)
+	c.set_value(SECTION, "enable", enable_box.button_pressed)
+	c.save(Global.SETTINGS_PATH)
+	if not Global.save_all_scripts.call():
+		return
+	var id := make_id(name_edit.text)
+	var args := PackedStringArray(["pack", "export", "--name", name_edit.text.strip_edges(), "--id", id,
+		"--version", version_edit.text.strip_edges(), "--author", author_edit.text.strip_edges(),
+		"--description", description_edit.text.strip_edges()])
+	if new_game.button_pressed:
+		args.append("--new-game")
+	if not scripts_box.button_pressed:
+		args.append("--no-scripts")
+	if not settings_box.button_pressed:
+		args.append("--no-settings")
+	if not sounds_box.button_pressed:
+		args.append("--no-sounds")
+	Global.run(args + Global.game_args() + Global.work_args(), _on_exported.bind(id))
+
+
+func _on_exported(code: int, _out: String, id: String) -> void:
+	if code != 0:
+		Global.log_error("Export failed.")
+		return
+	Global.log_message("Mod pack exported. The HD Patch launcher lists it on its Mods tab.", Global.LogKind.SUCCESS)
+	if enable_box.button_pressed:
+		Global.run(PackedStringArray(["mods", "enable", id]) + Global.game_args())

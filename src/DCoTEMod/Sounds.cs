@@ -80,7 +80,7 @@ namespace DCoTEMods
             return 0;
         }
 
-        private static IEnumerable<string> Replaced(string game)
+        internal static IEnumerable<string> Replaced(string game)
         {
             string root = Path.Combine(SoundDir(game), BackupFolder);
             if (!Directory.Exists(root))

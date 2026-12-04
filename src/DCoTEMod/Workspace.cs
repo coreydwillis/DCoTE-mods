@@ -83,6 +83,48 @@ namespace DCoTEMods
                         yield return Path.GetRelativePath(Root, f);
         }
 
+        /// <summary>Unbatches every bundle in scriptsDir into bin\ and lists\ (no decompiling). A bundle whose copy
+        /// of a shared script differs from the other bundles' gets its own tree under isolated\.</summary>
+        public void Unpack(string scriptsDir, Action<string> log)
+        {
+            var isolated = new List<string>();
+            foreach (string bat in Game.Bundles(scriptsDir))
+            {
+                string bundle = Path.GetFileNameWithoutExtension(bat);
+                string tmpBin = Path.Combine(Scratch, "unbatch", bundle);
+                Toolchain.Unbatch(bat, tmpBin, Lists);
+                var files = Directory.GetFiles(tmpBin, "*.bin", SearchOption.AllDirectories);
+                bool conflict = files.Any(f =>
+                {
+                    string shared = Path.Combine(Bin, Path.GetRelativePath(tmpBin, f));
+                    return File.Exists(shared) && !Commands.FilesEqual(f, shared);
+                });
+                if (conflict)
+                {
+                    string dest = Path.Combine(IsolatedRoot, bundle, "bin");
+                    Directory.CreateDirectory(Path.GetDirectoryName(dest));
+                    Directory.Move(tmpBin, dest);
+                    isolated.Add(bundle);
+                    log($"  unbatch {Path.GetFileName(bat)} (own tree: its shared scripts differ from the other bundles')");
+                }
+                else
+                {
+                    foreach (string f in files)
+                    {
+                        string target = Path.Combine(Bin, Path.GetRelativePath(tmpBin, f));
+                        Directory.CreateDirectory(Path.GetDirectoryName(target));
+                        if (!File.Exists(target))
+                            File.Copy(f, target);
+                    }
+                    log("  unbatch " + Path.GetFileName(bat));
+                }
+            }
+            Directory.CreateDirectory(Meta);
+            File.WriteAllLines(IsolatedFile, isolated);
+            if (Directory.Exists(Scratch))
+                Directory.Delete(Scratch, true);
+        }
+
         public static string Hash(string file)
         {
             using var s = File.OpenRead(file);
