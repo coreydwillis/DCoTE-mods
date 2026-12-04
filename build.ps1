@@ -48,19 +48,32 @@ Copy-Item (Join-Path $root 'CREDITS.md') (Join-Path $dist 'CREDITS.md')
 if ($NoGui) {
     $Godot = $null
 } elseif (-not $Godot) {
-    $Godot = Get-ChildItem 'C:\Program Files\Godot*', "$env:USERPROFILE\Downloads\Godot_v4.7*" -Recurse -Filter 'Godot_v4.7*_win64.exe' -ErrorAction SilentlyContinue |
-        Select-Object -First 1 -ExpandProperty FullName
+    # Prefer an editor whose export templates are installed: a standard build uses export_templates\<version>.stable,
+    # a .NET build export_templates\<version>.stable.mono.
+    $found = @(Get-ChildItem 'C:\Program Files\Godot*', "$env:USERPROFILE\Downloads\Godot_v4.7*" -Recurse -Filter 'Godot_v4.7*_win64.exe' -ErrorAction SilentlyContinue)
+    $withTemplates = $found | Where-Object {
+        if ($_.Name -match '^Godot_v([\d.]+)-stable(_mono)?_win64\.exe$') {
+            $folder = $Matches[1] + '.stable' + $(if ($Matches[2]) { '.mono' } else { '' })
+            Test-Path (Join-Path $env:APPDATA "Godot\export_templates\$folder\windows_release_x86_64.exe")
+        }
+    }
+    $Godot = @($withTemplates) + $found | Select-Object -First 1 -ExpandProperty FullName
 }
 if ($Godot -and (Test-Path $Godot)) {
     $gui = Join-Path $root 'gui'
-    & $Godot --headless --path $gui --import | Out-Null
-    & $Godot --headless --path $gui --export-release 'Windows Desktop' (Join-Path $dist 'DCoTEModStudio.exe') | Out-Null
+    # Start-Process -Wait: calling the editor exe directly can return before it has finished writing the export.
+    function Invoke-Godot([string[]]$GodotArgs) {
+        $quoted = $GodotArgs | ForEach-Object { if ($_ -match '\s') { '"' + $_ + '"' } else { $_ } }
+        Start-Process -FilePath $Godot -ArgumentList (@('--headless') + $quoted) -Wait -NoNewWindow -RedirectStandardOutput (Join-Path $env:TEMP 'dcotemod-godot.log')
+    }
+    Invoke-Godot @('--path', $gui, '--import')
+    Invoke-Godot @('--path', $gui, '--export-release', 'Windows Desktop', (Join-Path $dist 'DCoTEModStudio.exe'))
     if (-not (Test-Path (Join-Path $dist 'DCoTEModStudio.exe'))) {
         throw ("Godot export of the GUI failed. Check that the export templates for this Godot version are installed " +
                "(in the editor: Editor > Manage Export Templates), or pass -NoGui to build only dcotemod.exe.")
     }
     # The exe contains the Godot engine (MIT): its license and third-party notices go with it.
-    & $Godot --headless --path $gui --script res://tools/write_godot_license.gd -- (Join-Path $dist 'LICENSE-Godot.txt') | Out-Null
+    Invoke-Godot @('--path', $gui, '--script', 'res://tools/write_godot_license.gd', '--', (Join-Path $dist 'LICENSE-Godot.txt'))
     Write-Host "Built $(Join-Path $dist 'DCoTEModStudio.exe')"
 } elseif (-not $NoGui) {
     Write-Host 'Godot 4.7 not found: skipped the GUI (pass -Godot <path to Godot_v4.7.x ... _win64.exe>).'
