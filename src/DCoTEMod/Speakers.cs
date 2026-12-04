@@ -53,6 +53,16 @@ namespace DCoTEMods
         private static readonly Regex CutsceneSay = new Regex(
             @"\bSayCutsceneCharacter\w*\s*\(\s*""[^""]*""\s*,\s*""Bip01\s*([^""]*?)\s*Head""\s*,\s*(\d+)\s*[,)]", RegexOptions.Compiled);
 
+        /// <summary>The text ids a script line says (PlayerSay, Say..., SayCutsceneCharacter...).</summary>
+        public static IEnumerable<int> SaidIds(string line)
+        {
+            if (line.IndexOf("Say", StringComparison.Ordinal) < 0)
+                yield break;
+            foreach (Match m in PlayerSay.Matches(line)) yield return int.Parse(m.Groups[1].Value);
+            foreach (Match m in CutsceneSay.Matches(line)) yield return int.Parse(m.Groups[2].Value);
+            foreach (Match m in CharacterSay.Matches(line)) yield return int.Parse(m.Groups[2].Value);
+        }
+
         /// <summary>The speakers a script names. <paramref name="script"/> is its path in the work folder.</summary>
         public static List<Found> Scan(string script, string[] lines)
         {

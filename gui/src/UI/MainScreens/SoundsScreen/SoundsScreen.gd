@@ -17,6 +17,7 @@ var speaker_filter: OptionButton   # voice lines: who says it
 var level_filter: OptionButton     # the level folder, or for sound effects the levels whose sound bank holds it
 var source_filter: OptionButton    # played by a script, or by the engine only
 
+var sort_by_order := false   # click the Order column's title to sort by it
 var _pending := {}   # filter values chosen before the lists were filled
 
 enum Source { ANY, SCRIPT, ENGINE }
@@ -33,6 +34,7 @@ const UNKNOWN := "?"   # voice lines with no known speaker
 func _ready() -> void:
 	for c in CATEGORIES:
 		category.add_item(c)
+	sort_by_order = Global.cmd_arg("sound-sort") == "order"   # --sound-sort=order (testing)
 	_set_columns(false)
 	speaker_filter = _add_filter("Only the lines of this character. Inferred speakers count too")
 	level_filter = _add_filter("Voice and music: the level folder. Sound effects: the levels whose sound bank holds it")
@@ -46,6 +48,8 @@ func _ready() -> void:
 	replaced_only.toggled.connect(func(_on: bool) -> void: _fill())
 	list.item_selected.connect(_on_selected)
 	list.item_activated.connect(_on_activated)
+	list.column_titles_visible = true
+	list.column_title_clicked.connect(_on_title_clicked)
 	%Play.pressed.connect(_on_activated)
 	%Stop.pressed.connect(Global.stop_sound)
 	Global.sounds_changed.connect(_load)
@@ -200,23 +204,38 @@ func _scan(root: String, rel_dir: String, out: PackedStringArray) -> void:
 			_scan(root, rel_dir + "/" + d, out)
 
 
-## Sound | Description | Status, with a Speaker column after Sound for voice lines.
+## Order | Sound | Description | Status, with a Speaker column after Sound for voice lines.
+## Order is where the scripts first use the sound, in level order: 1 is the first.
 func _set_columns(voice: bool) -> void:
-	list.columns = 4 if voice else 3
-	var titles := ["Sound", "Speaker", "Description", "Status"] if voice else ["Sound", "Description", "Status"]
-	var ratios := [3, 2, 6, 1] if voice else [2, 6, 1]
+	list.columns = 5 if voice else 4
+	var titles := ["Order", "Sound", "Speaker", "Description", "Status"] if voice else ["Order", "Sound", "Description", "Status"]
+	var ratios := [1, 3, 2, 6, 1] if voice else [1, 2, 6, 1]
+	if sort_by_order:
+		titles[0] = "Order ▲"
 	for i in titles.size():
 		list.set_column_title(i, titles[i])
 		list.set_column_expand_ratio(i, ratios[i])
-		list.set_column_clip_content(i, i > 0)
+		list.set_column_clip_content(i, i > 1)
 		list.set_column_title_alignment(i, HORIZONTAL_ALIGNMENT_LEFT)
+
+
+func _on_title_clicked(column: int, _mouse: int) -> void:
+	if column == 0:
+		sort_by_order = not sort_by_order
+		_set_columns(CATEGORIES[category.selected] == "Voice")
+		_fill()
+
+
+## Sounds the scripts never use go last when sorting by order.
+static func _order_of(rel: String) -> int:
+	return int(Global.sound_info.get(rel, {}).get("order", 1 << 30))
 
 
 func _fill() -> void:
 	var voice: bool = CATEGORIES[category.selected] == "Voice"
-	if list.columns != (4 if voice else 3):
+	if list.columns != (5 if voice else 4):
 		_set_columns(voice)
-	var dc := 2 if voice else 1   # the Description column
+	var dc := 3 if voice else 2   # the Description column
 	var want_speaker := _filter_value(speaker_filter)
 	var want_level := _filter_value(level_filter)
 	var want_source: int = source_filter.get_selected_id()
@@ -225,7 +244,13 @@ func _fill() -> void:
 	var needle := filter_edit.text.strip_edges().to_lower()
 	var n := 0
 	var sel_item: TreeItem = null
-	for rel in all_sounds:
+	var rows: Array = Array(all_sounds)
+	if sort_by_order:
+		rows.sort_custom(func(a: String, b: String) -> bool:
+			var oa := _order_of(a)
+			var ob := _order_of(b)
+			return oa < ob or (oa == ob and a < b))
+	for rel in rows:
 		var desc := Global.sound_description(rel)
 		var info: Dictionary = Global.sound_info.get(rel, {})
 		var speaker: String = info.get("speaker", "")
@@ -242,16 +267,20 @@ func _fill() -> void:
 			continue
 		var it := list.create_item(root)
 		# voice lines: the file name only (the Level filter and the tooltip give the folder)
-		it.set_text(0, rel.get_file() if voice else rel.substr(rel.find("/") + 1))
-		it.set_tooltip_text(0, "Pc Sound/" + rel)
-		it.set_icon(0, SOUND_ICON)
+		if info.has("order"):
+			it.set_text(0, str(int(info["order"])))
+			it.set_tooltip_text(0, "Where the scripts first use it, in level order (1 is the first). Click the title to sort")
+		it.set_text_alignment(0, HORIZONTAL_ALIGNMENT_RIGHT)
+		it.set_text(1, rel.get_file() if voice else rel.substr(rel.find("/") + 1))
+		it.set_tooltip_text(1, "Pc Sound/" + rel)
+		it.set_icon(1, SOUND_ICON)
 		if voice:
-			it.set_text(1, speaker)
+			it.set_text(2, speaker)
 			if info.get("speakerInferred", false):
-				it.set_custom_color(1, DIM_COLOR)
-				it.set_tooltip_text(1, "%s: worked out from the script's folder or the cutscene, so less certain" % speaker)
+				it.set_custom_color(2, DIM_COLOR)
+				it.set_tooltip_text(2, "%s: worked out from the script's folder or the cutscene, so less certain" % speaker)
 			else:
-				it.set_tooltip_text(1, speaker)
+				it.set_tooltip_text(2, speaker)
 		it.set_text(dc, desc)
 		it.set_tooltip_text(dc, desc)
 		if Global.sound_notes.has(rel):

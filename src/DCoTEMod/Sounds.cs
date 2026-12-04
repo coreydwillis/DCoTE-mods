@@ -353,7 +353,12 @@ namespace DCoTEMods
         private static Dictionary<string, List<Use>> Uses(Workspace w) => Uses(w, out _);
 
         /// <summary>The same, and who speaks each voice line (by text id), from the Say calls in the same scripts.</summary>
-        private static Dictionary<string, List<Use>> Uses(Workspace w, out Dictionary<int, List<(string Name, bool Inferred)>> speakers)
+        private static Dictionary<string, List<Use>> Uses(Workspace w, out Dictionary<int, List<(string Name, bool Inferred)>> speakers) =>
+            Uses(w, out speakers, out _);
+
+        /// <summary>The same, and where each text id is first said (an OrderKey), for the play order of voice lines.</summary>
+        private static Dictionary<string, List<Use>> Uses(Workspace w, out Dictionary<int, List<(string Name, bool Inferred)>> speakers,
+                                                          out Dictionary<int, string> firstSaid)
         {
             var rx = new Regex(@"(?:(\w+)\s*\(\s*)?""Sound[/\\]+((?:SFX|Voice|Music)[/\\][^""]+?)\.wav""", RegexOptions.IgnoreCase | RegexOptions.Compiled);
             var latin = System.Text.Encoding.GetEncoding(1252);
@@ -361,6 +366,7 @@ namespace DCoTEMods
             var files = w.SourceFiles().ToList();
             var found = new List<(string Key, Use Use)>[files.Count];
             var said = new List<Speakers.Found>[files.Count];
+            var sayAt = new Dictionary<int, string>[files.Count];
             System.Threading.Tasks.Parallel.For(0, files.Count, i =>
             {
                 List<(string, Use)> list = null;
@@ -369,6 +375,8 @@ namespace DCoTEMods
                 for (int n = 0; n < lines.Length; n++)
                 {
                     string text = lines[n];
+                    foreach (int id in Speakers.SaidIds(text))
+                        (sayAt[i] ??= new Dictionary<int, string>()).TryAdd(id, OrderKey(script, n + 1));
                     if (text.IndexOf(".wav", StringComparison.OrdinalIgnoreCase) < 0)
                         continue;   // most lines name no sound: skip the pattern
                     foreach (Match m in rx.Matches(text))
@@ -379,6 +387,12 @@ namespace DCoTEMods
                 said[i] = Speakers.Scan(script, lines);
             });
             speakers = Speakers.Merge(said.Where(s => s != null).SelectMany(s => s));
+            firstSaid = new Dictionary<int, string>();
+            foreach (var d in sayAt)
+                if (d != null)
+                    foreach (var kv in d)
+                        if (!firstSaid.TryGetValue(kv.Key, out string k) || string.Compare(kv.Value, k, StringComparison.OrdinalIgnoreCase) < 0)
+                            firstSaid[kv.Key] = kv.Value;
             var uses = new Dictionary<string, List<Use>>(StringComparer.OrdinalIgnoreCase);
             foreach (var list in found)
                 if (list != null)
@@ -389,6 +403,15 @@ namespace DCoTEMods
                         l.Add(use);
                     }
             return uses;
+        }
+
+        /// <summary>Sorts script uses in play order: by the level folder (src/gamescripts/01_house/... and
+        /// src/scripts/01_house/... together), then the script's path in it, then the line.</summary>
+        private static string OrderKey(string script, int line)
+        {
+            var parts = script.Split('/');
+            string rest = parts.Length > 2 ? string.Join("/", parts.Skip(2)) : script;
+            return rest + "" + line.ToString("D6");
         }
 
         /// <summary>The speakers of a line for display: "Brian", or "Police1, Police2".</summary>
@@ -405,7 +428,8 @@ namespace DCoTEMods
             GameText.Overlay(game, lines);   // subtitles changed with dcotemod text set
             var banks = Banks(game);
             var speakers = new Dictionary<int, List<(string Name, bool Inferred)>>();
-            var uses = extracted ? Uses(w, out speakers) : new Dictionary<string, List<Use>>();
+            var firstSaid = new Dictionary<int, string>();
+            var uses = extracted ? Uses(w, out speakers, out firstSaid) : new Dictionary<string, List<Use>>();
             var notes = ReadNotes(w);
             var shared = ReadSharedDescriptions();
 
@@ -422,10 +446,30 @@ namespace DCoTEMods
                             keys.Add(Key(Path.GetRelativePath(root, f)));
             }
 
+            // order: where a sound is first named in the scripts, in level order (the script folders are
+            // numbered 01_house, 02_streets...), then by line; 1 is the first
+            var firstUse = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (string key in keys)
+            {
+                string first = null;
+                if (uses.TryGetValue(key, out var ul))
+                    first = ul.Select(x => OrderKey(x.Script, x.Line)).Min(StringComparer.OrdinalIgnoreCase);
+                if (VoiceId(key) is int vid && vid >= 0 && firstSaid.TryGetValue(vid, out string sk)
+                    && (first == null || string.Compare(sk, first, StringComparison.OrdinalIgnoreCase) < 0))
+                    first = sk;
+                if (first != null)
+                    firstUse[key] = first;
+            }
+            var order = firstUse.OrderBy(kv => kv.Value, StringComparer.OrdinalIgnoreCase).ThenBy(kv => kv.Key, StringComparer.OrdinalIgnoreCase)
+                .Select((kv, i) => (kv.Key, i + 1))
+                .ToDictionary(x => x.Key, x => x.Item2, StringComparer.OrdinalIgnoreCase);
+
             var sounds = new JsonObject();
             foreach (string key in keys)
             {
                 var o = new JsonObject();
+                if (order.TryGetValue(key, out int rank))
+                    o["order"] = rank;
                 int id = VoiceId(key);
                 if (id >= 0 && lines.TryGetValue(id, out var line))
                     o["text"] = line.Text;
