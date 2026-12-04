@@ -88,8 +88,11 @@ namespace DCoTEMods
         public void Unpack(string scriptsDir, Action<string> log)
         {
             var isolated = new List<string>();
-            foreach (string bat in Game.Bundles(scriptsDir))
+            var bats = Game.Bundles(scriptsDir).ToList();
+            int done = 0;
+            foreach (string bat in bats)
             {
+                Progress.Report(done++, bats.Count, "Unpacking script bundles");
                 string bundle = Path.GetFileNameWithoutExtension(bat);
                 string tmpBin = Path.Combine(Scratch, "unbatch", bundle);
                 Toolchain.Unbatch(bat, tmpBin, Lists);

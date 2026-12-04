@@ -168,6 +168,10 @@ func _cmdline_actions() -> void:
 	if Global.cmd_arg("uses") != "" and sound != "":
 		await get_tree().create_timer(2.0).timeout
 		Workflow.find_sound_uses(%Sounds.selected)
+	# --task=verify: start a long task, to check the progress bar
+	if Global.cmd_arg("task") == "verify":
+		await get_tree().create_timer(1.5).timeout
+		Workflow.verify()
 	if Global.cmd_arg("bottom") == "0":
 		bottom_panel.set_collapsed(true)
 	# --dialog=ProjectSettings|About|ExportPack|Editor: open a dialog or the Editor menu, to check how they look
@@ -192,4 +196,6 @@ func _cmdline_actions() -> void:
 			DisplayServer.screen_get_image(DisplayServer.window_get_current_screen()).save_png(shot)
 		else:
 			get_viewport().get_texture().get_image().save_png(shot)
+		if Global.cmd_arg("task") == "verify":
+			Global.runner.kill()   # verify only reads the game: don't keep the window open until it ends
 		_quit()

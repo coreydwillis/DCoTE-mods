@@ -22,6 +22,11 @@ var _last_tab := 0
 @onready var results: Tree = %Results
 @onready var results_title: Label = %ResultsTitle
 @onready var busy_label: Label = %Busy
+@onready var progress_bar: ProgressBar = %Progress
+
+## The bar appears only for tasks that take longer than this, so quick checks don't flash it.
+const PROGRESS_DELAY := 0.3
+var _busy_since := 0
 
 
 func _ready() -> void:
@@ -36,7 +41,36 @@ func _ready() -> void:
 	tabs.tab_clicked.connect(_on_tab_clicked)
 	Global.message_logged.connect(_on_message)
 	Global.search_results_ready.connect(show_results)
-	Global.busy_changed.connect(func(b: bool) -> void: busy_label.text = "Working..." if b else "")
+	Global.busy_changed.connect(_on_busy)
+	Global.progress_changed.connect(_on_progress)
+
+
+# ---- progress -----------------------------------------------------------------------------------
+
+func _on_busy(busy: bool) -> void:
+	if not busy:
+		progress_bar.visible = false
+		busy_label.text = ""
+		return
+	# a task whose progress is not known yet: a moving bar
+	progress_bar.indeterminate = true
+	busy_label.text = "Working..."
+	var since := Time.get_ticks_msec()
+	_busy_since = since
+	await get_tree().create_timer(PROGRESS_DELAY).timeout
+	if Global.is_busy() and _busy_since == since:
+		progress_bar.visible = true
+
+
+func _on_progress(done: int, total: int, label: String) -> void:
+	if total > 0:
+		progress_bar.indeterminate = false
+		progress_bar.max_value = total
+		progress_bar.value = done
+		busy_label.text = "%s  %d%%" % [label, int(done * 100.0 / total)]
+	else:
+		progress_bar.indeterminate = true
+		busy_label.text = label + "..."
 
 
 func toggle() -> void:

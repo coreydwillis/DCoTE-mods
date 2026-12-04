@@ -4,10 +4,15 @@ extends Node
 
 signal line(text: String, is_error: bool)
 signal busy_changed(busy: bool)
+## dcotemod reported progress: done of total items of a step (total 0: the step's length is not known).
+signal progress(done: int, total: int, label: String)
+
+const PROGRESS_PREFIX := "##progress "
 
 var exe_path := ""
 var busy := false
 var _thread: Thread
+var _pid := 0   # the running dcotemod, while busy
 
 
 ## Starts dcotemod with these arguments. on_done(exit_code: int, output: String) runs on the main thread.
@@ -42,6 +47,7 @@ func _work(args: PackedStringArray, on_done: Callable, quiet: bool) -> void:
 	var stdio: FileAccess = p["stdio"]
 	var stderr: FileAccess = p["stderr"]
 	var pid: int = p["pid"]
+	_pid = pid
 	var out := PackedStringArray()
 	_pump(stdio, out, false, quiet)
 	_pump(stderr, out, true, false)
@@ -58,11 +64,24 @@ func _pump(pipe: FileAccess, out: PackedStringArray, is_error: bool, quiet: bool
 		if err != OK and l.is_empty():
 			break
 		l = l.trim_suffix("\r")
+		if l.begins_with(PROGRESS_PREFIX):
+			# "##progress 1200 5382 Decompiling scripts": for the progress bar, not the Output panel
+			var parts := l.substr(PROGRESS_PREFIX.length()).split(" ", true, 2)
+			if parts.size() == 3:
+				call_deferred("_emit_progress", parts[0].to_int(), parts[1].to_int(), parts[2])
+			if err != OK:
+				break
+			continue
 		out.append(l)
 		if not quiet or is_error:
 			call_deferred("_emit_line", l, is_error or l.begins_with("ERROR"))
 		if err != OK:
 			break
+
+
+func _emit_progress(done: int, total: int, label: String) -> void:
+	if busy:
+		progress.emit(done, total, label)
 
 
 func _emit_line(text: String, is_error: bool) -> void:
@@ -77,6 +96,12 @@ func _finish(code: int, output: String, on_done: Callable) -> void:
 	busy_changed.emit(false)
 	if on_done.is_valid():
 		on_done.call(code, output)
+
+
+## Stops the running task. Only for read-only tasks: a stopped install could leave a bundle half copied.
+func kill() -> void:
+	if busy and _pid > 0 and OS.is_process_running(_pid):
+		OS.kill(_pid)
 
 
 func _exit_tree() -> void:

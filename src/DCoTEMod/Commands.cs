@@ -80,14 +80,16 @@ namespace DCoTEMods
             w.Unpack(scripts, Console.WriteLine);
 
             var failures = new List<string>();
-            foreach (var tree in w.Trees())
+            var trees = w.Trees().Select(t => (Tree: t, Bins: Directory.GetFiles(t.Bin, "*.bin", SearchOption.AllDirectories)
+                .Select(f => Path.GetRelativePath(t.Bin, f)).OrderBy(f => f, StringComparer.OrdinalIgnoreCase).ToList())).ToList();
+            int all = trees.Sum(t => t.Bins.Count), doneAll = 0;
+            foreach (var (tree, bins) in trees)
             {
-                var bins = Directory.GetFiles(tree.Bin, "*.bin", SearchOption.AllDirectories)
-                    .Select(f => Path.GetRelativePath(tree.Bin, f)).OrderBy(f => f, StringComparer.OrdinalIgnoreCase).ToList();
                 Console.WriteLine($"  decompiling {bins.Count} scripts" + (tree.Bundle != null ? $" of {tree.Bundle}" : "") + "...");
                 int n = 0;
                 foreach (string rel in bins)
                 {
+                    Progress.Report(doneAll++, all, "Decompiling scripts");
                     string err = Toolchain.Decompile(tree.Bin, tree.Src, rel);
                     if (err != null)
                         failures.Add(Path.GetRelativePath(w.Root, Path.Combine(tree.Bin, rel)) + "\t" + err.Replace('\n', ' ').Replace('\r', ' '));
@@ -137,8 +139,10 @@ namespace DCoTEMods
 
             var toCompile = changed.Concat(added).ToList();
             int errors = 0;
+            int compiled = 0;
             foreach (string rel in toCompile)
             {
+                Progress.Report(compiled++, toCompile.Count, "Compiling changed scripts");
                 var (tree, treeRel) = w.Locate(rel);
                 string err = Toolchain.Compile(tree.Src, tree.Bin, treeRel, w.Scratch);
                 string where = string.Join(", ", w.BundlesContaining(rel));
@@ -156,9 +160,13 @@ namespace DCoTEMods
                 Console.WriteLine("No changed scripts; rebuilding bundles from the extracted ones.");
 
             Directory.CreateDirectory(w.Bat);
-            foreach (string lst in Directory.GetFiles(w.Lists, "*.lst").OrderBy(f => f, StringComparer.OrdinalIgnoreCase))
-                Toolchain.Batch(w.TreeOfBundle(Path.GetFileNameWithoutExtension(lst)).Bin, lst,
-                                Path.Combine(w.Bat, Path.GetFileNameWithoutExtension(lst) + ".bat"));
+            var lists = Directory.GetFiles(w.Lists, "*.lst").OrderBy(f => f, StringComparer.OrdinalIgnoreCase).ToList();
+            for (int i = 0; i < lists.Count; i++)
+            {
+                Progress.Report(i, lists.Count, "Building script bundles");
+                Toolchain.Batch(w.TreeOfBundle(Path.GetFileNameWithoutExtension(lists[i])).Bin, lists[i],
+                                Path.Combine(w.Bat, Path.GetFileNameWithoutExtension(lists[i]) + ".bat"));
+            }
             Console.WriteLine($"Bundles written to {w.Bat}. Next: dcotemod install");
             return 0;
         }
@@ -176,14 +184,16 @@ namespace DCoTEMods
             if (!Directory.Exists(backup) || Directory.GetFiles(backup, "*.bat").Length == 0)
             {
                 Directory.CreateDirectory(backup);
+                Progress.Step("Backing up the original bundles");
                 foreach (string bat in DCoTEMods.Game.Bundles(scripts))
                     File.Copy(bat, Path.Combine(backup, Path.GetFileName(bat)), false);
                 Console.WriteLine($"Backed up the original bundles to {backup}");
             }
 
-            int modded = 0;
+            int modded = 0, copied = 0;
             foreach (string bat in built.OrderBy(f => f, StringComparer.OrdinalIgnoreCase))
             {
+                Progress.Report(copied++, built.Length, "Installing script bundles");
                 string name = Path.GetFileName(bat);
                 string original = Path.Combine(backup, name);
                 bool differs = !File.Exists(original) || !FilesEqual(bat, original);
@@ -236,9 +246,11 @@ namespace DCoTEMods
             try
             {
                 var w = new Workspace(tmp);
-                int same = 0, diff = 0;
-                foreach (string bat in DCoTEMods.Game.Bundles(scripts))
+                int same = 0, diff = 0, bundlesDone = 0;
+                var bats = DCoTEMods.Game.Bundles(scripts).ToList();
+                foreach (string bat in bats)
                 {
+                    Progress.Report(bundlesDone++, bats.Count, "Checking script bundles");
                     Toolchain.Unbatch(bat, w.Bin, w.Lists);
                     string lst = Path.Combine(w.Lists, Path.GetFileNameWithoutExtension(bat) + ".lst");
                     string rebuilt = Path.Combine(w.Bat, Path.GetFileName(bat));
@@ -252,8 +264,10 @@ namespace DCoTEMods
                 var bins = Directory.GetFiles(w.Bin, "*.bin", SearchOption.AllDirectories).Select(f => Path.GetRelativePath(w.Bin, f)).ToList();
                 string rebin = Path.Combine(tmp, "rebin");
                 int ident = 0, size = 0, other = 0, decFail = 0, compFail = 0;
+                int scriptsDone = 0;
                 foreach (string rel in bins)
                 {
+                    Progress.Report(scriptsDone++, bins.Count, "Decompiling and recompiling scripts");
                     if (Toolchain.Decompile(w.Bin, w.Src, rel) != null) { decFail++; continue; }
                     if (Toolchain.Compile(w.Src, rebin, rel, w.Scratch) != null) { compFail++; continue; }
                     string a = Path.Combine(w.Bin, rel), b = Path.Combine(rebin, rel);

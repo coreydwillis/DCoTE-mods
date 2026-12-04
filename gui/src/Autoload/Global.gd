@@ -18,6 +18,8 @@ signal main_screen_requested(screen_name: String)
 ## Asks the Search Results panel to show results: an Array of [rel, line, text].
 signal search_results_ready(title: String, results: Array)
 signal busy_changed(busy: bool)
+## The running task's progress (see DcoteRunner.progress).
+signal progress_changed(done: int, total: int, label: String)
 ## A sound started or stopped playing.
 signal playback_changed(rel: String, playing: bool)
 ## The sound descriptions (subtitles, script uses, sound banks) or a note changed.
@@ -68,12 +70,16 @@ func _ready() -> void:
 			if kv.size() == 2:
 				config.set_value("paths", kv[0], kv[1])
 				config.save(SETTINGS_PATH)
+	OS.set_environment("DCOTEMOD_PROGRESS", "1")   # dcotemod reports progress for the progress bar
 	runner = DcoteRunner.new()
 	runner.name = "DcoteRunner"
 	add_child(runner)
 	runner.exe_path = get_setting("dcotemod", default_dcotemod())
+	if cmd_arg("tool") != "":
+		runner.exe_path = cmd_arg("tool")   # for testing another build; not saved
 	runner.line.connect(_on_runner_line)
 	runner.busy_changed.connect(func(b: bool) -> void: busy_changed.emit(b))
+	runner.progress.connect(func(d: int, t: int, l: String) -> void: progress_changed.emit(d, t, l))
 	player = AudioStreamPlayer.new()
 	player.name = "SoundPreview"
 	add_child(player)

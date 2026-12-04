@@ -38,7 +38,7 @@ Godot's own (see [Look and feel](#look-and-feel)).
 | Upper left dock | Scene | **Mod**: game folder, backup state, changed scripts, and the workflow buttons |
 | Lower left dock | FileSystem | **FileSystem**: the extracted scripts and the game's sounds; (*) marks changed scripts |
 | Right dock | Inspector | **Inspector**: the properties and actions of the selected script or sound |
-| Bottom panel | Output, Debugger, ... (Ctrl+J) | **Output** and **Search Results** (Ctrl+J) |
+| Bottom panel | Output, Debugger, ... (Ctrl+J) | **Output** and **Search Results** (Ctrl+J). While a task runs, a progress bar on the right shows its current step and how far along it is |
 
 ### Main screens
 
@@ -142,6 +142,8 @@ Keyboard shortcuts are input actions in Project Settings → Input Map.
 | `--sound=05016 --uses=1` | Select a sound and list the scripts that play it |
 | `--sound-speaker="Player (Jack)"` | Show the voice lines a character says |
 | `--sound-level=01_HOUSE` | Show the sounds of a level |
+| `--task=verify` | Start Verify Tool Chain, to see the progress bar; with `--screenshot` the task is stopped when the app quits |
+| `--tool=C:/path/dcotemod.exe` | Use another dcotemod.exe for this run only (the setting is not changed) |
 | `--bottom=0` | Start with the bottom panel closed |
 | `--scale=1.5` | Use this interface scale instead of the saved or automatic one |
 | `--dialog=ProjectSettings` | Open a dialog (ProjectSettings, About, ExportPack) or the Editor menu (`Editor`) |
