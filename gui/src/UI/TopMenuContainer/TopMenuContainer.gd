@@ -15,6 +15,7 @@ enum HelpMenu { DOCS, SCRIPTING_DOCS, ISSUES, ABOUT }
 @onready var build_button: Button = %Build
 @onready var run_button: Button = %Run
 @onready var stop_button: Button = %Stop
+var _scale_menu: PopupMenu
 
 
 func _ready() -> void:
@@ -83,8 +84,30 @@ func _setup_editor_menu() -> void:
 	m.add_shortcut(shortcut_for("toggle_fullscreen"), EditorMenu.FULLSCREEN)
 	m.set_item_text(m.get_item_index(EditorMenu.FULLSCREEN), "Toggle Fullscreen")
 	m.add_separator()
+	_scale_menu = PopupMenu.new()
+	_scale_menu.name = "InterfaceScale"
+	_scale_menu.add_radio_check_item("Auto (%d%%)" % roundi(Global.auto_ui_scale() * 100), 0)
+	for i in Global.UI_SCALES.size():
+		_scale_menu.add_radio_check_item("%d%%" % roundi(Global.UI_SCALES[i] * 100), i + 1)
+	_scale_menu.id_pressed.connect(_on_scale_menu)
+	m.add_submenu_node_item("Interface Scale", _scale_menu)
+	_sync_scale_menu()
+	m.add_separator()
 	m.add_item("Open Editor Data Folder", EditorMenu.OPEN_DATA)
 	m.id_pressed.connect(_on_editor_menu)
+
+
+func _on_scale_menu(id: int) -> void:
+	Global.set_ui_scale("auto" if id == 0 else str(Global.UI_SCALES[id - 1]))
+	_sync_scale_menu()
+
+
+func _sync_scale_menu() -> void:
+	var v := Global.get_setting("ui_scale", "auto")
+	for i in _scale_menu.item_count:
+		var id := _scale_menu.get_item_id(i)
+		var on := (v == "auto") if id == 0 else (v.is_valid_float() and is_equal_approx(float(v), Global.UI_SCALES[id - 1]))
+		_scale_menu.set_item_checked(i, on)
 
 
 func _setup_help_menu() -> void:

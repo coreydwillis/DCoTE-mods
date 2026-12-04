@@ -17,7 +17,9 @@ var _quit_dialog: ConfirmationDialog
 
 func _ready() -> void:
 	get_tree().auto_accept_quit = false
-	get_window().min_size = Vector2i(1000, 600)
+	var area := DisplayServer.screen_get_usable_rect(DisplayServer.window_get_current_screen()).size
+	var min_size := Vector2(1000, 600) * Global.ui_scale()
+	get_window().min_size = Vector2i(mini(int(min_size.x), area.x), mini(int(min_size.y), area.y))
 	Global.confirm = _confirm
 	confirm_dialog.confirmed.connect(_on_confirmed)
 	top_menu.main_screen_selected.connect(show_main_screen)
@@ -26,7 +28,9 @@ func _ready() -> void:
 	Global.settings_changed.connect(func(_k: String) -> void: _update_title())
 	show_main_screen(Global.cmd_arg("section", "Scripts"))
 	_update_title()
-	Global.log_message("DCoTE Mod Studio %s, Godot %s" % [ProjectSettings.get_setting("application/config/version"), Engine.get_version_info()["string"]])
+	Global.log_message("DCoTE Mod Studio %s, Godot %s, interface scale %d%% (screen %d dpi)" % [
+		ProjectSettings.get_setting("application/config/version"), Engine.get_version_info()["string"],
+		roundi(Global.ui_scale() * 100), DisplayServer.screen_get_dpi()])
 	Global.refresh_script_status()
 	if Global.game_dir() == "":
 		Workflow.detect_game()
@@ -130,11 +134,26 @@ func _cmdline_actions() -> void:
 		Workflow.find_sound_uses(%Sounds.selected)
 	if Global.cmd_arg("bottom") == "0":
 		bottom_panel.set_collapsed(true)
+	# --dialog=ProjectSettings|About|ExportPack|Editor: open a dialog or the Editor menu, to check how they look
+	var dialog := Global.cmd_arg("dialog")
+	if dialog == "Editor":
+		top_menu.editor_menu.popup(Rect2i(get_window().position + Vector2i(Vector2(100, 30) * Global.ui_scale()), Vector2i.ZERO))
+	elif dialog != "":
+		var d := get_node_or_null("Dialogs/" + dialog)
+		if d != null:
+			if d.has_method("popup_settings"):
+				d.popup_settings()
+			else:
+				d.popup_centered()
 	var shot := Global.cmd_arg("screenshot")
 	if shot != "":
 		await get_tree().create_timer(float(Global.cmd_arg("wait", "4"))).timeout
 		OS.low_processor_usage_mode = false  # an idle window does not redraw otherwise
 		await RenderingServer.frame_post_draw
 		await RenderingServer.frame_post_draw
-		get_viewport().get_texture().get_image().save_png(shot)
+		if dialog != "":
+			# dialogs and menus are separate windows: capture the screen
+			DisplayServer.screen_get_image(DisplayServer.window_get_current_screen()).save_png(shot)
+		else:
+			get_viewport().get_texture().get_image().save_png(shot)
 		_quit()

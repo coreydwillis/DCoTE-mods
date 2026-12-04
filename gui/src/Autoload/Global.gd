@@ -67,6 +67,59 @@ func _ready() -> void:
 	player.name = "SoundPreview"
 	add_child(player)
 	player.finished.connect(stop_sound)
+	get_tree().node_added.connect(_on_node_added)
+	apply_ui_scale(true)
+
+
+# ---- interface scale ----------------------------------------------------------------------------
+
+## Interface scales offered in Editor > Interface Scale, besides Auto.
+const UI_SCALES := [0.75, 1.0, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0]
+const BASE_WINDOW := Vector2i(1440, 900)
+
+## The scale in use: --scale=<factor> on the command line, else the "ui_scale" setting, else auto_ui_scale().
+func ui_scale() -> float:
+	var v := cmd_arg("scale", get_setting("ui_scale", "auto"))
+	return clampf(float(v), 0.5, 4.0) if v.is_valid_float() else auto_ui_scale()
+
+
+## Follows Windows' display scaling (Settings > Display > Scale), as the Godot editor does: 144 dpi is 150%.
+func auto_ui_scale() -> float:
+	var screen := DisplayServer.window_get_current_screen()
+	var s := DisplayServer.screen_get_scale(screen)   # macOS and Wayland report it directly
+	if s <= 1.0:
+		var dpi := DisplayServer.screen_get_dpi(screen)
+		s = dpi / 96.0 if dpi > 0 else 1.0
+	var size := DisplayServer.screen_get_size(screen)
+	if s <= 1.0 and mini(size.x, size.y) >= 1700:
+		s = 1.5   # a 4K-class screen that reports 96 dpi
+	return clampf(snappedf(s, 0.25), 0.75, 3.0)
+
+
+## Applies the scale to the main window and every other window (menus and dialogs are separate windows).
+## first: also sizes the main window to fit the scale, centred on its screen.
+func apply_ui_scale(first := false) -> void:
+	var s := ui_scale()
+	var root := get_tree().root
+	root.content_scale_factor = s
+	for w in root.find_children("*", "Window", true, false):
+		(w as Window).content_scale_factor = s
+	if first and root.mode == Window.MODE_WINDOWED:
+		var area := DisplayServer.screen_get_usable_rect(DisplayServer.window_get_current_screen())
+		var want := Vector2i(Vector2(BASE_WINDOW) * s)
+		var size := Vector2i(mini(want.x, int(area.size.x * 0.92)), mini(want.y, int(area.size.y * 0.92)))
+		root.size = size
+		root.position = area.position + (area.size - size) / 2
+
+
+func set_ui_scale(value: String) -> void:
+	set_setting("ui_scale", value)
+	apply_ui_scale()
+
+
+func _on_node_added(node: Node) -> void:
+	if node is Window:
+		(node as Window).content_scale_factor = get_tree().root.content_scale_factor
 
 
 ## Settings used to live in Godot's shared app_userdata folder (version 0.1).

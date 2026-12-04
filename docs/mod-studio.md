@@ -43,6 +43,13 @@ Godot's own (see [Look and feel](#look-and-feel)).
 The pack is saved to `<game>\ModPacks\<id>`, where the HD Patch launcher's **Mods** tab lists it. Tick **Turn it on**
 and the pack is enabled right away. **Project > Open Mod Packs Folder** opens that folder.
 
+### Interface scale
+
+The app follows Windows' display scaling (Settings > System > Display > Scale), as the Godot editor does: at 150% the
+whole interface, its menus and dialogs are drawn half as large again, and the window opens at a size to match.
+**Editor > Interface Scale** overrides it with a fixed size from 75% to 300%, or goes back to **Auto**. The choice is
+saved with the other settings.
+
 Settings are kept in `%APPDATA%\DCoTE Mod Studio\settings.cfg`. Version 0.1 kept them under `Godot\app_userdata`;
 the app copies them over once.
 
@@ -116,7 +123,9 @@ Keyboard shortcuts are input actions in Project Settings → Input Map.
 | `--sound=05016` | Select a sound |
 | `--sound=05016 --uses=1` | Select a sound and list the scripts that play it |
 | `--bottom=0` | Start with the bottom panel closed |
-| `--screenshot=out.png [--wait=6]` | Save a picture of the window after loading, then quit |
+| `--scale=1.5` | Use this interface scale instead of the saved or automatic one |
+| `--dialog=ProjectSettings` | Open a dialog (ProjectSettings, About, ExportPack) or the Editor menu (`Editor`) |
+| `--screenshot=out.png [--wait=6]` | Save a picture of the window after loading, then quit. With `--dialog`, the picture is of the whole screen, because dialogs and menus are separate windows |
 
 Pass them after `--`, for example:
 

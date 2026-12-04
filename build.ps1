@@ -26,6 +26,11 @@ if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) {
     throw 'The .NET 9 SDK is needed: https://dotnet.microsoft.com/download'
 }
 
+# Stop before deleting anything if a program in dist is still running (it would leave dist half emptied).
+$running = Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($dist + '\', 'OrdinalIgnoreCase') }
+if ($running) {
+    throw "Close $(($running | ForEach-Object { $_.Name + '.exe' } | Sort-Object -Unique) -join ' and ') first: it runs from $dist, which the build replaces."
+}
 if (Test-Path $dist) { Remove-Item $dist -Recurse -Force }
 dotnet clean $proj -c Release -v quiet | Out-Null
 
