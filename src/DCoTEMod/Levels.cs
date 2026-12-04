@@ -3,8 +3,8 @@
 //   dcotemod level info <LEVEL>                                rooms, shapes, textures
 //   dcotemod level export <LEVEL> [--out F.glb] [--rooms 0,3] [--no-objects] [--no-textures] [--scale S]
 //   dcotemod level textures <LEVEL> --out DIR                  every texture as PNG
-//   dcotemod model list [<LEVEL>]                              archives, or the objects in one
-//   dcotemod model export <LEVEL> <object|all> [--out F.glb] [--no-textures] [--scale S]
+//   dcotemod model list [<LEVEL>]                              archives, or the objects and characters in one
+//   dcotemod model export <LEVEL> <n,cN|all> [--out F.glb] [--no-textures] [--scale S]   (cN: character N)
 // The .glb files are for viewing on your own PC (DCoTE Mod Studio's Levels and Models screens, Blender, any glTF
 // viewer). They hold the game's geometry and textures, so they must not be shared or committed.
 using System;
@@ -146,6 +146,12 @@ namespace DCoTEMods
                 string kinds = string.Join(", ", o.Shapes.GroupBy(s => s.Kind).Select(g => $"{g.Count()} {g.Key}"));
                 Console.WriteLine($"{o.Index,3}  {o.Nodes.Count,5} nodes  {o.Shapes.Count,4} shapes ({kinds})  {tris,7} triangles");
             }
+            foreach (var c in x.Characters)
+            {
+                var parts = c.Detailed.ToList();
+                int tris = parts.Sum(s => s.Triangles().Count());
+                Console.WriteLine($"c{c.Index,-3} {c.Name}  {c.Nodes.Count} bones  {parts.Count} parts  {tris} triangles");
+            }
             foreach (var w in x.Warnings) Console.WriteLine("Note: " + w);
             return 0;
         }
@@ -162,16 +168,21 @@ namespace DCoTEMods
             // some object textures live with the level geometry
             if (NafLevel.List(game).FirstOrDefault(n => string.Equals(n, x.Name, StringComparison.OrdinalIgnoreCase)) is string bg)
                 x.Background = NafLevel.Load(NafLevel.Find(game, bg));
-            string which = opts.Arg(2, "object number, or all");
-            HashSet<int> only = null;
+            string which = opts.Arg(2, "object number, cN for character N, or all");
+            HashSet<int> only = null, chars = null;
             if (which != "all")
             {
-                only = new HashSet<int>(which.Split(',').Select(v => int.TryParse(v, out int n) ? n : -1));
-                if (!x.Objects.Any(o => only.Contains(o.Index)))
-                    throw new ToolException($"{x.Name} has no object {which}. Run 'dcotemod model list {x.Name}'.");
+                var items = which.Split(',').Select(v => v.Trim()).ToList();
+                only = new HashSet<int>(items.Select(v => int.TryParse(v, out int n) ? n : -1));
+                chars = new HashSet<int>(items.Where(v => v.StartsWith("c", StringComparison.OrdinalIgnoreCase))
+                    .Select(v => int.TryParse(v.Substring(1), out int n) ? n : -1));
+                if (!x.Objects.Any(o => only.Contains(o.Index)) && !x.Characters.Any(c => chars.Contains(c.Index)))
+                    throw new ToolException($"{x.Name} has no object or character {which}. Run 'dcotemod model list {x.Name}'.");
             }
+            foreach (var w in x.Warnings) Console.WriteLine("Note: " + w);
             var ex = new GltfExporter(Scale(opts), !opts.Flag("no-textures"));
             ex.AddObjects(x, only);
+            ex.AddCharacters(x, chars);
             Write(opts.Get("out") ?? $"{x.Name}_{which.Replace(',', '_')}.glb", ex.Finish(x.Name, "objects"), watch);
             return 0;
         }
@@ -323,30 +334,41 @@ namespace DCoTEMods
 
         // --- objects ---------------------------------------------------------------------------------------------
 
-        public void AddObjects(XbdLevel x, HashSet<int> only)
+        public void AddObjects(XbdLevel x, HashSet<int> only) =>
+            AddObjects(x, x.Objects.Where(o => only == null || only.Contains(o.Index)).ToList(), false);
+
+        /// <summary>Characters in their bind pose: the most detailed meshes and the rigid parts, without the
+        /// skeleton.</summary>
+        public void AddCharacters(XbdLevel x, HashSet<int> only) =>
+            AddObjects(x, x.Characters.Where(o => only == null || only.Contains(o.Index)).ToList(), true);
+
+        private void AddObjects(XbdLevel x, List<XbdObject> objects, bool characters)
         {
-            var objects = x.Objects.Where(o => only == null || only.Contains(o.Index)).ToList();
-            Decode("obj", objects.SelectMany(o => o.Shapes.Where(s => s.TextureSet < o.TextureSets.Count).SelectMany(s =>
+            if (objects.Count == 0) return;
+            Func<XbdObject, IEnumerable<XbdShape>> shapesOf = o => characters ? o.Detailed : o.Shapes;
+            Decode("obj", objects.SelectMany(o => shapesOf(o).Where(s => s.TextureSet < o.TextureSets.Count).SelectMany(s =>
             {
                 var t = o.TextureSets[s.TextureSet];
                 return new[] { t.Diffuse, t.Lightmap, t.Detail };
             })).Where(x.HasTexture), i => x.Texture(i).ToArray());
 
-            int parent = g.Node(new JsonObject { ["name"] = "Objects", ["extras"] = new JsonObject { ["dcote"] = new JsonObject { ["group"] = "objects" } } });
+            string groupName = characters ? "characters" : "objects", key = characters ? "character" : "object";
+            int parent = g.Node(new JsonObject { ["name"] = characters ? "Characters" : "Objects", ["extras"] = new JsonObject { ["dcote"] = new JsonObject { ["group"] = groupName } } });
             foreach (var o in objects)
             {
+                string title = characters ? o.Name : $"Object {o.Index}";
                 int objectNode = g.Node(new JsonObject
                 {
-                    ["name"] = $"Object {o.Index}",
-                    ["extras"] = new JsonObject { ["dcote"] = new JsonObject { ["object"] = o.Index } },
+                    ["name"] = title,
+                    ["extras"] = new JsonObject { ["dcote"] = new JsonObject { [key] = o.Index } },
                 }, parent);
-                foreach (var meshGroup in o.Shapes.Where(s => s.Buffer >= 0).GroupBy(s => s.Mesh))
+                foreach (var meshGroup in shapesOf(o).Where(s => s.Buffer >= 0).GroupBy(s => s.Mesh))
                 {
                     var node = o.NodeFor(meshGroup.First());
                     var world = node?.World ?? Matrix4x4.Identity;
                     var prims = new JsonArray();
                     foreach (var group in meshGroup.GroupBy(s => s.TextureSet < o.TextureSets.Count
-                                 ? Material("obj", o.TextureSets[s.TextureSet], o.Index * 1000 + s.TextureSet, s.Flags) : -1))
+                                 ? Material("obj", o.TextureSets[s.TextureSet], (characters ? 1000000 : 0) + o.Index * 1000 + s.TextureSet, s.Flags) : -1))
                     {
                         var b = new MeshData();
                         foreach (var s in group) AddObjectShape(b, x, s, world);
@@ -359,9 +381,9 @@ namespace DCoTEMods
                     string kind = meshGroup.First().Kind;
                     g.Node(new JsonObject
                     {
-                        ["name"] = $"Object {o.Index} mesh {meshGroup.Key}",
+                        ["name"] = characters ? $"{title} {meshGroup.First().Part}" : $"Object {o.Index} mesh {meshGroup.Key}",
                         ["mesh"] = g.Mesh($"mesh {meshGroup.Key}", prims),
-                        ["extras"] = new JsonObject { ["dcote"] = new JsonObject { ["object"] = o.Index, ["kind"] = kind } },
+                        ["extras"] = new JsonObject { ["dcote"] = new JsonObject { [key] = o.Index, ["kind"] = kind } },
                     }, objectNode);
                 }
             }

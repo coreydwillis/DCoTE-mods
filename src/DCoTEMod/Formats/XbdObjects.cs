@@ -1,6 +1,6 @@
-// DCoTE-mods - reading the dynamic objects of a level (props, doors, machinery, skinned meshes in their bind pose):
-// Resources\Xbox\<LEVEL>.xbd (a chunk archive; its DYNL chunk holds the objects) and <LEVEL>.pc.xbd (their DDS
-// textures and vertex buffers). The layout is described in docs/formats/levels-and-objects.md. Trololp's notes in
+// DCoTE-mods - reading the dynamic objects of a level (props, doors, machinery, skinned meshes in their bind pose)
+// and its characters (people and creatures, in their bind pose): Resources\Xbox\<LEVEL>.xbd (a chunk archive; its
+// DYNL chunk holds the objects, CHAR the characters) and <LEVEL>.pc.xbd (their DDS textures and vertex buffers). The layout is described in docs/formats/levels-and-objects.md. Trololp's notes in
 // COC_DCoTE_export (linked in CREDITS.md) were the starting point; this reader is a separate implementation.
 using System;
 using System.Collections.Generic;
@@ -25,6 +25,8 @@ namespace DCoTEMods.Formats
         public bool Strip;
         public ushort[] Indices;
         public int Bones;
+        public int NormalMap = -1;   // characters: the id of the normal map (not used for drawing yet)
+        public string Part = "";   // a character's mesh name, such as #LOD[0]{1} (level of detail 0, part 1) or eyeL
         // filled in by XbdLevel.MapBuffers
         public int Buffer = -1, Stride;
 
@@ -35,9 +37,15 @@ namespace DCoTEMods.Formats
     internal sealed class XbdObject
     {
         public int Index;
+        public string Name = "";   // characters only, such as "Cultist Variant #1"
+        public int Class, Variant; // characters only
+        public readonly List<string> BoneNames = new List<string>();
         public readonly List<XbdNode> Nodes = new List<XbdNode>();
         public readonly List<NafTextureSet> TextureSets = new List<NafTextureSet>();
         public readonly List<XbdShape> Shapes = new List<XbdShape>();
+
+        /// <summary>For a character, the meshes of the most detailed level (the others are simpler copies).</summary>
+        public IEnumerable<XbdShape> Detailed => Shapes.Where(s => !s.Part.StartsWith("#LOD[") || s.Part.StartsWith("#LOD[0]"));
 
         public XbdNode NodeFor(XbdShape s) =>
             Nodes.FirstOrDefault(n => n.Id == s.Mesh && n.Type == 1) ?? Nodes.FirstOrDefault(n => n.Id == s.Mesh);
@@ -53,6 +61,7 @@ namespace DCoTEMods.Formats
         public string Name;
         public readonly Dictionary<string, byte[]> Chunks = new Dictionary<string, byte[]>();
         public readonly List<XbdObject> Objects = new List<XbdObject>();
+        public readonly List<XbdObject> Characters = new List<XbdObject>();
         public readonly Dictionary<int, (int Offset, int Size)> Textures = new Dictionary<int, (int, int)>();
         public readonly List<XbdBuffer> Buffers = new List<XbdBuffer>();
         public byte[] Resources, CommonResources;
@@ -93,6 +102,16 @@ namespace DCoTEMods.Formats
             }
             if (x.Chunks.TryGetValue("DYNL", out var dynl))
                 x.ReadObjects(dynl);
+            if (x.Chunks.TryGetValue("CHAR", out var chars))
+            {
+                try { x.ReadCharacters(chars); }
+                catch (ToolException e)
+                {
+                    x.Characters.Clear();
+                    x.Warnings.Add("the characters could not be read: " + e.Message);
+                }
+            }
+            x.NumberTextures();
             x.MapBuffers();
             return x;
         }
@@ -150,14 +169,7 @@ namespace DCoTEMods.Formats
                 if (nodes == 0xFFFF)
                     continue;
                 var o = new XbdObject { Index = i };
-                for (int k = 0; k < nodes; k++)
-                {
-                    var n = new XbdNode { Index = k, Type = r.U16(), Parent = Opt(r.U16()), Child = Opt(r.U16()), Sibling = Opt(r.U16()), Id = r.U16() };
-                    r.U16();
-                    n.Local = Matrix(r);
-                    n.World = Matrix(r);
-                    o.Nodes.Add(n);
-                }
+                ReadNodes(r, o, nodes);
                 r.I32();
                 int sets = r.U16();
                 for (int k = 0; k < sets; k++)
@@ -170,6 +182,133 @@ namespace DCoTEMods.Formats
                 }
                 Objects.Add(o);
             }
+        }
+
+        private static void ReadNodes(NafLevel.Reader r, XbdObject o, int nodes)
+        {
+            for (int k = 0; k < nodes; k++)
+            {
+                var n = new XbdNode { Index = k, Type = r.U16(), Parent = Opt(r.U16()), Child = Opt(r.U16()), Sibling = Opt(r.U16()), Id = r.U16() };
+                r.U16();
+                n.Local = Matrix(r);
+                n.World = Matrix(r);
+                o.Nodes.Add(n);
+            }
+        }
+
+        // CHAR: a u32 version (1) and a u32 character count. Each character: a u32 length and its name; seven u32
+        // (class, variant and five not yet understood); its nodes, as in DYNL (the skeleton is a 3ds Max biped);
+        // a u32 size and that many bytes of zero-separated bone names; a u32 count, two u32 and that many 24-byte
+        // records (a node id and five floats, likely physics); its meshes; then 11 bytes, a u32 count and that many
+        // pairs of u32 (likely its animations). A mesh starts with the u32 id of the node it hangs from, a u8 type
+        // (2 skinned, 1 static), a u8 length and its name.
+        private void ReadCharacters(byte[] d)
+        {
+            var r = new NafLevel.Reader(d, Name + ".xbd CHAR");
+            r.I32();
+            int count = r.I32();
+            for (int i = 0; i < count; i++)
+            {
+                var o = new XbdObject { Index = i };
+                o.Name = r.Text(r.I32()).Trim();
+                o.Class = r.I32();
+                o.Variant = r.I32();
+                r.Skip(5 * 4);
+                ReadNodes(r, o, r.U16());
+                // a character's world matrices are not filled in (identity): build them from the local ones
+                foreach (var n in o.Nodes)
+                    n.World = WorldOf(o, n, 0);
+                o.BoneNames.AddRange(r.Text(r.I32()).Split('\0'));
+                int records = r.I32();
+                r.Skip(8 + records * 24);
+                var ids = new HashSet<int>(o.Nodes.Select(n => n.Id));
+                while (r.Pos + 6 <= r.Length && ids.Contains(r.PeekI32()))
+                {
+                    var s = CharacterMesh(r);
+                    if (s.Kind == "skinned")
+                    {
+                        // a character has no texture sets: give each texture one, so it draws like an object
+                        int set = o.TextureSets.FindIndex(t => t.Diffuse == s.TextureSet);
+                        if (set < 0)
+                        {
+                            set = o.TextureSets.Count;
+                            o.TextureSets.Add(new NafTextureSet { Diffuse = s.TextureSet, Lightmap = -1, Detail = -1 });
+                        }
+                        s.TextureSet = set;
+                    }
+                    o.Shapes.Add(s);
+                }
+                r.Skip(11);
+                r.Skip(r.I32() * 8);
+                Characters.Add(o);
+            }
+            if (r.Pos != r.Length)
+                throw new ToolException($"{Name}.xbd CHAR: {r.Length - r.Pos} bytes left over");
+        }
+
+        private static Matrix4x4 WorldOf(XbdObject o, XbdNode n, int depth)
+        {
+            if (n.Parent < 0 || n.Parent >= o.Nodes.Count || depth > o.Nodes.Count)
+                return n.Local;
+            return n.Local * WorldOf(o, o.Nodes[n.Parent], depth + 1);   // row vectors: child, then parent
+        }
+
+        private XbdShape CharacterMesh(NafLevel.Reader r)
+        {
+            int node = r.I32();
+            int type = r.U8();
+            string part = r.Text(r.U8());
+            r.I32();
+            r.U8();
+            if (type == 1)
+            {
+                // a rigid part (the eyes): an object shape, placed by its node
+                var rigid = Shape(r, "normal");
+                rigid.Mesh = node;
+                rigid.Part = part;
+                return rigid;
+            }
+            if (type != 2)
+                throw new ToolException($"{Name}.xbd CHAR: a mesh of unknown type {type} at byte {r.Pos}");
+            // a skinned mesh, Direct3D style: the vertices are in the bind pose, in the space of the node it hangs from
+            var s = new XbdShape { Kind = "skinned", Mesh = node, Part = part };
+            s.VertexCount = r.I32();
+            if (r.U8() != 0)
+                SkipMorphs(r);
+            for (int k = 0; k < 4; k++) s.Center[k] = r.F32();
+            r.U16();
+            r.U16();
+            int faces = r.I32();
+            s.NormalMap = r.U16();         // texture ids (see Texture): the normal map, then the colour texture,
+            s.TextureSet = r.U16();        // which ReadCharacters turns into a texture set
+            s.VirtualBuffer = r.I32();
+            s.Bones = r.I32();
+            s.Indices = new ushort[faces * 3];
+            for (int k = 0; k < s.Indices.Length; k++) s.Indices[k] = (ushort)r.U16();
+            int palette = r.U16(), combos = r.U16();
+            r.Skip(combos * (20 + palette * 4));
+            r.I32();                       // the most bones one vertex uses
+            for (int k = 0; k < s.Bones; k++)
+            {
+                r.Skip(64);                // the bone's inverse bind matrix
+                r.Skip(r.U8());            // its name
+            }
+            r.Skip(68);                    // a Direct3D material: diffuse, ambient, specular, emissive, power
+            if (r.Pos < r.Length && r.PeekByte() == '#')
+                r.U8();
+            return s;
+        }
+
+        private static void SkipMorphs(NafLevel.Reader r)
+        {
+            r.U8();
+            int targets = r.U8(), verts = r.U16();
+            r.Skip(12);
+            int a = r.U8(), b = r.U8(), c = r.U8(), sparse = r.U8();
+            if (sparse != 0)
+                for (int t = 0; t < targets; t++) r.Skip(r.U16() * 2 * (a + b + c + 1));
+            else
+                r.Skip(targets * verts * (a + b + c) * 2);
         }
 
         private static int Opt(int v) => v == 0xFFFF ? -1 : v;
@@ -197,17 +336,7 @@ namespace DCoTEMods.Formats
             for (int k = 0; k < count; k++) s.Indices[k] = (ushort)r.U16();
             s.Mesh = r.I32();
             if (r.U8() != 0)
-            {
-                // vertex morph targets (faces, flags): skipped, the base shape is shown
-                r.U8();
-                int targets = r.U8(), verts = r.U16();
-                r.Skip(12);
-                int a = r.U8(), b = r.U8(), c = r.U8(), sparse = r.U8();
-                if (sparse != 0)
-                    for (int t = 0; t < targets; t++) r.Skip(r.U16() * 2 * (a + b + c + 1));
-                else
-                    r.Skip(targets * verts * (a + b + c) * 2);
-            }
+                SkipMorphs(r);   // vertex morph targets (faces, flags): skipped, the base shape is shown
             if (kind == "skinned")
             {
                 r.I32(); r.I32();
@@ -242,7 +371,34 @@ namespace DCoTEMods.Formats
         private void MapBuffers()
         {
             var shapes = Objects.SelectMany(o => o.Shapes).ToList();
-            foreach (var group in shapes.Where(s => s.Kind != "skinned").GroupBy(s => s.VertexFormat))
+            var all = shapes.Concat(Characters.SelectMany(o => o.Shapes)).ToList();
+            // the objects' static shapes, then the characters' rigid parts, each grouped by vertex format
+            MapStatic(shapes.Where(s => s.Kind != "skinned"));
+            MapStatic(Characters.SelectMany(o => o.Shapes).Where(s => s.Kind != "skinned"));
+            // skinned meshes (the characters' first, then the objects') each have a buffer of their own, stored in the
+            // order of their ids; a buffer can hold a few more vertices than its mesh uses
+            var used = new HashSet<XbdBuffer>(all.Where(s => s.Buffer >= 0).Select(s => Buffers[s.Buffer]));
+            int after = -1;
+            foreach (var s in all.Where(s => s.Kind == "skinned").OrderBy(s => s.VirtualBuffer))
+            {
+                var pick = Buffers.Select((b, i) => (b, i))
+                    .Where(t => t.i > after && !used.Contains(t.b) && t.b.Stride >= 28 && t.b.Count >= s.VertexCount
+                                && t.b.Count <= s.VertexCount + s.VertexCount / 10 + 8)
+                    .Select(t => (int?)t.i).FirstOrDefault();
+                if (pick == null)
+                {
+                    Warnings.Add($"no vertex buffer found for a skinned shape of {s.VertexCount} vertices");
+                    continue;
+                }
+                s.Buffer = after = pick.Value;
+                s.Stride = Buffers[s.Buffer].Stride;
+                used.Add(Buffers[s.Buffer]);
+            }
+        }
+
+        private void MapStatic(IEnumerable<XbdShape> statics)
+        {
+            foreach (var group in statics.GroupBy(s => s.VertexFormat))
             {
                 int stride = PackedStride(group.Key);
                 int need = group.Max(s => s.FirstVertex + s.VertexCount);
@@ -255,22 +411,6 @@ namespace DCoTEMods.Formats
                     continue;
                 }
                 foreach (var s in group) { s.Buffer = Buffers.IndexOf(best); s.Stride = stride; }
-            }
-            var used = new HashSet<XbdBuffer>(shapes.Where(s => s.Buffer >= 0).Select(s => Buffers[s.Buffer]));
-            int after = -1;
-            foreach (var s in shapes.Where(s => s.Kind == "skinned").OrderBy(s => s.VirtualBuffer))
-            {
-                var pick = Buffers.Select((b, i) => (b, i))
-                    .Where(t => t.i > after && !used.Contains(t.b) && t.b.Stride >= 28 && t.b.Count >= s.VertexCount && Fits(s, t.b, t.b.Stride))
-                    .Select(t => (int?)t.i).FirstOrDefault();
-                if (pick == null)
-                {
-                    Warnings.Add($"no vertex buffer found for a skinned shape of {s.VertexCount} vertices");
-                    continue;
-                }
-                s.Buffer = after = pick.Value;
-                s.Stride = Buffers[s.Buffer].Stride;
-                used.Add(Buffers[s.Buffer]);
             }
         }
 
@@ -293,8 +433,8 @@ namespace DCoTEMods.Formats
         public NafLevel Background;
 
         /// <summary>An object texture id names one of three texture lists: with the 0x8000 bit, the level geometry's
-        /// own textures (NifExport.pc.naf); from 20000 up, this archive's (the level's .pc.xbd); below that, the
-        /// textures shared by all levels (common.pc.xbd).</summary>
+        /// own textures (NifExport.pc.naf); from 20000 up, this archive's (the level's .pc.xbd, see NumberTextures);
+        /// below that, the textures shared by all levels (common.pc.xbd).</summary>
         public bool HasTexture(int id) => !Texture(id).IsEmpty;
 
         public ReadOnlySpan<byte> Texture(int id)
@@ -303,10 +443,40 @@ namespace DCoTEMods.Formats
             if ((id & 0x8000) != 0)
                 return Background != null ? Background.Texture(id & 0x7FFF) : default;
             if (id >= LevelTextureBase)
-                return Textures.TryGetValue(id - LevelTextureBase, out var t) ? new ReadOnlySpan<byte>(Resources, t.Offset, t.Size) : default;
+            {
+                int index = levelTexture.TryGetValue(id, out int k) ? k : id - LevelTextureBase;
+                return Textures.TryGetValue(index, out var t) ? new ReadOnlySpan<byte>(Resources, t.Offset, t.Size) : default;
+            }
             return CommonTextures.TryGetValue(id, out var c) ? new ReadOnlySpan<byte>(CommonResources, c.Offset, c.Size) : default;
         }
 
         private const int LevelTextureBase = 20000;
+        private readonly Dictionary<int, int> levelTexture = new Dictionary<int, int>();
+
+        // Texture ids from 20000 up are handed out by the game as it creates the level's resources, textures and
+        // vertex buffers alike, so they don't number the .pc.xbd's textures directly. The file holds, in order: the
+        // textures the objects use (by id), others nothing here names (effects, pickups), the characters' own
+        // textures (by id), then any the objects use with higher ids. A character's own textures are the ones no
+        // object uses, numbered just before its vertex buffers. Checked on every level: each character's normal
+        // map lands on a normal map.
+        private void NumberTextures()
+        {
+            bool Level(int id) => id >= LevelTextureBase && (id & 0x8000) == 0;
+            var objectIds = new HashSet<int>(Objects.SelectMany(o => o.TextureSets)
+                .SelectMany(t => new[] { t.Diffuse, t.Lightmap, t.Detail }).Where(Level));
+            var skinned = Characters.SelectMany(c => c.Shapes.Where(s => s.Kind == "skinned").Select(s => (c, s))).ToList();
+            var characterIds = new HashSet<int>(skinned.SelectMany(t => new[] { t.c.TextureSets[t.s.TextureSet].Diffuse, t.s.NormalMap }).Where(Level));
+            int firstBuffer = skinned.Count > 0 ? skinned.Min(t => t.s.VirtualBuffer) : int.MaxValue;
+            var own = characterIds.Where(id => !objectIds.Contains(id) && id >= firstBuffer - 3).OrderBy(id => id).ToList();
+            var rest = objectIds.Concat(characterIds).Where(id => !own.Contains(id)).Distinct().OrderBy(id => id).ToList();
+            var low = own.Count > 0 ? rest.Where(id => id < own[0]).ToList() : rest;
+            var high = own.Count > 0 ? rest.Where(id => id > own[own.Count - 1]).ToList() : new List<int>();
+            int n = Textures.Count;
+            for (int i = 0; i < low.Count; i++) levelTexture[low[i]] = i;
+            for (int i = 0; i < own.Count; i++) levelTexture[own[i]] = n - high.Count - own.Count + i;
+            for (int i = 0; i < high.Count; i++) levelTexture[high[i]] = n - high.Count + i;
+            if (low.Count + own.Count + high.Count > n)
+                Warnings.Add($"the objects and characters name {low.Count + own.Count + high.Count} textures, but {Name}.pc.xbd has {n}");
+        }
     }
 }

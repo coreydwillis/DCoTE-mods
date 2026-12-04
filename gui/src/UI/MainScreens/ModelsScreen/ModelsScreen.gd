@@ -3,16 +3,22 @@
 ## app's cache folder; Export glTF... saves a copy for Blender.
 extends HSplitContainer
 
+const CONTROLS := "Orbit: middle mouse\nPan: Shift + middle mouse\nZoom: mouse wheel\nFly: hold the right mouse button, W A S D Q E\nFrame the model: F"
+## Bump when dcotemod converts models differently, so old conversions are not shown.
+const CACHE_VERSION := "v2"
 const ViewerCamera := preload("res://src/UI/MainScreens/LevelViewer/ViewerCamera.gd")
 
 var _loaded := false
+var _archives: PackedStringArray = []
+var _contents := {}              # archive -> [[group, id, label, detail], ...] once read
 var _archive := ""
-var _object := -1
+var _object := ""                # the id dcotemod model export takes: "5" for a prop
 var _model: Node3D
+var _object_label := ""
 var _shown: Array[MeshInstance3D] = []   # the parts with a texture: what framing fits
 
-var archives: ItemList
-var objects: ItemList
+var filter_edit: LineEdit
+var tree: Tree
 var viewport_container: SubViewportContainer
 var viewport: SubViewport
 var camera: ViewerCamera
@@ -24,14 +30,24 @@ var _file_dialog: FileDialog
 
 
 func _ready() -> void:
-	split_offset = 300
-	var left := VSplitContainer.new()
-	left.custom_minimum_size.x = 240
+	split_offset = 0
+	var left := VBoxContainer.new()
+	left.custom_minimum_size.x = 220
 	add_child(left)
-	archives = _list(left, "Archives (one per level)")
-	archives.item_selected.connect(func(i: int) -> void: _open_archive(archives.get_item_text(i)))
-	objects = _list(left, "Objects")
-	objects.item_selected.connect(func(i: int) -> void: _open_object(int(objects.get_item_metadata(i))))
+	filter_edit = LineEdit.new()
+	filter_edit.placeholder_text = "Filter Levels"
+	filter_edit.clear_button_enabled = true
+	filter_edit.text_changed.connect(func(_t: String) -> void: _fill_tree())
+	left.add_child(filter_edit)
+	tree = Tree.new()
+	tree.hide_root = true
+	tree.columns = 2
+	tree.set_column_expand(1, false)
+	tree.set_column_custom_minimum_width(1, 70)
+	tree.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	tree.item_selected.connect(_on_tree_selected)
+	tree.item_collapsed.connect(_on_tree_collapsed)
+	left.add_child(tree)
 
 	var right := VBoxContainer.new()
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -76,15 +92,21 @@ func _ready() -> void:
 	camera.near = 0.02
 	camera.far = 2000.0
 	viewport.add_child(camera)
-	overlay = Label.new()
-	overlay.text = "Middle mouse: orbit, Shift + middle: pan, wheel: zoom\nRight mouse: look, W A S D Q E: move, F: frame"
-	overlay.position = Vector2(8, 8)
-	overlay.add_theme_color_override("font_color", Color(1, 1, 1, 0.7))
-	viewport_container.add_child(overlay)
+	var bottom := HBoxContainer.new()
+	right.add_child(bottom)
 	status_label = Label.new()
 	status_label.theme_type_variation = &"DimLabel"
-	status_label.text = "Pick an archive, then an object."
-	right.add_child(status_label)
+	status_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	status_label.clip_text = true
+	status_label.text = "Open a level on the left and pick a prop or character."
+	bottom.add_child(status_label)
+	overlay = Label.new()
+	overlay.theme_type_variation = &"DimLabel"
+	overlay.text = "Controls (hover)"
+	overlay.mouse_filter = Control.MOUSE_FILTER_PASS
+	overlay.tooltip_text = CONTROLS
+	bottom.add_child(overlay)
+	viewport_container.tooltip_text = CONTROLS
 	viewport_container.gui_input.connect(_on_viewport_input)
 	viewport_container.mouse_exited.connect(func() -> void: camera.release())
 
@@ -98,20 +120,6 @@ func _ready() -> void:
 	visibility_changed.connect(func() -> void:
 		if is_visible_in_tree() and not _loaded:
 			_load_archives())
-
-
-func _list(parent: Control, title: String) -> ItemList:
-	var box := VBoxContainer.new()
-	box.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	parent.add_child(box)
-	var l := Label.new()
-	l.text = title
-	l.theme_type_variation = &"DimLabel"
-	box.add_child(l)
-	var list := ItemList.new()
-	list.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	box.add_child(list)
-	return list
 
 
 func _on_viewport_input(event: InputEvent) -> void:
@@ -134,61 +142,146 @@ func _load_archives() -> void:
 		return
 	_loaded = true
 	_run(PackedStringArray(["model", "list"]), func(code: int, out: String) -> void:
-		archives.clear()
+		_archives.clear()
 		if code != 0:
 			_loaded = false
-			status_label.text = "Could not list the archives. See the Output panel."
+			status_label.text = "Could not list the levels. See the Output panel."
 			return
 		for l in out.split("\n", false):
 			if l.strip_edges() != "" and not l.begins_with("Note"):
-				archives.add_item(l.strip_edges())
-		var wanted := Global.cmd_arg("model")   # --model=<archive>:<n> (testing)
+				_archives.append(l.strip_edges())
+		_fill_tree()
+		var wanted := Global.cmd_arg("model")   # --model=<archive>:<id> (testing)
 		if wanted != "":
-			_open_archive(wanted.get_slice(":", 0), int(wanted.get_slice(":", 1))))
+			_read_archive(wanted.get_slice(":", 0), wanted.get_slice(":", 1)))
 
 
-func _open_archive(name: String, then_object := -1) -> void:
-	_archive = name
-	for i in archives.item_count:
-		if archives.get_item_text(i) == name:
-			archives.select(i)
-	objects.clear()
-	status_label.text = "Reading %s..." % name
-	_run(PackedStringArray(["model", "list", name]), func(code: int, out: String) -> void:
+## The tree: a row per level; under it, once read, its props and characters.
+func _fill_tree() -> void:
+	tree.clear()
+	var root := tree.create_item()
+	var f := filter_edit.text.strip_edges()
+	for a in _archives:
+		if f != "" and not a.containsn(f):
+			continue
+		var level := tree.create_item(root)
+		level.set_text(0, a)
+		level.set_metadata(0, {"archive": a})
+		if not _contents.has(a):
+			tree.create_item(level).set_text(0, "Reading...")   # gives it an arrow; read on first expand
+			level.collapsed = true
+			continue
+		level.collapsed = a != _archive
+		var groups := {}
+		for e in _contents[a]:
+			if not groups.has(e[0]):
+				var g := tree.create_item(level)
+				g.set_selectable(0, false)
+				g.set_selectable(1, false)
+				g.set_custom_color(0, Color(1, 1, 1, 0.55))
+				groups[e[0]] = g
+			var it := tree.create_item(groups[e[0]])
+			it.set_text(0, e[2])
+			it.set_text(1, e[3])
+			it.set_text_alignment(1, HORIZONTAL_ALIGNMENT_RIGHT)
+			it.set_custom_color(1, Color(1, 1, 1, 0.5))
+			it.set_tooltip_text(0, e[4])
+			it.set_tooltip_text(1, e[4])
+			it.set_metadata(0, {"archive": a, "id": e[1], "label": e[2]})
+			if a == _archive and e[1] == _object:
+				it.select(0)
+		for g: String in groups:
+			var n := 0
+			for e in _contents[a]:
+				if e[0] == g:
+					n += 1
+			(groups[g] as TreeItem).set_text(0, "%s (%d)" % [g, n])
+
+
+func _on_tree_collapsed(item: TreeItem) -> void:
+	var m = item.get_metadata(0)
+	if not item.collapsed and m is Dictionary and not m.has("id") and not _contents.has(m["archive"]):
+		_read_archive(m["archive"])
+
+
+func _on_tree_selected() -> void:
+	var it := tree.get_selected()
+	if it == null or not (it.get_metadata(0) is Dictionary):
+		return
+	var m: Dictionary = it.get_metadata(0)
+	if m.has("id"):
+		_archive = m["archive"]
+		_open_object(m["id"], m["label"])
+	elif not _contents.has(m["archive"]):
+		_read_archive(m["archive"])
+	else:
+		it.collapsed = not it.collapsed
+
+
+static func _thousands(n: int) -> String:
+	var s := str(n)
+	var out := ""
+	while s.length() > 3:
+		out = "," + s.right(3) + out
+		s = s.left(s.length() - 3)
+	return s + out
+
+
+## Reads what an archive holds (dcotemod model list <archive>) into the tree, then opens then_id if given.
+func _read_archive(archive: String, then_id := "") -> void:
+	status_label.text = "Reading %s..." % archive
+	_run(PackedStringArray(["model", "list", archive]), func(code: int, out: String) -> void:
 		if code != 0:
-			status_label.text = "Could not read %s. See the Output panel." % name
+			status_label.text = "Could not read %s. See the Output panel." % archive
 			return
+		var entries: Array = []
 		for l in out.split("\n", false):
-			if l.begins_with("Note"):
-				continue
-			# "  3     12 nodes     4 shapes (4 normal)     812 triangles"
-			var n := l.strip_edges().get_slice(" ", 0)
-			if not n.is_valid_int():
-				continue
-			var rest := l.strip_edges().substr(n.length()).strip_edges()
-			var i := objects.add_item("%s   %s" % [n, rest.replace("  ", " ")])
-			objects.set_item_metadata(i, int(n))
-		status_label.text = "%s: %d object(s). Pick one." % [name, objects.item_count]
-		if then_object >= 0:
-			for i in objects.item_count:
-				if int(objects.get_item_metadata(i)) == then_object:
-					objects.select(i)
-			_open_object(then_object))
+			# "  3     12 nodes     4 shapes (4 normal)     812 triangles", or for a character
+			# "  c2    Cultist Variant #1     38 bones     2 shapes     2410 triangles"
+			var t := l.strip_edges()
+			var id := t.get_slice(" ", 0)
+			var tris := 0
+			var m := RegEx.create_from_string("(\\d+) triangles").search(t)
+			if m:
+				tris = int(m.get_string(1))
+			if id.is_valid_int():
+				entries.append(["Props", id, "Object " + id, _thousands(tris), t.substr(id.length()).strip_edges()])
+			elif id.begins_with("c") and id.substr(1).is_valid_int():
+				var rest := t.substr(id.length()).strip_edges()
+				var name := rest.split("  ", false)[0] if rest != "" else "Character " + id.substr(1)
+				entries.append(["Characters", id, name, _thousands(tris), rest])
+		entries.sort_custom(func(x: Array, y: Array) -> bool: return x[0] > y[0] if x[0] != y[0] else x[1].naturalnocasecmp_to(y[1]) < 0)
+		_contents[archive] = entries
+		if then_id != "":
+			_archive = archive
+			_object = then_id
+		elif _archive == "":
+			_archive = archive
+		_fill_tree()
+		for level in tree.get_root().get_children():
+			if level.get_text(0) == archive:
+				level.collapsed = false
+		status_label.text = "%s: %d props and characters. Pick one." % [archive, entries.size()]
+		if then_id != "":
+			for e in entries:
+				if e[1] == then_id:
+					_open_object(then_id, e[2]))
 
 
-func _cache_path(n: int) -> String:
-	return ProjectSettings.globalize_path("user://cache/models/%s_%d.glb" % [_archive, n])
+func _cache_path(id: String) -> String:
+	return ProjectSettings.globalize_path("user://cache/models/%s/%s_%s.glb" % [CACHE_VERSION, _archive, id])
 
 
-func _open_object(n: int) -> void:
-	_object = n
-	var path := _cache_path(n)
+func _open_object(id: String, label: String) -> void:
+	_object = id
+	_object_label = label
+	var path := _cache_path(id)
 	if FileAccess.file_exists(path):
 		_load(path)
 		return
-	status_label.text = "Converting object %d..." % n
+	status_label.text = "Converting %s..." % label
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
-	_run(PackedStringArray(["model", "export", _archive, str(n), "--out", path]), func(code: int, _out: String) -> void:
+	_run(PackedStringArray(["model", "export", _archive, id, "--out", path]), func(code: int, _out: String) -> void:
 		if code == 0:
 			_load(path)
 		else:
@@ -230,7 +323,7 @@ func _load(path: String) -> void:
 				elif not _shown.has(mi):
 					_shown.append(mi)
 	export_button.disabled = false
-	status_label.text = "%s, object %d: %d triangles." % [_archive, _object, tris]
+	status_label.text = "%s, %s: %s triangles." % [_archive, _object_label, _thousands(tris)]
 	await get_tree().process_frame
 	_frame()
 
@@ -262,7 +355,7 @@ func _frame() -> void:
 
 
 func _export() -> void:
-	_file_dialog.current_file = "%s_%d.glb" % [_archive, _object]
+	_file_dialog.current_file = "%s_%s.glb" % [_archive, _object_label.to_snake_case() if _object.begins_with("c") else _object]
 	_file_dialog.popup_centered_ratio(0.6)
 
 

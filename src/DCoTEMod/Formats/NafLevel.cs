@@ -271,6 +271,18 @@ namespace DCoTEMods.Formats
             public uint U32() { Need(4); uint v = BitConverter.ToUInt32(d, Pos); Pos += 4; return v; }
             public float F32() { Need(4); float v = BitConverter.ToSingle(d, Pos); Pos += 4; return v; }
             public void Skip(int n) { Need(n); Pos += n; }
+            public int Length => d.Length;
+            public int PeekI32() { Need(4); return BitConverter.ToInt32(d, Pos); }
+            public byte PeekByte() { Need(1); return d[Pos]; }
+
+            /// <summary>n bytes of text; a closing zero byte, if any, is dropped.</summary>
+            public string Text(int n)
+            {
+                Need(n);
+                string s = System.Text.Encoding.Latin1.GetString(d, Pos, n).TrimEnd('\0');
+                Pos += n;
+                return s;
+            }
 
             public void Sync()
             {
