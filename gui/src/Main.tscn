@@ -1,0 +1,121 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/Main.gd" id="1"]
+[ext_resource type="PackedScene" path="res://src/UI/TopMenuContainer/TopMenuContainer.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://src/UI/Docks/ModDock.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://src/UI/Docks/FileSystemDock.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://src/UI/MainScreens/ScriptEditor/ScriptEditor.tscn" id="5"]
+[ext_resource type="PackedScene" path="res://src/UI/MainScreens/SoundsScreen/SoundsScreen.tscn" id="6"]
+[ext_resource type="PackedScene" path="res://src/UI/Docks/Inspector.tscn" id="7"]
+[ext_resource type="PackedScene" path="res://src/UI/BottomPanel/BottomPanel.tscn" id="8"]
+[ext_resource type="PackedScene" path="res://src/UI/Dialogs/ProjectSettings.tscn" id="9"]
+[ext_resource type="PackedScene" path="res://src/UI/Dialogs/About.tscn" id="10"]
+
+[node name="Main" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1")
+
+[node name="Background" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"EditorBackground"
+
+[node name="MenuAndUI" type="VBoxContainer" parent="Background"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="TopMenuContainer" parent="Background/MenuAndUI" instance=ExtResource("2")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="UI" type="VSplitContainer" parent="Background/MenuAndUI"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+split_offset = -200
+
+[node name="Docks" type="HSplitContainer" parent="Background/MenuAndUI/UI"]
+layout_mode = 2
+size_flags_vertical = 3
+split_offset = 300
+
+[node name="LeftDocks" type="VSplitContainer" parent="Background/MenuAndUI/UI/Docks"]
+custom_minimum_size = Vector2(240, 0)
+layout_mode = 2
+split_offset = 290
+
+[node name="DockSlotLeftUL" type="TabContainer" parent="Background/MenuAndUI/UI/Docks/LeftDocks"]
+layout_mode = 2
+current_tab = 0
+
+[node name="Mod" parent="Background/MenuAndUI/UI/Docks/LeftDocks/DockSlotLeftUL" instance=ExtResource("3")]
+layout_mode = 2
+metadata/_tab_index = 0
+
+[node name="DockSlotLeftBL" type="TabContainer" parent="Background/MenuAndUI/UI/Docks/LeftDocks"]
+layout_mode = 2
+size_flags_vertical = 3
+current_tab = 0
+
+[node name="FileSystem" parent="Background/MenuAndUI/UI/Docks/LeftDocks/DockSlotLeftBL" instance=ExtResource("4")]
+unique_name_in_owner = true
+layout_mode = 2
+metadata/_tab_index = 0
+
+[node name="CenterAndRight" type="HSplitContainer" parent="Background/MenuAndUI/UI/Docks"]
+layout_mode = 2
+size_flags_horizontal = 3
+split_offset = -330
+
+[node name="MainScreen" type="PanelContainer" parent="Background/MenuAndUI/UI/Docks/CenterAndRight"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"DockPanel"
+
+[node name="Scripts" parent="Background/MenuAndUI/UI/Docks/CenterAndRight/MainScreen" instance=ExtResource("5")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Sounds" parent="Background/MenuAndUI/UI/Docks/CenterAndRight/MainScreen" instance=ExtResource("6")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+
+[node name="DockSlotRightUL" type="TabContainer" parent="Background/MenuAndUI/UI/Docks/CenterAndRight"]
+custom_minimum_size = Vector2(300, 0)
+layout_mode = 2
+current_tab = 0
+
+[node name="Inspector" parent="Background/MenuAndUI/UI/Docks/CenterAndRight/DockSlotRightUL" instance=ExtResource("7")]
+layout_mode = 2
+metadata/_tab_index = 0
+
+[node name="BottomPanel" parent="Background/MenuAndUI/UI" instance=ExtResource("8")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Dialogs" type="Control" parent="."]
+unique_name_in_owner = true
+anchors_preset = 0
+mouse_filter = 2
+
+[node name="ProjectSettings" parent="Dialogs" instance=ExtResource("9")]
+unique_name_in_owner = true
+visible = false
+
+[node name="About" parent="Dialogs" instance=ExtResource("10")]
+visible = false
+
+[node name="ConfirmDialog" type="ConfirmationDialog" parent="Dialogs"]
+unique_name_in_owner = true
+title = "Please Confirm..."

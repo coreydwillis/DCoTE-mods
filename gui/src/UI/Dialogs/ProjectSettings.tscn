@@ -1,0 +1,92 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/UI/Dialogs/ProjectSettings.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/graphics/icons/godot/FolderBrowse.svg" id="2"]
+[ext_resource type="Texture2D" path="res://assets/graphics/icons/godot/FileBrowse.svg" id="3"]
+
+[node name="ProjectSettings" type="AcceptDialog" groups=["project_settings"]]
+title = "Project Settings"
+size = Vector2i(820, 330)
+ok_button_text = "Close"
+script = ExtResource("1")
+
+[node name="Tabs" type="TabContainer" parent="."]
+offset_left = 10.0
+offset_top = 10.0
+offset_right = 810.0
+offset_bottom = 280.0
+current_tab = 0
+
+[node name="General" type="VBoxContainer" parent="Tabs"]
+layout_mode = 2
+metadata/_tab_index = 0
+
+[node name="Grid" type="GridContainer" parent="Tabs/General"]
+layout_mode = 2
+columns = 3
+
+[node name="GameLabel" type="Label" parent="Tabs/General/Grid"]
+layout_mode = 2
+text = "Game Folder"
+
+[node name="GameEdit" type="LineEdit" parent="Tabs/General/Grid"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "The folder that holds Engine, Scripts and Pc Sound"
+
+[node name="GameButtons" type="HBoxContainer" parent="Tabs/General/Grid"]
+layout_mode = 2
+
+[node name="GameBrowse" type="Button" parent="Tabs/General/Grid/GameButtons"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Browse"
+icon = ExtResource("2")
+
+[node name="Detect" type="Button" parent="Tabs/General/Grid/GameButtons"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Find GOG and Steam installs"
+text = "Detect"
+
+[node name="WorkLabel" type="Label" parent="Tabs/General/Grid"]
+layout_mode = 2
+text = "Work Folder"
+
+[node name="WorkEdit" type="LineEdit" parent="Tabs/General/Grid"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "Where the extracted, editable scripts are kept"
+
+[node name="WorkBrowse" type="Button" parent="Tabs/General/Grid"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 0
+tooltip_text = "Browse"
+icon = ExtResource("2")
+
+[node name="ToolLabel" type="Label" parent="Tabs/General/Grid"]
+layout_mode = 2
+text = "dcotemod.exe"
+
+[node name="ToolEdit" type="LineEdit" parent="Tabs/General/Grid"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "The command-line tool that does the work; normally next to this app"
+
+[node name="ToolBrowse" type="Button" parent="Tabs/General/Grid"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 0
+tooltip_text = "Browse"
+icon = ExtResource("3")
+
+[node name="Hint" type="Label" parent="Tabs/General"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_type_variation = &"DimLabel"
+text = "Changes apply as soon as you leave a field. Settings are stored in the app's data folder (Editor > Open Editor Data Folder)."
+autowrap_mode = 3

@@ -1,0 +1,264 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/UI/MainScreens/ScriptEditor/ScriptEditor.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/graphics/icons/godot/Search.svg" id="2"]
+[ext_resource type="Texture2D" path="res://assets/graphics/icons/godot/ExternalLink.svg" id="3"]
+[ext_resource type="Texture2D" path="res://assets/graphics/icons/godot/Back.svg" id="4"]
+[ext_resource type="Texture2D" path="res://assets/graphics/icons/godot/Forward.svg" id="5"]
+[ext_resource type="Texture2D" path="res://assets/graphics/icons/godot/Close.svg" id="6"]
+[ext_resource type="Texture2D" path="res://assets/graphics/icons/godot/HelpSearch.svg" id="7"]
+
+[node name="Scripts" type="VBoxContainer"]
+script = ExtResource("1")
+
+[node name="Toolbar" type="HBoxContainer" parent="."]
+layout_mode = 2
+
+[node name="MenuBar" type="MenuBar" parent="Toolbar"]
+unique_name_in_owner = true
+layout_mode = 2
+flat = true
+
+[node name="File" type="PopupMenu" parent="Toolbar/MenuBar"]
+unique_name_in_owner = true
+
+[node name="Edit" type="PopupMenu" parent="Toolbar/MenuBar"]
+unique_name_in_owner = true
+
+[node name="Search" type="PopupMenu" parent="Toolbar/MenuBar"]
+unique_name_in_owner = true
+
+[node name="Go To" type="PopupMenu" parent="Toolbar/MenuBar"]
+unique_name_in_owner = true
+
+[node name="Spacer" type="Control" parent="Toolbar"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="OnlineDocs" type="Button" parent="Toolbar"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Open the script language documentation"
+theme_type_variation = &"FlatButton"
+text = "Online Docs"
+icon = ExtResource("3")
+
+[node name="FunctionHelp" type="Button" parent="Toolbar"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Find a game function by name and see how the game's scripts call it"
+theme_type_variation = &"FlatButton"
+text = "Search Functions"
+icon = ExtResource("7")
+
+[node name="Split" type="HSplitContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+split_offset = 220
+
+[node name="Left" type="VBoxContainer" parent="Split"]
+custom_minimum_size = Vector2(160, 0)
+layout_mode = 2
+
+[node name="ScriptFilter" type="LineEdit" parent="Split/Left"]
+unique_name_in_owner = true
+layout_mode = 2
+placeholder_text = "Filter Scripts"
+clear_button_enabled = true
+right_icon = ExtResource("2")
+
+[node name="ScriptList" type="ItemList" parent="Split/Left"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+allow_rmb_select = true
+
+[node name="Right" type="VBoxContainer" parent="Split"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Editors" type="TabContainer" parent="Split/Right"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+tabs_visible = false
+
+[node name="Welcome" type="CenterContainer" parent="Split/Right/Editors"]
+layout_mode = 2
+metadata/_tab_index = 0
+
+[node name="Label" type="Label" parent="Split/Right/Editors/Welcome"]
+layout_mode = 2
+theme_type_variation = &"DimLabel"
+text = "Double-click a script in the FileSystem dock to open it.
+Find in Files: Ctrl+Shift+F"
+horizontal_alignment = 1
+
+[node name="FindBar" type="VBoxContainer" parent="Split/Right"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+
+[node name="Find" type="HBoxContainer" parent="Split/Right/FindBar"]
+layout_mode = 2
+
+[node name="FindEdit" type="LineEdit" parent="Split/Right/FindBar/Find"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(260, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "Find"
+clear_button_enabled = true
+
+[node name="Matches" type="Label" parent="Split/Right/FindBar/Find"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(110, 0)
+layout_mode = 2
+theme_type_variation = &"DimLabel"
+
+[node name="Previous" type="Button" parent="Split/Right/FindBar/Find"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Previous Match (Shift+F3)"
+theme_type_variation = &"FlatButton"
+icon = ExtResource("4")
+
+[node name="Next" type="Button" parent="Split/Right/FindBar/Find"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Next Match (F3)"
+theme_type_variation = &"FlatButton"
+icon = ExtResource("5")
+
+[node name="MatchCase" type="CheckBox" parent="Split/Right/FindBar/Find"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Match Case"
+
+[node name="WholeWords" type="CheckBox" parent="Split/Right/FindBar/Find"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Whole Words"
+
+[node name="CloseFind" type="Button" parent="Split/Right/FindBar/Find"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Hide (Escape)"
+theme_type_variation = &"FlatButton"
+icon = ExtResource("6")
+
+[node name="Replace" type="HBoxContainer" parent="Split/Right/FindBar"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="ReplaceEdit" type="LineEdit" parent="Split/Right/FindBar/Replace"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(260, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "Replace"
+
+[node name="ReplaceOne" type="Button" parent="Split/Right/FindBar/Replace"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Replace"
+
+[node name="ReplaceAll" type="Button" parent="Split/Right/FindBar/Replace"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Replace All"
+
+[node name="StatusBar" type="HBoxContainer" parent="Split/Right"]
+layout_mode = 2
+
+[node name="FileStatus" type="Label" parent="Split/Right/StatusBar"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"DimLabel"
+clip_text = true
+
+[node name="CaretPosition" type="Label" parent="Split/Right/StatusBar"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"DimLabel"
+
+[node name="GotoLineDialog" type="ConfirmationDialog" parent="."]
+unique_name_in_owner = true
+title = "Go to Line"
+size = Vector2i(300, 110)
+ok_button_text = "Go"
+
+[node name="LineNumber" type="SpinBox" parent="GotoLineDialog"]
+unique_name_in_owner = true
+offset_left = 10.0
+offset_top = 10.0
+offset_right = 290.0
+offset_bottom = 60.0
+min_value = 1.0
+max_value = 100000.0
+value = 1.0
+prefix = "Line"
+select_all_on_focus = true
+
+[node name="FindInFilesDialog" type="ConfirmationDialog" parent="."]
+unique_name_in_owner = true
+title = "Find in Files"
+size = Vector2i(520, 150)
+ok_button_text = "Find..."
+
+[node name="Grid" type="GridContainer" parent="FindInFilesDialog"]
+offset_left = 10.0
+offset_top = 10.0
+offset_right = 510.0
+offset_bottom = 100.0
+columns = 2
+
+[node name="FindLabel" type="Label" parent="FindInFilesDialog/Grid"]
+layout_mode = 2
+text = "Find:"
+
+[node name="FilesFind" type="LineEdit" parent="FindInFilesDialog/Grid"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "Text in any extracted script, e.g. D_SetPlayerHealthLossMultiplier"
+
+[node name="Empty" type="Control" parent="FindInFilesDialog/Grid"]
+layout_mode = 2
+
+[node name="FilesMatchCase" type="CheckBox" parent="FindInFilesDialog/Grid"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Match Case"
+
+[node name="FunctionDialog" type="ConfirmationDialog" parent="."]
+unique_name_in_owner = true
+title = "Search Functions"
+size = Vector2i(460, 520)
+ok_button_text = "Find Uses"
+
+[node name="VBox" type="VBoxContainer" parent="FunctionDialog"]
+offset_left = 10.0
+offset_top = 10.0
+offset_right = 450.0
+offset_bottom = 470.0
+
+[node name="FunctionFilter" type="LineEdit" parent="FunctionDialog/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+placeholder_text = "Function name, e.g. Health"
+clear_button_enabled = true
+right_icon = ExtResource("2")
+
+[node name="FunctionList" type="ItemList" parent="FunctionDialog/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="FunctionHint" type="Label" parent="FunctionDialog/VBox"]
+layout_mode = 2
+theme_type_variation = &"DimLabel"
+text = "Find Uses lists the game's own calls in Search Results, which shows the arguments each function takes."
+autowrap_mode = 3

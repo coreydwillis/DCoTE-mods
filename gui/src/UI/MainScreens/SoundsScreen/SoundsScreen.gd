@@ -1,0 +1,143 @@
+## The Sounds main screen: a table of the game's sounds. Selecting one shows it in the Inspector, where it
+## can be played, replaced or restored; double-click plays it.
+extends VBoxContainer
+
+const CATEGORIES := ["SFX", "Voice", "Music"]
+const SOUND_ICON := preload("res://assets/graphics/icons/godot/AudioStreamOggVorbis.svg")
+const CHANGED_COLOR := Color("ffd07b")
+
+var all_sounds: PackedStringArray = []  # relative to Pc Sound
+var replaced := {}
+var selected := ""
+var _loaded := false
+
+@onready var category: OptionButton = %Category
+@onready var filter_edit: LineEdit = %Filter
+@onready var replaced_only: CheckBox = %ReplacedOnly
+@onready var list: Tree = %List
+@onready var count_label: Label = %Count
+
+
+func _ready() -> void:
+	for c in CATEGORIES:
+		category.add_item(c)
+	list.set_column_title(0, "Sound")
+	list.set_column_title(1, "Name in Scripts")
+	list.set_column_title(2, "Status")
+	list.set_column_expand_ratio(0, 3)
+	list.set_column_expand_ratio(1, 3)
+	list.set_column_expand_ratio(2, 1)
+	for i in 3:
+		list.set_column_title_alignment(i, HORIZONTAL_ALIGNMENT_LEFT)
+	category.item_selected.connect(func(_i: int) -> void: _load())
+	filter_edit.text_changed.connect(func(_t: String) -> void: %FilterTimer.start())
+	%FilterTimer.timeout.connect(_fill)
+	replaced_only.toggled.connect(func(_on: bool) -> void: _fill())
+	list.item_selected.connect(_on_selected)
+	list.item_activated.connect(_on_activated)
+	%Play.pressed.connect(_on_activated)
+	%Stop.pressed.connect(Global.stop_sound)
+	Global.sounds_changed.connect(_load)
+	Global.settings_changed.connect(_on_settings_changed)
+	visibility_changed.connect(_on_visibility_changed)
+
+
+func _on_visibility_changed() -> void:
+	if is_visible_in_tree() and not _loaded:
+		_load()
+
+
+func _on_settings_changed(key: String) -> void:
+	if key == "game":
+		_load()
+
+
+## Selects a sound by path relative to Pc Sound, or by SFX number.
+func select_sound(s: String) -> void:
+	s = s.replace("\\", "/")
+	if s.is_valid_int():
+		s = "SFX/" + s + ".ogg"
+	var idx := CATEGORIES.find(s.get_slice("/", 0))
+	if idx >= 0 and idx != category.selected:
+		category.select(idx)
+	selected = s
+	filter_edit.text = s.get_file().get_basename()
+	_load()
+	Global.select("sound", s)
+
+
+func _load() -> void:
+	_loaded = true
+	all_sounds.clear()
+	replaced.clear()
+	var root := Global.sound_dir()
+	if Global.game_dir() == "" or not DirAccess.dir_exists_absolute(root):
+		list.clear()
+		count_label.text = "Set the game folder first: Project > Project Settings."
+		return
+	var cat: String = CATEGORIES[category.selected]
+	_scan(root, cat, all_sounds)
+	all_sounds.sort()
+	var tmp: PackedStringArray = []
+	_scan(root.path_join(Global.SOUND_BACKUP), cat, tmp)
+	for r in tmp:
+		replaced[r] = true
+	_fill()
+
+
+func _scan(root: String, rel_dir: String, out: PackedStringArray) -> void:
+	var abs_dir := root.path_join(rel_dir)
+	if not DirAccess.dir_exists_absolute(abs_dir):
+		return
+	for f in DirAccess.get_files_at(abs_dir):
+		if f.get_extension().to_lower() == "ogg":
+			out.append(rel_dir + "/" + f)
+	for d in DirAccess.get_directories_at(abs_dir):
+		if d != Global.SOUND_BACKUP:
+			_scan(root, rel_dir + "/" + d, out)
+
+
+func _fill() -> void:
+	list.clear()
+	var root := list.create_item()
+	var needle := filter_edit.text.strip_edges().to_lower()
+	var n := 0
+	var sel_item: TreeItem = null
+	for rel in all_sounds:
+		if needle != "" and not rel.to_lower().contains(needle):
+			continue
+		var is_replaced := replaced.has(rel)
+		if replaced_only.button_pressed and not is_replaced:
+			continue
+		var it := list.create_item(root)
+		it.set_text(0, rel.substr(rel.find("/") + 1))
+		it.set_icon(0, SOUND_ICON)
+		if rel.begins_with("SFX/"):
+			it.set_text(1, "Sound/SFX/%s.wav" % rel.get_file().get_basename())
+		it.set_text(2, "Replaced" if is_replaced else "")
+		if is_replaced:
+			for c in 3:
+				it.set_custom_color(c, CHANGED_COLOR)
+		it.set_metadata(0, rel)
+		if rel == selected:
+			sel_item = it
+		n += 1
+	if sel_item:
+		list.set_block_signals(true)
+		sel_item.select(0)
+		list.set_block_signals(false)
+		list.scroll_to_item(sel_item)
+	count_label.text = "%d of %d %s sounds shown, %d replaced. Replacements must be Ogg Vorbis (.ogg); the originals are kept in Pc Sound/%s." % [n, all_sounds.size(), CATEGORIES[category.selected], replaced.size(), Global.SOUND_BACKUP]
+
+
+func _on_selected() -> void:
+	var it := list.get_selected()
+	if it:
+		selected = it.get_metadata(0)
+		Global.select("sound", selected)
+
+
+func _on_activated() -> void:
+	_on_selected()
+	if selected != "":
+		Global.play_sound(selected)

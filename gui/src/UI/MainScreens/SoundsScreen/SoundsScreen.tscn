@@ -1,0 +1,68 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/UI/MainScreens/SoundsScreen/SoundsScreen.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/graphics/icons/godot/Search.svg" id="2"]
+[ext_resource type="Texture2D" path="res://assets/graphics/icons/godot/Play.svg" id="3"]
+[ext_resource type="Texture2D" path="res://assets/graphics/icons/godot/Stop.svg" id="4"]
+
+[node name="Sounds" type="VBoxContainer"]
+script = ExtResource("1")
+
+[node name="Toolbar" type="HBoxContainer" parent="."]
+layout_mode = 2
+
+[node name="Category" type="OptionButton" parent="Toolbar"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Which folder of Pc Sound to list"
+
+[node name="Filter" type="LineEdit" parent="Toolbar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(280, 0)
+layout_mode = 2
+placeholder_text = "Filter Sounds, e.g. 05016 or 04_JAIL"
+clear_button_enabled = true
+right_icon = ExtResource("2")
+
+[node name="ReplacedOnly" type="CheckBox" parent="Toolbar"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Replaced Only"
+
+[node name="Spacer" type="Control" parent="Toolbar"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Play" type="Button" parent="Toolbar"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Play the selected sound (or double-click it)"
+theme_type_variation = &"FlatButton"
+icon = ExtResource("3")
+
+[node name="Stop" type="Button" parent="Toolbar"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Stop playback"
+theme_type_variation = &"FlatButton"
+icon = ExtResource("4")
+
+[node name="List" type="Tree" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+columns = 3
+column_titles_visible = true
+hide_root = true
+select_mode = 1
+
+[node name="Count" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"DimLabel"
+text_overrun_behavior = 3
+
+[node name="FilterTimer" type="Timer" parent="."]
+unique_name_in_owner = true
+wait_time = 0.2
+one_shot = true

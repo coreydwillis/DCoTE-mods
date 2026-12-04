@@ -1,0 +1,222 @@
+## The modding workflow: extract, build, install, restore, run the game, sound replacement.
+## Menus, the run bar and the Mod dock all call these, so each action behaves the same everywhere.
+extends Node
+
+## Emitted when the game is started or stopped from the app.
+signal game_running_changed(running: bool)
+
+var game_running := false
+var _game_poll: Timer
+
+
+func _ready() -> void:
+	_game_poll = Timer.new()
+	_game_poll.wait_time = 3.0
+	_game_poll.timeout.connect(_poll_game)
+	add_child(_game_poll)
+
+
+func _need_game() -> bool:
+	if Global.is_game_valid():
+		return true
+	Global.log_error("Set the game folder first: Project > Project Settings.")
+	return false
+
+
+func detect_game() -> void:
+	Global.run(PackedStringArray(["game"]), _on_detected)
+
+
+func _on_detected(code: int, out: String) -> void:
+	if code == 0:
+		Global.set_setting("game", out.split("\n")[0].strip_edges())
+		Global.log_message("Game found: " + Global.game_dir(), Global.LogKind.SUCCESS)
+	else:
+		Global.log_error("Game not found automatically. Set it in Project > Project Settings.")
+
+
+# ---- scripts ------------------------------------------------------------------------------------
+
+func extract() -> void:
+	if not _need_game():
+		return
+	if Global.is_extracted():
+		Global.confirm.call("The work folder already has extracted scripts.\nExtracting again replaces them and LOSES your script edits.", "Replace", _run_extract.bind(true))
+	else:
+		_run_extract(false)
+
+
+func _run_extract(force: bool) -> void:
+	var args := PackedStringArray(["extract"]) + Global.game_args() + Global.work_args()
+	if force:
+		args.append("--force")
+	Global.run(args, _after_extract)
+
+
+func _after_extract(code: int, _out: String) -> void:
+	Global.settings_changed.emit("work")
+	Global.refresh_script_status()
+	if code == 0:
+		Global.log_message("Scripts extracted. Open one from the FileSystem dock.", Global.LogKind.SUCCESS)
+
+
+## Saves open scripts and rebuilds the changed ones. then_call(ok: bool) runs afterwards.
+func build(then_call := Callable()) -> void:
+	if not Global.is_extracted():
+		Global.log_error("Extract the scripts first: Project > Extract Scripts.")
+		return
+	if not Global.save_all_scripts.call():
+		return
+	Global.run(PackedStringArray(["build"]) + Global.work_args(), _after_build.bind(then_call))
+
+
+func _after_build(code: int, _out: String, then_call: Callable) -> void:
+	Global.refresh_script_status()
+	if code == 0:
+		Global.log_message("Build finished.", Global.LogKind.SUCCESS)
+	if then_call.is_valid():
+		then_call.call(code == 0)
+
+
+func install() -> void:
+	if not _need_game():
+		return
+	Global.confirm.call("Build, then copy the script bundles into the game?\nThe originals are backed up first, and Restore Original Scripts puts them back.", "Install", _build_then_install.bind(Callable()))
+
+
+func _build_then_install(then_call: Callable) -> void:
+	build(_install_after_build.bind(then_call))
+
+
+func _install_after_build(ok: bool, then_call: Callable) -> void:
+	if not ok:
+		Global.log_error("Build failed; nothing was installed.")
+		return
+	Global.run(PackedStringArray(["install"]) + Global.work_args() + Global.game_args(), _after_install.bind(then_call))
+
+
+func _after_install(code: int, _out: String, then_call: Callable) -> void:
+	Global.settings_changed.emit("game")
+	if code == 0:
+		Global.log_message("Installed. Start a New Game to see script changes (a saved game keeps its old scripts).", Global.LogKind.SUCCESS)
+	if then_call.is_valid() and code == 0:
+		then_call.call()
+
+
+func restore() -> void:
+	if not _need_game():
+		return
+	Global.confirm.call("Put the game's original script bundles back?", "Restore", _do_restore)
+
+
+func _do_restore() -> void:
+	Global.run(PackedStringArray(["restore"]) + Global.game_args(), _after_restore)
+
+
+func _after_restore(_code: int, _out: String) -> void:
+	Global.settings_changed.emit("game")
+
+
+func verify() -> void:
+	if _need_game():
+		Global.run(PackedStringArray(["verify"]) + Global.game_args())
+
+
+# ---- running the game ---------------------------------------------------------------------------
+
+## Like Run Project (F5) in Godot: save, build and install changed scripts, then start the game.
+func run_project() -> void:
+	if not _need_game():
+		return
+	if Global.is_busy():
+		Global.log_error("Wait for the current task to finish.")
+		return
+	if not Global.save_all_scripts.call():
+		return
+	if not Global.is_extracted() or Global.modified.is_empty():
+		launch_game()
+		return
+	if Global.has_script_backup():
+		_build_then_install(launch_game)
+	else:
+		Global.confirm.call("You have changed scripts. Build them, install them into the game, then start it?\nThe original bundles are backed up first.", "Build, Install and Run", _build_then_install.bind(launch_game))
+
+
+func launch_game() -> void:
+	var exe := Global.game_dir().path_join(Global.GAME_EXE)
+	if not FileAccess.file_exists(exe):
+		Global.log_error("Game program not found: " + exe)
+		return
+	# "start /D" sets the working folder; the game expects to run from its Engine folder.
+	var pid := OS.create_process("cmd.exe", ["/c", "start", "", "/D", exe.get_base_dir().replace("/", "\\"), exe.replace("/", "\\")])
+	if pid <= 0:
+		Global.log_error("Could not start " + exe)
+		return
+	Global.log_message("> Started " + exe.get_file(), Global.LogKind.COMMAND)
+	_set_running(true)
+
+
+## Like Stop (F8) in Godot: closes the game.
+func stop_project() -> void:
+	if not game_running:
+		return
+	OS.execute("taskkill", ["/IM", Global.GAME_EXE.get_file(), "/F"])
+	Global.log_message("> Stopped " + Global.GAME_EXE.get_file(), Global.LogKind.COMMAND)
+	_set_running(false)
+
+
+func _poll_game() -> void:
+	var out := []
+	OS.execute("tasklist", ["/FI", "IMAGENAME eq " + Global.GAME_EXE.get_file(), "/NH"], out)
+	if out.is_empty() or not String(out[0]).containsn(Global.GAME_EXE.get_file()):
+		_set_running(false)
+
+
+func _set_running(running: bool) -> void:
+	if running == game_running:
+		return
+	game_running = running
+	if running:
+		_game_poll.start()
+	else:
+		_game_poll.stop()
+	game_running_changed.emit(running)
+
+
+# ---- sounds -------------------------------------------------------------------------------------
+
+func replace_sound(rel: String, file: String) -> void:
+	Global.stop_sound()
+	Global.run(PackedStringArray(["sound", "replace", rel, file]) + Global.game_args(), _after_sound)
+
+
+func restore_sound(rel: String) -> void:
+	Global.stop_sound()
+	Global.run(PackedStringArray(["sound", "restore", rel]) + Global.game_args(), _after_sound)
+
+
+func _after_sound(_code: int, _out: String) -> void:
+	Global.sounds_changed.emit()
+
+
+## Lists the scripts that play a sound in the Search Results panel.
+func find_sound_uses(rel: String) -> void:
+	if not Global.is_extracted():
+		Global.log_error("Extract the scripts first (Project > Extract Scripts) to search them.")
+		return
+	Global.run(PackedStringArray(["sound", "find", rel]) + Global.work_args(), _on_sound_found.bind(rel), true)
+
+
+func _on_sound_found(_code: int, out: String, rel: String) -> void:
+	var results := []
+	for l in out.split("\n"):
+		# src\scripts\x\y.hfs:185: D_PlaySoundAmbient(...)
+		var m := l.find(".hfs:")
+		if m < 0:
+			continue
+		var path := l.substr(0, m + 4).replace("\\", "/")
+		var rest := l.substr(m + 5)
+		results.append([path, int(rest.get_slice(":", 0)), rest.substr(rest.find(":") + 1).strip_edges()])
+	Global.search_results_ready.emit("Scripts that play %s" % rel.get_file(), results)
+	if results.is_empty():
+		Global.log_message("No script plays %s; the engine may play it itself." % rel)

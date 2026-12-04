@@ -1,0 +1,159 @@
+## The title bar, laid out like the Godot editor's: menus on the left, main-screen buttons in the middle,
+## the run bar on the right.
+extends PanelContainer
+
+signal main_screen_selected(screen_name: String)
+
+enum ProjectMenu { SETTINGS, EXTRACT, BUILD, INSTALL, RESTORE, VERIFY, OPEN_GAME, OPEN_WORK, QUIT }
+enum EditorMenu { TOGGLE_BOTTOM, SCREENSHOT, FULLSCREEN, OPEN_DATA }
+enum HelpMenu { DOCS, SCRIPTING_DOCS, ISSUES, ABOUT }
+
+@onready var project_menu: PopupMenu = %Project
+@onready var editor_menu: PopupMenu = %Editor
+@onready var help_menu: PopupMenu = %Help
+@onready var main_screens: HBoxContainer = %MainScreens
+@onready var build_button: Button = %Build
+@onready var run_button: Button = %Run
+@onready var stop_button: Button = %Stop
+
+
+func _ready() -> void:
+	_setup_project_menu()
+	_setup_editor_menu()
+	_setup_help_menu()
+	var group := ButtonGroup.new()
+	var n := 1
+	for b: Button in main_screens.get_children():
+		b.button_group = group
+		b.pressed.connect(main_screen_selected.emit.bind(b.name))
+		b.shortcut = shortcut_for("main_screen_%d" % n)
+		n += 1
+	build_button.shortcut = shortcut_for("build_project")
+	run_button.shortcut = shortcut_for("run_project")
+	stop_button.shortcut = shortcut_for("stop_project")
+	build_button.pressed.connect(Workflow.build)
+	run_button.pressed.connect(Workflow.run_project)
+	stop_button.pressed.connect(Workflow.stop_project)
+	Workflow.game_running_changed.connect(_on_game_running)
+	Global.busy_changed.connect(_on_busy)
+
+
+## A Shortcut for an input action from the project's Input Map.
+static func shortcut_for(action: String) -> Shortcut:
+	var ev := InputEventAction.new()
+	ev.action = action
+	var s := Shortcut.new()
+	s.events = [ev]
+	return s
+
+
+func set_main_screen(screen_name: String) -> void:
+	for b: Button in main_screens.get_children():
+		b.set_pressed_no_signal(b.name == screen_name)
+
+
+func _setup_project_menu() -> void:
+	var m := project_menu
+	m.add_item("Project Settings...", ProjectMenu.SETTINGS)
+	m.add_separator()
+	m.add_item("Extract Scripts...", ProjectMenu.EXTRACT)
+	m.add_shortcut(shortcut_for("build_project"), ProjectMenu.BUILD)
+	m.set_item_text(m.get_item_index(ProjectMenu.BUILD), "Build Changed Scripts")
+	m.add_item("Install into Game...", ProjectMenu.INSTALL)
+	m.add_item("Restore Original Scripts...", ProjectMenu.RESTORE)
+	m.add_item("Verify Tool Chain", ProjectMenu.VERIFY)
+	m.add_separator()
+	m.add_item("Open Game Folder", ProjectMenu.OPEN_GAME)
+	m.add_item("Open Work Folder", ProjectMenu.OPEN_WORK)
+	m.add_separator()
+	m.add_shortcut(shortcut_for("quit"), ProjectMenu.QUIT)
+	m.set_item_text(m.get_item_index(ProjectMenu.QUIT), "Quit")
+	m.id_pressed.connect(_on_project_menu)
+
+
+func _setup_editor_menu() -> void:
+	var m := editor_menu
+	m.add_shortcut(shortcut_for("toggle_bottom_panel"), EditorMenu.TOGGLE_BOTTOM)
+	m.set_item_text(m.get_item_index(EditorMenu.TOGGLE_BOTTOM), "Toggle Bottom Panel")
+	m.add_shortcut(shortcut_for("take_screenshot"), EditorMenu.SCREENSHOT)
+	m.set_item_text(m.get_item_index(EditorMenu.SCREENSHOT), "Take Screenshot")
+	m.add_shortcut(shortcut_for("toggle_fullscreen"), EditorMenu.FULLSCREEN)
+	m.set_item_text(m.get_item_index(EditorMenu.FULLSCREEN), "Toggle Fullscreen")
+	m.add_separator()
+	m.add_item("Open Editor Data Folder", EditorMenu.OPEN_DATA)
+	m.id_pressed.connect(_on_editor_menu)
+
+
+func _setup_help_menu() -> void:
+	var m := help_menu
+	m.add_item("Online Documentation", HelpMenu.DOCS)
+	m.add_item("Script Language Reference", HelpMenu.SCRIPTING_DOCS)
+	m.add_separator()
+	m.add_item("Report a Bug", HelpMenu.ISSUES)
+	m.add_separator()
+	m.add_item("About DCoTE Mod Studio", HelpMenu.ABOUT)
+	m.id_pressed.connect(_on_help_menu)
+
+
+func _on_project_menu(id: int) -> void:
+	match id:
+		ProjectMenu.SETTINGS:
+			get_tree().call_group("project_settings", "popup_settings")
+		ProjectMenu.EXTRACT:
+			Workflow.extract()
+		ProjectMenu.BUILD:
+			Workflow.build()
+		ProjectMenu.INSTALL:
+			Workflow.install()
+		ProjectMenu.RESTORE:
+			Workflow.restore()
+		ProjectMenu.VERIFY:
+			Workflow.verify()
+		ProjectMenu.OPEN_GAME:
+			Global.open_folder(Global.game_dir())
+		ProjectMenu.OPEN_WORK:
+			Global.open_folder(Global.work_dir())
+		ProjectMenu.QUIT:
+			get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
+
+
+func _on_editor_menu(id: int) -> void:
+	match id:
+		EditorMenu.TOGGLE_BOTTOM:
+			get_tree().call_group("bottom_panel", "toggle")
+		EditorMenu.SCREENSHOT:
+			_take_screenshot()
+		EditorMenu.FULLSCREEN:
+			var w := get_window()
+			w.mode = Window.MODE_MAXIMIZED if w.mode == Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
+		EditorMenu.OPEN_DATA:
+			OS.shell_open(ProjectSettings.globalize_path("user://"))
+
+
+func _on_help_menu(id: int) -> void:
+	match id:
+		HelpMenu.DOCS:
+			OS.shell_open(Global.DOCS_URL)
+		HelpMenu.SCRIPTING_DOCS:
+			OS.shell_open(Global.DOCS_URL + "/scripting.md")
+		HelpMenu.ISSUES:
+			OS.shell_open(Global.ISSUES_URL)
+		HelpMenu.ABOUT:
+			get_tree().call_group("about_dialog", "popup_centered")
+
+
+func _take_screenshot() -> void:
+	var dir := ProjectSettings.globalize_path("user://screenshots")
+	DirAccess.make_dir_recursive_absolute(dir)
+	var path := dir.path_join("screenshot_%s.png" % Time.get_datetime_string_from_system().replace(":", ""))
+	get_viewport().get_texture().get_image().save_png(path)
+	Global.log_message("Screenshot saved: " + path, Global.LogKind.SUCCESS)
+
+
+func _on_busy(busy: bool) -> void:
+	build_button.disabled = busy
+	run_button.disabled = busy
+
+
+func _on_game_running(running: bool) -> void:
+	stop_button.disabled = not running

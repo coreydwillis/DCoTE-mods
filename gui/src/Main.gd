@@ -1,0 +1,140 @@
+## The main window, laid out like the Godot editor: title bar with menus, main-screen buttons and run bar;
+## Mod and FileSystem docks on the left; the main screen in the middle; the Inspector on the right;
+## the bottom panel with Output and Search Results.
+extends Control
+
+var _confirm_action := Callable()
+var _quitting := false
+var _quit_dialog: ConfirmationDialog
+
+@onready var top_menu := %TopMenuContainer
+@onready var ui_split: VSplitContainer = %UI
+@onready var main_screen: PanelContainer = %MainScreen
+@onready var bottom_panel := %BottomPanel
+@onready var script_editor := %Scripts
+@onready var confirm_dialog: ConfirmationDialog = %ConfirmDialog
+
+
+func _ready() -> void:
+	get_tree().auto_accept_quit = false
+	get_window().min_size = Vector2i(1000, 600)
+	Global.confirm = _confirm
+	confirm_dialog.confirmed.connect(_on_confirmed)
+	top_menu.main_screen_selected.connect(show_main_screen)
+	Global.main_screen_requested.connect(show_main_screen)
+	bottom_panel.collapsed_changed.connect(_on_bottom_collapsed)
+	Global.settings_changed.connect(func(_k: String) -> void: _update_title())
+	show_main_screen(Global.cmd_arg("section", "Scripts"))
+	_update_title()
+	Global.log_message("DCoTE Mod Studio %s, Godot %s" % [ProjectSettings.get_setting("application/config/version"), Engine.get_version_info()["string"]])
+	Global.refresh_script_status()
+	if Global.game_dir() == "":
+		Workflow.detect_game()
+		Global.busy_changed.connect(_first_run_check, CONNECT_ONE_SHOT)
+	_cmdline_actions()
+
+
+func _first_run_check(_busy: bool) -> void:
+	await get_tree().process_frame
+	if Global.game_dir() == "" and Global.cmd_arg("screenshot") == "":
+		%ProjectSettings.popup_settings()
+
+
+func show_main_screen(screen_name: String) -> void:
+	var target := main_screen.get_node_or_null(NodePath(screen_name))
+	if target == null:
+		return
+	for c in main_screen.get_children():
+		c.visible = c == target
+	top_menu.set_main_screen(screen_name)
+
+
+func _update_title() -> void:
+	var g := Global.game_dir()
+	get_window().title = ("%s - DCoTE Mod Studio" % g.get_file()) if g != "" else "DCoTE Mod Studio"
+
+
+func _on_bottom_collapsed(collapsed: bool) -> void:
+	ui_split.collapsed = collapsed
+	ui_split.dragger_visibility = SplitContainer.DRAGGER_HIDDEN_COLLAPSED if collapsed else SplitContainer.DRAGGER_VISIBLE
+
+
+# ---- confirmation dialog (Global.confirm) -------------------------------------------------------
+
+func _confirm(text: String, ok_text: String, action: Callable) -> void:
+	confirm_dialog.dialog_text = text
+	confirm_dialog.ok_button_text = ok_text
+	_confirm_action = action
+	confirm_dialog.popup_centered()
+
+
+func _on_confirmed() -> void:
+	if _confirm_action.is_valid():
+		_confirm_action.call()
+
+
+# ---- quitting -----------------------------------------------------------------------------------
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and not _quitting:
+		if script_editor.has_unsaved():
+			if _quit_dialog == null:
+				_quit_dialog = ConfirmationDialog.new()
+				_quit_dialog.title = "Quit"
+				_quit_dialog.dialog_text = "Save changes to the open scripts before closing?"
+				_quit_dialog.ok_button_text = "Save & Quit"
+				_quit_dialog.add_button("Don't Save", true, "dont_save")
+				_quit_dialog.confirmed.connect(_save_and_quit)
+				_quit_dialog.custom_action.connect(_on_dont_save)
+				%Dialogs.add_child(_quit_dialog)
+			_quit_dialog.popup_centered()
+		else:
+			_quit()
+
+
+func _save_and_quit() -> void:
+	if script_editor.save_all():
+		_quit()
+
+
+func _on_dont_save(action: StringName) -> void:
+	if action == &"dont_save":
+		_quit()
+
+
+func _quit() -> void:
+	_quitting = true
+	Global.stop_sound()
+	get_tree().quit()
+
+
+# ---- command line (testing aid; see docs/mod-studio.md) -----------------------------------------
+
+func _cmdline_actions() -> void:
+	var open := Global.cmd_arg("open")
+	if open != "":
+		var i := open.rfind(":")
+		if i > 2:
+			Global.open_script(open.substr(0, i), int(open.substr(i + 1)))
+		else:
+			Global.open_script(open)
+	var sound := Global.cmd_arg("sound")
+	if sound != "":
+		show_main_screen("Sounds")
+		%Sounds.select_sound(sound)
+	var search := Global.cmd_arg("search")
+	if search != "":
+		script_editor.find_in_files(search)
+	if Global.cmd_arg("uses") != "" and sound != "":
+		await get_tree().create_timer(2.0).timeout
+		Workflow.find_sound_uses(%Sounds.selected)
+	if Global.cmd_arg("bottom") == "0":
+		bottom_panel.set_collapsed(true)
+	var shot := Global.cmd_arg("screenshot")
+	if shot != "":
+		await get_tree().create_timer(float(Global.cmd_arg("wait", "4"))).timeout
+		OS.low_processor_usage_mode = false  # an idle window does not redraw otherwise
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(shot)
+		_quit()

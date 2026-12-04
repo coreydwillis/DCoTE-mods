@@ -1,0 +1,695 @@
+## The Scripts main screen, laid out like Godot's script editor: File / Edit / Search / Go To menus,
+## the open scripts on the left, the code on the right, the find bar under it and the caret position below.
+## Scripts are Windows-1252 text; each keeps its own line endings.
+extends VBoxContainer
+
+enum FileMenu { SAVE, SAVE_ALL, RELOAD, CLOSE, CLOSE_ALL, SHOW_IN_FILESYSTEM, COPY_PATH }
+enum EditMenu { UNDO, REDO, CUT, COPY, PASTE, SELECT_ALL, TOGGLE_COMMENT, DUPLICATE, COMPLETE }
+enum SearchMenu { FIND, FIND_NEXT, FIND_PREVIOUS, REPLACE, FIND_IN_FILES, SEARCH_FUNCTIONS }
+enum GotoMenu { GOTO_LINE }
+
+const MAX_RESULTS := 2000
+const SCRIPT_ICON := preload("res://assets/graphics/icons/godot/Script.svg")
+
+## Open scripts: rel -> {"editor": CodeEdit, "crlf": bool, "dirty": bool}
+var docs := {}
+var order: PackedStringArray = []
+var current := ""
+var functions: PackedStringArray = []
+var _search_thread: Thread
+var _search_cancel := false
+
+@onready var script_list: ItemList = %ScriptList
+@onready var script_filter: LineEdit = %ScriptFilter
+@onready var editors: TabContainer = %Editors
+@onready var find_bar: VBoxContainer = %FindBar
+@onready var find_edit: LineEdit = %FindEdit
+@onready var replace_row: HBoxContainer = %Replace
+@onready var replace_edit: LineEdit = %ReplaceEdit
+@onready var matches_label: Label = %Matches
+@onready var match_case: CheckBox = %MatchCase
+@onready var whole_words: CheckBox = %WholeWords
+@onready var file_status: Label = %FileStatus
+@onready var caret_label: Label = %CaretPosition
+
+
+func _ready() -> void:
+	_setup_menus()
+	Global.save_all_scripts = save_all
+	Global.script_open_requested.connect(open_script)
+	Global.script_status_changed.connect(_update_status)
+	script_list.item_selected.connect(func(i: int) -> void: _show(script_list.get_item_metadata(i)))
+	script_list.item_clicked.connect(_on_list_clicked)
+	script_filter.text_changed.connect(func(_t: String) -> void: _fill_list())
+	find_edit.text_changed.connect(func(_t: String) -> void: _find(true, true))
+	find_edit.text_submitted.connect(func(_t: String) -> void: _find(true))
+	replace_edit.text_submitted.connect(func(_t: String) -> void: _replace_one())
+	match_case.toggled.connect(func(_on: bool) -> void: _find(true, true))
+	whole_words.toggled.connect(func(_on: bool) -> void: _find(true, true))
+	%Next.pressed.connect(_find.bind(true))
+	%Previous.pressed.connect(_find.bind(false))
+	%CloseFind.pressed.connect(_hide_find)
+	%ReplaceOne.pressed.connect(_replace_one)
+	%ReplaceAll.pressed.connect(_replace_all)
+	%OnlineDocs.pressed.connect(func() -> void: OS.shell_open(Global.DOCS_URL + "/scripting.md"))
+	%FunctionHelp.pressed.connect(_show_function_dialog)
+	%GotoLineDialog.confirmed.connect(func() -> void: _goto_line(int(%LineNumber.value)))
+	%FindInFilesDialog.confirmed.connect(func() -> void: find_in_files(%FilesFind.text, %FilesMatchCase.button_pressed))
+	%FilesFind.text_submitted.connect(_on_files_find_submitted)
+	%FunctionFilter.text_changed.connect(func(_t: String) -> void: _fill_functions())
+	%FunctionDialog.confirmed.connect(_find_function_uses)
+	%FunctionList.item_activated.connect(_on_function_activated)
+	Global.settings_changed.connect(_on_settings_changed)
+	_load_functions()
+	_update_status()
+
+
+func _on_files_find_submitted(_t: String) -> void:
+	%FindInFilesDialog.hide()
+	find_in_files(%FilesFind.text, %FilesMatchCase.button_pressed)
+
+
+func _on_function_activated(_i: int) -> void:
+	%FunctionDialog.hide()
+	_find_function_uses()
+
+
+func _on_settings_changed(key: String) -> void:
+	if key == "dcotemod":
+		_load_functions()
+
+
+static func _shortcut(action: String) -> Shortcut:
+	var ev := InputEventAction.new()
+	ev.action = action
+	var s := Shortcut.new()
+	s.events = [ev]
+	return s
+
+
+func _menu_item(m: PopupMenu, text: String, id: int, action := "") -> void:
+	if action == "":
+		m.add_item(text, id)
+	else:
+		m.add_shortcut(_shortcut(action), id)
+		m.set_item_text(m.get_item_index(id), text)
+
+
+func _setup_menus() -> void:
+	var f: PopupMenu = %File
+	_menu_item(f, "Save", FileMenu.SAVE, "save_script")
+	_menu_item(f, "Save All", FileMenu.SAVE_ALL, "save_all_scripts")
+	_menu_item(f, "Reload from Disk", FileMenu.RELOAD)
+	f.add_separator()
+	_menu_item(f, "Show in FileSystem", FileMenu.SHOW_IN_FILESYSTEM)
+	_menu_item(f, "Copy Script Path", FileMenu.COPY_PATH)
+	f.add_separator()
+	_menu_item(f, "Close", FileMenu.CLOSE, "close_script")
+	_menu_item(f, "Close All", FileMenu.CLOSE_ALL)
+	f.id_pressed.connect(_on_file_menu)
+
+	# Undo, copy and so on are shown with their usual keys; the code editor handles those keys itself.
+	var e: PopupMenu = %Edit
+	e.add_item("Undo", EditMenu.UNDO, KEY_MASK_CTRL | KEY_Z)
+	e.add_item("Redo", EditMenu.REDO, KEY_MASK_CTRL | KEY_Y)
+	e.add_separator()
+	e.add_item("Cut", EditMenu.CUT, KEY_MASK_CTRL | KEY_X)
+	e.add_item("Copy", EditMenu.COPY, KEY_MASK_CTRL | KEY_C)
+	e.add_item("Paste", EditMenu.PASTE, KEY_MASK_CTRL | KEY_V)
+	e.add_separator()
+	e.add_item("Select All", EditMenu.SELECT_ALL, KEY_MASK_CTRL | KEY_A)
+	e.add_item("Duplicate Lines", EditMenu.DUPLICATE, KEY_MASK_CTRL | KEY_MASK_SHIFT | KEY_D)
+	_menu_item(e, "Toggle Comment", EditMenu.TOGGLE_COMMENT, "toggle_comment")
+	e.add_separator()
+	e.add_item("Complete Function Name", EditMenu.COMPLETE, KEY_MASK_CTRL | KEY_SPACE)
+	e.id_pressed.connect(_on_edit_menu)
+
+	var s: PopupMenu = %Search
+	_menu_item(s, "Find...", SearchMenu.FIND, "find")
+	_menu_item(s, "Find Next", SearchMenu.FIND_NEXT, "find_next")
+	_menu_item(s, "Find Previous", SearchMenu.FIND_PREVIOUS, "find_previous")
+	_menu_item(s, "Replace...", SearchMenu.REPLACE, "replace")
+	s.add_separator()
+	_menu_item(s, "Find in Files...", SearchMenu.FIND_IN_FILES, "find_in_files")
+	_menu_item(s, "Search Functions...", SearchMenu.SEARCH_FUNCTIONS)
+	s.id_pressed.connect(_on_search_menu)
+
+	var g: PopupMenu = get_node("%Go To")
+	_menu_item(g, "Go to Line...", GotoMenu.GOTO_LINE, "goto_line")
+	g.id_pressed.connect(func(_id: int) -> void: _show_goto())
+
+
+# ---- opening and showing ------------------------------------------------------------------------
+
+## Opens a script (path relative to the work folder) and selects a line (1-based; 0 keeps the caret).
+func open_script(rel: String, line := 0) -> void:
+	rel = rel.replace("\\", "/")
+	if not docs.has(rel) and not _load(rel):
+		return
+	_show(rel)
+	if line > 0:
+		var ed := _editor()
+		var l := clampi(line - 1, 0, ed.get_line_count() - 1)
+		ed.set_caret_line(l)
+		ed.set_caret_column(0)
+		ed.select(l, 0, l, ed.get_line(l).length())
+		ed.center_viewport_to_caret.call_deferred()
+	_editor().grab_focus.call_deferred()
+
+
+func _load(rel: String) -> bool:
+	var path := Global.work_dir().path_join(rel)
+	if not FileAccess.file_exists(path):
+		Global.log_error("Script not found: " + path)
+		return false
+	var text := TextCodec.decode_1252(FileAccess.get_file_as_bytes(path))
+	var ed := _new_editor()
+	ed.text = text.replace("\r\n", "\n")
+	ed.clear_undo_history()
+	ed.name = "Doc%d" % editors.get_child_count()
+	editors.add_child(ed)
+	ed.text_changed.connect(_on_text_changed.bind(rel))
+	ed.caret_changed.connect(_update_caret)
+	ed.code_completion_requested.connect(_on_completion.bind(ed))
+	docs[rel] = {"editor": ed, "crlf": text.contains("\r\n"), "dirty": false}
+	order.append(rel)
+	_fill_list()
+	return true
+
+
+func _new_editor() -> CodeEdit:
+	var ed := CodeEdit.new()
+	ed.gutters_draw_line_numbers = true
+	ed.gutters_zero_pad_line_numbers = false
+	ed.indent_use_spaces = true
+	ed.indent_size = 4
+	ed.auto_brace_completion_enabled = true
+	ed.code_completion_enabled = true
+	ed.highlight_current_line = true
+	ed.highlight_all_occurrences = true
+	ed.minimap_draw = true
+	ed.scroll_past_end_of_file = true
+	ed.caret_blink = true
+	ed.add_comment_delimiter("//", "", true)
+	ed.add_string_delimiter("\"", "\"")
+	ed.syntax_highlighter = _highlighter()
+	return ed
+
+
+## Colours close to Godot's default script theme.
+static func _highlighter() -> CodeHighlighter:
+	var h := CodeHighlighter.new()
+	h.number_color = Color("a1ffe0")
+	h.symbol_color = Color("abc9ff")
+	h.function_color = Color("57b3ff")
+	h.member_variable_color = Color("bce0ff")
+	for kw in ["if", "else", "while", "return"]:
+		h.add_keyword_color(kw, Color("ff8ccc"))
+	for ty in ["int", "Float", "String", "Character", "Point", "Quaternion", "void"]:
+		h.add_keyword_color(ty, Color("42ffc2"))
+	for me in ["Me", "Player"]:
+		h.add_keyword_color(me, Color("ff7085"))
+	h.add_color_region("\"", "\"", Color("ffeda1"))
+	h.add_color_region("//", "", Color("cdcfd2", 0.5), true)
+	h.add_color_region("/*", "*/", Color("cdcfd2", 0.5))
+	return h
+
+
+func _show(rel: String) -> void:
+	if not docs.has(rel):
+		return
+	current = rel
+	editors.current_tab = docs[rel]["editor"].get_index()
+	_fill_list()
+	_update_status()
+	_update_caret()
+	Global.select("script", rel)
+
+
+func _editor() -> CodeEdit:
+	return docs[current]["editor"] if docs.has(current) else null
+
+
+func _fill_list() -> void:
+	script_list.clear()
+	var needle := script_filter.text.strip_edges()
+	for rel in order:
+		if needle != "" and not rel.containsn(needle):
+			continue
+		var name := rel.get_file() + ("(*)" if docs[rel]["dirty"] else "")
+		var i := script_list.add_item(name, SCRIPT_ICON)
+		script_list.set_item_metadata(i, rel)
+		script_list.set_item_tooltip(i, rel)
+		if rel == current:
+			script_list.select(i)
+
+
+func _on_list_clicked(index: int, _pos: Vector2, button: int) -> void:
+	if button == MOUSE_BUTTON_MIDDLE:
+		close_script(script_list.get_item_metadata(index))
+
+
+func _on_text_changed(rel: String) -> void:
+	if not docs[rel]["dirty"]:
+		docs[rel]["dirty"] = true
+		_fill_list()
+		_update_status()
+	if find_bar.visible and rel == current:
+		_count_matches()
+
+
+func _update_status() -> void:
+	if not docs.has(current):
+		file_status.text = ""
+		caret_label.text = ""
+		return
+	var d: Dictionary = docs[current]
+	var parts := PackedStringArray([current])
+	var mark: String = Global.modified.get(current, "")
+	if d["dirty"]:
+		parts.append("unsaved")
+	elif mark != "":
+		parts.append("changed since extracting" if mark == "modified" else "new script")
+	parts.append("Windows-1252")
+	parts.append("CRLF" if d["crlf"] else "LF")
+	file_status.text = "   |   ".join(parts)
+
+
+func _update_caret() -> void:
+	var ed := _editor()
+	if ed:
+		caret_label.text = "%d : %d" % [ed.get_caret_line() + 1, ed.get_caret_column() + 1]
+
+
+# ---- saving and closing -------------------------------------------------------------------------
+
+func save_script(rel: String) -> bool:
+	if not docs.has(rel) or not docs[rel]["dirty"]:
+		return true
+	var d: Dictionary = docs[rel]
+	var text: String = d["editor"].text
+	if d["crlf"]:
+		text = text.replace("\n", "\r\n")
+	var err := TextCodec.write_file(Global.work_dir().path_join(rel), text)
+	if err != OK:
+		Global.log_error("Could not save %s (%s)" % [rel, error_string(err)])
+		return false
+	d["dirty"] = false
+	Global.log_message("Saved " + rel)
+	_fill_list()
+	_update_status()
+	Global.refresh_script_status()
+	return true
+
+
+## Saves every open script; false if any could not be saved.
+func save_all() -> bool:
+	var ok := true
+	for rel in order:
+		ok = save_script(rel) and ok
+	return ok
+
+
+func has_unsaved() -> bool:
+	for rel in order:
+		if docs[rel]["dirty"]:
+			return true
+	return false
+
+
+func close_script(rel: String, force := false) -> void:
+	if not docs.has(rel):
+		return
+	if docs[rel]["dirty"] and not force:
+		Global.confirm.call("Close and discard the unsaved changes to %s?" % rel.get_file(), "Discard", close_script.bind(rel, true))
+		return
+	docs[rel]["editor"].queue_free()
+	docs.erase(rel)
+	var i := order.find(rel)
+	order.remove_at(i)
+	current = ""
+	if not order.is_empty():
+		_show(order[mini(i, order.size() - 1)])
+	else:
+		editors.current_tab = 0
+		_fill_list()
+		_update_status()
+
+
+func _reload(rel: String) -> void:
+	if not docs.has(rel):
+		return
+	var line: int = docs[rel]["editor"].get_caret_line() + 1
+	docs[rel]["editor"].queue_free()
+	docs.erase(rel)
+	order.remove_at(order.find(rel))
+	open_script(rel, line)
+
+
+func _on_file_menu(id: int) -> void:
+	match id:
+		FileMenu.SAVE:
+			save_script(current)
+		FileMenu.SAVE_ALL:
+			save_all()
+		FileMenu.RELOAD:
+			if docs.has(current):
+				if docs[current]["dirty"]:
+					Global.confirm.call("Reload %s from disk and lose the unsaved changes?" % current.get_file(), "Reload", _reload.bind(current))
+				else:
+					_reload(current)
+		FileMenu.CLOSE:
+			close_script(current)
+		FileMenu.CLOSE_ALL:
+			for rel in order.duplicate():
+				close_script(rel)
+		FileMenu.SHOW_IN_FILESYSTEM:
+			if current != "":
+				get_tree().call_group("filesystem_dock", "reveal", "script", current)
+		FileMenu.COPY_PATH:
+			if current != "":
+				DisplayServer.clipboard_set(Global.work_dir().path_join(current).replace("/", "\\"))
+
+
+func _on_edit_menu(id: int) -> void:
+	var ed := _editor()
+	if ed == null:
+		return
+	match id:
+		EditMenu.UNDO:
+			ed.undo()
+		EditMenu.REDO:
+			ed.redo()
+		EditMenu.CUT:
+			ed.cut()
+		EditMenu.COPY:
+			ed.copy()
+		EditMenu.PASTE:
+			ed.paste()
+		EditMenu.SELECT_ALL:
+			ed.select_all()
+		EditMenu.DUPLICATE:
+			ed.duplicate_lines()
+		EditMenu.TOGGLE_COMMENT:
+			_toggle_comment(ed)
+		EditMenu.COMPLETE:
+			ed.request_code_completion(true)
+	ed.grab_focus()
+
+
+func _toggle_comment(ed: CodeEdit) -> void:
+	var from := ed.get_caret_line()
+	var to := from
+	if ed.has_selection():
+		from = ed.get_selection_from_line()
+		to = ed.get_selection_to_line()
+	var all_commented := true
+	for l in range(from, to + 1):
+		if ed.get_line(l).strip_edges() != "" and not ed.get_line(l).strip_edges().begins_with("//"):
+			all_commented = false
+	ed.begin_complex_operation()
+	for l in range(from, to + 1):
+		var t := ed.get_line(l)
+		if all_commented:
+			var i := t.find("//")
+			if i >= 0:
+				ed.set_line(l, t.substr(0, i) + t.substr(i + 2))
+		elif t.strip_edges() != "":
+			ed.set_line(l, "//" + t)
+	ed.end_complex_operation()
+
+
+# ---- find and replace in the open script --------------------------------------------------------
+
+func _on_search_menu(id: int) -> void:
+	match id:
+		SearchMenu.FIND:
+			_show_find(false)
+		SearchMenu.REPLACE:
+			_show_find(true)
+		SearchMenu.FIND_NEXT:
+			_find(true)
+		SearchMenu.FIND_PREVIOUS:
+			_find(false)
+		SearchMenu.FIND_IN_FILES:
+			var ed := _editor()
+			if ed and ed.has_selection() and ed.get_selection_from_line() == ed.get_selection_to_line():
+				%FilesFind.text = ed.get_selected_text()
+			%FindInFilesDialog.popup_centered()
+			%FilesFind.grab_focus()
+			%FilesFind.select_all()
+		SearchMenu.SEARCH_FUNCTIONS:
+			_show_function_dialog()
+
+
+func _show_find(with_replace: bool) -> void:
+	var ed := _editor()
+	if ed == null:
+		return
+	if ed.has_selection() and ed.get_selection_from_line() == ed.get_selection_to_line():
+		find_edit.text = ed.get_selected_text()
+	find_bar.visible = true
+	replace_row.visible = with_replace
+	find_edit.grab_focus()
+	find_edit.select_all()
+	_count_matches()
+
+
+func _hide_find() -> void:
+	find_bar.visible = false
+	var ed := _editor()
+	if ed:
+		ed.set_search_text("")
+		ed.queue_redraw()
+		ed.grab_focus()
+
+
+func _flags() -> int:
+	var f := 0
+	if match_case.button_pressed:
+		f |= TextEdit.SEARCH_MATCH_CASE
+	if whole_words.button_pressed:
+		f |= TextEdit.SEARCH_WHOLE_WORDS
+	return f
+
+
+## Selects the next (or previous) match; from_selection_start keeps the current match while typing.
+func _find(forward: bool, from_selection_start := false) -> void:
+	var ed := _editor()
+	var needle := find_edit.text
+	if ed == null:
+		return
+	ed.set_search_text(needle)
+	ed.set_search_flags(_flags())
+	ed.queue_redraw()
+	_count_matches()
+	if needle == "":
+		return
+	var line := ed.get_caret_line()
+	var col := ed.get_caret_column()
+	if ed.has_selection():
+		if from_selection_start or not forward:
+			line = ed.get_selection_from_line()
+			col = ed.get_selection_from_column()
+	var flags := _flags() | (0 if forward else TextEdit.SEARCH_BACKWARDS)
+	if not forward:
+		col = maxi(col - 1, 0)
+	var r := ed.search(needle, flags, line, col)
+	if r.x < 0:
+		return
+	ed.select(r.y, r.x, r.y, r.x + needle.length())
+	ed.set_caret_line(r.y, false)
+	ed.set_caret_column(r.x + needle.length())
+	ed.center_viewport_to_caret()
+
+
+func _count_matches() -> void:
+	var ed := _editor()
+	var needle := find_edit.text
+	if ed == null or needle == "":
+		matches_label.text = ""
+		return
+	var n := 0
+	var line := 0
+	var col := 0
+	var flags := _flags()
+	var seen := {}
+	while n < 10000:
+		var r := ed.search(needle, flags, line, col)
+		if r.x < 0 or seen.has(r):
+			break
+		seen[r] = true
+		n += 1
+		line = r.y
+		col = r.x + needle.length()
+	matches_label.text = "No match" if n == 0 else "%d match%s" % [n, "" if n == 1 else "es"]
+
+
+func _replace_one() -> void:
+	var ed := _editor()
+	if ed == null or find_edit.text == "":
+		return
+	var sel := ed.get_selected_text()
+	var same := sel == find_edit.text if match_case.button_pressed else sel.to_lower() == find_edit.text.to_lower()
+	if ed.has_selection() and same:
+		ed.insert_text_at_caret(replace_edit.text)
+	_find(true)
+
+
+func _replace_all() -> void:
+	var ed := _editor()
+	if ed == null or find_edit.text == "":
+		return
+	var needle := find_edit.text
+	var n := 0
+	ed.begin_complex_operation()
+	var line := 0
+	var col := 0
+	while n < 100000:
+		var r := ed.search(needle, _flags(), line, col)
+		if r.x < 0 or r.y < line or (r.y == line and r.x < col):
+			break
+		ed.select(r.y, r.x, r.y, r.x + needle.length())
+		ed.insert_text_at_caret(replace_edit.text)
+		line = r.y
+		col = r.x + replace_edit.text.length()
+		n += 1
+	ed.end_complex_operation()
+	Global.log_message("Replaced %d occurrence(s) in %s." % [n, current.get_file()])
+	_count_matches()
+
+
+func _show_goto() -> void:
+	var ed := _editor()
+	if ed == null:
+		return
+	%LineNumber.max_value = ed.get_line_count()
+	%LineNumber.value = ed.get_caret_line() + 1
+	%GotoLineDialog.popup_centered()
+	%LineNumber.get_line_edit().grab_focus()
+
+
+func _goto_line(line: int) -> void:
+	var ed := _editor()
+	if ed:
+		ed.set_caret_line(line - 1)
+		ed.set_caret_column(0)
+		ed.center_viewport_to_caret()
+		ed.grab_focus()
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if is_visible_in_tree() and find_bar.visible and event.is_action_pressed("ui_cancel"):
+		_hide_find()
+		get_viewport().set_input_as_handled()
+
+
+# ---- find in files ------------------------------------------------------------------------------
+
+## Searches every extracted script on a background thread; the results go to the Search Results panel.
+func find_in_files(text: String, case_sensitive := false) -> void:
+	if text == "":
+		return
+	if not Global.is_extracted():
+		Global.log_error("Extract the scripts first: Project > Extract Scripts.")
+		return
+	_stop_search()
+	var files: PackedStringArray = get_tree().get_first_node_in_group("filesystem_dock").scripts
+	Global.log_message("Searching %d scripts for \"%s\"..." % [files.size(), text])
+	_search_cancel = false
+	_search_thread = Thread.new()
+	_search_thread.start(_search_worker.bind(text, case_sensitive, files.duplicate(), Global.work_dir()))
+
+
+func _search_worker(needle: String, case_sensitive: bool, files: PackedStringArray, work: String) -> void:
+	var found := []
+	var lower := needle.to_lower()
+	for rel in files:
+		if _search_cancel or found.size() >= MAX_RESULTS:
+			break
+		# Reading bytes as ASCII avoids UTF-8 errors on Windows-1252 text; only the shown line is decoded.
+		var bytes := FileAccess.get_file_as_bytes(work.path_join(rel))
+		var text := bytes.get_string_from_ascii()
+		if not (text.contains(needle) if case_sensitive else text.to_lower().contains(lower)):
+			continue
+		var n := 0
+		for l in text.split("\n"):
+			n += 1
+			if l.contains(needle) if case_sensitive else l.to_lower().contains(lower):
+				found.append([rel, n, l.strip_edges()])
+	_search_done.call_deferred(needle, found)
+
+
+func _search_done(needle: String, found: Array) -> void:
+	_stop_search()
+	var title := "\"%s\"" % needle
+	if found.size() >= MAX_RESULTS:
+		title += " (stopped at %d)" % MAX_RESULTS
+	Global.search_results_ready.emit(title, found)
+
+
+func _stop_search() -> void:
+	if _search_thread:
+		_search_cancel = true
+		_search_thread.wait_to_finish()
+		_search_thread = null
+
+
+func _exit_tree() -> void:
+	_stop_search()
+
+
+# ---- function names -----------------------------------------------------------------------------
+
+func _load_functions() -> void:
+	functions.clear()
+	var csv := Global.runner.exe_path.get_base_dir().path_join("functiontable.csv")
+	if not FileAccess.file_exists(csv):
+		return
+	var seen := {}
+	for l in FileAccess.get_file_as_string(csv).split("\n"):
+		var name := l.get_slice(",", 0).strip_edges()
+		if name != "" and name.is_valid_ascii_identifier() and not seen.has(name):
+			seen[name] = true
+			functions.append(name)
+	functions.sort()
+
+
+func _on_completion(ed: CodeEdit) -> void:
+	var line := ed.get_line(ed.get_caret_line())
+	var col := ed.get_caret_column()
+	var start := col
+	while start > 0 and (line[start - 1] == "_" or line[start - 1].is_valid_ascii_identifier() or line[start - 1].is_valid_int()):
+		start -= 1
+	var word := line.substr(start, col - start).to_lower()
+	for f in functions:
+		if word == "" or f.to_lower().begins_with(word):
+			ed.add_code_completion_option(CodeEdit.KIND_FUNCTION, f, f + "(")
+	ed.update_code_completion_options(true)
+
+
+func _show_function_dialog() -> void:
+	if functions.is_empty():
+		Global.log_error("functiontable.csv was not found next to dcotemod.exe.")
+	_fill_functions()
+	%FunctionDialog.popup_centered()
+	%FunctionFilter.grab_focus()
+
+
+func _fill_functions() -> void:
+	var list: ItemList = %FunctionList
+	list.clear()
+	var needle: String = %FunctionFilter.text.strip_edges()
+	for f in functions:
+		if needle == "" or f.containsn(needle):
+			list.add_item(f)
+	if list.item_count > 0:
+		list.select(0)
+
+
+func _find_function_uses() -> void:
+	var list: ItemList = %FunctionList
+	var sel := list.get_selected_items()
+	if sel.is_empty():
+		return
+	find_in_files(list.get_item_text(sel[0]) + "(", true)
