@@ -48,6 +48,7 @@ namespace DCoTEMods
                     case "texture": return Textures.Run(opts);
                     case "text": return GameText.Run(opts);
                     case "tune": return Tuning.Run(opts);
+                    case "safety": return Safety.Run(opts);
                     case "version": Console.WriteLine(Version); return 0;
                     default:
                         Console.Error.WriteLine($"Unknown command '{args[0]}'. Run 'dcotemod help'.");
@@ -93,6 +94,9 @@ Workflow (game = the folder that holds Engine\ and Scripts\; found automatically
   dcotemod restore [--game G]                remove them again
   dcotemod run     [--game G]                start the game the way the HD Patch launcher does
   dcotemod status  [--work W]                list the scripts you changed
+  dcotemod safety  [--work W] [--levels L,M] [--skip a.hfs,b.hfs] [--dry-run]
+                                             add checks so scripts skip steps on characters who are dead or
+                                             gone (and end loops waiting on them) instead of crashing
 
 Low level (the sucklead tool chain):
   dcotemod unbatch   <bat file|dir> <bin dir> [--lists L]   split .bat bundles into compiled .bin scripts

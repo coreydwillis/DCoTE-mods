@@ -19,8 +19,22 @@ The following options work with every command:
 | `dcotemod restore` | Removes the installed bundles (or copies the backed-up originals back into `Scripts\`) |
 | `dcotemod run` | Starts the game the way the HD Patch launcher does: from its `Engine` folder, with the foreground. Mod Studio's Run button uses it |
 | `dcotemod verify` | Splits and rejoins every bundle, and decompiles and recompiles every script, in a temporary folder. The game is not touched |
+| `dcotemod safety [--levels L,M] [--skip a.hfs,b.hfs] [--dry-run]` | Adds character checks to the extracted scripts. A statement that acts on a named character runs only when that character exists, and, for anything a body can't do (talking, moving, animations, aiming, events), only when they are alive. When a check fails inside a loop, the loop is ended, so a scene waiting on that character moves on. Scripts that already have the checks are left as they are. Build and `pack export` as usual; see "A stability pack" below |
 
-## Sounds
+### A stability pack
+
+Killing a character the story expects to live (with a gun from a mod, say) can crash a script that later talks to them or wait forever on them. To make a pack that skips those steps instead:
+
+```
+dcotemod extract --work stab
+dcotemod safety --work stab --skip mackey_monitors_room.hfs,streets1.hfs,police4finalposition.hfs
+dcotemod build --work stab
+dcotemod pack export --work stab --name "Stability Fixes" --id stability-fixes
+```
+
+The three skipped scripts can't take the checks: two grow past the compiler's jump limit, and one uses its characters before declaring them. Loops that run forever (`while (1)`) can't be ended this way; the steps in them are still skipped. The pack is made on your own computer because its edits quote the game's scripts, which this repository doesn't hold.
+
+
 
 Each command works on files under the game's `Pc Sound` folder. Originals are kept in `Pc Sound\_dcotemod_original`.
 A `<sound>` is an SFX number (`01234`), a script-style name (`Sound/SFX/01234.wav`), or a path under `Pc Sound`
