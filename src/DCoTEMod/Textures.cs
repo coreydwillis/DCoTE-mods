@@ -289,6 +289,18 @@ namespace DCoTEMods
             return 0;
         }
 
+        private static bool Packed(string rel) =>
+            rel.EndsWith(".xbd", StringComparison.OrdinalIgnoreCase) || rel.EndsWith(".naf", StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>Replaced loose pictures (mods-relative), whose mods copy is the player's own file.</summary>
+        public static IEnumerable<string> LooseReplaced(string game) =>
+            Changed(game).Select(l => Rel(l.Split('|')[0])).Distinct(StringComparer.OrdinalIgnoreCase)
+                .Where(r => !Packed(r) && File.Exists(Path.Combine(Game.ModsDir(game), r)));
+
+        /// <summary>Containers (.xbd/.naf) with a replaced picture inside.</summary>
+        public static IEnumerable<string> PackedReplaced(string game) =>
+            Changed(game).Select(l => Rel(l.Split('|')[0])).Distinct(StringComparer.OrdinalIgnoreCase).Where(Packed);
+
         private static List<string> Changed(string game)
         {
             string f = Path.Combine(Game.ModsDir(game), ChangedFile);

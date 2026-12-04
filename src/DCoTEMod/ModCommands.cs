@@ -222,6 +222,16 @@ namespace DCoTEMods
                     Console.WriteLine("  sound " + rel);
                 }
             }
+            // replaced pictures: loose ones (the player's own image) go in files\ at the same path
+            foreach (string rel in Textures.LooseReplaced(game))
+            {
+                string dest = Path.Combine(p.FilesDir, rel);
+                Directory.CreateDirectory(Path.GetDirectoryName(dest));
+                File.Copy(Path.Combine(Game.ModsDir(game), rel), dest, true);
+                Console.WriteLine("  texture " + rel);
+            }
+            foreach (string rel in Textures.PackedReplaced(game))
+                Console.WriteLine($"  skipped {rel}: pictures inside .xbd/.naf files can't go in a pack yet");
             if (Directory.Exists(p.FilesDir) && !Directory.EnumerateFileSystemEntries(p.FilesDir).Any())
                 Directory.Delete(p.FilesDir);
 
@@ -232,7 +242,7 @@ namespace DCoTEMods
                 p.Changes.Add($"Setting {e.Xml}: {e.Path} = {e.Value}");
             foreach (string f in p.OverrideFiles())
                 p.Changes.Add(f.StartsWith(@"Pc Sound\", StringComparison.OrdinalIgnoreCase)
-                    ? "Sound replaced: " + f.Substring(9) : "File replaced: " + f);
+                    ? "Sound replaced: " + f.Substring(9) : "Picture replaced: " + f);
             if (p.NewGame)
                 p.Changes.Add("Start a new game to see the changes");
 
