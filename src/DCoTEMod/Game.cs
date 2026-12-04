@@ -100,6 +100,16 @@ namespace DCoTEMods
             File.Exists(Path.Combine(game, "Engine", "scripts", "CoCHD.asi")) ||
             File.Exists(Path.Combine(ModsDir(game), "Engine", "DCoTEHook.dll"));
 
+        /// <summary>Whether the installed hook also redirects pictures the game loads through d3dx9 (the main menu's
+        /// .tga files): HD Patch builds from PR #9 on. Null when the HD Patch is not installed.</summary>
+        public static bool? HookLoadsPictures(string game)
+        {
+            string asi = Path.Combine(game, "Engine", "scripts", "CoCHD.asi");
+            if (!File.Exists(asi)) return null;
+            byte[] d = File.ReadAllBytes(asi), want = System.Text.Encoding.ASCII.GetBytes("D3DXCreateTextureFromFileA");
+            return d.AsSpan().IndexOf(want) >= 0;
+        }
+
         public static string[] Bundles(string dir) =>
             Directory.GetFiles(dir, "*.bat").OrderBy(f => f, StringComparer.OrdinalIgnoreCase).ToArray();
     }

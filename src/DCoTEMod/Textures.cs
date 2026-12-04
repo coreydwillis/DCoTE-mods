@@ -237,6 +237,9 @@ namespace DCoTEMods
                     File.Copy(image, keep, true);
             }
             Console.WriteLine($"Replaced texture {id} of {rel} ({pic.Width}x{pic.Height} picture) in {dest}");
+            if (!rel.EndsWith(".xbd", StringComparison.OrdinalIgnoreCase) && !rel.EndsWith(".naf", StringComparison.OrdinalIgnoreCase)
+                && Game.HookLoadsPictures(game) == false)
+                Console.WriteLine("Note: the installed HD Patch is too old to load replaced menu pictures from the mods folder; install the latest CoCHD_Setup.exe.");
             if (!Game.HasModsHook(game))
                 Console.WriteLine("Note: neither the HD Patch nor DCoTEHook is installed, so the game won't read the mods folder yet.");
             return 0;
