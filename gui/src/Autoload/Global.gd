@@ -295,7 +295,7 @@ func _project_file(dir: String) -> ConfigFile:
 
 
 ## Makes a project folder and opens it; false if the folder already holds a project.
-func new_project(name: String, description: String, dir: String) -> bool:
+func new_project(name: String, description: String, dir: String, author: String = "") -> bool:
 	dir = dir.replace("\\", "/").trim_suffix("/")
 	if FileAccess.file_exists(dir.path_join(PROJECT_FILE)):
 		log_error("There is a project in that folder already: " + dir)
@@ -306,7 +306,12 @@ func new_project(name: String, description: String, dir: String) -> bool:
 	var cfg := ConfigFile.new()
 	cfg.set_value("project", "name", name)
 	cfg.set_value("project", "description", description)
-	cfg.set_value("project", "author", String(config.get_value("pack", "author", "")))
+	if author == "":
+		author = String(config.get_value("pack", "author", ""))
+	else:
+		config.set_value("pack", "author", author)  # the next project starts with it
+		config.save(SETTINGS_PATH)
+	cfg.set_value("project", "author", author)
 	cfg.set_value("project", "version", "1.0")
 	if cfg.save(dir.path_join(PROJECT_FILE)) != OK:
 		log_error("Could not write the project file in " + dir)
@@ -399,6 +404,47 @@ func is_extracted() -> bool:
 func has_script_backup() -> bool:
 	return game_dir() != "" and (FileAccess.file_exists(game_dir().path_join(MODS_INSTALLED))
 		or DirAccess.dir_exists_absolute(game_dir().path_join(SCRIPT_BACKUP)))
+
+
+## What is installed in the game, as {"scripts": [...], "sounds": [...], "textures": [...]} of paths relative to
+## the game folder. Scripts: the bundles dcotemod install listed. Sounds: the originals kept aside. Textures: copies
+## in the mods folder (other than script bundles and mod packs).
+func installed_changes() -> Dictionary:
+	var out := {"scripts": [], "sounds": [], "textures": []}
+	var g := game_dir()
+	if g == "":
+		return out
+	var listed := g.path_join(MODS_INSTALLED)
+	if FileAccess.file_exists(listed):
+		for line in FileAccess.get_file_as_string(listed).split("
+", false):
+			if line.strip_edges() != "":
+				out["scripts"].append(line.strip_edges())
+	elif DirAccess.dir_exists_absolute(g.path_join(SCRIPT_BACKUP)):
+		out["scripts"] = _files_under(g.path_join(SCRIPT_BACKUP), "")
+	var backup := sound_dir().path_join(SOUND_BACKUP)
+	if DirAccess.dir_exists_absolute(backup):
+		out["sounds"] = _files_under(backup, "")
+	var mods := g.path_join("mods")
+	for f in _files_under(mods, ""):
+		var low: String = f.to_lower()
+		if low.begins_with("modpacks/") or not (low.ends_with(".dds") or low.ends_with(".tga") or low.ends_with(".bmp")
+				or low.ends_with(".pc.xbd") or low.ends_with(".pc.naf")):
+			continue
+		out["textures"].append(f)
+	return out
+
+
+func _files_under(dir: String, rel: String) -> Array:
+	var out := []
+	var d := DirAccess.open(dir.path_join(rel))
+	if d == null:
+		return out
+	for f in d.get_files():
+		out.append(rel.path_join(f) if rel != "" else f)
+	for sub in d.get_directories():
+		out.append_array(_files_under(dir, rel.path_join(sub) if rel != "" else sub))
+	return out
 
 
 func is_sound_replaced(rel: String) -> bool:

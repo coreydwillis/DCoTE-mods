@@ -5,6 +5,7 @@ const OK_ICON := preload("res://assets/graphics/icons/godot/StatusSuccess.svg")
 const WARN_ICON := preload("res://assets/graphics/icons/godot/StatusWarning.svg")
 const ERROR_ICON := preload("res://assets/graphics/icons/godot/StatusError.svg")
 const INFO_ICON := preload("res://assets/graphics/icons/godot/Info.svg")
+const PROJECT_ICON := preload("res://assets/graphics/icons/godot/Folder.svg")
 
 var _buttons: Array[Button] = []
 
@@ -63,7 +64,7 @@ func refresh() -> void:
 		c.queue_free()
 	if Global.has_project:
 		var desc := str(Global.project_value("description", ""))
-		_row(INFO_ICON, "Project: " + Global.project_name(), (desc + "\n" if desc != "" else "") + Global.work_dir().replace("/", "\\"))
+		_row(PROJECT_ICON, "Project: " + Global.project_name(), (desc + "\n" if desc != "" else "") + Global.work_dir().replace("/", "\\"))
 	var g := Global.game_dir()
 	if g == "":
 		_row(WARN_ICON, "Game folder not set", "Project > Project Settings")
@@ -71,10 +72,10 @@ func refresh() -> void:
 		_row(ERROR_ICON, "Not the game folder", g + " has no Scripts/01_house.bat")
 	else:
 		_row(OK_ICON, "Game folder found", g.replace("/", "\\"))
-		if Global.has_script_backup():
-			_row(INFO_ICON, "Modded scripts installed", "Your changed bundles are in the game's mods folder; Restore Originals removes them")
-		else:
-			_row(INFO_ICON, "Game scripts are original")
+		var ch := Global.installed_changes()
+		_change_row(ch["scripts"], "script bundle", "Scripts: original", "Your changed bundles are in the game's mods folder; Restore Originals removes them")
+		_change_row(ch["sounds"], "sound", "Sounds: original", "Replaced in Pc Sound (originals kept in " + Global.SOUND_BACKUP + "); restore them in the Sounds screen")
+		_change_row(ch["textures"], "texture file", "Textures: original", "Replacements in the game's mods folder; restore them in the Textures screen")
 	if Global.is_extracted():
 		var n := Global.modified.size()
 		_row(OK_ICON, "Scripts extracted", Global.work_dir())
@@ -86,6 +87,22 @@ func refresh() -> void:
 		_row(WARN_ICON, "Scripts not extracted", "Press Extract Scripts")
 	if not FileAccess.file_exists(Global.runner.exe_path):
 		_row(ERROR_ICON, "dcotemod.exe not found", Global.runner.exe_path)
+
+
+## One kind of installed change: a count, with the files in the tooltip.
+func _change_row(files: Array, noun: String, none: String, about: String) -> void:
+	if files.is_empty():
+		_row(OK_ICON, none)
+		return
+	var shown := files.slice(0, 25)
+	var tip := about + "
+
+" + "
+".join(PackedStringArray(shown)).replace("/", "\\")
+	if files.size() > shown.size():
+		tip += "
+... and %d more" % (files.size() - shown.size())
+	_row(WARN_ICON, "%d %s%s installed" % [files.size(), noun, "" if files.size() == 1 else "s"], tip)
 
 
 func _on_busy(busy: bool) -> void:

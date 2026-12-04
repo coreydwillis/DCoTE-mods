@@ -1,4 +1,4 @@
-## Project > New Project: the mod's name and what it does, and the folder to keep it in. The folder follows the
+## Project > New Project: the mod's name, what it does, who made it, and the folder to keep it in. The folder follows the
 ## name (Documents\DCoTE-mods\projects\<name>) until it is changed by hand.
 extends ConfirmationDialog
 
@@ -6,6 +6,7 @@ const ExportPackScript := preload("res://src/UI/Dialogs/ExportPack.gd")
 
 var name_edit: LineEdit
 var description_edit: LineEdit
+var author_edit: LineEdit
 var folder_edit: LineEdit
 var _folder_by_hand := false
 
@@ -22,6 +23,8 @@ func _ready() -> void:
 	name_edit = _row(grid, "Mod Name", "What the mod is called, e.g. Harder Combat")
 	grid.add_child(Control.new())
 	description_edit = _row(grid, "Description", "What the mod does, in a sentence")
+	grid.add_child(Control.new())
+	author_edit = _row(grid, "Created by", "Your name as the launcher shows it on the mod (\"by ...\")")
 	grid.add_child(Control.new())
 	folder_edit = _row(grid, "Folder", "Where the project keeps its scripts and files")
 	var browse := Button.new()
@@ -50,6 +53,7 @@ func _row(grid: GridContainer, label: String, tooltip: String) -> LineEdit:
 func popup_new() -> void:
 	name_edit.text = ""
 	description_edit.text = ""
+	author_edit.text = String(Global.config.get_value("pack", "author", ""))
 	_folder_by_hand = false
 	_on_name_changed("")
 	reset_size()
@@ -101,10 +105,11 @@ func _create() -> void:
 	var mod_name := name_edit.text.strip_edges()
 	var dir := folder_edit.text.strip_edges()
 	var desc := description_edit.text.strip_edges()
-	Global.leave_project.call(_make.bind(mod_name, desc, dir))
+	var author := author_edit.text.strip_edges()
+	Global.leave_project.call(_make.bind(mod_name, desc, dir, author))
 
 
-func _make(mod_name: String, desc: String, dir: String) -> void:
-	if Global.new_project(mod_name, desc, dir) and Global.is_game_valid():
+func _make(mod_name: String, desc: String, dir: String, author: String) -> void:
+	if Global.new_project(mod_name, desc, dir, author) and Global.is_game_valid():
 		Global.confirm.call("Extract the game's scripts into %s now?\nIt takes about half a minute." % mod_name,
 			"Extract Scripts", Workflow.extract)
