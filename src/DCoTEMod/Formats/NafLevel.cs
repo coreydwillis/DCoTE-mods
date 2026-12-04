@@ -1,6 +1,6 @@
 // DCoTE-mods - reading a level's static geometry: Backgrounds\<LEVEL>\NifExport.naf (rooms and tri-shapes),
 // NifExport.pc.naf (vertex buffers and DDS textures), banks.inf (UV scales) and rooms.txt (room names).
-// The layout is described in docs/formats/level-geometry.md. Trololp's notes in COC_DCoTE_export (linked in
+// The layout is described in docs/formats/levels-and-objects.md. Trololp's notes in COC_DCoTE_export (linked in
 // CREDITS.md) were the starting point; this reader is a separate implementation.
 using System;
 using System.Collections.Generic;

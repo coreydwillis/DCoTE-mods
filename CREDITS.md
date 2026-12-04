@@ -59,7 +59,11 @@ are covered by the notices in `LICENSE-Godot.txt`.
 ## Other projects referenced
 
 - [COC_DCoTE_export](https://github.com/Trololp/COC_DCoTE_export) by Trololp converts levels and objects to glTF.
-  It has no license, so nothing from it is included here; it is mentioned as a tool you can run yourself.
+  Its source was the first public description of the level (`NifExport.naf`) and object (`.xbd`) layouts, and our own
+  exporter (`dcotemod level` and `model`) was written after reading it. It has no license, so none of its code is
+  included or translated here: the exporter is a new implementation, checked against the game's files, and
+  [formats/levels-and-objects.md](docs/formats/levels-and-objects.md) describes the formats in our own words. Thank you,
+  Trololp.
 
 - [MinHook](https://github.com/TsudaKageyu/minhook) by Tsuda Kageyu (BSD 2-Clause). DCoTEHook uses it; it is not
   included here.

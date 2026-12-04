@@ -15,7 +15,7 @@ Godot's own (see [Look and feel](#look-and-feel)).
 | Where | Godot editor | DCoTE Mod Studio |
 |---|---|---|
 | Title bar, left | Scene / Project / Debug / Editor / Help menus | **Project** (settings, extract, build, install, restore, export mod pack), **Editor**, **Help** |
-| Title bar, middle | 2D / 3D / Script / Game / AssetLib | **Scripts** (Ctrl+F1), **Sounds** (Ctrl+F2), **Settings** (Ctrl+F3) |
+| Title bar, middle | 2D / 3D / Script / Game / AssetLib | **Scripts** (Ctrl+F1), **Sounds** (Ctrl+F2), **Settings** (Ctrl+F3), **Difficulty** (Ctrl+F4), **Levels** (Ctrl+F5) |
 | Title bar, right | Run (F5), Stop (F8), Build (Alt+B, C#) | **Build** (Alt+B) rebuilds changed scripts. **Run** (F5) builds, installs and starts the game. **Stop** (F8) |
 | Upper left dock | Scene | **Mod**: game folder, backup state, changed scripts, and the workflow buttons |
 | Lower left dock | FileSystem | **FileSystem**: the extracted scripts and the game's sounds; (*) marks changed scripts |
@@ -29,6 +29,8 @@ Godot's own (see [Look and feel](#look-and-feel)).
 | **Scripts** | Opens several scripts at once, like Godot's script editor. It has highlighting and line numbers, and completes function names from the function table (Ctrl+Space). Find and Replace (Ctrl+F, Ctrl+R), Find in Files (Ctrl+Shift+F), Go to Line (Ctrl+L), toggle comment (Ctrl+K), and search for a script function and its uses |
 | **Sounds** | Lists SFX, Voice or Music, with a filter. Play a sound, replace it with your own `.ogg` (the original is backed up), play the original or restore it, and find the scripts that play it |
 | **Settings** | The 25 settings XMLs built into the game's exe, about 5,000 values in all: weapon damage and magazines, ammo capacity, pickups, AI health, senses and speeds, god mode, and more. Edit a value in the **Value** column; **Game Value** shows the original. Changes are kept in the work folder's `settings.json`, and Export Mod Pack puts them in a pack |
+| **Difficulty** | The values in the shared scripts that decide how hard the game is: the player's damage on each difficulty, the steps each difficulty adds to enemies, the health, aim, dodging and courage of each enemy class, and the AI's senses. Pick a **Preset** and press **Apply**, or edit values one by one; **Game Value** shows the original. These are script edits, so Build and Install them, or export a mod pack. See [difficulty.md](difficulty.md) |
+| **Levels** | A 3D view of every level, with the props placed in it. Pick a level and it is converted on first use (about ten seconds) and cached in the work folder. Fly with the right mouse button held and W A S D Q E, orbit with the middle button, pan with Shift + middle, zoom with the wheel, and press F to frame the selection. The tree lists the rooms and objects: tick them to show or hide them, select one and press **Isolate** to see it alone. **View** turns textures, baked lighting, lightmaps, untextured surfaces and wireframe on or off. **Export glTF** saves the level as a `.glb` for Blender |
 
 ### Mod packs
 
@@ -106,7 +108,9 @@ Keyboard shortcuts are input actions in Project Settings → Input Map.
 | Switch | Effect |
 |---|---|
 | `--set=game=…`, `--set=work=…`, `--set=dcotemod=…` | Store a setting |
-| `--section=Sounds` | Open a main screen (Scripts, Sounds, Settings) |
+| `--section=Sounds` | Open a main screen (Scripts, Sounds, Settings, Difficulty, Levels) |
+| `--level=01_house [--room=MORGUE]` | Open a level in the Levels screen, and select the first room whose name contains the text |
+| `--textures=0`, `--lighting=1`, `--lightmaps=1`, `--objects=0`, `--wireframe=1` | Set the Levels screen's View options |
 | `--open=src/scripts/…/x.hfs:120` | Open a script at a line |
 | `--search=text` | Search all scripts |
 | `--sound=05016` | Select a sound |

@@ -96,5 +96,22 @@ Weapons come from `AddWeapon(character, "<weapon>", ammo)`.
    them.
 4. Run `dcotemod install --work work`, then start a new game or load a level.
 
-A future version of `dcotemod` may offer difficulty presets that make these edits automatically. See
-[roadmap.md](roadmap.md).
+## Tuning without editing by hand
+
+`dcotemod tune` and the Mod Studio **Difficulty** screen make the most common of these edits for you. They know 66
+values in `generalprelevelsetup.hfs` and `aisetup.hfs`, show the game's value next to yours, and offer presets:
+
+| Preset | What it does |
+|---|---|
+| `default` | The game's own values |
+| `story` | Half the damage to the player; enemies have 25% less health and aim worse |
+| `mythos-plus` | Twice the damage on Mythos, and twice the difficulty steps |
+| `glass-cannon` | Three times the damage to the player, half the enemy health |
+| `sharp-senses` | Enemies see and hear further, search longer and call more friends |
+
+`aisetup.hfs` sets a base value for each stat of each enemy class: health, dodge time, accuracy, accuracy gain,
+accuracy loss and courage. It then moves them by a step for each difficulty. Easy takes one step away, Normal uses the
+base value, Hard adds one step and Mythos adds two. The **Difficulty steps** group holds those step sizes. Courage has
+no step.
+
+See [commands.md](commands.md#difficulty-and-enemies) for the commands.

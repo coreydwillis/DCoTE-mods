@@ -25,7 +25,7 @@
 | | Item |
 |---|---|
 | 🧪 | Edit the health-loss multiplier, the enemy stat presets and per-level `DIFF_` globals (see [difficulty.md](difficulty.md)) |
-| 🛠 | `dcotemod difficulty <preset>`: apply a ready-made set of edits, such as "Mythos+" or "glass cannon" |
+| ✅ | `dcotemod tune` and the Difficulty screen: 66 named values with the game's value beside each, reset, and five presets. The edits compile into every bundle; the in-game effect still needs a play test |
 
 ## Enemies
 
@@ -49,7 +49,8 @@
 
 | | Item |
 |---|---|
-| 🧪 | Viewing levels. Trololp's [COC_DCoTE_export](https://github.com/Trololp/COC_DCoTE_export) converts a level's `.naf` to glTF, and works on the GOG build (tried on chapter 1). It has no license, so it is not included here; our own exporter is planned |
+| ✅ | Viewing levels: `dcotemod level export` and the Levels screen convert every level's rooms, props and textures to glTF (all 27 levels convert; checked visually on chapter 1) |
+| 🧪 | Characters and animated objects (skinned meshes in the `CHAR` chunk): not converted yet |
 | ❓ | New areas. These need geometry (`.naf`), navigation (`.AI*`) and packed data (`.xbd`); a long way off |
 | 🛠 | Taking apart and rebuilding `.xbd`. sucklead's xbdsplit has no license, so this would be a new implementation from the format notes, or would need sucklead's permission |
 | 🛠 | Textures. The same applies to sucklead's DCoTETex |
@@ -62,5 +63,5 @@
 | ✅ | DCoTE Mod Studio (Godot app). Game section (paths, extract/build/install/restore/verify), Scripts section (tree, search, editor with completion, build + install), Sounds section (browse, play, replace, restore, find uses) |
 | ✅ | Mod Studio: a Settings screen for the 25 XMLs built into the exe, and Export Mod Pack |
 | ✅ | A mod pack format: script find/replace edits, settings values and replacement files, applied on the player's own copy, so packs hold no game content ([mod-packs.md](mod-packs.md)) |
-| 🛠 | Mod Studio: Difficulty presets, Enemies, a Levels 3D viewer (glTF) |
+| ✅ | Mod Studio: Difficulty screen and Levels 3D viewer |
 | 🛠 | Mod packs: new scripts (not only edits), zip import on the launcher's Mods tab, and finding what AllowDebugMenu opens |

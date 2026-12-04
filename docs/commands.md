@@ -58,6 +58,49 @@ The 25 settings XMLs built into `CoCMainWin32.exe`.
 | `dcotemod xml get <name> <path>` | Prints one value |
 | `dcotemod xml set <name> <path> <value> [--work W]` / `--reset` | Records a change in the work folder's `settings.json`, for `pack export` |
 
+## Difficulty and enemies
+
+Named numbers in the shared scripts of the work folder: the player's damage multiplier for each difficulty, the steps
+each difficulty adds to enemies, each enemy class's base stats, and the AI's senses. See [difficulty.md](difficulty.md)
+for what they mean. The commands edit the extracted `.hfs` files like a hand edit would, so `build`, `install` and
+`pack export` pick the changes up.
+
+| Command | What it does |
+|---|---|
+| `dcotemod tune [list] [--json]` | Lists every value with its id, and the game's value where yours differs. `--json` adds the ranges, descriptions and presets, for tools |
+| `dcotemod tune set <id> <value> [<id> <value>...]` | Changes one or more values. Values outside the allowed range are refused |
+| `dcotemod tune reset <id>... \| --all` | Puts values back to the game's. Needs the game folder, to read the originals |
+| `dcotemod tune presets` | Lists the ready-made sets: `default`, `story`, `mythos-plus`, `glass-cannon` and `sharp-senses` |
+| `dcotemod tune preset <name>` | Applies a set. It starts from the game's values, so it replaces earlier tuning |
+
+For example, to make Mythos harder and enemies sharper:
+
+```powershell
+dcotemod tune preset mythos-plus
+dcotemod tune set ai.visionrange 7000 ai.losingtracktime 20
+dcotemod build
+dcotemod install
+```
+
+## Levels and models
+
+These convert the game's level geometry, props and textures to glTF binary (`.glb`) files that Blender and other 3D
+tools open. The formats are described in [formats/levels-and-objects.md](formats/levels-and-objects.md). The output
+holds the game's art: keep it on your own PC and don't share it.
+
+| Command | What it does |
+|---|---|
+| `dcotemod level list` | Lists the levels that have geometry (the folders under `Backgrounds\`) |
+| `dcotemod level info <level>` | Prints the rooms with their shape and triangle counts, and the number of textures |
+| `dcotemod level export <level> [--out F] [--rooms 1,2] [--no-objects] [--no-textures] [--scale S]` | Writes the level's rooms, and the props placed in it, to one `.glb`. `--rooms` keeps only the rooms with those numbers. `--scale` defaults to 0.01, which gives metres |
+| `dcotemod level textures <level> --out DIR` | Saves the level's textures as PNG files |
+| `dcotemod model list [<archive>]` | Lists the object archives (`Resources\Xbox\*.xbd`), or the objects in one |
+| `dcotemod model export <archive> <n,n\|all> [--out F] [--no-textures] [--scale S]` | Writes some or all of an archive's objects to a `.glb` |
+
+The exporter writes one node per room under a `Rooms` group and one node per object under an `Objects` group. Each
+material keeps the game's blend mode and its lightmap in its glTF `extras`, and the baked lighting goes into the vertex
+colours.
+
 ## Low level
 
 These commands wrap sucklead's DCoTETools programs.

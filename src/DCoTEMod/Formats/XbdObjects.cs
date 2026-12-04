@@ -1,6 +1,6 @@
 // DCoTE-mods - reading the dynamic objects of a level (props, doors, machinery, skinned meshes in their bind pose):
 // Resources\Xbox\<LEVEL>.xbd (a chunk archive; its DYNL chunk holds the objects) and <LEVEL>.pc.xbd (their DDS
-// textures and vertex buffers). The layout is described in docs/formats/level-geometry.md. Trololp's notes in
+// textures and vertex buffers). The layout is described in docs/formats/levels-and-objects.md. Trololp's notes in
 // COC_DCoTE_export (linked in CREDITS.md) were the starting point; this reader is a separate implementation.
 using System;
 using System.Collections.Generic;

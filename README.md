@@ -1,101 +1,144 @@
 # DCoTE-mods
 
-Documentation and Windows tools for modding **Call of Cthulhu: Dark Corners of the Earth** (2005, PC).
+Modding tools and documentation for **Call of Cthulhu: Dark Corners of the Earth** (2005, PC).
 
-There are two tools:
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Platform: Windows](https://img.shields.io/badge/platform-Windows-lightgrey.svg)
+![.NET 9](https://img.shields.io/badge/.NET-9-512bd4.svg)
+![Godot 4.7](https://img.shields.io/badge/Godot-4.7-478cbf.svg)
 
-- **DCoTE Mod Studio** (`DCoTEModStudio.exe`), a Windows app laid out like the Godot editor. It has screens for
-  scripts, sounds and the game's built-in settings, and it exports mod packs. See
-  [docs/mod-studio.md](docs/mod-studio.md).
-- **`dcotemod.exe`**, the command-line tool that does the work. The app runs it for every action, and you can also
-  use it on its own. It does the following:
-  - unpacks the game's level scripts into editable source
-  - recompiles the scripts you change
-  - rebuilds the script bundles
-  - installs your changes, with a backup of the originals
-  - puts the originals back when you want
-  - replaces sounds, with a backup of the originals
-  - reads and changes the 25 settings XMLs built into the game's exe (weapons, ammo, AI, god mode, ...)
-  - makes and applies [mod packs](docs/mod-packs.md), which the
-    [HD Patch launcher](https://github.com/coreydwillis/CoC-DCotE-HD-Patch) lists on its Mods tab
+DCoTE-mods lets you change how the game plays and sounds. You can edit the level scripts, tune difficulty and enemy
+behaviour, change weapons and items, replace sounds, view the levels in 3D, and share your changes as mod packs. The
+tools work on the copy of the game you own, and this repository contains none of the game's content.
 
-With them you can change enemy behaviour, health and difficulty. You can also change level events, change which
-sounds play, and replace sounds.
+## Contents
 
-> **No game content is in this repository.** You need your own copy of the game (GOG, Steam or retail). The tools read
-> your installed files on your machine; nothing from the game is committed here.
+- [Features](#features)
+- [Requirements](#requirements)
+- [Getting started](#getting-started)
+- [Documentation](#documentation)
+- [Project layout](#project-layout)
+- [Contributing](#contributing)
+- [Credits](#credits)
+- [License](#license)
 
-## Quick start
+## Features
 
-1. Build the tool. This needs the .NET 9 SDK.
+The project has two programs. **DCoTE Mod Studio** is a Windows app laid out like the Godot editor. **`dcotemod`** is
+the command-line tool that does the work. The app runs it for every action, and you can also use it on its own.
 
-   ```powershell
-   .\build.ps1
-   ```
+| Area | What you can do |
+|---|---|
+| **Scripts** | Unpack every level script into editable source, edit it with completion and search, recompile only what changed, and install the result with an automatic backup of the originals |
+| **Difficulty** | Tune the player's damage on each difficulty, the health, aim, dodging and courage of each enemy class, and the AI's senses, or apply a preset such as Mythos+ or Story |
+| **Settings** | Change any of about 5,000 values in the 25 settings XMLs built into the game's exe: weapon damage, magazine sizes, ammo capacity, pickups, AI speeds, god mode and more |
+| **Sounds** | Browse, play and replace any sound effect, voice line or music track, and find the scripts that play it |
+| **Levels** | Fly through every level and its props in 3D, and export levels and objects to glTF for Blender |
+| **Mod packs** | Bundle script edits, settings changes and sounds into a pack that holds no game content. The [HD Patch launcher](https://github.com/coreydwillis/CoC-DCotE-HD-Patch) lists packs on its Mods tab and applies them when you press Play |
 
-   The result is `dist\dcotemod.exe`, a single file that runs without .NET installed. With `-Godot <path to
-   Godot 4.7>`, the build also produces `dist\DCoTEModStudio.exe`. From there you can use the app, or follow the command-line
-   steps below.
+## Requirements
 
-2. Unpack the scripts. This step takes about a minute and a half.
+- Windows 10 or 11.
+- Call of Cthulhu: Dark Corners of the Earth (GOG, Steam or retail). The game folder is found from the GOG and Steam
+  registry entries; pass `--game "<folder>"` if yours is somewhere else.
+- To build from source: the [.NET 9 SDK](https://dotnet.microsoft.com/download), and for the app,
+  [Godot 4.7 .NET](https://godotengine.org/download) with its export templates installed.
+- To play mod packs: the [CoC DCoTE HD Patch](https://github.com/coreydwillis/CoC-DCotE-HD-Patch).
 
-   ```powershell
-   dist\dcotemod.exe extract --work work
-   ```
+## Getting started
 
-3. Edit any `.hfs` file under `work\src\` in a text editor.
-4. Rebuild the scripts you changed.
+### Build
 
-   ```powershell
-   dist\dcotemod.exe build --work work
-   ```
+```powershell
+.\build.ps1 -Godot "C:\path\to\Godot_v4.7.2-stable_mono_win64.exe"
+```
 
-5. Install the rebuilt bundles. The originals are backed up first.
+This writes `dist\dcotemod.exe`, a single file that runs without .NET installed, and `dist\DCoTEModStudio.exe`.
+Without `-Godot`, only the command-line tool is built.
 
-   ```powershell
-   dist\dcotemod.exe install --work work
-   ```
+### Use the app
 
-6. Play. To undo everything later:
+1. Start `DCoTEModStudio.exe` and set the game folder in **Project > Project Settings**.
+2. Press **Extract Scripts**. This takes about a minute and a half.
+3. Edit scripts, tune the difficulty, change settings or replace sounds.
+4. Press **Run** (F5) to build, install and start the game, or use **Project > Export Mod Pack** to share your work.
 
-   ```powershell
-   dist\dcotemod.exe restore
-   ```
+See [docs/mod-studio.md](docs/mod-studio.md) for a tour of the app.
 
-If the game is under `Program Files`, run `install` and `restore` from an administrator terminal. The game folder is
-found from the GOG and Steam registry entries; pass `--game "<folder>"` if it is somewhere else.
+### Use the command line
 
-See [docs/getting-started.md](docs/getting-started.md) for the full workflow.
+```powershell
+dist\dcotemod.exe extract --work work                   # unpack and decompile the scripts
+dist\dcotemod.exe tune preset mythos-plus --work work   # or edit work\src\**\*.hfs by hand
+dist\dcotemod.exe build --work work                     # recompile what changed
+dist\dcotemod.exe install --work work                   # back up the originals and install
+dist\dcotemod.exe restore                               # put the originals back
+```
+
+If the game is under `Program Files`, run `install` and `restore` from an administrator terminal. Script changes need
+a new game, because a saved game keeps the scripts that were running when it was saved.
+
+See [docs/getting-started.md](docs/getting-started.md) for the full workflow and
+[docs/commands.md](docs/commands.md) for every command.
 
 ## Documentation
 
-| Topic | |
+| Guide | |
 |---|---|
-| [Getting started](docs/getting-started.md) | install, extract, edit, build, install, restore |
-| [DCoTE Mod Studio](docs/mod-studio.md) | the Windows app: layout, screens, building it, testing switches |
-| [Mod packs](docs/mod-packs.md) | the pack format, the built-in packs, how the launcher and the game use them |
-| [Command reference](docs/commands.md) | every `dcotemod` command and option |
-| [Game files](docs/game-files.md) | what is in the game folder and what each part is for |
-| [Script bundles (.bat)](docs/formats/script-bundle.md) | the container format the game loads scripts from |
-| [Compiled scripts (.bin)](docs/formats/script-bin.md) | header, value table, opcodes of the script VM |
-| [The script language](docs/scripting.md) | syntax of the decompiled `.hfs` source, how scripts run |
-| [Characters and spawning](docs/characters-and-spawning.md) | how levels create enemies and NPCs, and how to add more |
-| [Difficulty](docs/difficulty.md) | difficulty settings scripts and per-character stats |
-| [Sounds](docs/sounds.md) | how scripts refer to sound effects and music |
-| [Roadmap](docs/roadmap.md) | what is known to work, what is still to be tried |
+| [Getting started](docs/getting-started.md) | Install, extract, edit, build, install and restore |
+| [DCoTE Mod Studio](docs/mod-studio.md) | The app: layout, screens, building it, testing switches |
+| [Command reference](docs/commands.md) | Every `dcotemod` command and option |
+| [Mod packs](docs/mod-packs.md) | The pack format, and how the launcher and the game use packs |
+
+| Reference | |
+|---|---|
+| [Game files](docs/game-files.md) | What is in the game folder and what each part is for |
+| [The script language](docs/scripting.md) | The syntax of the decompiled `.hfs` source and how scripts run |
+| [Difficulty](docs/difficulty.md) | Where difficulty is decided, the enemy stat keys, and the tuning presets |
+| [Characters and spawning](docs/characters-and-spawning.md) | How levels create enemies and NPCs, and how to add more |
+| [Sounds](docs/sounds.md) | How scripts refer to sound effects and music |
+| [Script bundles (.bat)](docs/formats/script-bundle.md) | The container the game loads scripts from |
+| [Compiled scripts (.bin)](docs/formats/script-bin.md) | The header, value table and opcodes of the script VM |
+| [Levels and objects (.naf, .xbd)](docs/formats/levels-and-objects.md) | Level geometry, props, vertex layouts and textures |
+| [Roadmap](docs/roadmap.md) | What is known to work and what is still to be tried |
+
+## Project layout
+
+| Path | Contents |
+|---|---|
+| `src/DCoTEMod/` | The `dcotemod` command-line tool (C#, .NET 9) |
+| `src/shared/` | Mod pack code shared with the HD Patch launcher |
+| `src/sucklead/` | Project files that build sucklead's tool chain on .NET 9 |
+| `gui/` | DCoTE Mod Studio (Godot 4.7, GDScript) |
+| `packs/` | Example mod packs, written as edits so they contain no game content |
+| `third_party/sucklead/` | sucklead's MIT-licensed repositories, copied unchanged |
+| `docs/` | Guides and file format references |
+
+## Contributing
+
+Issues and pull requests are welcome. Two rules apply to everything in this repository:
+
+- **No game content.** Don't commit files from the game, decompiled game scripts, converted models or textures, or
+  long extracts from any of them. Writing about how the game works is fine, and so are short identifiers such as
+  function names, global names, file names and numbers.
+- **Respect licenses.** Code from other projects comes in only under a license that allows it, with its notice kept.
+  Projects without a license are linked and credited, not copied.
+
+See [docs/README.md](docs/README.md) for more.
 
 ## Credits
 
-The script tool chain (unbatcher, batcher, decompiler, compiler and the function table) is the work of
+The script tool chain (unbatcher, batcher, decompiler, compiler and function table) is the work of
 **[sucklead](https://github.com/sucklead)**, used under the MIT License. Much of what is documented here was first
-worked out by sucklead and published at [dcotetools.sucklead.com](https://dcotetools.sucklead.com/). See
-[CREDITS.md](CREDITS.md) for full attribution and the license notices. The app is built with the
-[Godot Engine](https://godotengine.org) (MIT) and uses the Godot editor's own theme, icons and fonts.
+worked out by sucklead and published at [dcotetools.sucklead.com](https://dcotetools.sucklead.com/).
+**[Trololp](https://github.com/Trololp)**'s [COC_DCoTE_export](https://github.com/Trololp/COC_DCoTE_export) first
+described the level and object formats. The app is built with the [Godot Engine](https://godotengine.org) (MIT) and
+uses the Godot editor's theme, icons and fonts. See [CREDITS.md](CREDITS.md) for full attribution and license notices.
 
 ## License
 
-The code and documentation written for this project are under the [MIT License](LICENSE). Third-party code under
-`third_party/` keeps its own license; see [CREDITS.md](CREDITS.md).
+The code and documentation written for this project are under the [MIT License](LICENSE). Third-party code keeps its
+own license; see [CREDITS.md](CREDITS.md).
 
 Call of Cthulhu: Dark Corners of the Earth is a trademark of its owners. This project is not affiliated with or
 endorsed by them.

@@ -7,6 +7,7 @@
 - Formats
   - [Script bundles (.bat)](formats/script-bundle.md)
   - [Compiled scripts (.bin)](formats/script-bin.md)
+  - [Levels and objects (.naf, .xbd)](formats/levels-and-objects.md)
 - [The script language](scripting.md)
 - [Characters and spawning](characters-and-spawning.md)
 - [Difficulty](difficulty.md)
@@ -15,8 +16,8 @@
 
 ## Ground rules for contributions
 
-- **No game content.** Don't commit files from the game, decompiled game scripts, or long extracts from them. Writing
-  about how the game works is fine. Short identifiers are fine too: function names, global names, file names and
-  numbers. Examples should be your own code.
+- **No game content.** Don't commit files from the game, decompiled game scripts, converted models or textures, or
+  long extracts from them. Writing about how the game works is fine. Short identifiers are fine too: function names,
+  global names, file names and numbers. Examples should be your own code.
 - **Respect licenses.** Code from other projects comes in only under a license that allows it, with its notice kept.
   See [CREDITS.md](../CREDITS.md).
