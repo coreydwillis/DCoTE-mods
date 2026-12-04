@@ -7,6 +7,24 @@ The app does no conversion work itself. Every action runs `dcotemod.exe`, the co
 [commands.md](commands.md). The app shows the tool's output in the **Output** panel. Keep the two exes in the same
 folder; `build.ps1` puts both in `dist\`.
 
+## Getting started
+
+**Help > Getting Started** opens this section.
+
+1. **Project > Project Settings**: pick the game folder. The work folder, where your copies of the scripts are kept,
+   is set for you.
+2. **Extract Scripts** (in the Mod dock) unpacks and decompiles the level scripts into the work folder. It takes
+   about a minute and is needed once.
+3. Make your changes: edit scripts on the **Scripts** screen, or use the **Sounds**, **Settings** and
+   **Difficulty** screens.
+4. **Run** (F5) builds the changed scripts, installs them into the game and starts it. **Build** (Alt+B) and
+   **Install into Game** do the first two steps on their own.
+5. Start a **New Game** to see script changes. A saved game keeps the scripts it was saved with.
+
+Sound replacements apply at once, without a build. Settings changes reach the game through a mod pack (see
+[Mod packs](#mod-packs)). **Restore Originals** puts the game's own scripts back. Hover over any button for what it
+does.
+
 ## Layout
 
 The window is laid out like the Godot editor. If you know Godot, things are where you expect them, and the look is

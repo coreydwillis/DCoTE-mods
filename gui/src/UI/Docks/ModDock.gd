@@ -14,8 +14,9 @@ var _buttons: Array[Button] = []
 
 func _ready() -> void:
 	_add_button("Extract Scripts", "Unpack and decompile all level scripts into the work folder (about a minute)", Workflow.extract)
-	_add_button("Build", "Recompile the changed scripts and rebuild the bundles (Alt+B)", Workflow.build)
-	_add_button("Install into Game", "Build, back up the original bundles once, then copy the rebuilt ones into the game", Workflow.install)
+	_add_button("Build", "Recompile the changed scripts and rebuild the level bundles in the work folder (Alt+B). Install puts them in the game", Workflow.build)
+	_add_button("Install into Game", "Build, back up the game's original bundles once, then copy the rebuilt ones into the game.
+Start a New Game to see the changes: a saved game keeps the scripts it was saved with", Workflow.install)
 	_add_button("Restore Originals", "Put the game's own script bundles back", Workflow.restore)
 	_add_button("Verify Tool Chain", "Round-trip test on the game's scripts in a temporary folder (about 2 minutes)", Workflow.verify)
 	var settings := Button.new()

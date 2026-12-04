@@ -6,7 +6,7 @@ signal main_screen_selected(screen_name: String)
 
 enum ProjectMenu { SETTINGS, EXTRACT, BUILD, INSTALL, RESTORE, VERIFY, EXPORT_PACK, OPEN_PACKS, OPEN_GAME, OPEN_WORK, QUIT }
 enum EditorMenu { TOGGLE_BOTTOM, SCREENSHOT, FULLSCREEN, OPEN_DATA }
-enum HelpMenu { DOCS, SCRIPTING_DOCS, ISSUES, ABOUT }
+enum HelpMenu { DOCS, SCRIPTING_DOCS, ISSUES, ABOUT, GETTING_STARTED }
 
 @onready var project_menu: PopupMenu = %Project
 @onready var editor_menu: PopupMenu = %Editor
@@ -112,6 +112,7 @@ func _sync_scale_menu() -> void:
 
 func _setup_help_menu() -> void:
 	var m := help_menu
+	m.add_item("Getting Started", HelpMenu.GETTING_STARTED)
 	m.add_item("Online Documentation", HelpMenu.DOCS)
 	m.add_item("Script Language Reference", HelpMenu.SCRIPTING_DOCS)
 	m.add_separator()
@@ -164,6 +165,8 @@ func _on_editor_menu(id: int) -> void:
 
 func _on_help_menu(id: int) -> void:
 	match id:
+		HelpMenu.GETTING_STARTED:
+			OS.shell_open(Global.DOCS_URL + "/mod-studio.md#getting-started")
 		HelpMenu.DOCS:
 			OS.shell_open(Global.DOCS_URL)
 		HelpMenu.SCRIPTING_DOCS:

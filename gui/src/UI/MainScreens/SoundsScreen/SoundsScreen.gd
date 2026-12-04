@@ -139,7 +139,8 @@ func _fill() -> void:
 		sel_item.select(0)
 		list.set_block_signals(false)
 		list.scroll_to_item(sel_item)
-	count_label.text = "%d of %d %s sounds shown, %d replaced. Replace with any common audio file; it is converted to the game's format, and the originals are kept in Pc Sound/%s." % [n, all_sounds.size(), CATEGORIES[category.selected], replaced.size(), Global.SOUND_BACKUP]
+	count_label.text = "%d of %d %s sounds shown, %d replaced" % [n, all_sounds.size(), CATEGORIES[category.selected], replaced.size()]
+	count_label.tooltip_text = "The originals of replaced sounds are kept in Pc Sound/%s" % Global.SOUND_BACKUP
 
 
 func _on_selected() -> void:

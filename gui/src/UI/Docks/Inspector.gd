@@ -160,7 +160,7 @@ func _show_sound() -> void:
 	if replaced:
 		_button("Play Original", PLAY_ICON, "Play the game's own version", Global.play_sound.bind(rel, true))
 	_category("Actions")
-	_button("Replace...", LOAD_ICON, "Use your own audio file instead (.ogg, .wav, .mp3, .flac, .m4a, .wma, .aiff). It is converted to this sound's format, and the original is backed up", pick_replacement.bind(rel), busy)
+	_button("Replace...", LOAD_ICON, "Use your own audio file instead (.ogg, .wav, .mp3, .flac, .m4a, .wma, .aiff). It is converted to this sound's format, and the original is backed up. Close the game first", pick_replacement.bind(rel), busy)
 	var match_box := CheckBox.new()
 	match_box.text = "Match the original's volume"
 	match_box.tooltip_text = "Scale your sound to the loudness of the game's own one when replacing"
@@ -171,11 +171,6 @@ func _show_sound() -> void:
 		_button("Restore Original", RELOAD_ICON, "Put the game's own sound back", Workflow.restore_sound.bind(rel), busy)
 	_button("Find Scripts That Play It", SEARCH_ICON, "Results appear in the Search Results panel", Workflow.find_sound_uses.bind(rel), busy)
 	_button("Show in File Manager", FOLDER_ICON, path, Global.show_in_file_manager.bind(path))
-	var hint := Label.new()
-	hint.text = "Any common audio file works: it is converted to Ogg Vorbis in this sound's channels and sample rate. Close the game before replacing."
-	hint.theme_type_variation = &"DimLabel"
-	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	content.add_child(hint)
 
 
 func _toggle_play() -> void:
