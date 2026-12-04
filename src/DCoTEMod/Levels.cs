@@ -159,23 +159,6 @@ namespace DCoTEMods
         private static IEnumerable<string> Lines(XbdLevel x)
         {
             foreach (var o in x.Objects)
-                    foreach (var sh in o.Shapes.Where(q => q.Kind == "skinned"))
-                    {
-                        yield return $"obj {o.Index} mesh {sh.Mesh} bones {sh.Bones} verts {sh.VertexCount} idx {sh.Indices.Length} strip {sh.Strip}";
-                        foreach (var c in sh.Combos) yield return "   " + string.Join(",", c.Head) + " | " + string.Join(",", c.Palette);
-                    }
-            foreach (var o in x.Objects)
-                    foreach (var sh in o.Shapes.Where(q => q.Kind == "skinned" && q.Buffer >= 0))
-                    {
-                        yield return $"obj {o.Index} mesh {sh.Mesh} stride {sh.Stride} verts {sh.VertexCount} bones {sh.Bones} center {string.Join(",", sh.Center)}";
-                        yield return "  nodes: " + string.Join(" ", o.Nodes.Select(n => $"{n.Index}:id{n.Id}/t{n.Type}/p{n.Parent}"));
-                        for (int k = 0; k < sh.Bones; k++)
-                        { var m = sh.InverseBind[k]; yield return $"  bone {k} node {sh.BoneNodes[k]} inv T=({m.M41:F2},{m.M42:F2},{m.M43:F2}) diag ({m.M11:F2},{m.M22:F2},{m.M33:F2})"; }
-                        var buf = x.Buffers[sh.Buffer];
-                        for (int v = 0; v < Math.Min(4, sh.VertexCount); v++)
-                            yield return "  v " + BitConverter.ToString(x.Resources, buf.Offset + (sh.FirstVertex + v) * sh.Stride, sh.Stride);
-                    }
-            foreach (var o in x.Objects)
             {
                 int tris = o.Shapes.Sum(s => s.Triangles().Count());
                 string kinds = string.Join(", ", o.Shapes.GroupBy(s => s.Kind).Select(g => $"{g.Count()} {g.Key}"));
