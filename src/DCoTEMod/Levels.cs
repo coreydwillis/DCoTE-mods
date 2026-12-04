@@ -159,6 +159,12 @@ namespace DCoTEMods
         private static IEnumerable<string> Lines(XbdLevel x)
         {
             foreach (var o in x.Objects)
+                    foreach (var sh in o.Shapes.Where(q => q.Kind == "skinned"))
+                    {
+                        yield return $"obj {o.Index} mesh {sh.Mesh} bones {sh.Bones} verts {sh.VertexCount} idx {sh.Indices.Length} strip {sh.Strip}";
+                        foreach (var c in sh.Combos) yield return "   " + string.Join(",", c.Head) + " | " + string.Join(",", c.Palette);
+                    }
+            foreach (var o in x.Objects)
                     foreach (var sh in o.Shapes.Where(q => q.Kind == "skinned" && q.Buffer >= 0))
                     {
                         yield return $"obj {o.Index} mesh {sh.Mesh} stride {sh.Stride} verts {sh.VertexCount} bones {sh.Bones} center {string.Join(",", sh.Center)}";
@@ -240,7 +246,7 @@ namespace DCoTEMods
         {
             if (!withTextures) return;
             var list = ids.Distinct().Where(i => i >= 0 && !textures.ContainsKey((source, i))).ToList();
-            var results = new (byte[] Png, int Alpha)[list.Count];
+            var results = new (byte[] Png, int Alpha, bool Normal)[list.Count];
             Parallel.For(0, list.Count, i =>
             {
                 var data = dds(list[i]);
@@ -249,7 +255,7 @@ namespace DCoTEMods
                 {
                     var img = Dds.Decode(data);
                     int a = img.AlphaKind();
-                    results[i] = (Png.Encode(img, a != 0), a);
+                    results[i] = (Png.Encode(img, a != 0), a, LooksLikeNormalMap(img));
                 }
                 catch (ToolException) { }
             });
@@ -258,7 +264,35 @@ namespace DCoTEMods
                 if (results[i].Png == null) continue;
                 textures[(source, list[i])] = g.Texture(results[i].Png, $"{source}_{list[i]}");
                 alpha[(source, list[i])] = results[i].Alpha;
+                if (results[i].Normal) normalMaps.Add((source, list[i]));
             }
+        }
+
+        private readonly HashSet<(string, int)> normalMaps = new HashSet<(string, int)>();
+
+        // The game's normal maps keep X and Y in red/alpha and green, with blue near zero: an olive picture
+        // (mean red and green near the middle, little blue). Colour textures are rarely like that.
+        private static bool LooksLikeNormalMap(RgbaImage img)
+        {
+            long r = 0, gr = 0, b = 0, n = 0;
+            for (int i = 0; i + 3 < img.Pixels.Length; i += 4 * 7)
+            {
+                r += img.Pixels[i]; gr += img.Pixels[i + 1]; b += img.Pixels[i + 2]; n++;
+            }
+            if (n == 0) return false;
+            double mr = r / (double)n, mg = gr / (double)n, mb = b / (double)n;
+            return mb < 40 && Math.Abs(mr - 128) < 45 && Math.Abs(mg - 128) < 45;
+        }
+
+        /// <summary>A prop's skinned shape whose texture set names a normal map as its colour (seen in
+        /// 02_STREETS_ONE_PT1 object 14): the object's other colour texture that no skinned shape uses, or null.</summary>
+        private NafTextureSet? ColourFor(string source, XbdObject o, NafTextureSet set)
+        {
+            if (!normalMaps.Contains((source, set.Diffuse))) return null;
+            var skinnedSets = new HashSet<int>(o.Shapes.Where(q => q.Kind == "skinned").Select(q => q.TextureSet));
+            var other = o.TextureSets.Where((t, i) => !skinnedSets.Contains(i) && textures.ContainsKey((source, t.Diffuse))
+                                                      && !normalMaps.Contains((source, t.Diffuse))).Select(t => t.Diffuse).Distinct().ToList();
+            return other.Count == 1 ? new NafTextureSet { Diffuse = other[0], Lightmap = -1, Detail = set.Diffuse } : null;
         }
 
         private int Material(string source, NafTextureSet set, int setIndex, int flags)
@@ -395,8 +429,10 @@ namespace DCoTEMods
                     var node = o.NodeFor(meshGroup.First());
                     var world = node?.World ?? Matrix4x4.Identity;
                     var prims = new JsonArray();
-                    foreach (var group in meshGroup.GroupBy(s => s.TextureSet < o.TextureSets.Count
-                                 ? Material("obj", o.TextureSets[s.TextureSet], (characters ? 1000000 : 0) + o.Index * 1000 + s.TextureSet, s.Flags) : -1))
+                    foreach (var group in meshGroup.GroupBy(s => s.TextureSet >= o.TextureSets.Count ? -1
+                                 : !characters && s.Kind == "skinned" && ColourFor("obj", o, o.TextureSets[s.TextureSet]) is NafTextureSet fixedSet
+                                     ? Material("obj", fixedSet, o.Index * 1000 + 500 + s.TextureSet, s.Flags)
+                                     : Material("obj", o.TextureSets[s.TextureSet], (characters ? 1000000 : 0) + o.Index * 1000 + s.TextureSet, s.Flags)))
                     {
                         var b = new MeshData();
                         foreach (var s in group) AddObjectShape(b, x, s, world, characters ? null : o);

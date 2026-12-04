@@ -355,7 +355,7 @@ namespace DCoTEMods.Formats
                 r.I32(); // its own virtual buffer id
                 r.Skip(count * 2); // a second copy of the index buffer
                 int palette = r.U16(), combos = r.U16();
-                for (int k = 0; k < combos; k++) r.Skip(20 + palette * 4);
+                for (int k = 0; k < combos; k++) r.Skip(20 + palette * 4);   // bone palettes (one, listing every bone, in those seen)
                 r.I32();
                 for (int k = 0; k < s.Bones; k++)
                 {

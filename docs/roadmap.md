@@ -53,7 +53,8 @@
 | ✅ | Models screen: every prop and character of every level, filtered by level, kind and character, in 3D with stats; export to glTF |
 | ✅ | Characters (skinned meshes in `CHAR`) shown in their rest pose |
 | ✅ | Animated props (skinned meshes in `DYNL`) placed by their bones: each vertex goes through its bones' inverse bind matrices and node matrices, blended by its weights (4 bone bytes at 12, 4 weight bytes at 16; a missing last weight is the rest of 255). The car in 02_STREETS_ONE_PT1 (object 13) is right |
-| ❓ | Some animated props still look wrong: object 14 in 02_STREETS_ONE_PT1 has the right outline but a texture that looks like a normal map, so its texture set may be read wrongly |
+| ✅ | Animated props whose texture set names a normal map as the colour (02_STREETS_ONE_PT1 object 14) get the object's other colour texture; normal maps are told apart by their colours (olive: red and green near the middle, little blue) |
+| ❓ | Object 14 in 02_STREETS_ONE_PT1 still draws as shards inside the right outline. Checked and ruled out: bone palettes (one palette listing every bone), bone world matrices (rebuilding them from the parent chain changes nothing). Likely next: its vertex buffer is matched wrongly (skinned shapes are matched to buffers by order), so the vertices come from elsewhere |
 | ✅ | Links between screens: a character to its voice lines, its textures and the same character in other levels; a sound's speaker to their model; a texture to the models that use it |
 | ✅ | Textures: view every texture of a `.pc.xbd`, `.pc.naf` or `.bmp`, see which models use it, replace it or restore it, written to the mods folder |
 | 🧪 | Replaced menu pictures (such as `MainMenu\SEPIA_OVERLAY.tga`) in the game. The game loads these through `d3dx9_28.dll`, which the mods-folder hook did not cover; HD Patch PR #9 adds it. Needs the new `CoCHD_Setup.exe` installed and a check in game |
