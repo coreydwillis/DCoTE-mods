@@ -145,6 +145,9 @@ its text id, and the Sounds screen's **Speaker** column, the Inspector and `dcot
 The names are the characters' names in the scripts, not the names shown in the game. Inferred speakers are shown
 dimmed. A line said by several characters lists them all.
 
+To see only one character's lines, pick the character in the Sounds screen's **Speaker** drop-down. Searching for a
+name also finds lines that mention it.
+
 About 2,000 of the 4,953 voice lines have a known speaker. Most of the rest are in `Voice\GLOBAL` and are never played
 by number from a script: the engine picks them, for example the barks of enemies in combat. Use a note to label
 these.

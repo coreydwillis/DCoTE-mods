@@ -13,6 +13,15 @@ var all_sounds: PackedStringArray = []  # relative to Pc Sound
 var replaced := {}
 var selected := ""
 var _loaded := false
+var speaker_filter: OptionButton   # voice lines: who says it
+var level_filter: OptionButton     # the level folder, or for sound effects the levels whose sound bank holds it
+var source_filter: OptionButton    # played by a script, or by the engine only
+
+var _pending := {}   # filter values chosen before the lists were filled
+
+enum Source { ANY, SCRIPT, ENGINE }
+const ANY := ""        # the "all" entry of the speaker and level filters
+const UNKNOWN := "?"   # voice lines with no known speaker
 
 @onready var category: OptionButton = %Category
 @onready var filter_edit: LineEdit = %Filter
@@ -25,6 +34,12 @@ func _ready() -> void:
 	for c in CATEGORIES:
 		category.add_item(c)
 	_set_columns(false)
+	speaker_filter = _add_filter("Only the lines of this character. Inferred speakers count too")
+	level_filter = _add_filter("Voice and music: the level folder. Sound effects: the levels whose sound bank holds it")
+	source_filter = _add_filter("Whether a script plays it, or only the game engine")
+	source_filter.add_item("Any Source", Source.ANY)
+	source_filter.add_item("Played by a Script", Source.SCRIPT)
+	source_filter.add_item("Engine Only", Source.ENGINE)
 	category.item_selected.connect(func(_i: int) -> void: _load())
 	filter_edit.text_changed.connect(func(_t: String) -> void: %FilterTimer.start())
 	%FilterTimer.timeout.connect(_fill)
@@ -34,9 +49,97 @@ func _ready() -> void:
 	%Play.pressed.connect(_on_activated)
 	%Stop.pressed.connect(Global.stop_sound)
 	Global.sounds_changed.connect(_load)
-	Global.sound_info_changed.connect(_fill)
+	Global.sound_info_changed.connect(_on_info_changed)
 	Global.settings_changed.connect(_on_settings_changed)
 	visibility_changed.connect(_on_visibility_changed)
+
+
+## A drop-down filter after the text filter; changing it refills the list.
+func _add_filter(tooltip: String) -> OptionButton:
+	var o := OptionButton.new()
+	o.tooltip_text = tooltip
+	o.fit_to_longest_item = false
+	o.custom_minimum_size.x = 120
+	o.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	o.clip_text = true
+	o.item_selected.connect(func(_i: int) -> void: _fill())
+	%Filters.add_child(o)
+	%Filters.move_child(o, replaced_only.get_index())   # in the order they are added, before Replaced Only
+	return o
+
+
+func _on_info_changed() -> void:
+	_update_filters()
+	_fill()
+
+
+## Fills the Speaker and Level filters from the sounds of the current category, keeping what was chosen.
+func _update_filters() -> void:
+	var voice: bool = CATEGORIES[category.selected] == "Voice"
+	speaker_filter.visible = voice
+	var speakers := {}
+	var levels := {}
+	var unknown := 0
+	for rel in all_sounds:
+		var info: Dictionary = Global.sound_info.get(rel, {})
+		if voice:
+			var sp: String = info.get("speaker", "")
+			if sp == "":
+				unknown += 1
+			for n in sp.split(", ", false):
+				speakers[n] = speakers.get(n, 0) + 1
+		for l in _levels_of(rel, info):
+			levels[l] = levels.get(l, 0) + 1
+	var names := speakers.keys()
+	names.sort_custom(func(a: String, b: String) -> bool: return speakers[a] > speakers[b] or (speakers[a] == speakers[b] and a.naturalnocasecmp_to(b) < 0))
+	var sp_items := [["All Speakers", ANY]]
+	for n in names:
+		sp_items.append(["%s (%d)" % [n, speakers[n]], n])
+	if unknown > 0:
+		sp_items.append(["Unknown (%d)" % unknown, UNKNOWN])
+	_set_items(speaker_filter, sp_items)
+	var lv := levels.keys()
+	lv.sort_custom(func(a: String, b: String) -> bool: return a.naturalnocasecmp_to(b) < 0)
+	var lv_items := [["All Levels", ANY]]
+	for l in lv:
+		lv_items.append(["%s (%d)" % [l, levels[l]], l])
+	_set_items(level_filter, lv_items)
+
+
+## Chooses a filter value (an exact speaker or level name) once the filter lists it. For --sound-speaker and --sound-level.
+func choose_filter(which: String, value: String) -> void:
+	_pending[which] = value
+	if which == "speaker" and CATEGORIES[category.selected] != "Voice":
+		category.select(CATEGORIES.find("Voice"))   # only voice lines have speakers
+	_load()
+
+
+func _set_items(o: OptionButton, items: Array) -> void:
+	var keep: String = o.get_item_metadata(o.selected) if o.selected >= 0 else ANY
+	var which := "speaker" if o == speaker_filter else "level"
+	if _pending.has(which) and items.any(func(it: Array) -> bool: return it[1] == _pending[which]):
+		keep = _pending[which]
+		_pending.erase(which)
+	o.clear()
+	var sel := 0
+	for i in items.size():
+		o.add_item(items[i][0])
+		o.set_item_metadata(i, items[i][1])
+		if items[i][1] == keep:
+			sel = i
+	o.select(sel)
+
+
+## Voice and music: the folder under the category (01_HOUSE). Sound effects: the levels whose sound bank holds it.
+static func _levels_of(rel: String, info: Dictionary) -> Array:
+	if rel.begins_with("SFX/"):
+		return info.get("banks", [])
+	var parts := rel.split("/")
+	return [parts[1]] if parts.size() > 2 else []
+
+
+func _filter_value(o: OptionButton) -> String:
+	return o.get_item_metadata(o.selected) if o.visible and o.selected >= 0 else ANY
 
 
 func _on_visibility_changed() -> void:
@@ -81,6 +184,7 @@ func _load() -> void:
 	_scan(root.path_join(Global.SOUND_BACKUP), cat, tmp)
 	for r in tmp:
 		replaced[r] = true
+	_update_filters()
 	_fill()
 
 
@@ -113,6 +217,9 @@ func _fill() -> void:
 	if list.columns != (4 if voice else 3):
 		_set_columns(voice)
 	var dc := 2 if voice else 1   # the Description column
+	var want_speaker := _filter_value(speaker_filter)
+	var want_level := _filter_value(level_filter)
+	var want_source: int = source_filter.get_selected_id()
 	list.clear()
 	var root := list.create_item()
 	var needle := filter_edit.text.strip_edges().to_lower()
@@ -122,13 +229,21 @@ func _fill() -> void:
 		var desc := Global.sound_description(rel)
 		var info: Dictionary = Global.sound_info.get(rel, {})
 		var speaker: String = info.get("speaker", "")
+		if want_speaker != ANY and not (speaker == "" if want_speaker == UNKNOWN else want_speaker in speaker.split(", ")):
+			continue
+		if want_level != ANY and not want_level in _levels_of(rel, info):
+			continue
+		if want_source != Source.ANY and (info.has("uses") or info.has("speaker")) != (want_source == Source.SCRIPT):
+			continue
 		if needle != "" and not (rel.to_lower().contains(needle) or desc.to_lower().contains(needle) or speaker.to_lower().contains(needle)):
 			continue
 		var is_replaced := replaced.has(rel)
 		if replaced_only.button_pressed and not is_replaced:
 			continue
 		var it := list.create_item(root)
-		it.set_text(0, rel.substr(rel.find("/") + 1))
+		# voice lines: the file name only (the Level filter and the tooltip give the folder)
+		it.set_text(0, rel.get_file() if voice else rel.substr(rel.find("/") + 1))
+		it.set_tooltip_text(0, "Pc Sound/" + rel)
 		it.set_icon(0, SOUND_ICON)
 		if voice:
 			it.set_text(1, speaker)

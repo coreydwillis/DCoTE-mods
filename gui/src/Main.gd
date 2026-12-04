@@ -157,6 +157,11 @@ func _cmdline_actions() -> void:
 	if sound != "":
 		show_main_screen("Sounds")
 		%Sounds.select_sound(sound)
+	for which in ["speaker", "level"]:
+		var v := Global.cmd_arg("sound-" + which)
+		if v != "":
+			show_main_screen("Sounds")
+			%Sounds.choose_filter(which, v)
 	var search := Global.cmd_arg("search")
 	if search != "":
 		script_editor.find_in_files(search)
