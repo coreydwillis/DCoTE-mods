@@ -44,6 +44,8 @@ func _ready() -> void:
 	left_docks.dragged.connect(func(_o: int) -> void: _left_docks_dragged = true)
 	mod_dock.get_child(0).minimum_size_changed.connect(_fit_mod_dock, CONNECT_DEFERRED)
 	_fit_mod_dock.call_deferred()
+	# get the sound descriptions ready in the background, so the Sounds screen has them when it opens
+	get_tree().create_timer(1.0).timeout.connect(func() -> void: Global.load_sound_info())
 	_cmdline_actions()
 
 

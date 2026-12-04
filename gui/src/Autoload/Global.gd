@@ -56,6 +56,7 @@ var sound_notes := {}
 var _sound_info_loaded := false
 var _sound_info_pending := false
 var _sound_info_retried := false
+var _sound_info_text := ""   # the index as last read, to skip redrawing when a refresh changes nothing
 
 
 func _ready() -> void:
@@ -327,12 +328,17 @@ func load_sound_info(rebuild := false) -> void:
 		return
 	_sound_info_loaded = true
 	var out := _sound_index_path()
+	# show the index from the last run at once; the refresh below replaces it only if something changed
+	if sound_info.is_empty() and not rebuild and FileAccess.file_exists(out):
+		_apply_sound_info(FileAccess.get_file_as_string(out))
 	run(PackedStringArray(["sound", "info", "--out", out]) + work_args() + game_args(), _on_sound_info.bind(out), true)
 
 
 func _on_sound_info(code: int, out: String, path: String) -> void:
-	var data = JSON.parse_string(FileAccess.get_file_as_string(path)) if code == 0 else null
-	if not data is Dictionary:
+	var text := FileAccess.get_file_as_string(path) if code == 0 else ""
+	if code == 0 and text == _sound_info_text:
+		return   # unchanged since it was shown
+	if not _apply_sound_info(text):
 		_sound_info_loaded = false
 		# a just-built dcotemod.exe can be refused for a moment while it is scanned: try once more
 		if not _sound_info_retried:
@@ -342,8 +348,16 @@ func _on_sound_info(code: int, out: String, path: String) -> void:
 		log_error("Could not read the sound descriptions: " + out.strip_edges())
 		return
 	_sound_info_retried = false
+
+
+func _apply_sound_info(text: String) -> bool:
+	var data = JSON.parse_string(text) if text != "" else null
+	if not data is Dictionary:
+		return false
+	_sound_info_text = text
 	sound_info = data.get("sounds", {})
 	sound_info_changed.emit()
+	return true
 
 
 func _load_sound_notes() -> void:

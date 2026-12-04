@@ -352,24 +352,36 @@ namespace DCoTEMods
         /// <summary>Every place a script names a sound (Sound/SFX/01234.wav), with the function it is passed to.</summary>
         private static Dictionary<string, List<Use>> Uses(Workspace w)
         {
-            var uses = new Dictionary<string, List<Use>>(StringComparer.OrdinalIgnoreCase);
-            var rx = new Regex(@"(?:(\w+)\s*\(\s*)?""Sound[/\\]+((?:SFX|Voice|Music)[/\\][^""]+?)\.wav""", RegexOptions.IgnoreCase);
+            var rx = new Regex(@"(?:(\w+)\s*\(\s*)?""Sound[/\\]+((?:SFX|Voice|Music)[/\\][^""]+?)\.wav""", RegexOptions.IgnoreCase | RegexOptions.Compiled);
             var latin = System.Text.Encoding.GetEncoding(1252);
-            foreach (string f in w.SourceFiles())
+            // about 5,000 scripts: read them in parallel, then merge in file order so the output stays the same
+            var files = w.SourceFiles().ToList();
+            var found = new List<(string Key, Use Use)>[files.Count];
+            System.Threading.Tasks.Parallel.For(0, files.Count, i =>
             {
+                List<(string, Use)> list = null;
+                string script = files[i].Replace('\\', '/');
                 int n = 0;
-                foreach (string text in File.ReadLines(Path.Combine(w.Root, f), latin))
+                foreach (string text in File.ReadLines(Path.Combine(w.Root, files[i]), latin))
                 {
                     n++;
+                    if (text.IndexOf(".wav", StringComparison.OrdinalIgnoreCase) < 0)
+                        continue;   // most lines name no sound: skip the pattern
                     foreach (Match m in rx.Matches(text))
-                    {
-                        string key = Key(m.Groups[2].Value) + ".ogg";
-                        if (!uses.TryGetValue(key, out var list))
-                            uses[key] = list = new List<Use>();
-                        list.Add(new Use { Script = f.Replace('\\', '/'), Line = n, Call = m.Groups[1].Value });
-                    }
+                        (list ??= new List<(string, Use)>()).Add((Key(m.Groups[2].Value) + ".ogg",
+                            new Use { Script = script, Line = n, Call = m.Groups[1].Value }));
                 }
-            }
+                found[i] = list;
+            });
+            var uses = new Dictionary<string, List<Use>>(StringComparer.OrdinalIgnoreCase);
+            foreach (var list in found)
+                if (list != null)
+                    foreach (var (key, use) in list)
+                    {
+                        if (!uses.TryGetValue(key, out var l))
+                            uses[key] = l = new List<Use>();
+                        l.Add(use);
+                    }
             return uses;
         }
 
