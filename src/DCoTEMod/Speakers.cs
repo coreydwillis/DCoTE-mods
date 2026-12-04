@@ -16,7 +16,25 @@ namespace DCoTEMods
     internal static class Speakers
     {
         public const string Player = "Player (Jack)";   // Jack Walters, the player character
-        private const int NameOnly = -1;   // a character name seen in a script, not a line
+        private const int NameOnly = -1;
+
+        // the full names of the game's named characters (from the levels' character lists, dcotemod model list):
+        // a script that names one by a single word ("Billingham", "Zadok") is shown with the full name
+        private static readonly string[] FullNames =
+        {
+            "Andrew Martin", "Brian Burnham", "Charles Gilman", "Edgar Hoover", "Elliot Ropes", "Jacob Marsh",
+            "Joe Sargent", "Josiah Bentley", "Lucas Mackey", "Nathan Birch", "Ramona Waites", "Rebecca Lawrence",
+            "Robert Marsh", "Ruth Billingham", "Sebastian Marsh", "Zadok Allen",
+        };
+
+        /// <summary>The full name for a one-word character name that matches exactly one named character.</summary>
+        public static string FullName(string name)
+        {
+            if (string.IsNullOrEmpty(name) || name.Contains(' ')) return name;
+            if (name.Equals("Waits", StringComparison.OrdinalIgnoreCase)) return "Ramona Waites";   // the scripts' spelling
+            var hits = FullNames.Where(f => f.Split(' ').Any(w => w.Equals(name, StringComparison.OrdinalIgnoreCase))).ToList();
+            return hits.Count == 1 ? hits[0] : name;
+        }   // a character name seen in a script, not a line
 
         public readonly struct Found
         {
@@ -121,6 +139,8 @@ namespace DCoTEMods
                 else if (f.Inferred)   // a cutscene head bone
                     f = new Found(f.Id, spelling.TryGetValue(f.Name, out string known) ? known
                         : char.ToUpperInvariant(f.Name[0]) + f.Name.Substring(1), true);
+                if (f.Name != Player)
+                    f = new Found(f.Id, FullName(f.Name), f.Inferred);
                 if (!byId.TryGetValue(f.Id, out var list))
                     byId[f.Id] = list = new List<(string, bool)>();
                 int i = list.FindIndex(x => x.Name.Equals(f.Name, StringComparison.OrdinalIgnoreCase));
