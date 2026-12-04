@@ -43,6 +43,9 @@ var _pending_export := ""
 
 
 func _ready() -> void:
+	# The Wireframe view draws only meshes made after this is on: Godot builds a mesh's line list when the mesh is
+	# created, and only while this flag is set. Levels are loaded later, so all of them get one.
+	RenderingServer.set_debug_generate_wireframes(true)
 	visibility_changed.connect(_on_visibility_changed)
 	level_list.item_selected.connect(func(i: int) -> void: open_level(level_list.get_item_text(i)))
 	content.item_edited.connect(_on_item_edited)
@@ -89,6 +92,9 @@ func load_levels() -> void:
 		status_label.text = "Set the game folder first (Project > Project Settings)."
 		return
 	_levels_loaded = true
+	# The runner takes one task at a time: wait for one already going (the changed-scripts check at startup)
+	while Global.is_busy():
+		await Global.busy_changed
 	Global.run(PackedStringArray(["level", "list"]) + Global.game_args(), _on_levels, true)
 
 

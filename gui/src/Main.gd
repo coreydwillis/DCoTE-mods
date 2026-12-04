@@ -217,6 +217,8 @@ func _cmdline_actions() -> void:
 	if Global.cmd_arg("task") == "verify":
 		await get_tree().create_timer(1.5).timeout
 		Workflow.verify()
+	if Global.cmd_arg("level") != "":
+		show_main_screen("Levels")   # the Levels screen opens --level itself once its list is loaded
 	if Global.cmd_arg("bottom") == "0":
 		bottom_panel.set_collapsed(true)
 	# --dialog=ProjectSettings|About|ExportPack|Editor: open a dialog or the Editor menu, to check how they look
