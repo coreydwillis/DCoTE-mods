@@ -159,6 +159,17 @@ namespace DCoTEMods
         private static IEnumerable<string> Lines(XbdLevel x)
         {
             foreach (var o in x.Objects)
+                    foreach (var sh in o.Shapes.Where(q => q.Kind == "skinned" && q.Buffer >= 0))
+                    {
+                        yield return $"obj {o.Index} mesh {sh.Mesh} stride {sh.Stride} verts {sh.VertexCount} bones {sh.Bones} center {string.Join(",", sh.Center)}";
+                        yield return "  nodes: " + string.Join(" ", o.Nodes.Select(n => $"{n.Index}:id{n.Id}/t{n.Type}/p{n.Parent}"));
+                        for (int k = 0; k < sh.Bones; k++)
+                        { var m = sh.InverseBind[k]; yield return $"  bone {k} node {sh.BoneNodes[k]} inv T=({m.M41:F2},{m.M42:F2},{m.M43:F2}) diag ({m.M11:F2},{m.M22:F2},{m.M33:F2})"; }
+                        var buf = x.Buffers[sh.Buffer];
+                        for (int v = 0; v < Math.Min(4, sh.VertexCount); v++)
+                            yield return "  v " + BitConverter.ToString(x.Resources, buf.Offset + (sh.FirstVertex + v) * sh.Stride, sh.Stride);
+                    }
+            foreach (var o in x.Objects)
             {
                 int tris = o.Shapes.Sum(s => s.Triangles().Count());
                 string kinds = string.Join(", ", o.Shapes.GroupBy(s => s.Kind).Select(g => $"{g.Count()} {g.Key}"));
@@ -388,7 +399,7 @@ namespace DCoTEMods
                                  ? Material("obj", o.TextureSets[s.TextureSet], (characters ? 1000000 : 0) + o.Index * 1000 + s.TextureSet, s.Flags) : -1))
                     {
                         var b = new MeshData();
-                        foreach (var s in group) AddObjectShape(b, x, s, world);
+                        foreach (var s in group) AddObjectShape(b, x, s, world, characters ? null : o);
                         var p = b.Primitive(g);
                         if (p == null) continue;
                         if (group.Key >= 0) p["material"] = group.Key;
@@ -407,7 +418,22 @@ namespace DCoTEMods
             }
         }
 
-        private void AddObjectShape(MeshData b, XbdLevel x, XbdShape s, Matrix4x4 world)
+        // A skinned vertex (36 bytes): position, ..., four bone indices at 12, four weights (bytes) at 16, normal, UV at 28.
+        private static Vector3 Skin(byte[] d, int o, Vector3 local, Matrix4x4[] bones, Matrix4x4 fallback)
+        {
+            var sum = Vector3.Zero;
+            float total = 0;
+            for (int k = 0; k < 4; k++)
+            {
+                int bone = d[o + 12 + k], w = d[o + 16 + k];
+                if (w == 0 || bone >= bones.Length) continue;
+                sum += Vector3.Transform(local, bones[bone]) * w;
+                total += w;
+            }
+            return total > 0 ? sum / total : Vector3.Transform(local, fallback);
+        }
+
+        private void AddObjectShape(MeshData b, XbdLevel x, XbdShape s, Matrix4x4 world, XbdObject owner = null)
         {
             var buf = x.Buffers[s.Buffer];
             byte[] d = x.Resources;
@@ -417,11 +443,23 @@ namespace DCoTEMods
             int texSets = skinned ? 1 : (s.VertexFormat >> 8) & 0xF;
             int uvAt = skinned ? 28 : 12, colorAt = 12 + 4 * texSets;
             int first = b.Count;
+            // a prop's skinned shape: each bone's inverse bind matrix, then the world matrix of the node it follows
+            Matrix4x4[] bones = null;
+            if (skinned && owner != null && s.InverseBind.Count == s.Bones && s.Bones > 0)
+            {
+                bones = new Matrix4x4[s.Bones];
+                for (int k = 0; k < s.Bones; k++)
+                {
+                    var n = owner.Nodes.FirstOrDefault(q => q.Id == s.BoneNodes[k] && q.Type == 1) ?? owner.Nodes.FirstOrDefault(q => q.Id == s.BoneNodes[k]);
+                    if (n == null) { bones = null; break; }
+                    bones[k] = s.InverseBind[k] * n.World;
+                }
+            }
             for (int i = 0; i < s.VertexCount; i++)
             {
                 int o = buf.Offset + (s.FirstVertex + i) * s.Stride;
                 var local = center + Raw(d, o) * s.Center[3];
-                b.Add(ToGltf(Vector3.Transform(local, world)));
+                b.Add(ToGltf(bones != null ? Skin(d, o, local, bones, world) : Vector3.Transform(local, world)));
                 if (hasColor)
                     b.Color(Light(d[o + colorAt]), Light(d[o + colorAt + 1]), Light(d[o + colorAt + 2]), d[o + colorAt + 3] / 255f);
                 else

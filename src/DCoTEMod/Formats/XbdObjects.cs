@@ -25,6 +25,8 @@ namespace DCoTEMods.Formats
         public bool Strip;
         public ushort[] Indices;
         public int Bones;
+        public readonly List<Matrix4x4> InverseBind = new List<Matrix4x4>();   // props' skinned shapes: per bone
+        public readonly List<int> BoneNodes = new List<int>();
         public int NormalMap = -1;   // characters: the id of the normal map (not used for drawing yet)
         public string Part = "";   // a character's mesh name, such as #LOD[0]{1} (level of detail 0, part 1) or eyeL
         // filled in by XbdLevel.MapBuffers
@@ -355,7 +357,11 @@ namespace DCoTEMods.Formats
                 int palette = r.U16(), combos = r.U16();
                 for (int k = 0; k < combos; k++) r.Skip(20 + palette * 4);
                 r.I32();
-                r.Skip(s.Bones * 68);
+                for (int k = 0; k < s.Bones; k++)
+                {
+                    s.InverseBind.Add(Matrix(r));   // the bone's inverse bind matrix
+                    s.BoneNodes.Add(r.I32());       // and the node it follows
+                }
                 r.Skip(72);
             }
             return s;

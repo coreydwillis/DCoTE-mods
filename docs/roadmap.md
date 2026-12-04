@@ -52,6 +52,8 @@
 | ✅ | Viewing levels: `dcotemod level export` and the Levels screen convert every level's rooms, props and textures to glTF (all 27 levels convert; checked visually on chapter 1). Animated props are hidden by default (View menu) |
 | ✅ | Models screen: every prop and character of every level, filtered by level, kind and character, in 3D with stats; export to glTF |
 | ✅ | Characters (skinned meshes in `CHAR`) shown in their rest pose |
+| ✅ | Animated props (skinned meshes in `DYNL`) placed by their bones: each vertex goes through its bones' inverse bind matrices and node matrices, blended by its weights (4 bone bytes at 12, 4 weight bytes at 16; a missing last weight is the rest of 255). The car in 02_STREETS_ONE_PT1 (object 13) is right |
+| ❓ | Some animated props still look wrong: object 14 in 02_STREETS_ONE_PT1 has the right outline but a texture that looks like a normal map, so its texture set may be read wrongly |
 | ✅ | Links between screens: a character to its voice lines, its textures and the same character in other levels; a sound's speaker to their model; a texture to the models that use it |
 | ✅ | Textures: view every texture of a `.pc.xbd`, `.pc.naf` or `.bmp`, see which models use it, replace it or restore it, written to the mods folder |
 | 🧪 | Replaced menu pictures (such as `MainMenu\SEPIA_OVERLAY.tga`) in the game. The game loads these through `d3dx9_28.dll`, which the mods-folder hook did not cover; HD Patch PR #9 adds it. Needs the new `CoCHD_Setup.exe` installed and a check in game |
