@@ -133,6 +133,26 @@ one of those hooks a replacement has no effect, and dcotemod says so. The replac
 `<game>\mods\.dcotemod-textures.txt`. With `--work`, the picture is also kept in the work folder under `textures\`.
 Mod packs can't carry textures yet.
 
+`dcotemod texture users <file>` lists, for each texture of a level's object file or level geometry, the props and
+characters that use it (`common.pc.xbd` reads every level).
+
+## Game text
+
+Subtitles, item descriptions and the other on-screen lines are in text tables inside `Resources\Xbox\*.xbd` (see
+[language-tables.md](formats/language-tables.md)). A voice line's text id is its sound's number.
+
+| Command | What it does |
+|---|---|
+| `dcotemod text list [--filter F] [--spoken] [--changed] [--json]` | Every line: id, whether it is spoken, whether you changed it, the archives that hold it, and its text |
+| `dcotemod text get <id>` | One line's text (yours if you changed it) |
+| `dcotemod text set <id> <text> [--work W]` | Changes a line |
+| `dcotemod text reset <id>`, `dcotemod text reset --all` | Puts the game's text back |
+
+An edit rewrites the English table of every archive that has the line, and writes those archives to
+`<game>\mods\Resources\Xbox`; the game's own files are not changed. The changed lines are listed in
+`<game>\mods\.dcotemod-text.json` (and, with `--work`, in the work folder's `text.json`). Only Windows-1252
+characters can be shown by the game. Mod packs can't carry text yet.
+
 ## Low level
 
 These commands wrap sucklead's DCoTETools programs.

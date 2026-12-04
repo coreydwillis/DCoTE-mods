@@ -46,6 +46,7 @@ namespace DCoTEMods
                     case "level": return Levels.Run(opts);
                     case "model": return Levels.Models(opts);
                     case "texture": return Textures.Run(opts);
+                    case "text": return GameText.Run(opts);
                     case "tune": return Tuning.Run(opts);
                     case "version": Console.WriteLine(Version); return 0;
                     default:
@@ -113,6 +114,13 @@ Sounds (files under the game's Pc Sound folder; originals kept in Pc Sound\_dcot
   dcotemod sound info [<sound>] [--out F]    a voice line's words, the scripts and sound banks that use a sound,
                                              and your note; without <sound>, all of them as JSON
   dcotemod sound note <sound> [text]         save (or clear) your note for a sound
+
+Game text (subtitles, descriptions; an edited copy of the archive goes in <game>\mods\Resources\Xbox):
+  dcotemod text list [--filter F] [--spoken] [--changed] [--json]
+                                             every line: id, spoken, changed, archives, text
+  dcotemod text get <id>                     one line's text
+  dcotemod text set <id> <text> [--work W]   change a line (a voice line's id is its sound's number)
+  dcotemod text reset <id> | --all           put the game's text back
 
 Mod packs (folders in <game>\mods\ModPacks, see docs/mod-packs.md; the HD Patch launcher has a Mods tab for these):
   dcotemod mods [list]                       the packs found, [x] = enabled

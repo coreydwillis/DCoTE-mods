@@ -414,7 +414,7 @@ func has_script_backup() -> bool:
 ## the game folder. Scripts: the bundles dcotemod install listed. Sounds: the originals kept aside. Textures: copies
 ## in the mods folder (other than script bundles and mod packs).
 func installed_changes() -> Dictionary:
-	var out := {"scripts": [], "sounds": [], "textures": []}
+	var out := {"scripts": [], "sounds": [], "textures": [], "text": []}
 	var g := game_dir()
 	if g == "":
 		return out
@@ -433,9 +433,15 @@ func installed_changes() -> Dictionary:
 	for f in _files_under(mods, ""):
 		var low: String = f.to_lower()
 		if low.begins_with("modpacks/") or not (low.ends_with(".dds") or low.ends_with(".tga") or low.ends_with(".bmp")
-				or low.ends_with(".pc.xbd") or low.ends_with(".pc.naf")):
+				or low.ends_with(".pc.xbd") or low.ends_with(".pc.naf")) or (low.ends_with(".xbd") and not low.ends_with(".pc.xbd")):
 			continue
 		out["textures"].append(f)
+	var text_list := g.path_join("mods/.dcotemod-text.json")
+	if FileAccess.file_exists(text_list):
+		var t = JSON.parse_string(FileAccess.get_file_as_string(text_list))
+		if t is Dictionary:
+			for k in t:
+				out["text"].append("%s: %s" % [k, t[k]])
 	return out
 
 

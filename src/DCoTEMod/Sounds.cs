@@ -402,6 +402,7 @@ namespace DCoTEMods
             var w = Workspace.From(opts, mustExist: false);
             bool extracted = File.Exists(w.HashFile);
             var lines = LanguageTable.ReadGame(game);
+            GameText.Overlay(game, lines);   // subtitles changed with dcotemod text set
             var banks = Banks(game);
             var speakers = new Dictionary<int, List<(string Name, bool Inferred)>>();
             var uses = extracted ? Uses(w, out speakers) : new Dictionary<string, List<Use>>();

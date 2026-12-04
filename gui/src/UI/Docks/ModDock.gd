@@ -77,6 +77,7 @@ func refresh() -> void:
 		_change_row(ch["scripts"], "script bundle", "Scripts: original", "Your changed bundles are in the game's mods folder; Restore Originals removes them")
 		_change_row(ch["sounds"], "sound", "Sounds: original", "Replaced in Pc Sound (originals kept in " + Global.SOUND_BACKUP + "); restore them in the Sounds screen")
 		_change_row(ch["textures"], "texture file", "Textures: original", "Replacements in the game's mods folder; restore them in the Textures screen")
+		_change_row(ch["text"], "text line", "Text: original", "Subtitles and other lines you changed (dcotemod text set); the edited archives are in the mods folder")
 	var settings := get_tree().get_first_node_in_group("settings_screen")
 	if Global.has_project and settings and settings.has_method("change_count"):
 		var sn: int = settings.change_count()

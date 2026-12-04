@@ -213,7 +213,10 @@ func replace_sound(rel: String, file: String) -> void:
 	var args := PackedStringArray(["sound", "replace", rel, file]) + Global.game_args()
 	if Global.get_setting("sound_match_volume", "1") == "1":
 		args.append("--match-volume")
-	Global.run(args, _after_sound)
+	Global.run(args, func(code: int, out: String) -> void:
+		_after_sound(code, out)
+		if code == 0:
+			offer_subtitle(rel))
 
 
 func restore_sound(rel: String) -> void:
@@ -223,6 +226,57 @@ func restore_sound(rel: String) -> void:
 
 func _after_sound(_code: int, _out: String) -> void:
 	Global.sounds_changed.emit()
+
+
+## Changes a voice line's subtitle (dcotemod text set): an edited copy of the text archives goes in the mods folder.
+## With as_note, the subtitle also becomes your note (the description the Sounds list shows and filters by).
+func set_subtitle(rel: String, text: String, as_note := false) -> void:
+	var id := rel.get_file().get_basename()
+	if not id.is_valid_int():
+		return
+	text = text.strip_edges()
+	var args := PackedStringArray(["text", "set", str(int(id)), text]) + Global.game_args()
+	if Global.has_project:
+		args += PackedStringArray(["--work", Global.work_dir()])
+	Global.run(args, func(code: int, _out: String) -> void:
+		if code != 0:
+			return
+		if Global.sound_info.has(rel):
+			Global.sound_info[rel]["text"] = text
+		if as_note:
+			Global.set_sound_note(rel, text)
+		Global.sound_info_changed.emit()
+		Global.log_message("Subtitle of %s changed. It is in the mods folder; the game shows it once installed." % rel.get_file(), Global.LogKind.SUCCESS))
+
+
+## After a voice line is replaced: offer to change its subtitle to the new words.
+func offer_subtitle(rel: String) -> void:
+	if not rel.begins_with("Voice/"):
+		return
+	var d := ConfirmationDialog.new()
+	d.title = "Subtitle"
+	d.ok_button_text = "Save Subtitle"
+	d.cancel_button_text = "Keep It"
+	var box := VBoxContainer.new()
+	var l := Label.new()
+	l.text = "Did the words change? Edit the subtitle the game shows for this line:"
+	box.add_child(l)
+	var e := TextEdit.new()
+	e.text = String(Global.sound_info.get(rel, {}).get("text", ""))
+	e.custom_minimum_size = Vector2(560, 110)
+	e.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	box.add_child(e)
+	var note := CheckBox.new()
+	note.text = "Also use it as my description of this sound"
+	note.button_pressed = true
+	box.add_child(note)
+	d.add_child(box)
+	d.confirmed.connect(func() -> void: set_subtitle(rel, e.text, note.button_pressed))
+	d.visibility_changed.connect(func() -> void:
+		if not d.visible:
+			d.queue_free())
+	Global.get_tree().root.add_child(d)
+	d.popup_centered()
 
 
 ## Lists the scripts that play a sound in the Search Results panel.

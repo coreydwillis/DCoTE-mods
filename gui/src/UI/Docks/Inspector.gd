@@ -250,7 +250,20 @@ func _show_sound_description() -> void:
 	if info.has("description"):
 		_wrapped("Description", info["description"])
 	if info.has("text"):
-		_wrapped("Subtitle", "“%s”" % info["text"])
+		var sl := Label.new()
+		sl.text = "Subtitle (editable)"
+		sl.theme_type_variation = &"DimLabel"
+		content.add_child(sl)
+		var sub := TextEdit.new()
+		sub.text = String(info["text"])
+		sub.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+		sub.scroll_fit_content_height = true
+		sub.custom_minimum_size.y = 48
+		sub.tooltip_text = "The words the game shows. Changing them writes an edited copy of the text archives to the mods folder"
+		content.add_child(sub)
+		var sound_rel := rel
+		_button("Save Subtitle", EDIT_ICON, "Change this line's subtitle (dcotemod text set)",
+			func() -> void: Workflow.set_subtitle(sound_rel, sub.text), Global.is_busy())
 	elif rel.begins_with("Voice/"):
 		_wrapped("Subtitle", "No subtitle in the game's text tables.", true)
 	if info.has("speaker"):
