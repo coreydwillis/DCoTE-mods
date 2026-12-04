@@ -43,6 +43,7 @@ namespace DCoTEMods
                     case "xml": return ModCommands.Xml(opts);
                     case "level": return Levels.Run(opts);
                     case "model": return Levels.Models(opts);
+                    case "tune": return Tuning.Run(opts);
                     case "version": Console.WriteLine(Version); return 0;
                     default:
                         Console.Error.WriteLine($"Unknown command '{args[0]}'. Run 'dcotemod help'.");
@@ -118,6 +119,13 @@ Settings XMLs built into the game's exe (weapons, inventory, AI, ...):
   dcotemod xml get <name> <path>             one value, e.g. xml get Inventory tommygunammo/Max_Quantity
   dcotemod xml set <name> <path> <value> [--reset]
                                              keep a tweak in the work folder (pack export puts it in a pack)
+
+Difficulty and enemies (numbers in the shared scripts of the work folder, see docs/difficulty.md):
+  dcotemod tune [list] [--json]              every value: player damage, difficulty steps, enemy stats, AI senses
+  dcotemod tune set <id> <value> [<id> <value>...]
+  dcotemod tune reset <id>... | --all        back to the game's values
+  dcotemod tune presets                      ready-made sets: story, mythos-plus, glass-cannon, sharp-senses
+  dcotemod tune preset <name>                apply one (starting from the game's values)
 
 Levels and models (converted to glTF .glb for Blender or any glTF viewer; the files hold the game's art, so
 keep them on your own PC):

@@ -13,6 +13,7 @@
 [ext_resource type="PackedScene" path="res://src/UI/MainScreens/SettingsScreen/SettingsScreen.tscn" id="11"]
 [ext_resource type="PackedScene" path="res://src/UI/Dialogs/ExportPack.tscn" id="12"]
 [ext_resource type="PackedScene" path="res://src/UI/MainScreens/LevelViewer/LevelViewer.tscn" id="13"]
+[ext_resource type="PackedScene" path="res://src/UI/MainScreens/DifficultyScreen/DifficultyScreen.tscn" id="14"]
 
 [node name="Main" type="Control"]
 layout_mode = 3
@@ -95,6 +96,11 @@ visible = false
 layout_mode = 2
 
 [node name="Settings" parent="Background/MenuAndUI/UI/Docks/CenterAndRight/MainScreen" instance=ExtResource("11")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+
+[node name="Difficulty" parent="Background/MenuAndUI/UI/Docks/CenterAndRight/MainScreen" instance=ExtResource("14")]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
