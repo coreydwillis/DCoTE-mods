@@ -20,7 +20,7 @@ tooltip_text = "Which folder of Pc Sound to list"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(280, 0)
 layout_mode = 2
-placeholder_text = "Filter by number, folder or description, e.g. 05016, 04_JAIL or hide from me"
+placeholder_text = "Filter by number, folder, speaker or description, e.g. 05016, 04_JAIL, Brian or hide from me"
 clear_button_enabled = true
 right_icon = ExtResource("2")
 

@@ -350,29 +350,35 @@ namespace DCoTEMods
         }
 
         /// <summary>Every place a script names a sound (Sound/SFX/01234.wav), with the function it is passed to.</summary>
-        private static Dictionary<string, List<Use>> Uses(Workspace w)
+        private static Dictionary<string, List<Use>> Uses(Workspace w) => Uses(w, out _);
+
+        /// <summary>The same, and who speaks each voice line (by text id), from the Say calls in the same scripts.</summary>
+        private static Dictionary<string, List<Use>> Uses(Workspace w, out Dictionary<int, List<(string Name, bool Inferred)>> speakers)
         {
             var rx = new Regex(@"(?:(\w+)\s*\(\s*)?""Sound[/\\]+((?:SFX|Voice|Music)[/\\][^""]+?)\.wav""", RegexOptions.IgnoreCase | RegexOptions.Compiled);
             var latin = System.Text.Encoding.GetEncoding(1252);
             // about 5,000 scripts: read them in parallel, then merge in file order so the output stays the same
             var files = w.SourceFiles().ToList();
             var found = new List<(string Key, Use Use)>[files.Count];
+            var said = new List<Speakers.Found>[files.Count];
             System.Threading.Tasks.Parallel.For(0, files.Count, i =>
             {
                 List<(string, Use)> list = null;
                 string script = files[i].Replace('\\', '/');
-                int n = 0;
-                foreach (string text in File.ReadLines(Path.Combine(w.Root, files[i]), latin))
+                string[] lines = File.ReadAllLines(Path.Combine(w.Root, files[i]), latin);
+                for (int n = 0; n < lines.Length; n++)
                 {
-                    n++;
+                    string text = lines[n];
                     if (text.IndexOf(".wav", StringComparison.OrdinalIgnoreCase) < 0)
                         continue;   // most lines name no sound: skip the pattern
                     foreach (Match m in rx.Matches(text))
                         (list ??= new List<(string, Use)>()).Add((Key(m.Groups[2].Value) + ".ogg",
-                            new Use { Script = script, Line = n, Call = m.Groups[1].Value }));
+                            new Use { Script = script, Line = n + 1, Call = m.Groups[1].Value }));
                 }
                 found[i] = list;
+                said[i] = Speakers.Scan(script, lines);
             });
+            speakers = Speakers.Merge(said.Where(s => s != null).SelectMany(s => s));
             var uses = new Dictionary<string, List<Use>>(StringComparer.OrdinalIgnoreCase);
             foreach (var list in found)
                 if (list != null)
@@ -385,6 +391,9 @@ namespace DCoTEMods
             return uses;
         }
 
+        /// <summary>The speakers of a line for display: "Brian", or "Police1, Police2".</summary>
+        private static string SpeakerText(List<(string Name, bool Inferred)> sp) => string.Join(", ", sp.Select(x => x.Name));
+
         /// <summary>dcotemod sound info [sound] [--out file]: with a sound, describes it; without, writes what is
         /// known about every sound as JSON (to --out, or the console) for DCoTE Mod Studio's Sounds screen.</summary>
         private static int Info(Options opts)
@@ -394,7 +403,8 @@ namespace DCoTEMods
             bool extracted = File.Exists(w.HashFile);
             var lines = LanguageTable.ReadGame(game);
             var banks = Banks(game);
-            var uses = extracted ? Uses(w) : new Dictionary<string, List<Use>>();
+            var speakers = new Dictionary<int, List<(string Name, bool Inferred)>>();
+            var uses = extracted ? Uses(w, out speakers) : new Dictionary<string, List<Use>>();
             var notes = ReadNotes(w);
             var shared = ReadSharedDescriptions();
 
@@ -418,6 +428,12 @@ namespace DCoTEMods
                 int id = VoiceId(key);
                 if (id >= 0 && lines.TryGetValue(id, out var line))
                     o["text"] = line.Text;
+                if (id >= 0 && speakers.TryGetValue(id, out var sp))
+                {
+                    o["speaker"] = SpeakerText(sp);
+                    if (sp.All(x => x.Inferred))
+                        o["speakerInferred"] = true;
+                }
                 if (uses.TryGetValue(key, out var u))
                 {
                     o["useCount"] = u.Count;
@@ -441,6 +457,10 @@ namespace DCoTEMods
                 var o = (JsonObject)sounds[one];
                 Console.WriteLine(one);
                 Console.WriteLine("  subtitle: " + ((string)o["text"] ?? "(none; only voice lines have one)"));
+                if (one.StartsWith("Voice/", StringComparison.OrdinalIgnoreCase))
+                    Console.WriteLine("  speaker: " + ((string)o["speaker"] is string who
+                        ? who + (o["speakerInferred"] != null ? " (inferred from the script's folder or the cutscene)" : "")
+                        : extracted ? "(unknown; no script names it)" : "(extract the scripts to find it)"));
                 Console.WriteLine("  sound bank of: " + (o["banks"] is JsonArray ba ? string.Join(", ", ba) : "(no level)"));
                 Console.WriteLine("  description: " + ((string)o["description"] ?? "(none yet; see docs/sound-catalog)"));
                 Console.WriteLine("  note: " + ((string)o["note"] ?? "(none)"));
@@ -496,7 +516,8 @@ namespace DCoTEMods
             string outDir = Path.GetFullPath(opts.Get("out", Path.Combine("docs", "sound-catalog")));
             var lines = LanguageTable.ReadGame(game);
             var banks = Banks(game);
-            var uses = extracted ? Uses(w) : new Dictionary<string, List<Use>>();
+            var speakers = new Dictionary<int, List<(string Name, bool Inferred)>>();
+            var uses = extracted ? Uses(w, out speakers) : new Dictionary<string, List<Use>>();
             var shared = ReadSharedDescriptions();
 
             string root = SoundDir(game);
@@ -542,7 +563,7 @@ namespace DCoTEMods
             foreach (string old in Directory.GetFiles(outDir, "*.md"))
                 File.Delete(old);
             var index = new List<(string File, string Title, int Count, int Described, int Used)>();
-            int withText = 0, voices = 0;
+            int withText = 0, voices = 0, withSpeaker = 0;
             foreach (var kv in pages)
             {
                 var sb = new System.Text.StringBuilder();
@@ -551,7 +572,7 @@ namespace DCoTEMods
                 sb.Append("Part of the [sound catalog](README.md). Generated by `dcotemod sound catalog`; do not edit by hand. ")
                   .Append("To add a description, edit [data/sound-descriptions.json](../../data/sound-descriptions.json).\n\n");
                 sb.Append(voice
-                    ? "| Sound | Length | Format | Subtitle | Sound banks | Played by | Description |\n|---|---|---|---|---|---|---|\n"
+                    ? "| Sound | Length | Format | Subtitle | Speaker | Sound banks | Played by | Description |\n|---|---|---|---|---|---|---|---|\n"
                     : "| Sound | Length | Format | Sound banks | Played by | Description |\n|---|---|---|---|---|---|\n");
                 int described = 0, used = 0;
                 foreach (string key in kv.Value.Keys)
@@ -586,6 +607,12 @@ namespace DCoTEMods
                         if (has)
                             withText++;
                         sb.Append(has ? $"yes (text id {id})" : "no").Append(" | ");
+                        if (id >= 0 && speakers.TryGetValue(id, out var sp))
+                        {
+                            withSpeaker++;
+                            sb.Append(Cell(SpeakerText(sp))).Append(sp.All(x => x.Inferred) ? " (inferred)" : "");
+                        }
+                        sb.Append(" | ");
                     }
                     sb.Append(bank).Append(" | ").Append(played).Append(" | ").Append(desc).Append(" |\n");
                 }
@@ -593,7 +620,7 @@ namespace DCoTEMods
                 index.Add((kv.Key, kv.Value.Title, kv.Value.Keys.Count, described, used));
             }
 
-            WriteCatalogIndex(outDir, index, all.Count, extracted, voices, withText, banks.Count, uses.Count, shared.Count);
+            WriteCatalogIndex(outDir, index, all.Count, extracted, voices, withText, withSpeaker, banks.Count, uses.Count, shared.Count);
             Console.WriteLine($"{all.Count} sounds in {pages.Count} pages ({shared.Count} with a description) -> {outDir}");
             return 0;
         }
@@ -611,7 +638,7 @@ namespace DCoTEMods
         private static string Cell(string text) => text.Replace("|", "\\|").Replace("\r", " ").Replace("\n", " ");
 
         private static void WriteCatalogIndex(string outDir, List<(string File, string Title, int Count, int Described, int Used)> index,
-                                              int total, bool extracted, int voices, int withText, int inBanks, int inScripts, int described)
+                                              int total, bool extracted, int voices, int withText, int withSpeaker, int inBanks, int inScripts, int described)
         {
             var sb = new System.Text.StringBuilder();
             sb.Append(@"# Sound catalog
@@ -630,6 +657,7 @@ These pages are generated by `dcotemod sound catalog` from the GOG build. Do not
 | Length | Its length in seconds | The Ogg file's last page |
 | Format | Mono or stereo, and the sample rate. A replacement is converted to this | The Ogg file's first header |
 | Subtitle | Voice lines only: whether the game's text tables have a line for it, and that line's id. The text itself is not listed | `Resources\Xbox\*.xbd`, see [language-tables.md](../formats/language-tables.md) |
+| Speaker | Voice lines only: who says it, by the character's name in the scripts (`Player` is Jack). ""(inferred)"" means it was worked out from the folder of the script that plays it, or from the head bone a cutscene animates, so it is less certain. Blank where no script plays the line by its number; the engine picks those, for example enemy barks | The decompiled scripts: `PlayerSay`, and `Say` with a character from `GetCharacterByName` |
 | Sound banks | The levels whose XACT sound project includes it | `Pc Sound\XACT\<level>\<level>.xap` |
 | Played by | The scripts that name it, and the function they pass it to | The decompiled scripts |
 | Description | What the sound is, in this project's own words | [data/sound-descriptions.json](../../data/sound-descriptions.json) |
@@ -648,6 +676,7 @@ computer: `dcotemod sound info` and DCoTE Mod Studio read them from your copy of
             sb.Append($"| | Count |\n|---|---|\n");
             sb.Append($"| Sounds | {total:N0} |\n");
             sb.Append($"| Voice lines with a subtitle | {withText:N0} of {voices:N0} |\n");
+            sb.Append(extracted ? $"| Voice lines with a known speaker | {withSpeaker:N0} of {voices:N0} |\n" : "| Voice lines with a known speaker | (scripts not extracted) |\n");
             sb.Append($"| In a level's sound bank | {inBanks:N0} |\n");
             sb.Append(extracted ? $"| Named in a script | {inScripts:N0} |\n" : "| Named in a script | (scripts not extracted) |\n");
             sb.Append($"| With a description | {described:N0} |\n\n");

@@ -110,6 +110,7 @@ The files have only numbers for names, and no list of names has been published. 
 |---|---|---|
 | The game's text tables (`LNGC`, `LNGL`) | 4,950 of 4,953 voice lines | The words of the line, as its subtitle |
 | The extracted scripts | About 1,400 sound effects | The scripts that play it, and how |
+| The extracted scripts | About 2,000 voice lines | Who says it: see [Speakers](#speakers) |
 | The XACT sound projects (`Pc Sound\XACT`) | About half of the sound effects | Which levels' sound banks hold it |
 | The project's descriptions | Sounds someone has identified | What the sound is, in this project's words. See the [sound catalog](sound-catalog/README.md) |
 | Your notes | Any sound | Whatever you write |
@@ -129,10 +130,30 @@ dcotemod sound note 07529 "Hybrid taunt"
 Notes are saved in `sound-notes.json` in the work folder, and the Sounds filter searches them along with the
 subtitles.
 
+## Speakers
+
+The text tables do not say who speaks a line, but the scripts that play it usually do. Scripts play a voice line by
+its text id, and the Sounds screen's **Speaker** column, the Inspector and `dcotemod sound info` show who it is:
+
+| In the script | Speaker |
+|---|---|
+| `PlayerSay(601, 0)` | `Player` (Jack) |
+| `Say(cVar765, 2925, 1)`, with `cVar765 = GetCharacterByName("Police2")` | `Police2` |
+| `Say(Me, 3010, 1)` in `scripts\04_jail_break\brian\` | `Brian`, inferred: the deepest folder of the script that is a character's name elsewhere in the scripts |
+| `SayCutsceneCharacter("...", "Bip01busdriver Head", 476, ...)` | `Busdriver`, inferred from the head bone the cutscene animates |
+
+The names are the characters' names in the scripts, not the names shown in the game. Inferred speakers are shown
+dimmed. A line said by several characters lists them all.
+
+About 2,000 of the 4,953 voice lines have a known speaker. Most of the rest are in `Voice\GLOBAL` and are never played
+by number from a script: the engine picks them, for example the barks of enemies in combat. Use a note to label
+these.
+
 ## The sound catalog
 
 [sound-catalog/README.md](sound-catalog/README.md) lists every sound file with everything gathered about it: length,
-format, sound banks, the scripts that play it, whether a voice line has a subtitle, and the project's description.
+format, sound banks, the scripts that play it, whether a voice line has a subtitle, who says it, and the project's
+description.
 It is public, so it holds no game text; the subtitles themselves are read only from your own copy of the game. To
 share what you have worked out, add descriptions to
 [data/sound-descriptions.json](../data/sound-descriptions.json) and regenerate it with `dcotemod sound catalog`.

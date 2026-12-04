@@ -24,15 +24,7 @@ var _loaded := false
 func _ready() -> void:
 	for c in CATEGORIES:
 		category.add_item(c)
-	list.set_column_title(0, "Sound")
-	list.set_column_title(1, "Description")
-	list.set_column_title(2, "Status")
-	list.set_column_expand_ratio(0, 2)
-	list.set_column_expand_ratio(1, 6)
-	list.set_column_expand_ratio(2, 1)
-	list.set_column_clip_content(1, true)
-	for i in 3:
-		list.set_column_title_alignment(i, HORIZONTAL_ALIGNMENT_LEFT)
+	_set_columns(false)
 	category.item_selected.connect(func(_i: int) -> void: _load())
 	filter_edit.text_changed.connect(func(_t: String) -> void: %FilterTimer.start())
 	%FilterTimer.timeout.connect(_fill)
@@ -104,7 +96,23 @@ func _scan(root: String, rel_dir: String, out: PackedStringArray) -> void:
 			_scan(root, rel_dir + "/" + d, out)
 
 
+## Sound | Description | Status, with a Speaker column after Sound for voice lines.
+func _set_columns(voice: bool) -> void:
+	list.columns = 4 if voice else 3
+	var titles := ["Sound", "Speaker", "Description", "Status"] if voice else ["Sound", "Description", "Status"]
+	var ratios := [3, 2, 6, 1] if voice else [2, 6, 1]
+	for i in titles.size():
+		list.set_column_title(i, titles[i])
+		list.set_column_expand_ratio(i, ratios[i])
+		list.set_column_clip_content(i, i > 0)
+		list.set_column_title_alignment(i, HORIZONTAL_ALIGNMENT_LEFT)
+
+
 func _fill() -> void:
+	var voice: bool = CATEGORIES[category.selected] == "Voice"
+	if list.columns != (4 if voice else 3):
+		_set_columns(voice)
+	var dc := 2 if voice else 1   # the Description column
 	list.clear()
 	var root := list.create_item()
 	var needle := filter_edit.text.strip_edges().to_lower()
@@ -112,7 +120,9 @@ func _fill() -> void:
 	var sel_item: TreeItem = null
 	for rel in all_sounds:
 		var desc := Global.sound_description(rel)
-		if needle != "" and not (rel.to_lower().contains(needle) or desc.to_lower().contains(needle)):
+		var info: Dictionary = Global.sound_info.get(rel, {})
+		var speaker: String = info.get("speaker", "")
+		if needle != "" and not (rel.to_lower().contains(needle) or desc.to_lower().contains(needle) or speaker.to_lower().contains(needle)):
 			continue
 		var is_replaced := replaced.has(rel)
 		if replaced_only.button_pressed and not is_replaced:
@@ -120,15 +130,22 @@ func _fill() -> void:
 		var it := list.create_item(root)
 		it.set_text(0, rel.substr(rel.find("/") + 1))
 		it.set_icon(0, SOUND_ICON)
-		it.set_text(1, desc)
-		it.set_tooltip_text(1, desc)
+		if voice:
+			it.set_text(1, speaker)
+			if info.get("speakerInferred", false):
+				it.set_custom_color(1, DIM_COLOR)
+				it.set_tooltip_text(1, "%s: worked out from the script's folder or the cutscene, so less certain" % speaker)
+			else:
+				it.set_tooltip_text(1, speaker)
+		it.set_text(dc, desc)
+		it.set_tooltip_text(dc, desc)
 		if Global.sound_notes.has(rel):
-			it.set_custom_color(1, NOTE_COLOR)
-		elif not (Global.sound_info.get(rel, {}).has("text") or Global.sound_info.get(rel, {}).has("description")):
-			it.set_custom_color(1, DIM_COLOR)
-		it.set_text(2, "Replaced" if is_replaced else "")
+			it.set_custom_color(dc, NOTE_COLOR)
+		elif not (info.has("text") or info.has("description")):
+			it.set_custom_color(dc, DIM_COLOR)
+		it.set_text(dc + 1, "Replaced" if is_replaced else "")
 		if is_replaced:
-			for c in 3:
+			for c in list.columns:
 				it.set_custom_color(c, CHANGED_COLOR)
 		it.set_metadata(0, rel)
 		if rel == selected:

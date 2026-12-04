@@ -234,6 +234,13 @@ func _show_sound_description() -> void:
 		_wrapped("Subtitle", "“%s”" % info["text"])
 	elif rel.begins_with("Voice/"):
 		_wrapped("Subtitle", "No subtitle in the game's text tables.", true)
+	if info.has("speaker"):
+		if info.get("speakerInferred", false):
+			_property("Speaker", info["speaker"], "Worked out from the script's folder or the cutscene, so less certain")
+		else:
+			_property("Speaker", info["speaker"], "From the scripts that play this line")
+	elif rel.begins_with("Voice/"):
+		_property("Speaker", "Unknown", "No script plays this line by its number; the engine may pick it (enemy barks, for example)")
 	if info.has("banks"):
 		_property("Sound Bank", ", ".join(info["banks"]), "Levels whose XACT sound project (Pc Sound/XACT) includes it")
 	var uses: Array = info.get("uses", [])
@@ -249,6 +256,8 @@ func _show_sound_description() -> void:
 			_wrapped("", "and %d more: use Find Scripts That Play It." % (n - uses.size()), true)
 	elif not Global.is_extracted():
 		_wrapped("Played By", "Extract the scripts to see which play it.", true)
+	elif info.has("speaker"):
+		_wrapped("Played By", "Scripts play it by its text id, %d, rather than by file name." % int(rel.get_file().get_basename()), true)
 	elif not Global.sound_info.is_empty():
 		_wrapped("Played By", "No script names it; the game engine plays it itself.", true)
 	var l := Label.new()
