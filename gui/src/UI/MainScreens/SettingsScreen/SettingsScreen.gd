@@ -70,6 +70,7 @@ func _ready() -> void:
 	%FilterTimer.timeout.connect(_fill)
 	changed_only.toggled.connect(func(_on: bool) -> void: _fill())
 	tree.item_edited.connect(_on_item_edited)
+	tree.item_selected.connect(_inspect)
 	%ResetValue.pressed.connect(_reset_selected)
 	%ResetXml.pressed.connect(_reset_xml)
 	%Reload.pressed.connect(_load)
@@ -95,6 +96,8 @@ func edits_path() -> String:
 
 ## Number of changed values in all XMLs.
 func change_count() -> int:
+	if not _loaded:
+		_read_edits()   # the screen has not been opened yet: count what the work folder holds
 	var n := 0
 	for x in edits:
 		n += edits[x].size()
@@ -150,7 +153,9 @@ func _save_edits() -> void:
 		Global.log_error("Could not save " + edits_path())
 		return
 	f.store_string(JSON.stringify(edits, "  ") + "\n")
+	f.close()
 	_update_status()
+	get_tree().call_group("mod_dock", "refresh")
 
 
 func _fill_list() -> void:
@@ -251,6 +256,23 @@ func _on_item_edited() -> void:
 	_mark(it, edits[current].has(path))
 	_save_edits()
 	_refresh_list_counts()
+
+
+## The selected setting in the Inspector.
+func _inspect() -> void:
+	var it := tree.get_selected()
+	if it == null or it.get_metadata(0) == null:
+		return
+	var path: String = it.get_metadata(0)
+	var changed: bool = edits.get(current, {}).has(path)
+	var buttons := []
+	if changed:
+		buttons.append(["Reset to the Game's Value", _reset_selected, "Put the game's value back"])
+	var sections := [{"name": "Setting", "rows": [["Value", it.get_text(1)], ["Game value", it.get_text(2)],
+		["Changed", "Yes" if changed else "No"], ["File", current], ["Path", path]], "buttons": buttons}]
+	if it.get_text(3) != "":
+		sections.append({"name": "About", "text": it.get_text(3)})
+	Global.inspect_info({"title": it.get_text(0), "sections": sections})
 
 
 func _reset_selected() -> void:

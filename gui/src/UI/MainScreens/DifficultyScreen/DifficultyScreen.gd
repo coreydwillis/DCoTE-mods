@@ -38,6 +38,7 @@ func _ready() -> void:
 	%ResetValue.pressed.connect(_reset_selected)
 	%ResetAll.pressed.connect(_reset_all)
 	%Reload.pressed.connect(_load)
+	tree.item_selected.connect(_inspect)
 	filter_edit.text_changed.connect(func(_t: String) -> void: _fill())
 	changed_only.toggled.connect(func(_on: bool) -> void: _fill())
 	Global.settings_changed.connect(_on_settings_changed)
@@ -57,10 +58,15 @@ func _on_settings_changed(key: String) -> void:
 			_load()
 
 
-## Scripts may have been edited by hand or re-extracted: read the values again next time the screen shows.
+## Scripts may have been edited by hand, restored or re-extracted: read the values again (now if the screen shows).
 func _on_scripts_changed() -> void:
-	if not Global.is_busy() and not is_visible_in_tree():
-		_loaded = false
+	_loaded = false
+	if not is_visible_in_tree():
+		return
+	while Global.is_busy():
+		await Global.busy_changed
+	if not _loaded:
+		_load()
 
 
 func _load() -> void:
@@ -164,6 +170,27 @@ func _on_item_edited() -> void:
 	if row["value"] != null and is_equal_approx(v, float(row["value"])):
 		return
 	_run_tune(PackedStringArray(["set", row["id"], String.num(v, 6)]), "Set %s to %s." % [row["label"], _text(row, v)])
+
+
+## The selected value in the Inspector: what it is, where it lives, its range, and a reset.
+func _inspect() -> void:
+	var it := tree.get_selected()
+	if it == null or not it.get_metadata(0) is Dictionary:
+		return
+	var row: Dictionary = it.get_metadata(0)
+	var rows := [["Value", _text(row, row["value"])], ["Game value", _text(row, row["original"])],
+		["Changed", "Yes" if _changed(row) else "No"], ["Range", "%s to %s" % [_text(row, row["min"]), _text(row, row["max"])]],
+		["Whole numbers", "Yes" if row.get("integer", false) else "No"], ["Group", str(row["group"])],
+		["Id", str(row["id"]), "The name dcotemod tune uses: dcotemod tune set %s <value>" % row["id"]]]
+	for k in ["script", "file", "where"]:
+		if row.has(k):
+			rows.append([k.capitalize(), str(row[k])])
+	var buttons := []
+	if _changed(row):
+		buttons.append(["Reset to the Game's Value", _reset_selected, "Put the game's value back in the script"])
+	Global.inspect_info({"title": str(row["label"]), "sections": [
+		{"name": "Difficulty Value", "rows": rows, "buttons": buttons},
+		{"name": "About", "text": str(row["description"])}]})
 
 
 func _reset_selected() -> void:
