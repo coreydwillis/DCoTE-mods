@@ -25,6 +25,7 @@ theme_override_constants/v_separation = 8
 columns = 3
 
 [node name="GameLabel" type="Label" parent="Content/Grid"]
+unique_name_in_owner = true
 layout_mode = 2
 text = "Game Folder"
 
@@ -51,6 +52,7 @@ tooltip_text = "Find GOG and Steam installs"
 text = "Detect"
 
 [node name="WorkLabel" type="Label" parent="Content/Grid"]
+unique_name_in_owner = true
 layout_mode = 2
 text = "Work Folder"
 

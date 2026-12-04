@@ -317,6 +317,12 @@ func has_unsaved() -> bool:
 	return false
 
 
+## Closes every open script without asking (unsaved changes are lost): when leaving a project.
+func close_all() -> void:
+	for rel in order.duplicate():
+		close_script(rel, true)
+
+
 func close_script(rel: String, force := false) -> void:
 	if not docs.has(rel):
 		return

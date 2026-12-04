@@ -24,6 +24,8 @@ signal progress_changed(done: int, total: int, label: String)
 signal playback_changed(rel: String, playing: bool)
 ## The sound descriptions (subtitles, script uses, sound banks) or a note changed.
 signal sound_info_changed
+## A project was opened or closed, or its name or details changed.
+signal project_changed
 
 enum LogKind { NORMAL, COMMAND, ERROR, SUCCESS }
 
@@ -191,8 +193,170 @@ func game_dir() -> String:
 	return get_setting("game")
 
 
+## The open project's folder: its extracted scripts, notes and settings edits.
 func work_dir() -> String:
+	if _work_override != "":
+		return _work_override
 	return get_setting("work", OS.get_system_dir(OS.SYSTEM_DIR_DOCUMENTS).path_join("DCoTE-mods/work"))
+
+
+# ---- projects -----------------------------------------------------------------------------------
+# A project is a folder with a project.dcotemod file (a ConfigFile): the mod's name and details. The folder is
+# the work folder, so each project has its own extracted scripts, sound notes, settings edits and tuning.
+
+const PROJECT_FILE := "project.dcotemod"
+const MAX_RECENT := 10
+
+var project := ConfigFile.new()
+## Set by Main: before closing or switching projects, offers to save changed scripts, closes them, then calls
+## the Callable it is given.
+var leave_project := func(next: Callable) -> void: next.call()
+var has_project := false
+var _work_override := ""   # --project=<folder>: open a project for this run only, for testing
+
+
+## The folder new projects go in by default.
+func projects_root() -> String:
+	return OS.get_system_dir(OS.SYSTEM_DIR_DOCUMENTS).path_join("DCoTE-mods/projects")
+
+
+func project_name() -> String:
+	return String(project.get_value("project", "name", "")) if has_project else ""
+
+
+func project_value(key: String, fallback: Variant = "") -> Variant:
+	return project.get_value("project", key, fallback)
+
+
+func set_project_value(key: String, value: Variant) -> void:
+	if not has_project or project.get_value("project", key, null) == value:
+		return
+	project.set_value("project", key, value)
+	save_project()
+	project_changed.emit()
+
+
+func save_project() -> void:
+	if has_project:
+		project.save(work_dir().path_join(PROJECT_FILE))
+
+
+## Opens the project in dir. A folder without a project file (a work folder from before projects) becomes one,
+## named from the last mod pack export. remember: make it the project that opens next time.
+func open_project(dir: String, remember := true) -> bool:
+	dir = dir.replace("\\", "/").trim_suffix("/")
+	if not DirAccess.dir_exists_absolute(dir):
+		log_error("Project folder not found: " + dir)
+		_forget_recent(dir)
+		return false
+	var cfg := ConfigFile.new()
+	var file := dir.path_join(PROJECT_FILE)
+	if FileAccess.file_exists(file):
+		if cfg.load(file) != OK:
+			log_error("Could not read " + file)
+			return false
+	else:
+		cfg.set_value("project", "name", String(config.get_value("pack", "name", "My Mod")))
+		for k in ["author", "version", "description"]:
+			cfg.set_value("project", k, String(config.get_value("pack", k, "1.0" if k == "version" else "")))
+		if cfg.save(file) != OK:
+			log_error("Could not write " + file)
+			return false
+	project = cfg
+	has_project = true
+	_sound_info_loaded = false
+	sound_info = {}
+	_sound_info_text = ""
+	if remember:
+		_work_override = ""
+		config.set_value("paths", "project_open", "1")
+		_add_recent(dir)
+		set_setting("work", dir)   # saves the settings and tells every screen to reload
+	else:
+		_work_override = dir
+		settings_changed.emit("work")
+	_load_sound_notes()
+	refresh_script_status()
+	project_changed.emit()
+	log_message("Opened project %s (%s)" % [project_name(), dir.replace("/", "\\")], LogKind.SUCCESS)
+	return true
+
+
+## Makes a project folder and opens it; false if the folder already holds a project.
+func new_project(name: String, description: String, dir: String) -> bool:
+	dir = dir.replace("\\", "/").trim_suffix("/")
+	if FileAccess.file_exists(dir.path_join(PROJECT_FILE)):
+		log_error("There is a project in that folder already: " + dir)
+		return false
+	if DirAccess.make_dir_recursive_absolute(dir) != OK:
+		log_error("Could not make the folder " + dir)
+		return false
+	var cfg := ConfigFile.new()
+	cfg.set_value("project", "name", name)
+	cfg.set_value("project", "description", description)
+	cfg.set_value("project", "author", String(config.get_value("pack", "author", "")))
+	cfg.set_value("project", "version", "1.0")
+	if cfg.save(dir.path_join(PROJECT_FILE)) != OK:
+		log_error("Could not write the project file in " + dir)
+		return false
+	return open_project(dir)
+
+
+## Closes the project; the project list shows until one is opened. Save open scripts first.
+func close_project() -> void:
+	if not has_project:
+		return
+	has_project = false
+	if _work_override == "":
+		config.set_value("paths", "project_open", "0")
+		config.save(SETTINGS_PATH)
+	project_changed.emit()
+
+
+## Opens the project from last time, unless it was closed. Called once at startup.
+func open_last_project() -> void:
+	var test := cmd_arg("project")
+	if test != "":
+		open_project(test, false)
+		return
+	if get_setting("project_open", "1") == "0":
+		return
+	var dir := work_dir()
+	# a first run has no work folder yet: show the project list instead of making one
+	if DirAccess.dir_exists_absolute(dir):
+		open_project(dir)
+
+
+## Recent projects, newest first: [{"dir", "name"}] for folders that still have a project file.
+func recent_projects() -> Array:
+	var out := []
+	for d in config.get_value("projects", "recent", []):
+		var file := String(d).path_join(PROJECT_FILE)
+		if FileAccess.file_exists(file):
+			var cfg := ConfigFile.new()
+			cfg.load(file)
+			out.append({"dir": d, "name": String(cfg.get_value("project", "name", String(d).get_file()))})
+	return out
+
+
+func _add_recent(dir: String) -> void:
+	var list: Array = config.get_value("projects", "recent", [])
+	list.erase(dir)
+	list.push_front(dir)
+	config.set_value("projects", "recent", list.slice(0, MAX_RECENT))
+	config.save(SETTINGS_PATH)
+
+
+func _forget_recent(dir: String) -> void:
+	var list: Array = config.get_value("projects", "recent", [])
+	list.erase(dir)
+	config.set_value("projects", "recent", list)
+	config.save(SETTINGS_PATH)
+
+
+## Takes a project off the recent list; its folder is left as it is.
+func remove_recent(dir: String) -> void:
+	_forget_recent(dir)
 
 
 func sound_dir() -> String:

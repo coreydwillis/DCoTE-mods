@@ -11,10 +11,10 @@ folder; `build.ps1` puts both in `dist\`.
 
 **Help > Getting Started** opens this section.
 
-1. **Project > Project Settings**: pick the game folder. The work folder, where your copies of the scripts are kept,
-   is set for you.
-2. **Extract Scripts** (in the Mod dock) unpacks and decompiles the level scripts into the work folder. It takes
-   about a minute and is needed once.
+1. **Project > New Project**: name your mod and say what it does. Its folder is made for you in
+   `Documents\DCoTE-mods\projects`. Pick the game folder in **Project > Project Settings** if it was not found.
+2. **Extract Scripts** (in the Mod dock, or offered when the project is made) unpacks and decompiles the level
+   scripts into the project folder. It takes about half a minute and is needed once per project.
 3. Make your changes: edit scripts on the **Scripts** screen, or use the **Sounds**, **Settings** and
    **Difficulty** screens.
 4. **Run** (F5) builds the changed scripts, installs them into the game and starts it. **Build** (Alt+B) and
@@ -49,6 +49,23 @@ Godot's own (see [Look and feel](#look-and-feel)).
 | **Settings** | The 25 settings XMLs built into the game's exe, about 5,000 values in all: weapon damage and magazines, ammo capacity, pickups, AI health, senses and speeds, god mode, and more. Edit a value in the **Value** column; **Game Value** shows the original. Changes are kept in the work folder's `settings.json`, and Export Mod Pack puts them in a pack |
 | **Difficulty** | The values in the shared scripts that decide how hard the game is: the player's damage on each difficulty, the steps each difficulty adds to enemies, the health, aim, dodging and courage of each enemy class, and the AI's senses. Pick a **Preset** and press **Apply**, or edit values one by one; **Game Value** shows the original. These are script edits, so Build and Install them, or export a mod pack. See [difficulty.md](difficulty.md) |
 | **Levels** | A 3D view of every level, with the props placed in it. Pick a level and it is converted on first use (about ten seconds) and cached in the work folder. Fly with the right mouse button held and W A S D Q E, orbit with the middle button, pan with Shift + middle, zoom with the wheel, and press F to frame the selection. The tree lists the rooms and objects: tick them to show or hide them, select one and press **Isolate** to see it alone. **View** turns textures, baked lighting, lightmaps, untextured surfaces and wireframe on or off. **Export glTF** saves the level as a `.glb` for Blender |
+
+### Projects
+
+A project is one mod. It is a folder with a `project.dcotemod` file holding the mod's name, author, version and
+description, and the project's own extracted scripts, sound notes, settings edits and difficulty tuning.
+
+| Command | What it does |
+|---|---|
+| **Project > New Project** | Names a new mod and makes its folder |
+| **Project > Open Project** / **Open Recent** | Opens another project. Unsaved scripts are offered for saving first |
+| **Project > Save Project** | Saves the open scripts and the project file |
+| **Project > Close Project** | Goes back to the project list, where you can make, open or remove projects |
+| **Project > Project Settings** | The mod's name and details, the game folder and the project folder |
+
+The last project opens again at the next start. A work folder from before projects opens as a project named after
+your last mod pack export (or "My Mod"); rename it in Project Settings. Replaced sounds are written into the game
+folder, so they are shared by every project. The mod pack export takes the mod's name and details from the project.
 
 ### Mod packs
 
@@ -144,6 +161,8 @@ Keyboard shortcuts are input actions in Project Settings → Input Map.
 | `--sound-level=01_HOUSE` | Show the sounds of a level |
 | `--task=verify` | Start Verify Tool Chain, to see the progress bar; with `--screenshot` the task is stopped when the app quits |
 | `--tool=C:/path/dcotemod.exe` | Use another dcotemod.exe for this run only (the setting is not changed) |
+| `--project=C:/path/folder` | Open this project for this run only (it is not remembered) |
+| `--project-list=1` | Show the project list over the open project |
 | `--bottom=0` | Start with the bottom panel closed |
 | `--scale=1.5` | Use this interface scale instead of the saved or automatic one |
 | `--dialog=ProjectSettings` | Open a dialog (ProjectSettings, About, ExportPack) or the Editor menu (`Editor`) |

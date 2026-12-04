@@ -82,21 +82,17 @@ namespace DCoTEMods
             var failures = new List<string>();
             var trees = w.Trees().Select(t => (Tree: t, Bins: Directory.GetFiles(t.Bin, "*.bin", SearchOption.AllDirectories)
                 .Select(f => Path.GetRelativePath(t.Bin, f)).OrderBy(f => f, StringComparer.OrdinalIgnoreCase).ToList())).ToList();
-            int all = trees.Sum(t => t.Bins.Count), doneAll = 0;
+            var items = new List<string[]>();
             foreach (var (tree, bins) in trees)
             {
                 Console.WriteLine($"  decompiling {bins.Count} scripts" + (tree.Bundle != null ? $" of {tree.Bundle}" : "") + "...");
-                int n = 0;
-                foreach (string rel in bins)
-                {
-                    Progress.Report(doneAll++, all, "Decompiling scripts");
-                    string err = Toolchain.Decompile(tree.Bin, tree.Src, rel);
-                    if (err != null)
-                        failures.Add(Path.GetRelativePath(w.Root, Path.Combine(tree.Bin, rel)) + "\t" + err.Replace('\n', ' ').Replace('\r', ' '));
-                    if (++n % 1000 == 0)
-                        Console.WriteLine($"    {n}/{bins.Count}");
-                }
+                items.AddRange(bins.Select(rel => new[] { tree.Bin, tree.Src, rel }));
             }
+            // several worker processes at once
+            foreach (var r in Workers.Run(Workers.Decompile, items, Path.Combine(w.Scratch, "workers"), "Decompiling scripts")
+                         .Where(r => r.Status != "ok").OrderBy(r => r.Index))
+                failures.Add(Path.GetRelativePath(w.Root, Path.Combine(items[r.Index][0], items[r.Index][2])) + "\t" +
+                             (r.Error ?? "").Replace('\n', ' ').Replace('\r', ' '));
             w.SaveHashes();
             File.WriteAllLines(w.FailureFile, failures);
             Console.WriteLine($"Done in {sw.Elapsed.TotalSeconds:0}s: {w.SourceFiles().Count()} scripts decompiled to {w.Src}");
@@ -263,20 +259,19 @@ namespace DCoTEMods
 
                 var bins = Directory.GetFiles(w.Bin, "*.bin", SearchOption.AllDirectories).Select(f => Path.GetRelativePath(w.Bin, f)).ToList();
                 string rebin = Path.Combine(tmp, "rebin");
-                int ident = 0, size = 0, other = 0, decFail = 0, compFail = 0;
-                int scriptsDone = 0;
-                foreach (string rel in bins)
-                {
-                    Progress.Report(scriptsDone++, bins.Count, "Decompiling and recompiling scripts");
-                    if (Toolchain.Decompile(w.Bin, w.Src, rel) != null) { decFail++; continue; }
-                    if (Toolchain.Compile(w.Src, rebin, rel, w.Scratch) != null) { compFail++; continue; }
-                    string a = Path.Combine(w.Bin, rel), b = Path.Combine(rebin, rel);
-                    if (FilesEqual(a, b)) ident++;
-                    else if (new FileInfo(a).Length == new FileInfo(b).Length) size++;
-                    else other++;
-                }
+                // several worker processes at once
+                var items = bins.Select(rel => new[] { w.Bin, w.Src, rebin, rel }).ToList();
+                var counts = Workers.Run(Workers.RoundTrip, items, Path.Combine(tmp, "workers"), "Decompiling and recompiling scripts")
+                    .GroupBy(r => r.Status).ToDictionary(g => g.Key, g => g.Count());
+                int Count(string status) => counts.TryGetValue(status, out int n) ? n : 0;
+                int ident = Count("identical"), size = Count("size"), other = Count("different"),
+                    decFail = Count("decompile"), compFail = Count("compile");
                 Console.WriteLine($"Scripts: {bins.Count} - {ident} recompile identical, {size} same size, {other} different, " +
                                   $"{decFail} did not decompile, {compFail} did not recompile.");
+                Console.WriteLine(diff == 0
+                    ? "Tool chain OK: every bundle rebuilds byte for byte. A few scripts recompile differently or do not " +
+                      "decompile; that is normal, and the build uses their original compiled code."
+                    : "Tool chain problem: some bundles do not rebuild byte for byte (marked DIFFERS above).");
                 return diff == 0 ? 0 : 1;
             }
             finally

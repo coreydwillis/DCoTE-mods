@@ -38,14 +38,18 @@ static func make_id(pack_name: String) -> String:
 
 
 func popup_export() -> void:
+	if not Global.has_project:
+		Global.log_error("Open or create a project first: Project > New Project or Open Project.")
+		return
 	if not Global.is_game_valid():
 		Global.log_error("Set the game folder first (Project > Project Settings).")
 		return
 	var c := Global.config
-	name_edit.text = c.get_value(SECTION, "name", "My Mod")
-	version_edit.text = c.get_value(SECTION, "version", "1.0")
-	author_edit.text = c.get_value(SECTION, "author", "")
-	description_edit.text = c.get_value(SECTION, "description", "")
+	# the mod's name and details are the project's
+	name_edit.text = str(Global.project_value("name", "My Mod"))
+	version_edit.text = str(Global.project_value("version", "1.0"))
+	author_edit.text = str(Global.project_value("author", ""))
+	description_edit.text = str(Global.project_value("description", ""))
 	new_game.button_pressed = c.get_value(SECTION, "new_game", false)
 	enable_box.button_pressed = c.get_value(SECTION, "enable", true)
 	var sounds := 0
@@ -88,10 +92,10 @@ func _update() -> void:
 
 func _export() -> void:
 	var c := Global.config
-	c.set_value(SECTION, "name", name_edit.text.strip_edges())
-	c.set_value(SECTION, "version", version_edit.text.strip_edges())
-	c.set_value(SECTION, "author", author_edit.text.strip_edges())
-	c.set_value(SECTION, "description", description_edit.text.strip_edges())
+	Global.set_project_value("name", name_edit.text.strip_edges())
+	Global.set_project_value("version", version_edit.text.strip_edges())
+	Global.set_project_value("author", author_edit.text.strip_edges())
+	Global.set_project_value("description", description_edit.text.strip_edges())
 	c.set_value(SECTION, "new_game", new_game.button_pressed)
 	c.set_value(SECTION, "enable", enable_box.button_pressed)
 	c.save(Global.SETTINGS_PATH)

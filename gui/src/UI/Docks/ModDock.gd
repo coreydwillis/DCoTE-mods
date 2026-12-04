@@ -26,6 +26,7 @@ Start a New Game to see the changes: a saved game keeps the scripts it was saved
 	settings.pressed.connect(func() -> void: get_tree().call_group("project_settings", "popup_settings"))
 	buttons_box.add_child(settings)
 	Global.settings_changed.connect(func(_k: String) -> void: refresh())
+	Global.project_changed.connect(refresh)
 	Global.script_status_changed.connect(refresh)
 	Global.busy_changed.connect(_on_busy)
 	refresh()
@@ -60,6 +61,10 @@ func _row(tex: Texture2D, text: String, tooltip := "") -> void:
 func refresh() -> void:
 	for c in status_box.get_children():
 		c.queue_free()
+	if Global.has_project:
+		var desc := str(Global.project_value("description", ""))
+		_row(INFO_ICON, "Project: " + Global.project_name(), (desc + "
+" if desc != "" else "") + Global.work_dir().replace("/", "\\"))
 	var g := Global.game_dir()
 	if g == "":
 		_row(WARN_ICON, "Game folder not set", "Project > Project Settings")

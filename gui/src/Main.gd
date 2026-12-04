@@ -6,6 +6,8 @@ extends Control
 var _confirm_action := Callable()
 var _quitting := false
 var _quit_dialog: ConfirmationDialog
+var _leave_dialog: ConfirmationDialog
+var _leave_next := Callable()
 var _left_docks_dragged := false
 var _fitting := false
 var _refit := false
@@ -26,6 +28,14 @@ func _ready() -> void:
 	var min_size := Vector2(1000, 600) * Global.ui_scale()
 	get_window().min_size = Vector2i(mini(int(min_size.x), area.x), mini(int(min_size.y), area.y))
 	Global.confirm = _confirm
+	Global.leave_project = _leave_project
+	var dialog := preload("res://src/UI/ProjectManager/NewProjectDialog.gd").new()
+	dialog.name = "NewProjectDialog"
+	%Dialogs.add_child(dialog)
+	var projects := preload("res://src/UI/ProjectManager/ProjectManager.gd").new()
+	projects.name = "ProjectManager"
+	add_child(projects)   # the last child: drawn over the editor while no project is open
+	Global.project_changed.connect(_update_title)
 	confirm_dialog.confirmed.connect(_on_confirmed)
 	top_menu.main_screen_selected.connect(show_main_screen)
 	Global.main_screen_requested.connect(show_main_screen)
@@ -36,7 +46,7 @@ func _ready() -> void:
 	Global.log_message("DCoTE Mod Studio %s, Godot %s, interface scale %d%% (screen %d dpi)" % [
 		ProjectSettings.get_setting("application/config/version"), Engine.get_version_info()["string"],
 		roundi(Global.ui_scale() * 100), DisplayServer.screen_get_dpi()])
-	Global.refresh_script_status()
+	Global.open_last_project()
 	if Global.game_dir() == "":
 		Workflow.detect_game()
 		Global.busy_changed.connect(_first_run_check, CONNECT_ONE_SHOT)
@@ -85,8 +95,41 @@ func show_main_screen(screen_name: String) -> void:
 
 
 func _update_title() -> void:
-	var g := Global.game_dir()
-	get_window().title = ("%s - DCoTE Mod Studio" % g.get_file()) if g != "" else "DCoTE Mod Studio"
+	var p := Global.project_name()
+	get_window().title = ("%s - DCoTE Mod Studio" % p) if p != "" else "DCoTE Mod Studio"
+
+
+# ---- leaving a project (Global.leave_project) ---------------------------------------------------
+
+## Before closing or switching projects: offers to save changed scripts, closes the open ones, then runs next.
+func _leave_project(next: Callable) -> void:
+	_leave_next = next
+	if not script_editor.has_unsaved():
+		_finish_leaving()
+		return
+	if _leave_dialog == null:
+		_leave_dialog = ConfirmationDialog.new()
+		_leave_dialog.title = "Close Project"
+		_leave_dialog.dialog_text = "Save changes to the open scripts first?"
+		_leave_dialog.ok_button_text = "Save"
+		_leave_dialog.add_button("Don't Save", true, "dont_save")
+		_leave_dialog.confirmed.connect(func() -> void:
+			if script_editor.save_all():
+				_finish_leaving())
+		_leave_dialog.custom_action.connect(func(action: StringName) -> void:
+			if action == &"dont_save":
+				_leave_dialog.hide()
+				_finish_leaving())
+		%Dialogs.add_child(_leave_dialog)
+	_leave_dialog.popup_centered()
+
+
+func _finish_leaving() -> void:
+	script_editor.close_all()
+	var next := _leave_next
+	_leave_next = Callable()
+	if next.is_valid():
+		next.call()
 
 
 func _on_bottom_collapsed(collapsed: bool) -> void:
@@ -168,6 +211,9 @@ func _cmdline_actions() -> void:
 	if Global.cmd_arg("uses") != "" and sound != "":
 		await get_tree().create_timer(2.0).timeout
 		Workflow.find_sound_uses(%Sounds.selected)
+	# --project-list: show the project list (nothing is closed or saved)
+	if Global.cmd_arg("project-list") != "":
+		$ProjectManager.refresh(true)
 	# --task=verify: start a long task, to check the progress bar
 	if Global.cmd_arg("task") == "verify":
 		await get_tree().create_timer(1.5).timeout
@@ -183,6 +229,8 @@ func _cmdline_actions() -> void:
 		if d != null:
 			if d.has_method("popup_settings"):
 				d.popup_settings()
+			elif d.has_method("popup_new"):
+				d.popup_new()
 			else:
 				d.popup_centered()
 	var shot := Global.cmd_arg("screenshot")

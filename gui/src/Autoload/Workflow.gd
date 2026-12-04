@@ -17,6 +17,9 @@ func _ready() -> void:
 
 
 func _need_game() -> bool:
+	if not Global.has_project:
+		Global.log_error("Open or create a project first: Project > New Project or Open Project.")
+		return false
 	if Global.is_game_valid():
 		return true
 	Global.log_error("Set the game folder first: Project > Project Settings.")
@@ -62,6 +65,9 @@ func _after_extract(code: int, _out: String) -> void:
 
 ## Saves open scripts and rebuilds the changed ones. then_call(ok: bool) runs afterwards.
 func build(then_call := Callable()) -> void:
+	if not Global.has_project:
+		Global.log_error("Open or create a project first: Project > New Project or Open Project.")
+		return
 	if not Global.is_extracted():
 		Global.log_error("Extract the scripts first: Project > Extract Scripts.")
 		return
@@ -127,7 +133,15 @@ func _after_restore(_code: int, _out: String) -> void:
 
 func verify() -> void:
 	if _need_game():
-		Global.run(PackedStringArray(["verify"]) + Global.game_args())
+		Global.log_message("Verifying the tool chain: every bundle and script is unpacked, decompiled and rebuilt. This takes under a minute.")
+		Global.run(PackedStringArray(["verify"]) + Global.game_args(), _after_verify)
+
+
+func _after_verify(code: int, _out: String) -> void:
+	if code == 0:
+		Global.log_message("Tool chain OK.", Global.LogKind.SUCCESS)
+	else:
+		Global.log_error("Tool chain check failed: see the lines marked DIFFERS or ERROR above.")
 
 
 # ---- running the game ---------------------------------------------------------------------------

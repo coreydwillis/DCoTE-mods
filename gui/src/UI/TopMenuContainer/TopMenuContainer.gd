@@ -4,7 +4,7 @@ extends PanelContainer
 
 signal main_screen_selected(screen_name: String)
 
-enum ProjectMenu { SETTINGS, EXTRACT, BUILD, INSTALL, RESTORE, VERIFY, EXPORT_PACK, OPEN_PACKS, OPEN_GAME, OPEN_WORK, QUIT }
+enum ProjectMenu { NEW_PROJECT, OPEN_PROJECT, SAVE_PROJECT, CLOSE_PROJECT, SETTINGS, EXTRACT, BUILD, INSTALL, RESTORE, VERIFY, EXPORT_PACK, OPEN_PACKS, OPEN_GAME, OPEN_WORK, QUIT }
 enum EditorMenu { TOGGLE_BOTTOM, SCREENSHOT, FULLSCREEN, OPEN_DATA }
 enum HelpMenu { DOCS, SCRIPTING_DOCS, ISSUES, ABOUT, GETTING_STARTED }
 
@@ -16,6 +16,7 @@ enum HelpMenu { DOCS, SCRIPTING_DOCS, ISSUES, ABOUT, GETTING_STARTED }
 @onready var run_button: Button = %Run
 @onready var stop_button: Button = %Stop
 var _scale_menu: PopupMenu
+var _recent_menu: PopupMenu
 
 
 func _ready() -> void:
@@ -55,6 +56,15 @@ func set_main_screen(screen_name: String) -> void:
 
 func _setup_project_menu() -> void:
 	var m := project_menu
+	m.add_item("New Project...", ProjectMenu.NEW_PROJECT)
+	m.add_item("Open Project...", ProjectMenu.OPEN_PROJECT)
+	_recent_menu = PopupMenu.new()
+	_recent_menu.name = "RecentProjects"
+	_recent_menu.index_pressed.connect(_on_recent)
+	m.add_submenu_node_item("Open Recent", _recent_menu)
+	m.add_item("Save Project", ProjectMenu.SAVE_PROJECT)
+	m.add_item("Close Project", ProjectMenu.CLOSE_PROJECT)
+	m.add_separator()
 	m.add_item("Project Settings...", ProjectMenu.SETTINGS)
 	m.add_separator()
 	m.add_item("Extract Scripts...", ProjectMenu.EXTRACT)
@@ -73,6 +83,31 @@ func _setup_project_menu() -> void:
 	m.add_shortcut(shortcut_for("quit"), ProjectMenu.QUIT)
 	m.set_item_text(m.get_item_index(ProjectMenu.QUIT), "Quit")
 	m.id_pressed.connect(_on_project_menu)
+	m.about_to_popup.connect(_fill_recent)
+	m.set_item_tooltip(m.get_item_index(ProjectMenu.SAVE_PROJECT), "Saves the open scripts and the project's details")
+	m.set_item_tooltip(m.get_item_index(ProjectMenu.CLOSE_PROJECT), "Back to the project list")
+
+
+func _fill_recent() -> void:
+	_recent_menu.clear()
+	for p in Global.recent_projects():
+		_recent_menu.add_item(p["name"])
+		_recent_menu.set_item_metadata(_recent_menu.item_count - 1, p["dir"])
+		_recent_menu.set_item_tooltip(_recent_menu.item_count - 1, String(p["dir"]).replace("/", "\\"))
+		if Global.has_project and p["dir"] == Global.work_dir():
+			_recent_menu.set_item_disabled(_recent_menu.item_count - 1, true)   # the open one
+	if _recent_menu.item_count == 0:
+		_recent_menu.add_item("No recent projects")
+		_recent_menu.set_item_disabled(0, true)
+	var has := Global.has_project
+	for id in [ProjectMenu.SAVE_PROJECT, ProjectMenu.CLOSE_PROJECT, ProjectMenu.SETTINGS]:
+		project_menu.set_item_disabled(project_menu.get_item_index(id), not has)
+
+
+func _on_recent(index: int) -> void:
+	var dir = _recent_menu.get_item_metadata(index)
+	if dir != null:
+		Global.leave_project.call(Global.open_project.bind(dir))
 
 
 func _setup_editor_menu() -> void:
@@ -124,6 +159,16 @@ func _setup_help_menu() -> void:
 
 func _on_project_menu(id: int) -> void:
 	match id:
+		ProjectMenu.NEW_PROJECT:
+			get_tree().call_group("new_project", "popup_new")
+		ProjectMenu.OPEN_PROJECT:
+			preload("res://src/UI/ProjectManager/ProjectManager.gd").browse_project(self)
+		ProjectMenu.SAVE_PROJECT:
+			if Global.save_all_scripts.call():
+				Global.save_project()
+				Global.log_message("Saved project %s." % Global.project_name(), Global.LogKind.SUCCESS)
+		ProjectMenu.CLOSE_PROJECT:
+			Global.leave_project.call(Global.close_project)
 		ProjectMenu.SETTINGS:
 			get_tree().call_group("project_settings", "popup_settings")
 		ProjectMenu.EXTRACT:

@@ -26,6 +26,7 @@ namespace DCoTEMods
                 {
                     case "game": return Commands.Game(opts);
                     case "run": return Commands.Run(opts);
+                    case "worker": return Workers.Worker(args[1]);   // internal: see Workers.cs
                     case "extract": return Commands.Extract(opts);
                     case "build": return Commands.Build(opts);
                     case "install": return Commands.Install(opts);
