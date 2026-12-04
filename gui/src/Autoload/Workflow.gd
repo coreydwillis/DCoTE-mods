@@ -148,7 +148,10 @@ func launch_game() -> void:
 		Global.log_error("Game program not found: " + exe)
 		return
 	# "start /D" sets the working folder; the game expects to run from its Engine folder.
-	var pid := OS.create_process("cmd.exe", ["/c", "start", "", "/D", exe.get_base_dir().replace("/", "\\"), exe.replace("/", "\\")])
+	# start takes its first quoted argument as the window title. Godot drops an empty "" argument, which made start
+	# take the game's path as the title and run nothing, so the title must be non-empty and contain a space, which
+	# makes Godot quote it.
+	var pid := OS.create_process("cmd.exe", ["/c", "start", "Call of Cthulhu", "/D", exe.get_base_dir().replace("/", "\\"), exe.replace("/", "\\")])
 	if pid <= 0:
 		Global.log_error("Could not start " + exe)
 		return
