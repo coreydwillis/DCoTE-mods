@@ -19,6 +19,7 @@ tools work on the copy of the game you own, and this repository contains none of
 - [Documentation](#documentation)
 - [Project layout](#project-layout)
 - [Contributing](#contributing)
+- [About AI](#about-ai)
 - [Credits](#credits)
 - [License](#license)
 
@@ -127,6 +128,13 @@ Issues and pull requests are welcome. Two rules apply to everything in this repo
   Projects without a license are linked and credited, not copied.
 
 See [docs/README.md](docs/README.md) for more.
+
+## About AI
+
+The tools in this repository (the command-line tool, the Mod Studio and the format notes) were written with the help
+of an AI coding assistant, Claude, working under the maintainer's direction and review. The tools are for people
+making their own mods: the scripts, sounds, recordings, textures and text you put into a mod are meant to be your own
+human-made work. Please say so in your mod's description if you used AI to make any of its content.
 
 ## Credits
 
