@@ -199,6 +199,14 @@ func _cmdline_actions() -> void:
 	if sound != "":
 		show_main_screen("Sounds")
 		%Sounds.select_sound(sound)
+		if Global.cmd_arg("record") != "":   # --record=1: open the recorder too (testing)
+			get_tree().call_group.call_deferred("inspector", "open_recorder", sound)
+			var shot := Global.cmd_arg("screenshot")
+			if shot != "":
+				get_tree().create_timer(3.0).timeout.connect(func() -> void:
+					for w in get_tree().root.find_children("*", "Window", true, false):
+						if w.visible and w.has_method("open"):
+							w.get_texture().get_image().save_png(shot.get_basename() + "_recorder.png"))
 	for which in ["speaker", "level"]:
 		var v := Global.cmd_arg("sound-" + which)
 		if v != "":

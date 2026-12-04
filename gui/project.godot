@@ -181,3 +181,7 @@ goto_line={
 
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
+
+[audio]
+
+driver/enable_input=true

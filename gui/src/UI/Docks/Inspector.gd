@@ -22,6 +22,7 @@ var _play_button: Button
 
 
 func _ready() -> void:
+	add_to_group("inspector")
 	Global.selection_changed.connect(inspect)
 	Global.script_status_changed.connect(_refresh_if.bind("script"))
 	Global.sounds_changed.connect(_refresh_if.bind("sound"))
@@ -180,6 +181,7 @@ func _show_sound() -> void:
 		_button("Play Original", PLAY_ICON, "Play the game's own version", Global.play_sound.bind(rel, true))
 	_category("Actions")
 	_button("Replace...", LOAD_ICON, "Use your own audio file instead (.ogg, .wav, .mp3, .flac, .m4a, .wma, .aiff). It is converted to this sound's format, and the original is backed up. Close the game first", pick_replacement.bind(rel), busy)
+	_button("Record...", PLAY_ICON, "Record a new take with your microphone, with the words shown large, then trim it and use it", _open_recorder.bind(rel), busy)
 	var match_box := CheckBox.new()
 	match_box.text = "Match the original's volume"
 	match_box.tooltip_text = "Scale your sound to the loudness of the game's own one when replacing"
@@ -213,6 +215,21 @@ static func _ogg_format(head: PackedByteArray) -> String:
 			var rate := head.decode_u32(i + 12)
 			return "%s, %d Hz" % [["Mono", "Stereo"][ch - 1] if ch <= 2 else "%d channels" % ch, rate]
 	return ""
+
+
+var _recorder: Window
+
+
+func open_recorder(sound_rel: String) -> void:
+	_open_recorder(sound_rel)
+
+
+func _open_recorder(sound_rel: String) -> void:
+	if _recorder == null:
+		_recorder = preload("res://src/UI/Dialogs/Recorder.gd").new()
+		_recorder.visible = false
+		add_child(_recorder)
+	_recorder.open(sound_rel, String(Global.sound_info.get(sound_rel, {}).get("text", "")))
 
 
 ## Asks for an audio file and replaces the sound with it, converted to the sound's format.
