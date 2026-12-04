@@ -31,7 +31,11 @@ $running = Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -a
 if ($running) {
     throw "Close $(($running | ForEach-Object { $_.Name + '.exe' } | Sort-Object -Unique) -join ' and ') first: it runs from $dist, which the build replaces."
 }
-if (Test-Path $dist) { Remove-Item $dist -Recurse -Force }
+if (Test-Path $dist) {
+    # -NoGui rebuilds only dcotemod.exe: keep the Studio from the last full build
+    $keep = if ($NoGui) { @('DCoTEModStudio.exe', 'LICENSE-Godot.txt') } else { @() }
+    Get-ChildItem $dist | Where-Object { $keep -notcontains $_.Name } | Remove-Item -Recurse -Force
+}
 dotnet clean $proj -c Release -v quiet | Out-Null
 
 $publishArgs = @($proj, '-c', 'Release', '-r', 'win-x64', '-o', $dist, '-p:DebugType=none')

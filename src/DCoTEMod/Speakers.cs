@@ -15,7 +15,7 @@ namespace DCoTEMods
 {
     internal static class Speakers
     {
-        public const string Player = "Player";
+        public const string Player = "Player (Jack)";   // Jack Walters, the player character
         private const int NameOnly = -1;   // a character name seen in a script, not a line
 
         public readonly struct Found

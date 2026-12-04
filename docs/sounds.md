@@ -137,7 +137,7 @@ its text id, and the Sounds screen's **Speaker** column, the Inspector and `dcot
 
 | In the script | Speaker |
 |---|---|
-| `PlayerSay(601, 0)` | `Player` (Jack) |
+| `PlayerSay(601, 0)` | `Player (Jack)` |
 | `Say(cVar765, 2925, 1)`, with `cVar765 = GetCharacterByName("Police2")` | `Police2` |
 | `Say(Me, 3010, 1)` in `scripts\04_jail_break\brian\` | `Brian`, inferred: the deepest folder of the script that is a character's name elsewhere in the scripts |
 | `SayCutsceneCharacter("...", "Bip01busdriver Head", 476, ...)` | `Busdriver`, inferred from the head bone the cutscene animates |
