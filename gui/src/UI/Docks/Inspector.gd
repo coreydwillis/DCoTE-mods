@@ -288,6 +288,11 @@ func _show_sound_description() -> void:
 			_property("Speaker", info["speaker"], "Worked out from the script's folder or the cutscene, so less certain")
 		else:
 			_property("Speaker", info["speaker"], "From the scripts that play this line")
+		var who: String = info["speaker"]
+		_button("Show %s's Model" % who, SEARCH_ICON, "The Models screen, filtered to this character in every level",
+			func() -> void:
+				Global.main_screen_requested.emit("Models")
+				get_tree().call_group("models_screen", "filter_character", who))
 	elif rel.begins_with("Voice/"):
 		_property("Speaker", "Unknown", "No script plays this line by its number; the engine may pick it (enemy barks, for example)")
 	if info.has("banks"):

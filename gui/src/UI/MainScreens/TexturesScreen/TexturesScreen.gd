@@ -27,6 +27,8 @@ var export_button: Button
 var status_label: Label
 var show_option: OptionButton
 var used_list: ItemList
+var user_chip: Button
+var _user_filter := ""          # only textures a model whose name has this uses (set by the Models screen)
 var _big: Window
 var _file_dialog: FileDialog
 
@@ -67,6 +69,11 @@ func _ready() -> void:
 	show_option.tooltip_text = "Show only the textures characters or props use (level object files), as the Models screen reads them"
 	show_option.item_selected.connect(func(_i: int) -> void: _fill_grid())
 	head.add_child(show_option)
+	user_chip = Button.new()
+	user_chip.visible = false
+	user_chip.tooltip_text = "Showing only this model's textures. Click to show them all"
+	user_chip.pressed.connect(func() -> void: _set_user_filter(""))
+	head.add_child(user_chip)
 	grid = ItemList.new()
 	grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	grid.max_columns = 0
@@ -207,11 +214,27 @@ func _on_file_selected() -> void:
 
 
 ## Opens a file with a filter chosen (0 all, 1 characters, 2 props): the Models screen's Inspector links here.
-func show_file(rel: String, show: int) -> void:
+func show_file(rel: String, show: int, user := "") -> void:
 	show_option.select(show)
+	_set_user_filter(user, false)
 	if not _loaded:
 		_load_list()
 	_open(rel)
+
+
+## A prop is "o5" (matched exactly); a character by its name ("Cultist" matches "c2 Cultist Variant #1").
+func _is_user(label: String) -> bool:
+	if _user_filter.begins_with("o") and _user_filter.substr(1).is_valid_int():
+		return label == _user_filter
+	return label.containsn(_user_filter)
+
+
+func _set_user_filter(user: String, refill := true) -> void:
+	_user_filter = user
+	user_chip.text = "Used by %s  x" % ("Object " + user.substr(1) if user.begins_with("o") and user.substr(1).is_valid_int() else user)
+	user_chip.visible = user != ""
+	if refill:
+		_fill_grid()
 
 
 func _cache_dir(rel: String) -> String:
@@ -270,6 +293,8 @@ func _read_users() -> void:
 
 func _wanted(e: Dictionary) -> bool:
 	var u: Array = _users.get(e["id"], [])
+	if _user_filter != "" and not u.any(func(x: Array) -> bool: return _is_user(String(x[2]))):
+		return false
 	match show_option.selected:
 		1: return u.any(func(x: Array) -> bool: return x[0] == "character")
 		2: return u.any(func(x: Array) -> bool: return x[0] == "object")

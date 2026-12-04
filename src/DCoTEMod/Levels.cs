@@ -133,27 +133,44 @@ namespace DCoTEMods
         {
             string game = Game.Locate(opts);
             string name = opts.Positional.Count > 1 ? opts.Positional[1] : null;
+            if (name == null && opts.Flag("all"))
+            {
+                // every archive's contents, each line led by "ARCHIVE<tab>" (for the app's filters)
+                foreach (string n in XbdLevel.List(game))
+                {
+                    XbdLevel a;
+                    try { a = XbdLevel.Load(game, n); }
+                    catch (ToolException e) { Console.WriteLine($"{n}	Note: {e.Message}"); continue; }
+                    Console.WriteLine(n);
+                    foreach (string line in Lines(a)) Console.WriteLine(n + "	" + line);
+                }
+                return 0;
+            }
             if (name == null)
             {
                 foreach (string n in XbdLevel.List(game))
                     Console.WriteLine(n);
                 return 0;
             }
-            var x = XbdLevel.Load(game, ResolveXbd(game, name));
+            foreach (string line in Lines(XbdLevel.Load(game, ResolveXbd(game, name)))) Console.WriteLine(line);
+            return 0;
+        }
+
+        private static IEnumerable<string> Lines(XbdLevel x)
+        {
             foreach (var o in x.Objects)
             {
                 int tris = o.Shapes.Sum(s => s.Triangles().Count());
                 string kinds = string.Join(", ", o.Shapes.GroupBy(s => s.Kind).Select(g => $"{g.Count()} {g.Key}"));
-                Console.WriteLine($"{o.Index,3}  {o.Nodes.Count,5} nodes  {o.Shapes.Count,4} shapes ({kinds})  {tris,7} triangles");
+                yield return $"{o.Index,3}  {o.Nodes.Count,5} nodes  {o.Shapes.Count,4} shapes ({kinds})  {tris,7} triangles";
             }
             foreach (var c in x.Characters)
             {
                 var parts = c.Detailed.ToList();
                 int tris = parts.Sum(s => s.Triangles().Count());
-                Console.WriteLine($"c{c.Index,-3} {c.Name}  {c.Nodes.Count} bones  {parts.Count} parts  {tris} triangles");
+                yield return $"c{c.Index,-3} {c.Name}  {c.Nodes.Count} bones  {parts.Count} parts  {tris} triangles";
             }
-            foreach (var w in x.Warnings) Console.WriteLine("Note: " + w);
-            return 0;
+            foreach (var w in x.Warnings) yield return "Note: " + w;
         }
 
         private static string ResolveXbd(string game, string name) =>

@@ -17,7 +17,14 @@ var _model: Node3D
 var _object_label := ""
 var _shown: Array[MeshInstance3D] = []   # the parts with a texture: what framing fits
 
+const KINDS := ["Props and Characters", "Props", "Characters"]
+const ANY := ""
+
 var filter_edit: LineEdit
+var level_filter: OptionButton
+var kind_filter: OptionButton
+var character_filter: OptionButton
+var _pending := {}               # filter values asked for before the lists were filled: "level"/"character" -> value
 var tree: Tree
 var viewport_container: SubViewportContainer
 var viewport: SubViewport
@@ -34,13 +41,19 @@ func _ready() -> void:
 	Global.textures_changed.connect(_on_textures_changed)
 	split_offset = 0
 	var left := VBoxContainer.new()
-	left.custom_minimum_size.x = 220
+	left.custom_minimum_size.x = 260
 	add_child(left)
 	filter_edit = LineEdit.new()
-	filter_edit.placeholder_text = "Filter Levels"
+	filter_edit.placeholder_text = "Filter Models"
+	filter_edit.tooltip_text = "Matches a level, a character's name or an object number"
 	filter_edit.clear_button_enabled = true
 	filter_edit.text_changed.connect(func(_t: String) -> void: _fill_tree())
 	left.add_child(filter_edit)
+	level_filter = _option(left, "Only this level")
+	kind_filter = _option(left, "Props, characters or both")
+	for k in KINDS:
+		kind_filter.add_item(k)
+	character_filter = _option(left, "Only this character, in every level that has it")
 	tree = Tree.new()
 	tree.hide_root = true
 	tree.columns = 2
@@ -48,7 +61,6 @@ func _ready() -> void:
 	tree.set_column_custom_minimum_width(1, 70)
 	tree.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	tree.item_selected.connect(_on_tree_selected)
-	tree.item_collapsed.connect(_on_tree_collapsed)
 	left.add_child(tree)
 
 	var right := VBoxContainer.new()
@@ -138,51 +150,203 @@ func _run(args: PackedStringArray, on_done: Callable) -> void:
 	Global.run(args + Global.game_args(), on_done, true)
 
 
+func _option(parent: Control, tip: String) -> OptionButton:
+	var o := OptionButton.new()
+	o.tooltip_text = tip
+	o.fit_to_longest_item = false
+	o.item_selected.connect(func(_i: int) -> void: _fill_tree())
+	parent.add_child(o)
+	return o
+
+
+## Every level's props and characters in one call (dcotemod model list --all), so the filters can search them all.
 func _load_archives() -> void:
 	if not Global.is_game_valid():
 		status_label.text = "Set the game folder first (Project > Project Settings)."
 		return
 	_loaded = true
-	_run(PackedStringArray(["model", "list"]), func(code: int, out: String) -> void:
+	status_label.text = "Reading the levels..."
+	_run(PackedStringArray(["model", "list", "--all"]), func(code: int, out: String) -> void:
 		_archives.clear()
+		_contents.clear()
 		if code != 0:
 			_loaded = false
 			status_label.text = "Could not list the levels. See the Output panel."
 			return
 		for l in out.split("\n", false):
-			if l.strip_edges() != "" and not l.begins_with("Note"):
-				_archives.append(l.strip_edges())
+			var tab := l.find("\t")
+			if tab < 0:
+				if l.strip_edges() != "" and not l.begins_with("Note"):
+					_archives.append(l.strip_edges())
+					_contents[l.strip_edges()] = []
+				continue
+			var a := l.left(tab)
+			var e := _parse(l.substr(tab + 1))
+			if not e.is_empty() and _contents.has(a):
+				_contents[a].append(e)
+		for a in _contents:
+			(_contents[a] as Array).sort_custom(func(x: Array, y: Array) -> bool: return x[0] > y[0] if x[0] != y[0] else x[1].naturalnocasecmp_to(y[1]) < 0)
+		_fill_lists()
 		_fill_tree()
+		status_label.text = "Open a level on the left and pick a prop or character."
+		if _pending.has("object"):
+			var o: Array = _pending["object"]
+			_pending.erase("object")
+			show_object(o[0], o[1])
 		var wanted := Global.cmd_arg("model")   # --model=<archive>:<id> (testing)
 		if wanted != "":
-			_read_archive(wanted.get_slice(":", 0), wanted.get_slice(":", 1)))
+			show_object(wanted.get_slice(":", 0), wanted.get_slice(":", 1))
+		if Global.cmd_arg("model-character") != "":
+			filter_character(Global.cmd_arg("model-character")))
 
 
-## The tree: a row per level; under it, once read, its props and characters.
+## One line of dcotemod model list: [group, id, label, triangles, detail], or [] for a note.
+func _parse(line: String) -> Array:
+	# "  3     12 nodes     4 shapes (4 normal)     812 triangles", or for a character
+	# "c2    Cultist Variant #1  38 bones  2 parts  2410 triangles"
+	var t := line.strip_edges()
+	var id := t.get_slice(" ", 0)
+	var tris := 0
+	var m := RegEx.create_from_string("(\\d+) triangles").search(t)
+	if m:
+		tris = int(m.get_string(1))
+	if id.is_valid_int():
+		return ["Props", id, "Object " + id, _thousands(tris), t.substr(id.length()).strip_edges()]
+	if id.begins_with("c") and id.substr(1).is_valid_int():
+		var rest := t.substr(id.length()).strip_edges()
+		var name := rest.split("  ", false)[0] if rest != "" else "Character " + id.substr(1)
+		return ["Characters", id, name, _thousands(tris), rest]
+	return []
+
+
+## A character's name without its variant ("Cultist Variant #1" -> "Cultist"), for the Character filter.
+static func character_name(label: String) -> String:
+	var n := label
+	for cut in [" Variant", " #", " - "]:
+		var k := n.find(cut)
+		if k > 0:
+			n = n.left(k)
+	return n.strip_edges()
+
+
+func _fill_lists() -> void:
+	var lv := [["All Levels", ANY]]
+	for a in _archives:
+		lv.append(["%s (%d)" % [a, _contents[a].size()], a])
+	_set_items(level_filter, lv, "level")
+	var names := {}
+	for a in _archives:
+		for e in _contents[a]:
+			if e[0] == "Characters":
+				var n := character_name(e[2])
+				names[n] = names.get(n, 0) + 1
+	var keys := names.keys()
+	keys.sort_custom(func(x: String, y: String) -> bool: return x.naturalnocasecmp_to(y) < 0)
+	var ch := [["All Characters", ANY]]
+	for n in keys:
+		ch.append(["%s (%d)" % [n, names[n]], n])
+	_set_items(character_filter, ch, "character")
+
+
+func _set_items(o: OptionButton, items: Array, which: String) -> void:
+	var keep: String = o.get_item_metadata(o.selected) if o.selected >= 0 else ANY
+	if _pending.has(which):
+		keep = _pending[which]
+		_pending.erase(which)
+	o.clear()
+	var sel := 0
+	for i in items.size():
+		o.add_item(items[i][0])
+		o.set_item_metadata(i, items[i][1])
+		if items[i][1] == keep:
+			sel = i
+	o.select(sel)
+
+
+func _selected(o: OptionButton) -> String:
+	return o.get_item_metadata(o.selected) if o.selected >= 0 and o.get_item_metadata(o.selected) != null else ANY
+
+
+## Sets a filter from another screen: which is "level" or "character" (a name as the Character list shows it, or a
+## speaker such as "Player (Jack)"). Clears the others so the result is not hidden.
+func choose_filter(which: String, value: String) -> void:
+	if which == "character":
+		value = "Jack" if value.begins_with("Player") else character_name(value)
+	filter_edit.text = ""
+	kind_filter.select(KINDS.find("Characters") if which == "character" else 0)
+	if which == "character":
+		_choose(level_filter, ANY)
+	else:
+		_choose(character_filter, ANY)
+	var o := character_filter if which == "character" else level_filter
+	if not _choose(o, value):
+		_pending[which] = value
+	_fill_tree()
+	if not _loaded:
+		_load_archives()
+
+
+func _choose(o: OptionButton, value: String) -> bool:
+	for i in o.item_count:
+		if o.get_item_metadata(i) == value:
+			o.select(i)
+			return true
+	if value == ANY and o.item_count > 0:
+		o.select(0)
+	return value == ANY
+
+
+func filter_character(name: String) -> void:
+	choose_filter("character", name)
+
+
+func filter_level(archive: String) -> void:
+	choose_filter("level", archive)
+
+
+## The tree: a row per level with its props and characters, as the filters allow.
 func _fill_tree() -> void:
 	tree.clear()
 	var root := tree.create_item()
 	var f := filter_edit.text.strip_edges()
+	var want_level := _selected(level_filter)
+	var want_kind: String = KINDS[kind_filter.selected] if kind_filter.selected > 0 else ""
+	var want_char := _selected(character_filter)
+	var narrowed := f != "" or want_kind != "" or want_char != ANY
+	var shown := 0
 	for a in _archives:
-		if f != "" and not a.containsn(f):
+		if want_level != ANY and a != want_level:
+			continue
+		var level_matches := f != "" and a.containsn(f)
+		var rows: Array = []
+		for e in _contents.get(a, []):
+			if want_kind != "" and e[0] != want_kind:
+				continue
+			if want_char != ANY and (e[0] != "Characters" or character_name(e[2]) != want_char):
+				continue
+			if f != "" and not level_matches and not (e[2].containsn(f) or e[1] == f):
+				continue
+			rows.append(e)
+		if narrowed and rows.is_empty():
 			continue
 		var level := tree.create_item(root)
 		level.set_text(0, a)
+		level.set_text(1, str(rows.size()))
+		level.set_custom_color(1, Color(1, 1, 1, 0.5))
+		level.set_text_alignment(1, HORIZONTAL_ALIGNMENT_RIGHT)
 		level.set_metadata(0, {"archive": a})
-		if not _contents.has(a):
-			tree.create_item(level).set_text(0, "Reading...")   # gives it an arrow; read on first expand
-			level.collapsed = true
-			continue
-		level.collapsed = a != _archive
+		level.collapsed = not (a == _archive or (narrowed and not level_matches) or want_level != ANY)
 		var groups := {}
-		for e in _contents[a]:
+		for e in rows:
 			if not groups.has(e[0]):
 				var g := tree.create_item(level)
 				g.set_selectable(0, false)
 				g.set_selectable(1, false)
 				g.set_custom_color(0, Color(1, 1, 1, 0.55))
-				groups[e[0]] = g
-			var it := tree.create_item(groups[e[0]])
+				groups[e[0]] = [g, 0]
+			groups[e[0]][1] += 1
+			shown += 1
+			var it := tree.create_item(groups[e[0]][0])
 			it.set_text(0, e[2])
 			it.set_text(1, e[3])
 			it.set_text_alignment(1, HORIZONTAL_ALIGNMENT_RIGHT)
@@ -193,17 +357,9 @@ func _fill_tree() -> void:
 			if a == _archive and e[1] == _object:
 				it.select(0)
 		for g: String in groups:
-			var n := 0
-			for e in _contents[a]:
-				if e[0] == g:
-					n += 1
-			(groups[g] as TreeItem).set_text(0, "%s (%d)" % [g, n])
-
-
-func _on_tree_collapsed(item: TreeItem) -> void:
-	var m = item.get_metadata(0)
-	if not item.collapsed and m is Dictionary and not m.has("id") and not _contents.has(m["archive"]):
-		_read_archive(m["archive"])
+			(groups[g][0] as TreeItem).set_text(0, "%s (%d)" % [g, groups[g][1]])
+	if narrowed and _loaded:
+		status_label.text = "%d match%s." % [shown, "" if shown == 1 else "es"]
 
 
 func _on_tree_selected() -> void:
@@ -214,8 +370,6 @@ func _on_tree_selected() -> void:
 	if m.has("id"):
 		_archive = m["archive"]
 		_open_object(m["id"], m["label"])
-	elif not _contents.has(m["archive"]):
-		_read_archive(m["archive"])
 	else:
 		it.collapsed = not it.collapsed
 
@@ -229,50 +383,23 @@ static func _thousands(n: int) -> String:
 	return s + out
 
 
-## Reads what an archive holds (dcotemod model list <archive>) into the tree, then opens then_id if given.
-func _read_archive(archive: String, then_id := "") -> void:
-	status_label.text = "Reading %s..." % archive
-	_run(PackedStringArray(["model", "list", archive]), func(code: int, out: String) -> void:
-		if code != 0:
-			status_label.text = "Could not read %s. See the Output panel." % archive
-			return
-		var entries: Array = []
-		for l in out.split("\n", false):
-			# "  3     12 nodes     4 shapes (4 normal)     812 triangles", or for a character
-			# "  c2    Cultist Variant #1     38 bones     2 shapes     2410 triangles"
-			var t := l.strip_edges()
-			var id := t.get_slice(" ", 0)
-			var tris := 0
-			var m := RegEx.create_from_string("(\\d+) triangles").search(t)
-			if m:
-				tris = int(m.get_string(1))
-			if id.is_valid_int():
-				entries.append(["Props", id, "Object " + id, _thousands(tris), t.substr(id.length()).strip_edges()])
-			elif id.begins_with("c") and id.substr(1).is_valid_int():
-				var rest := t.substr(id.length()).strip_edges()
-				var name := rest.split("  ", false)[0] if rest != "" else "Character " + id.substr(1)
-				entries.append(["Characters", id, name, _thousands(tris), rest])
-		entries.sort_custom(func(x: Array, y: Array) -> bool: return x[0] > y[0] if x[0] != y[0] else x[1].naturalnocasecmp_to(y[1]) < 0)
-		_contents[archive] = entries
-		if then_id != "":
-			_archive = archive
-			_object = then_id
-		elif _archive == "":
-			_archive = archive
-		_fill_tree()
-		for level in tree.get_root().get_children():
-			if level.get_text(0) == archive:
-				level.collapsed = false
-		status_label.text = "%s: %d props and characters. Pick one." % [archive, entries.size()]
-		if then_id != "":
-			for e in entries:
-				if e[1] == then_id:
-					_open_object(then_id, e[2]))
-
-
 ## Opens one object of an archive (the Textures screen's Used By list).
 func show_object(archive: String, id: String) -> void:
-	_read_archive(archive, id)
+	if not _loaded:
+		_pending["object"] = [archive, id]
+		_load_archives()
+		return
+	_archive = archive
+	_object = id
+	# show it whatever the filters were: only its level
+	filter_edit.text = ""
+	kind_filter.select(0)
+	_choose(character_filter, ANY)
+	_choose(level_filter, archive)
+	_fill_tree()
+	for e in _contents.get(archive, []):
+		if e[1] == id:
+			_open_object(id, e[2])
 
 
 ## A texture changed: drop the conversions that may show it, and convert the open object again.
@@ -378,17 +505,28 @@ func _inspect(verts: int, tris: int, meshes: int, textures: int) -> void:
 		if m:
 			rows.append(["Bones", m.get_string(1)])
 	var sections := [{"name": "Model", "rows": rows}]
+	var archive := _archive
+	var sound_level := RegEx.create_from_string("_PT\\d+$").sub(archive, "")
+	var buttons := []
 	if character:
-		var name := _object_label
-		var speaker := "Player (Jack)" if name.begins_with("Jack") else name
-		var archive := _archive
-		sections.append({"name": "Character", "buttons": [
-			["Voice Lines of " + speaker, func() -> void: Global.sound_filter_requested.emit("speaker", speaker),
-				"The Sounds screen, filtered to this character's lines (named characters only)"],
-			["Textures in " + archive, func() -> void:
-				Global.main_screen_requested.emit("Textures")
-				get_tree().call_group("textures_screen", "show_file", "Resources\\Xbox\\%s.pc.xbd" % archive, 1),
-				"This level's character textures (skins and normal maps)"]]})
+		var name := character_name(_object_label)
+		var speaker := "Player (Jack)" if name == "Jack" else name
+		buttons.append(["Voice Lines of " + speaker, func() -> void: Global.sound_filter_requested.emit("speaker", speaker),
+			"The Sounds screen, filtered to this character's lines (named characters only)"])
+		buttons.append(["%s in Every Level" % name, func() -> void: choose_filter("character", name),
+			"Filter this list to this character in every level"])
+		buttons.append(["Textures of " + name, func() -> void:
+			Global.main_screen_requested.emit("Textures")
+			get_tree().call_group("textures_screen", "show_file", "Resources\\Xbox\\%s.pc.xbd" % archive, 1, name),
+			"The textures this character uses (skins and normal maps), in %s.pc.xbd" % archive])
+	else:
+		buttons.append(["Textures of Object " + _object, func() -> void:
+			Global.main_screen_requested.emit("Textures")
+			get_tree().call_group("textures_screen", "show_file", "Resources\\Xbox\\%s.pc.xbd" % archive, 2, "o" + _object),
+			"The textures this prop uses"])
+	buttons.append(["Sounds of " + sound_level, func() -> void: Global.sound_filter_requested.emit("level", sound_level),
+		"The Sounds screen, filtered to this level's sounds"])
+	sections.append({"name": "Links", "buttons": buttons})
 	Global.inspect_info({"title": _object_label, "sections": sections})
 
 

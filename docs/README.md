@@ -15,7 +15,7 @@
 - [Sounds](sounds.md)
   - [Sound catalog](sound-catalog/README.md)
 - [Roadmap](roadmap.md)
-- [What could be modded next](notes/whats-possible.md): level editing, hit boxes, animations, text
+- [Roadmap](roadmap.md#feature-feasibility): what works, and what is known about level editing, hit boxes, animations
 
 ## Ground rules for contributions
 

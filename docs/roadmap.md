@@ -45,23 +45,131 @@
 | ❓ | A new sound file with a new number |
 | ✅ | Sound browser: play any sound, replace or restore it, and list the scripts that play it (`dcotemod sound`, Sounds section) |
 
-## Levels and art
+## Levels, models and art
 
 | | Item |
 |---|---|
-| ✅ | Viewing levels: `dcotemod level export` and the Levels screen convert every level's rooms, props and textures to glTF (all 27 levels convert; checked visually on chapter 1) |
-| 🧪 | Characters and animated objects (skinned meshes in the `CHAR` chunk): not converted yet |
+| ✅ | Viewing levels: `dcotemod level export` and the Levels screen convert every level's rooms, props and textures to glTF (all 27 levels convert; checked visually on chapter 1). Animated props are hidden by default (View menu) |
+| ✅ | Models screen: every prop and character of every level, filtered by level, kind and character, in 3D with stats; export to glTF |
+| ✅ | Characters (skinned meshes in `CHAR`) shown in their rest pose |
+| ✅ | Links between screens: a character to its voice lines, its textures and the same character in other levels; a sound's speaker to their model; a texture to the models that use it |
+| ✅ | Textures: view every texture of a `.pc.xbd`, `.pc.naf` or `.bmp`, see which models use it, replace it or restore it, written to the mods folder |
+| 🧪 | Replaced menu pictures (such as `MainMenu\SEPIA_OVERLAY.tga`) in the game. The game loads these through `d3dx9_28.dll`, which the mods-folder hook did not cover; HD Patch PR #9 adds it. Needs the new `CoCHD_Setup.exe` installed and a check in game |
+| 🧪 | Replaced level textures in the game |
 | ❓ | New areas. These need geometry (`.naf`), navigation (`.AI*`) and packed data (`.xbd`); a long way off |
-| 🛠 | Taking apart and rebuilding `.xbd`. sucklead's xbdsplit has no license, so this would be a new implementation from the format notes, or would need sucklead's permission |
-| 🛠 | Textures. The same applies to sucklead's DCoTETex |
+
+## Text
+
+| | Item |
+|---|---|
+| ✅ | `dcotemod text list/get/set/reset`: edit any line of the text tables (subtitles, item names, prompts). The edited archive goes to the mods folder |
+| ✅ | Editing a voice line's subtitle in the Inspector, and the offer to after replacing or recording a line |
+| 🧪 | Edited text showing in the game |
+| 🛠 | A Text screen listing every line with its archive and the script lines that show it |
+| 🛠 | Field-based script editing: show the words next to a call that takes a text id, and edit them through the text tables |
+| 🛠 | Mod packs carrying text and texture edits (they hold script edits, settings and files today) |
+
+## Recording
+
+| | Item |
+|---|---|
+| ✅ | Record a voice line over the original: microphone choice, the script line shown large, waveform, trim, trim silence, and Play Original for reference |
+
+## Feature feasibility
+
+What is known about features that are not built yet: what was checked, what is a guess, and how hard each looks.
+Update this as more is learned. Everything was looked at in the GOG build.
+
+### Where things are
+
+A level's `.xbd` in `Resources\Xbox` is a chunk archive (see [levels-and-objects.md](formats/levels-and-objects.md)).
+`01_HOUSE.xbd` holds, in order:
+
+| Chunk | Size in 01_HOUSE | What it is | Status |
+|---|---|---|---|
+| `RESL` | 12.9 MB | Resource list. Its size and the names in it (an animation name such as `CULTIST2_FIRE_EXD`) suggest the animations | Not read yet |
+| `DYNL` | 1.0 MB | The props: node trees and meshes | Read (Models screen) |
+| `LNGL` | 57 KB | The level's text | Read and written (`dcotemod text`) |
+| `CHAR` | 444 KB | The characters: skeleton, skinned meshes | Read (Models screen) |
+| `DOBS` | 346 KB | Dynamic objects by name: doors, triggers, physics props, spawn and sound points | Names found, rest not read |
+| `PHYS` | 141 KB | Physics: by its name and its float data, most likely collision shapes | Not read yet |
+
+The level geometry itself (rooms, walls, floors) is in `Backgrounds\<LEVEL>\NifExport.naf` and `.pc.naf`, with
+`PVS.txt` and `PLS.txt` (which rooms see and light which), `rooms.txt` and `banks.inf`.
+
+### Summary
+
+| Feature | Status | Feasibility | Next step |
+|---|---|---|---|
+| Animations (play them in the Models screen, export them) | ❓ | Hard: `RESL` must be decoded | Find the per-bone key layout in `RESL` |
+| Moving props in a level | ❓ | Likely for props, with care | Change one prop's root matrix in `DYNL` and look in game |
+| Moving doors, triggers, spawn points | ❓ | Unknown until `DOBS` is decoded | Decode the data after the `DOBS` name table |
+| Placing things with scripts | ✅ | Possible today | Scripts spawn characters at named points, open doors, move cameras |
+| Hit boxes and collision | ❓ | Possibly, by editing values in place | Grow one bone record in `CHAR` and test shots |
+| Editing walls and floors | 🛠 | Not realistic in place | Would need a level compiler |
+| New areas | 🛠 | Very hard | Geometry, navigation and packed data together |
+| Text in pictures | ✅ | Possible today | Replace the texture |
+| Shaders, `IoTables`, `Settings` folders | ❓ | Not looked at | Read them |
+
+### Animations
+
+**Not readable yet.** Characters show in their rest pose. Each character in `CHAR` ends with a list of pairs of u32
+that most likely point at its animations, and `RESL` is large enough and has animation-like names in it. Playing
+animations needs `RESL` decoded: likely per bone, keys of rotation (quaternions, maybe compressed) and position.
+This is the biggest remaining piece of work on the formats. Animated props in `DYNL` (skinned, such as object 9 in
+01_HOUSE, a pair of arms) are correct in their rest pose, which places them oddly; the Levels screen hides them.
+Trololp's COC_DCoTE_export (no license, so only read for reference) may describe more of it.
+
+### Moving objects (level editing)
+
+**Likely possible for props, with care.** A prop's place is the world matrix of its root node in `DYNL`, a plain 4x4
+float matrix that the reader already finds. Changing those 64 bytes keeps the file the same size, so an edited
+`.xbd` can go in the mods folder like a texture or text edit. Not known yet:
+
+- whether the game also keeps the prop's position somewhere else (`DOBS` names many of the same objects, and has
+  data after its name table that is not decoded);
+- whether a moved prop's collision moves with it (see hit boxes below);
+- which room a prop belongs to for drawing: a prop moved into another room may not be drawn there (the rooms and
+  their visibility are in `NifExport.naf` and `PVS.txt`).
+
+Scripts already place many things at run time, so a lot of "level editing" is possible today through scripts: the
+Scripts screen and the function list show which calls take positions.
+
+`DOBS` starts with a u32 (2) and a u32 count (626 in 01_HOUSE), then a 260-byte record per object that begins with
+its name (such as `BEDROOM_DOOR_01`, `CYLINDER_TRIG_EXTERNAL01`, `PLANAR_TRIG_INTERNAL_01`). The records are mostly
+zero after the name; the rest of the chunk (about 190 KB) follows the table and is likely where shapes and positions
+are. Decoding it is the next step for both object placement and triggers.
+
+The level geometry (walls and floors) is harder: rooms are packed with portals, visibility lists and lightmaps that
+all depend on each other. Editing it in place is not realistic; adding rooms would need a level compiler.
+
+### Hit boxes and collision
+
+**Not possible yet; probably `PHYS`.** The chunk starts with a u32 (1), a float (2.9), then counts and many floats
+that look like positions. The named trigger volumes are in `DOBS`. Characters have 24-byte records per bone in
+`CHAR` (a node id and five floats) that look like hit capsules or ragdoll sizes; these are read but not used.
+Changing a value there keeps the size, so it could be tried once a record is understood: making a bone's capsule
+larger and seeing whether shots hit more easily would confirm it.
+
+### How the game loads modded files
+
+The HD Patch hook redirects files the game opens as `..\X` to `<game>\mods\X`, by hooking the exe's own
+`CreateFileA` and `GetFileAttributesA`. Pictures loaded through `D3DXCreateTextureFromFile(Ex)A` are opened by
+`d3dx9_28.dll` itself, so they missed the redirect until PR #9 hooked those calls too. Any other file type that
+does not change in game may be loaded by another DLL the same way: check its imports first.
+
+### Other projects to learn from
+
+- **sucklead's DCoTETools** (MIT, used here): the script tool chain; its site documents the script functions.
+- **sucklead's xbdsplit, DCoTEPatch, DCoTETex, DCoTEIDE** (no license: link only): an archive splitter, a patch,
+  a texture tool and a script IDE. Their behaviour can be described here but no code copied.
+- **Trololp's COC_DCoTE_export** (no license: reference only): level and object export, the start of the format notes.
 
 ## Tooling
 
 | | Item |
 |---|---|
 | ✅ | Mod packs applied through a `mods\` folder (DCoTEHook's layout) instead of overwriting `Scripts\`; the HD Patch's CoCHD.asi reads it, and the launcher has a Mods tab |
-| ✅ | DCoTE Mod Studio (Godot app). Game section (paths, extract/build/install/restore/verify), Scripts section (tree, search, editor with completion, build + install), Sounds section (browse, play, replace, restore, find uses) |
-| ✅ | Mod Studio: a Settings screen for the 25 XMLs built into the exe, and Export Mod Pack |
+| ✅ | DCoTE Mod Studio (Godot app): Scripts, Sounds, Settings, Difficulty, Levels, Textures and Models screens, a project manager, and an Inspector |
 | ✅ | A mod pack format: script find/replace edits, settings values and replacement files, applied on the player's own copy, so packs hold no game content ([mod-packs.md](mod-packs.md)) |
-| ✅ | Mod Studio: Difficulty screen and Levels 3D viewer |
 | 🛠 | Mod packs: new scripts (not only edits), zip import on the launcher's Mods tab, and finding what AllowDebugMenu opens |

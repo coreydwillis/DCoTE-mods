@@ -23,6 +23,7 @@ var device_menu: OptionButton
 var script_label: Label
 var record_button: Button
 var play_button: Button
+var original_button: Button
 var use_button: Button
 var silence_button: Button
 var wave: Control
@@ -89,6 +90,7 @@ func _ready() -> void:
 	v.add_child(row)
 	record_button = _button(row, "Record", "Start recording (Space)", _toggle_record)
 	play_button = _button(row, "Play", "Play the trimmed take", _toggle_play)
+	original_button = _button(row, "Play Original", "Listen to the game's own version (the original, even if it is replaced), for reference", _toggle_original)
 	silence_button = _button(row, "Trim Silence", "Cut the quiet start and end, and shorten pauses longer than %.2f s" % KEEP_GAP, _trim_silence)
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -101,6 +103,7 @@ func _ready() -> void:
 
 	_player = AudioStreamPlayer.new()
 	_player.finished.connect(func() -> void: play_button.text = "Play")
+	Global.playback_changed.connect(_on_playback)
 	add_child(_player)
 	_update()
 
@@ -227,6 +230,7 @@ func _toggle_record() -> void:
 		end_slider.set_value_no_signal(1.0)
 	else:
 		_player.stop()
+		Global.stop_sound()
 		_record.set_recording_active(true)
 	_update()
 
@@ -253,6 +257,20 @@ func _trimmed() -> PackedFloat32Array:
 	return _samples.slice(a, maxi(a + 1, b))
 
 
+func _toggle_original() -> void:
+	if Global.playing_rel == sound_rel:
+		Global.stop_sound()
+		return
+	_player.stop()
+	play_button.text = "Play"
+	Global.play_sound(sound_rel, true)
+
+
+func _on_playback(which: String, playing: bool) -> void:
+	if which == sound_rel and original_button:
+		original_button.text = "Stop Original" if playing else "Play Original"
+
+
 func _toggle_play() -> void:
 	if _player.playing:
 		_player.stop()
@@ -260,6 +278,7 @@ func _toggle_play() -> void:
 		return
 	if _samples.is_empty():
 		return
+	Global.stop_sound()
 	_player.stream = _wav(_trimmed())
 	_player.play()
 	play_button.text = "Stop"
@@ -343,6 +362,7 @@ func _update() -> void:
 	record_button.text = "Stop" if recording else ("Record Again" if not _samples.is_empty() else "Record")
 	play_button.disabled = _samples.is_empty() or recording
 	silence_button.disabled = _samples.is_empty() or recording
+	original_button.disabled = recording
 	use_button.disabled = _samples.is_empty() or recording or Global.is_busy()
 	if not recording and not _samples.is_empty():
 		status.text = "%.2f s kept of %.2f s." % [(_end - _start) * _samples.size() / _rate, float(_samples.size()) / _rate]
@@ -370,4 +390,6 @@ func _close() -> void:
 	if _mic:
 		_mic.stop()
 	_player.stop()
+	if Global.playing_rel == sound_rel:
+		Global.stop_sound()
 	hide()

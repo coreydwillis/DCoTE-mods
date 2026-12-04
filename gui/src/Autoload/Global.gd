@@ -702,7 +702,8 @@ func sound_description(rel: String) -> String:
 ## Plays a sound (path relative to Pc Sound); original plays the backed-up original of a replaced sound.
 func play_sound(rel: String, original := false) -> void:
 	stop_sound()
-	var path := sound_dir().path_join(SOUND_BACKUP + "/" + rel if original else rel)
+	# the original: the backup if the sound is replaced, else the file itself
+	var path := sound_dir().path_join(SOUND_BACKUP + "/" + rel if original and is_sound_replaced(rel) else rel)
 	var stream := AudioStreamOggVorbis.load_from_file(path)
 	if stream == null:
 		log_error("Could not play " + path)
