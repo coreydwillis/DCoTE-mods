@@ -87,7 +87,8 @@ namespace DCoTEMods
             if (name.EndsWith(".pc.xbd"))
                 return ScanXbd(File.ReadAllBytes(file), rel);
             if (name.EndsWith(".dds") || name.EndsWith(".tga") || name.EndsWith(".bmp"))
-                return new Dictionary<int, (int, int)> { [0] = (0, (int)new FileInfo(file).Length) };
+                // one picture per file: a replacement may be a new file of another size, so measure the copy read
+                return new Dictionary<int, (int, int)> { [0] = (0, (int)new FileInfo(Effective(game, rel)).Length) };
             throw new ToolException(rel + " does not hold textures. Run 'dcotemod texture list'.");
         }
 
