@@ -32,6 +32,7 @@ var _file_dialog: FileDialog
 
 
 func _ready() -> void:
+	add_to_group("textures_screen")
 	split_offset = 0
 	var left := VBoxContainer.new()
 	left.custom_minimum_size.x = 170
@@ -203,6 +204,14 @@ func _on_file_selected() -> void:
 	var it := files.get_selected()
 	if it != null and it.get_metadata(0) != null:
 		_open(String(it.get_metadata(0)))
+
+
+## Opens a file with a filter chosen (0 all, 1 characters, 2 props): the Models screen's Inspector links here.
+func show_file(rel: String, show: int) -> void:
+	show_option.select(show)
+	if not _loaded:
+		_load_list()
+	_open(rel)
 
 
 func _cache_dir(rel: String) -> String:

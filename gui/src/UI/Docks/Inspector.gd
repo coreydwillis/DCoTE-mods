@@ -51,6 +51,8 @@ func _refresh() -> void:
 			_show_script()
 		"sound":
 			_show_sound()
+		"info":
+			_show_info()
 		_:
 			title.text = "Inspector"
 			icon.texture = null
@@ -103,6 +105,23 @@ func _button(text: String, tex: Texture2D, tooltip: String, action: Callable, di
 	b.pressed.connect(action)
 	content.add_child(b)
 	return b
+
+
+# ---- anything a screen selected (Global.inspect_info) ---------------------------------------------
+
+func _show_info() -> void:
+	var info := Global.inspected
+	title.text = str(info.get("title", "Inspector"))
+	icon.texture = info.get("icon", null)
+	for sec: Dictionary in info.get("sections", []):
+		if str(sec.get("name", "")) != "":
+			_category(str(sec["name"]))
+		if str(sec.get("text", "")) != "":
+			_wrapped("", str(sec["text"]), true)
+		for r: Array in sec.get("rows", []):
+			_property(str(r[0]), str(r[1]), str(r[2]) if r.size() > 2 else "")
+		for b: Array in sec.get("buttons", []):
+			_button(str(b[0]), null, str(b[2]) if b.size() > 2 else "", b[1])
 
 
 # ---- scripts ------------------------------------------------------------------------------------

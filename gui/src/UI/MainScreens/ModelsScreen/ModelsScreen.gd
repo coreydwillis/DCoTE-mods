@@ -324,10 +324,15 @@ func _load(path: String) -> void:
 	world_root.add_child(scene)
 	_shown.clear()
 	var tris := 0
+	var verts := 0
+	var meshes := 0
+	var textures := {}
 	for mi: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
 		var mesh: Mesh = mi.mesh
+		meshes += 1
 		for s in mesh.get_surface_count():
 			var arrays := mesh.surface_get_arrays(s)
+			verts += (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
 			var idx: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
 			tris += idx.size() / 3
 			var m := mesh.surface_get_material(s) as BaseMaterial3D
@@ -340,12 +345,51 @@ func _load(path: String) -> void:
 				if m.albedo_texture == null:
 					m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 					m.albedo_color.a = 0.0
-				elif not _shown.has(mi):
-					_shown.append(mi)
+				else:
+					textures[m.albedo_texture] = true
+					if not _shown.has(mi):
+						_shown.append(mi)
 	export_button.disabled = false
 	status_label.text = "%s, %s: %s triangles." % [_archive, _object_label, _thousands(tris)]
 	await get_tree().process_frame
 	_frame()
+	_inspect(verts, tris, meshes, textures.size())
+
+
+## The open object's details in the Inspector, and for a character, links to its voice lines and textures.
+func _inspect(verts: int, tris: int, meshes: int, textures: int) -> void:
+	var entry: Array = []
+	for e in _contents.get(_archive, []):
+		if e[1] == _object:
+			entry = e
+	var character := _object.begins_with("c")
+	var box := AABB()
+	var first := true
+	for mi: MeshInstance3D in _shown:
+		var b := mi.global_transform * mi.get_aabb()
+		box = b if first else box.merge(b)
+		first = false
+	var rows := [["Level", _archive], ["Kind", "Character" if character else "Prop"], ["Id", _object],
+		["Vertices", _thousands(verts)], ["Triangles", _thousands(tris)], ["Meshes", str(meshes)],
+		["Textures", str(textures), "Different textures drawn (diffuse only)"],
+		["Size (m)", "%.2f x %.2f x %.2f" % [box.size.x, box.size.y, box.size.z], "Width x height x depth of the textured parts"]]
+	if character and entry.size() > 4:
+		var m := RegEx.create_from_string("(\\d+) bones").search(str(entry[4]))
+		if m:
+			rows.append(["Bones", m.get_string(1)])
+	var sections := [{"name": "Model", "rows": rows}]
+	if character:
+		var name := _object_label
+		var speaker := "Player (Jack)" if name.begins_with("Jack") else name
+		var archive := _archive
+		sections.append({"name": "Character", "buttons": [
+			["Voice Lines of " + speaker, func() -> void: Global.sound_filter_requested.emit("speaker", speaker),
+				"The Sounds screen, filtered to this character's lines (named characters only)"],
+			["Textures in " + archive, func() -> void:
+				Global.main_screen_requested.emit("Textures")
+				get_tree().call_group("textures_screen", "show_file", "Resources\\Xbox\\%s.pc.xbd" % archive, 1),
+				"This level's character textures (skins and normal maps)"]]})
+	Global.inspect_info({"title": _object_label, "sections": sections})
 
 
 func _frame() -> void:

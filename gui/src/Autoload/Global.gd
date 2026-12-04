@@ -26,6 +26,8 @@ signal playback_changed(rel: String, playing: bool)
 signal sound_info_changed
 ## A project was opened or closed, or its name or details changed.
 signal project_changed
+## Show the Sounds screen filtered: which is "speaker" or "level".
+signal sound_filter_requested(which: String, value: String)
 ## A texture was replaced or restored (rel: its file in the game folder): 3D views that show it convert again.
 signal textures_changed(rel: String)
 
@@ -528,6 +530,17 @@ func open_script(rel: String, line := 0) -> void:
 
 func select(kind: String, rel: String) -> void:
 	selection_changed.emit(kind, rel)
+
+
+## What the Inspector shows for kind "info": any screen's selection (a model, a difficulty value, a texture).
+## {"title": String, "icon": Texture2D, "sections": [{"name": String, "rows": [[label, value, tooltip], ...],
+## "buttons": [[text, Callable, tooltip], ...], "text": String}, ...]}
+var inspected := {}
+
+
+func inspect_info(info: Dictionary) -> void:
+	inspected = info
+	selection_changed.emit("info", str(info.get("title", "")))
 
 
 func open_folder(path: String) -> void:

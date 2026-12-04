@@ -204,6 +204,9 @@ func _cmdline_actions() -> void:
 		if v != "":
 			show_main_screen("Sounds")
 			%Sounds.choose_filter(which, v)
+	Global.sound_filter_requested.connect(func(which: String, v: String) -> void:
+		show_main_screen("Sounds")
+		%Sounds.choose_filter(which, v))
 	var search := Global.cmd_arg("search")
 	if search != "":
 		script_editor.find_in_files(search)
