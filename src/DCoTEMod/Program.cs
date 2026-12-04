@@ -95,7 +95,13 @@ Low level (the sucklead tool chain):
   dcotemod compile   <src dir> <bin dir> [files...]          .hfs source -> .bin
 
 Sounds (files under the game's Pc Sound folder; originals kept in Pc Sound\_dcotemod_original):
-  dcotemod sound replace <sound> <file.ogg>  replace a sound; <sound> is an SFX number or a path like Voice\...\x.ogg
+  dcotemod sound replace <sound> <file>      replace a sound; <sound> is an SFX number or a path like Voice\...\x.ogg.
+                                             <file> is .ogg, .wav, .mp3, .flac, .m4a, .aac, .wma or .aiff, and is
+                                             converted to the sound's own format. Options: --match-volume,
+                                             --gain dB, --quality 0-1
+  dcotemod sound convert <in> <out.ogg>      convert an audio file to Ogg Vorbis: --like <sound> (its channels and
+                                             rate), --channels 1|2, --rate Hz, --quality 0-1, --gain dB,
+                                             --match-volume (with --like)
   dcotemod sound restore <sound> | --all     put originals back
   dcotemod sound list                        sounds currently replaced
   dcotemod sound find <sound> [--work W]     scripts that play it

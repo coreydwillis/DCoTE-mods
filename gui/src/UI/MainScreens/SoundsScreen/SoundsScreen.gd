@@ -124,7 +124,7 @@ func _fill() -> void:
 		it.set_tooltip_text(1, desc)
 		if Global.sound_notes.has(rel):
 			it.set_custom_color(1, NOTE_COLOR)
-		elif not Global.sound_info.get(rel, {}).has("text"):
+		elif not (Global.sound_info.get(rel, {}).has("text") or Global.sound_info.get(rel, {}).has("description")):
 			it.set_custom_color(1, DIM_COLOR)
 		it.set_text(2, "Replaced" if is_replaced else "")
 		if is_replaced:
@@ -139,7 +139,7 @@ func _fill() -> void:
 		sel_item.select(0)
 		list.set_block_signals(false)
 		list.scroll_to_item(sel_item)
-	count_label.text = "%d of %d %s sounds shown, %d replaced. Replacements must be Ogg Vorbis (.ogg); the originals are kept in Pc Sound/%s." % [n, all_sounds.size(), CATEGORIES[category.selected], replaced.size(), Global.SOUND_BACKUP]
+	count_label.text = "%d of %d %s sounds shown, %d replaced. Replace with any common audio file; it is converted to the game's format, and the originals are kept in Pc Sound/%s." % [n, all_sounds.size(), CATEGORIES[category.selected], replaced.size(), Global.SOUND_BACKUP]
 
 
 func _on_selected() -> void:

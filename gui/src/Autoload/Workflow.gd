@@ -187,7 +187,10 @@ func _set_running(running: bool) -> void:
 
 func replace_sound(rel: String, file: String) -> void:
 	Global.stop_sound()
-	Global.run(PackedStringArray(["sound", "replace", rel, file]) + Global.game_args(), _after_sound)
+	var args := PackedStringArray(["sound", "replace", rel, file]) + Global.game_args()
+	if Global.get_setting("sound_match_volume", "1") == "1":
+		args.append("--match-volume")
+	Global.run(args, _after_sound)
 
 
 func restore_sound(rel: String) -> void:

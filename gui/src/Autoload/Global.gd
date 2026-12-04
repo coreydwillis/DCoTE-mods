@@ -381,6 +381,8 @@ func sound_description(rel: String) -> String:
 	if sound_notes.has(rel):
 		return sound_notes[rel]
 	var i: Dictionary = sound_info.get(rel, {})
+	if i.has("description"):
+		return i["description"]
 	if i.has("text"):
 		return "“%s”" % i["text"]
 	var parts := []

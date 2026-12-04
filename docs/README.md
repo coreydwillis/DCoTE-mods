@@ -13,6 +13,7 @@
 - [Characters and spawning](characters-and-spawning.md)
 - [Difficulty](difficulty.md)
 - [Sounds](sounds.md)
+  - [Sound catalog](sound-catalog/README.md)
 - [Roadmap](roadmap.md)
 
 ## Ground rules for contributions

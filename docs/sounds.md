@@ -42,14 +42,15 @@ Music banks are defined in the `MusicData.xml` settings that are built into the 
 
 These are three ways to change the game's sounds, from safest to most experimental.
 
-1. **Replace a sound file.** Put a different `.ogg` with the same name in place of the original. No script change
+1. **Replace a sound file.** Put a different sound in place of the original, under the same name. No script change
    is needed. There are three ways to do it:
-   - In DCoTE Mod Studio's **Sounds** section, use "Replace with…".
-   - Run `dcotemod sound replace 01234 my.ogg`. Either way the original is backed up, and "Restore original" or
+   - In DCoTE Mod Studio's **Sounds** section, select a sound and press **Replace...** in the Inspector.
+   - Run `dcotemod sound replace 01234 my.mp3`. Either way the original is backed up, and **Restore Original** or
      `dcotemod sound restore` undoes it.
-   - With DCoTEHook, put the file under `mods\Pc Sound\SFX\` instead, so the original stays untouched.
+   - With DCoTEHook, put an `.ogg` under `mods\Pc Sound\SFX\` instead, so the original stays untouched. Use
+     `dcotemod sound convert` to make it (see below).
 
-   The file must be Ogg Vorbis. Matching the original's channel count and sample rate is safest.
+   Your file can be in any common format; see [Converting audio](#converting-audio).
 2. **Play an existing sound somewhere new.** Add a `D_PlaySound…` call to a script, using any number that exists in
    `Pc Sound\SFX\`, then build and install.
 3. **Add a brand-new sound.** Add `Pc Sound\SFX\<new number>.ogg` and play it as `"Sound/SFX/<new number>.wav"`.
@@ -58,6 +59,47 @@ These are three ways to change the game's sounds, from safest to most experiment
 
 To find which number is which sound, use the Sounds section, which plays them and finds the scripts that use each
 one. You can also run `dcotemod sound find 01234`, or listen in any player that handles `.ogg`.
+
+## Converting audio
+
+The game plays Ogg Vorbis files. Almost all are 44,100 Hz; voice lines and most sound effects are mono, and music is
+stereo. `dcotemod` converts other audio to match, so you do not need Audacity or another editor:
+
+| Reads | How |
+|---|---|
+| `.ogg` (Ogg Vorbis) | NVorbis |
+| `.wav`, `.aif`, `.aiff` | NAudio |
+| `.mp3`, `.m4a`, `.aac`, `.wma`, `.flac`, and WAVs in other encodings | Windows' own Media Foundation decoders, through NAudio |
+
+**Replacing** converts automatically. The replacement is turned into Ogg Vorbis with the original's channel count
+and sample rate, read from the game's file (or its backup, if it was replaced before). An `.ogg` that already
+matches is used as it is. Stereo is mixed down to mono, mono is doubled to stereo, surround keeps its front left and
+right with the other channels mixed in, and the sample rate is converted with NAudio's WDL resampler. If the result
+would clip, the whole sound is lowered just enough to avoid it.
+
+| Option | Effect |
+|---|---|
+| `--match-volume` | Scales your sound to the loudness (RMS) of the original. On by default in DCoTE Mod Studio ("Match the original's volume" in the Inspector) |
+| `--gain dB` | Raises or lowers the volume, e.g. `--gain -6` |
+| `--quality Q` | Vorbis quality from 0 (smallest) to 1 (best). The default is 0.5, about 160 kbps for stereo |
+
+Put the options after the file names:
+
+```powershell
+dcotemod sound replace 07529 "my line.wav" --match-volume
+```
+
+**Converting** without replacing writes an `.ogg` you can keep, put in a DCoTEHook `mods\` folder, or share:
+
+```powershell
+dcotemod sound convert song.mp3 Heavy.ogg --like Music\AIR_FILLED_TUNNELS\Heavy.ogg --match-volume
+dcotemod sound convert effect.flac 01234.ogg --channels 1 --rate 44100
+```
+
+`--like <sound>` copies the channels and rate of a game sound; `--channels 1|2` and `--rate Hz` set them directly
+(the default is mono at 44,100 Hz). No code from Audacity is used: the decoders are NAudio, NVorbis and Windows', and
+the encoder is the OggVorbisEncoder library, a C# port of Xiph.Org's reference encoder. See
+[CREDITS.md](../CREDITS.md).
 
 ## Telling sounds apart
 
@@ -69,6 +111,7 @@ The files have only numbers for names, and no list of names has been published. 
 | The game's text tables (`LNGC`, `LNGL`) | 4,950 of 4,953 voice lines | The words of the line, as its subtitle |
 | The extracted scripts | About 1,400 sound effects | The scripts that play it, and how |
 | The XACT sound projects (`Pc Sound\XACT`) | About half of the sound effects | Which levels' sound banks hold it |
+| The project's descriptions | Sounds someone has identified | What the sound is, in this project's words. See the [sound catalog](sound-catalog/README.md) |
 | Your notes | Any sound | Whatever you write |
 
 The text is read from your copy of the game each time and kept only in your work folder, so nothing from the game
@@ -85,3 +128,11 @@ dcotemod sound note 07529 "Hybrid taunt"
 
 Notes are saved in `sound-notes.json` in the work folder, and the Sounds filter searches them along with the
 subtitles.
+
+## The sound catalog
+
+[sound-catalog/README.md](sound-catalog/README.md) lists every sound file with everything gathered about it: length,
+format, sound banks, the scripts that play it, whether a voice line has a subtitle, and the project's description.
+It is public, so it holds no game text; the subtitles themselves are read only from your own copy of the game. To
+share what you have worked out, add descriptions to
+[data/sound-descriptions.json](../data/sound-descriptions.json) and regenerate it with `dcotemod sound catalog`.

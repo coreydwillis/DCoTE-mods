@@ -27,13 +27,15 @@ A `<sound>` is an SFX number (`01234`), a script-style name (`Sound/SFX/01234.wa
 
 | Command | What it does |
 |---|---|
-| `dcotemod sound replace <sound> <file.ogg>` | Replaces a sound. The file must be Ogg Vorbis, and the original is backed up first |
+| `dcotemod sound replace <sound> <file> [--match-volume] [--gain dB] [--quality Q]` | Replaces a sound, backing up the original first. The file can be `.ogg`, `.wav`, `.mp3`, `.flac`, `.m4a`, `.aac`, `.wma` or `.aiff`; it is converted to the original's channels and sample rate. See [sounds.md](sounds.md#converting-audio) |
+| `dcotemod sound convert <in> <out.ogg> [--like <sound>] [--channels N] [--rate R] [--quality Q] [--gain dB] [--match-volume]` | Converts an audio file to Ogg Vorbis, in the format of a game sound (`--like`) or the one given |
 | `dcotemod sound restore <sound>` / `--all` | Puts originals back |
 | `dcotemod sound list` | Lists the sounds that are currently replaced |
 | `dcotemod sound find <sound> [--work W]` | Lists the extracted scripts that play the sound, with line numbers |
 | `dcotemod sound info <sound> [--work W]` | Describes a sound: the subtitle of a voice line, the levels whose sound bank holds it, your note, and the scripts that play it |
 | `dcotemod sound info --out F [--work W]` | Writes the same for every sound as JSON, for DCoTE Mod Studio's Sounds section |
 | `dcotemod sound note <sound> [text] [--work W]` | Saves your note for a sound in the work folder's `sound-notes.json`. Without text, clears it |
+| `dcotemod sound catalog [--work W] [--out DIR]` | Writes the public [sound catalog](sound-catalog/README.md) (default `docs\sound-catalog`): facts about every sound and the project's descriptions, with no game text |
 
 ## Mod packs
 

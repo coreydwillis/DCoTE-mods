@@ -48,6 +48,10 @@ if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed ($LASTEXITCODE)" }
 Copy-Item (Join-Path $root 'LICENSE') (Join-Path $dist 'LICENSE.txt')
 Copy-Item (Join-Path $root 'third_party\sucklead\DCoTETools\LICENSE') (Join-Path $dist 'LICENSE-sucklead-DCoTETools.txt')
 Copy-Item (Join-Path $root 'CREDITS.md') (Join-Path $dist 'CREDITS.md')
+# and the notices of the audio libraries it uses (NAudio, NVorbis, OggVorbisEncoder and libvorbis)
+foreach ($n in Get-ChildItem (Join-Path $root 'third_party\notices') -Filter '*.txt') {
+    Copy-Item $n.FullName (Join-Path $dist ('LICENSE-' + $n.Name -replace '-(LICENSE|COPYING)\.txt$', '.txt'))
+}
 
 # The GUI (Godot project in .\gui), exported next to dcotemod.exe, which it uses.
 if ($NoGui) {
@@ -69,7 +73,15 @@ if ($Godot -and (Test-Path $Godot)) {
     # Start-Process -Wait: calling the editor exe directly can return before it has finished writing the export.
     function Invoke-Godot([string[]]$GodotArgs) {
         $quoted = $GodotArgs | ForEach-Object { if ($_ -match '\s') { '"' + $_ + '"' } else { $_ } }
-        Start-Process -FilePath $Godot -ArgumentList (@('--headless') + $quoted) -Wait -NoNewWindow -RedirectStandardOutput (Join-Path $env:TEMP 'dcotemod-godot.log')
+        $log = Join-Path $env:TEMP 'dcotemod-godot.log'
+        $err = Join-Path $env:TEMP 'dcotemod-godot-errors.log'
+        Start-Process -FilePath $Godot -ArgumentList (@('--headless') + $quoted) -Wait -NoNewWindow -RedirectStandardOutput $log -RedirectStandardError $err
+        # a script that does not parse is still exported, and fails only when the app runs: stop the build instead
+        $scriptErrors = Select-String -Path $log, $err -Pattern 'SCRIPT ERROR|Parse Error|Failed to load script' -ErrorAction SilentlyContinue
+        if ($scriptErrors) {
+            $scriptErrors | ForEach-Object { Write-Host $_.Line -ForegroundColor Red }
+            throw "Godot reported script errors (see $err)"
+        }
     }
     Invoke-Godot @('--path', $gui, '--import')
     Invoke-Godot @('--path', $gui, '--export-release', 'Windows Desktop', (Join-Path $dist 'DCoTEModStudio.exe'))

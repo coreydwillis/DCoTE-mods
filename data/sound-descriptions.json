@@ -1,0 +1,6 @@
+{
+  "about": "What each game sound is, in this project's own words. Keys are paths under Pc Sound with forward slashes. Never paste subtitles or other text from the game. See docs/sound-catalog/README.md.",
+  "sounds": {
+    "SFX/07529.ogg": "A threat shouted at the player; a separate recording of the same words as Voice/GLOBAL/005960, played by the engine"
+  }
+}

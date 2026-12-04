@@ -147,6 +147,9 @@ func _show_sound() -> void:
 	var f := FileAccess.open(path, FileAccess.READ)
 	if f:
 		_property("Size", "%.1f KB" % (f.get_length() / 1024.0))
+		var fmt := _ogg_format(f.get_buffer(64))
+		if fmt != "":
+			_property("Format", fmt, "A replacement is converted to this")
 		f.close()
 	_property("Status", "Replaced (original backed up)" if replaced else "Original")
 	stream = null
@@ -157,13 +160,19 @@ func _show_sound() -> void:
 	if replaced:
 		_button("Play Original", PLAY_ICON, "Play the game's own version", Global.play_sound.bind(rel, true))
 	_category("Actions")
-	_button("Replace...", LOAD_ICON, "Use your own .ogg file instead; the original is backed up", pick_replacement.bind(rel), busy)
+	_button("Replace...", LOAD_ICON, "Use your own audio file instead (.ogg, .wav, .mp3, .flac, .m4a, .wma, .aiff). It is converted to this sound's format, and the original is backed up", pick_replacement.bind(rel), busy)
+	var match_box := CheckBox.new()
+	match_box.text = "Match the original's volume"
+	match_box.tooltip_text = "Scale your sound to the loudness of the game's own one when replacing"
+	match_box.button_pressed = Global.get_setting("sound_match_volume", "1") == "1"
+	match_box.toggled.connect(func(on: bool) -> void: Global.set_setting("sound_match_volume", "1" if on else "0"))
+	content.add_child(match_box)
 	if replaced:
 		_button("Restore Original", RELOAD_ICON, "Put the game's own sound back", Workflow.restore_sound.bind(rel), busy)
 	_button("Find Scripts That Play It", SEARCH_ICON, "Results appear in the Search Results panel", Workflow.find_sound_uses.bind(rel), busy)
 	_button("Show in File Manager", FOLDER_ICON, path, Global.show_in_file_manager.bind(path))
 	var hint := Label.new()
-	hint.text = "Replacements must be Ogg Vorbis (.ogg). Matching the original's channels and sample rate is safest. Close the game before replacing."
+	hint.text = "Any common audio file works: it is converted to Ogg Vorbis in this sound's channels and sample rate. Close the game before replacing."
 	hint.theme_type_variation = &"DimLabel"
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	content.add_child(hint)
@@ -182,14 +191,27 @@ func _on_playback(which: String, playing: bool) -> void:
 		_play_button.icon = STOP_ICON if playing else PLAY_ICON
 
 
-## Asks for an .ogg file and replaces the sound with it.
+## The channels and sample rate in an Ogg Vorbis file's first header, e.g. "Mono, 44100 Hz".
+static func _ogg_format(head: PackedByteArray) -> String:
+	for i in range(0, head.size() - 16):
+		if head[i] == 1 and head.slice(i + 1, i + 7).get_string_from_ascii() == "vorbis":
+			var ch := head[i + 11]
+			var rate := head.decode_u32(i + 12)
+			return "%s, %d Hz" % [["Mono", "Stereo"][ch - 1] if ch <= 2 else "%d channels" % ch, rate]
+	return ""
+
+
+## Asks for an audio file and replaces the sound with it, converted to the sound's format.
 func pick_replacement(sound_rel: String) -> void:
 	var fd := FileDialog.new()
 	fd.access = FileDialog.ACCESS_FILESYSTEM
 	fd.use_native_dialog = true
 	fd.file_mode = FileDialog.FILE_MODE_OPEN_FILE
 	fd.title = "Replace %s with" % sound_rel.get_file()
-	fd.filters = PackedStringArray(["*.ogg ; Ogg Vorbis audio"])
+	fd.filters = PackedStringArray([
+		"*.ogg, *.wav, *.mp3, *.flac, *.m4a, *.aac, *.wma, *.aif, *.aiff ; Audio files",
+		"*.ogg ; Ogg Vorbis", "*.wav ; WAV", "*.mp3 ; MP3", "*.flac ; FLAC", "*.m4a, *.aac ; AAC",
+		"*.wma ; Windows Media Audio", "*.aif, *.aiff ; AIFF"])
 	fd.file_selected.connect(func(file: String) -> void: Workflow.replace_sound(sound_rel, file))
 	fd.canceled.connect(fd.queue_free)
 	fd.file_selected.connect(func(_f: String) -> void: fd.queue_free())
@@ -211,6 +233,8 @@ func _on_sound_info_changed() -> void:
 func _show_sound_description() -> void:
 	var info: Dictionary = Global.sound_info.get(rel, {})
 	_category("Description")
+	if info.has("description"):
+		_wrapped("Description", info["description"])
 	if info.has("text"):
 		_wrapped("Subtitle", "“%s”" % info["text"])
 	elif rel.begins_with("Voice/"):

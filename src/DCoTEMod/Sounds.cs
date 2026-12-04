@@ -1,11 +1,16 @@
 // DCoTE-mods - replacing the game's sound files, with a backup of each original.
-//   dcotemod sound replace <sound> <file.ogg>
+//   dcotemod sound replace <sound> <file> [--quality Q] [--gain dB] [--match-volume]
+//                                               any common audio file; it is converted to the format of the
+//                                               sound it replaces unless it already matches
+//   dcotemod sound convert <input> <output.ogg> [--like <sound>] [--rate R] [--channels N] [--quality Q] ...
 //   dcotemod sound restore <sound> | --all
 //   dcotemod sound list                         sounds currently replaced
 //   dcotemod sound find <sound> [--work W]      scripts that play it
 //   dcotemod sound info [<sound>] [--out F]     what is known about a sound: its subtitle, the scripts that play
 //                                               it, the levels whose sound bank holds it, and your note
 //   dcotemod sound note <sound> [text]          set (or, without text, clear) your note for a sound
+//   dcotemod sound catalog [--out DIR]          write the public sound catalog (docs/sound-catalog): facts about
+//                                               every sound, without any of the game's text
 // <sound> is an SFX number (e.g. 01234) or a path under "Pc Sound" (e.g. Voice\04_JAIL_BREAK\000123.ogg).
 using System;
 using System.Collections.Generic;
@@ -26,16 +31,18 @@ namespace DCoTEMods
 
         public static int Run(Options opts)
         {
-            string sub = opts.Arg(0, "sound command (replace, restore, list, find, info, note)");
+            string sub = opts.Arg(0, "sound command (replace, convert, restore, list, find, info, note, catalog)");
             switch (sub)
             {
                 case "replace": return Replace(opts);
+                case "convert": return Convert(opts);
                 case "restore": return Restore(opts);
                 case "list": return List(opts);
                 case "find": return Find(opts);
                 case "info": return Info(opts);
                 case "note": return Note(opts);
-                default: throw new ToolException($"unknown sound command '{sub}' (replace, restore, list, find, info, note)");
+                case "catalog": return Catalog(opts);
+                default: throw new ToolException($"unknown sound command '{sub}' (replace, convert, restore, list, find, info, note, catalog)");
             }
         }
 
@@ -57,33 +64,108 @@ namespace DCoTEMods
             return s;
         }
 
-        private static bool IsOgg(string file)
+        /// <summary>The conversion options shared by replace and convert.</summary>
+        private static AudioConvert.Settings ConvertSettings(Options opts, AudioConvert.Format target)
         {
-            using var f = File.OpenRead(file);
-            var head = new byte[4];
-            return f.Read(head, 0, 4) == 4 && head[0] == 'O' && head[1] == 'g' && head[2] == 'g' && head[3] == 'S';
+            var s = new AudioConvert.Settings { Target = target };
+            if (opts.Get("quality") is string q)
+            {
+                if (!float.TryParse(q, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out s.Quality)
+                    || s.Quality < 0 || s.Quality > 1)
+                    throw new ToolException("--quality is a number from 0 (smallest) to 1 (best)");
+            }
+            if (opts.Get("gain") is string g &&
+                !float.TryParse(g, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out s.GainDb))
+                throw new ToolException("--gain is a number of decibels, e.g. -3 or 6");
+            return s;
+        }
+
+        /// <summary>dcotemod sound convert: any common audio file to Ogg Vorbis, in the format of a game sound
+        /// (--like) or the one given.</summary>
+        private static int Convert(Options opts)
+        {
+            string input = Path.GetFullPath(opts.Arg(1, "audio file to convert"));
+            string output = Path.GetFullPath(opts.Arg(2, "output .ogg file"));
+            if (!output.EndsWith(".ogg", StringComparison.OrdinalIgnoreCase))
+                throw new ToolException("the output is an Ogg Vorbis file; name it .ogg");
+            var target = new AudioConvert.Format { Channels = 1, Rate = 44100 };
+            string like = null;
+            if (opts.Get("like") is string l)
+            {
+                string rel = Resolve(l);
+                like = OriginalOf(Game.Locate(opts), rel);
+                if (!File.Exists(like))
+                    throw new ToolException("the game has no sound " + rel);
+                target = AudioConvert.ReadOggFormat(like);
+            }
+            if (opts.Get("channels") is string c && !(int.TryParse(c, out target.Channels) && (target.Channels == 1 || target.Channels == 2)))
+                throw new ToolException("--channels is 1 (mono) or 2 (stereo)");
+            if (opts.Get("rate") is string r && !(int.TryParse(r, out target.Rate) && target.Rate >= 8000 && target.Rate <= 192000))
+                throw new ToolException("--rate is a sample rate in Hz, e.g. 44100");
+            var s = ConvertSettings(opts, target);
+            if (opts.Flag("match-volume"))
+                s.MatchVolumeOf = like ?? throw new ToolException("--match-volume needs --like <sound>");
+            Console.WriteLine(AudioConvert.Convert(input, output, s));
+            return 0;
+        }
+
+        /// <summary>The game's own file for a sound: the backup if it was replaced, else the file itself.</summary>
+        private static string OriginalOf(string game, string rel)
+        {
+            string backup = Path.Combine(SoundDir(game), BackupFolder, rel);
+            return File.Exists(backup) ? backup : Path.Combine(SoundDir(game), rel);
         }
 
         private static int Replace(Options opts)
         {
             string game = Game.Locate(opts);
             string rel = Resolve(opts.Arg(1, "sound (an SFX number or a path under Pc Sound)"));
-            string source = Path.GetFullPath(opts.Arg(2, "replacement .ogg file"));
+            string source = Path.GetFullPath(opts.Arg(2, "replacement audio file"));
             if (!File.Exists(source))
                 throw new ToolException("file not found: " + source);
-            if (!IsOgg(source))
-                throw new ToolException($"{source} is not an Ogg Vorbis file. Convert it first (for example in Audacity: File > Export > Ogg Vorbis).");
 
             string target = Path.Combine(SoundDir(game), rel);
             if (!File.Exists(target))
                 throw new ToolException($"the game has no sound {rel} (adding new sounds is not supported yet).");
-            string backup = Path.Combine(SoundDir(game), BackupFolder, rel);
-            if (!File.Exists(backup))
+            string original = OriginalOf(game, rel);
+            var want = AudioConvert.ReadOggFormat(original);
+
+            // an Ogg Vorbis file already in the right format is used as it is; anything else is converted
+            var s = ConvertSettings(opts, want);
+            if (opts.Flag("match-volume"))
+                s.MatchVolumeOf = original;
+            bool convert = s.MatchVolumeOf != null || s.GainDb != 0 || opts.Get("quality") != null || !AudioConvert.IsOgg(source);
+            if (!convert)
             {
-                Directory.CreateDirectory(Path.GetDirectoryName(backup));
-                File.Copy(target, backup, false);
+                AudioConvert.Format have;
+                try { have = AudioConvert.ReadOggFormat(source); }
+                catch (Exception e) { throw new ToolException($"cannot read {Path.GetFileName(source)}: {e.Message}"); }
+                convert = have.Channels != want.Channels || have.Rate != want.Rate;
+                if (convert)
+                    Console.WriteLine($"{Path.GetFileName(source)} is {have}; the game's sound is {want}. Converting.");
             }
-            File.Copy(source, target, true);
+            string temp = null;
+            try
+            {
+                if (convert)
+                {
+                    temp = Path.Combine(Path.GetTempPath(), "dcotemod-" + Guid.NewGuid().ToString("N") + ".ogg");
+                    Console.WriteLine("converted " + AudioConvert.Convert(source, temp, s, "the game's format"));
+                    source = temp;
+                }
+                string backup = Path.Combine(SoundDir(game), BackupFolder, rel);
+                if (!File.Exists(backup))
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(backup));
+                    File.Copy(target, backup, false);
+                }
+                File.Copy(source, target, true);
+            }
+            finally
+            {
+                if (temp != null && File.Exists(temp))
+                    File.Delete(temp);
+            }
             Console.WriteLine($"replaced {rel}  (original kept in Pc Sound\\{BackupFolder}\\{rel})");
             return 0;
         }
@@ -171,6 +253,31 @@ namespace DCoTEMods
         private static string Key(string rel) => rel.Replace('\\', '/');
 
         private static string NotesPath(Workspace w) => Path.Combine(w.Root, NotesFile);
+
+        /// <summary>Descriptions written by the project, in its own words (data/sound-descriptions.json in the
+        /// repository, sound-descriptions.json next to dcotemod.exe). Shown when you have no note of your own.</summary>
+        public const string SharedDescriptionsFile = "sound-descriptions.json";
+
+        internal static Dictionary<string, string> ReadSharedDescriptions()
+        {
+            var d = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (string f in new[]
+            {
+                Path.Combine(AppContext.BaseDirectory, SharedDescriptionsFile),
+                Path.Combine(AppContext.BaseDirectory, "data", SharedDescriptionsFile),
+            })
+            {
+                if (!File.Exists(f))
+                    continue;
+                if (JsonNode.Parse(File.ReadAllText(f), documentOptions: new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true }) is JsonObject o
+                    && o["sounds"] is JsonObject sounds)
+                    foreach (var kv in sounds)
+                        if (kv.Value is JsonValue v && v.TryGetValue(out string text) && text.Trim() != "")
+                            d[Key(kv.Key)] = text.Trim();
+                break;
+            }
+            return d;
+        }
 
         internal static Dictionary<string, string> ReadNotes(Workspace w)
         {
@@ -277,6 +384,7 @@ namespace DCoTEMods
             var banks = Banks(game);
             var uses = extracted ? Uses(w) : new Dictionary<string, List<Use>>();
             var notes = ReadNotes(w);
+            var shared = ReadSharedDescriptions();
 
             string one = opts.Positional.Count > 1 ? Key(Resolve(opts.Positional[1])) : null;
             var keys = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -310,6 +418,8 @@ namespace DCoTEMods
                     o["banks"] = new JsonArray(b.Select(s => (JsonNode)s).ToArray());
                 if (notes.TryGetValue(key, out string note))
                     o["note"] = note;
+                if (shared.TryGetValue(key, out string desc))
+                    o["description"] = desc;
                 if (o.Count > 0 || one != null)
                     sounds[key] = o;
             }
@@ -320,6 +430,7 @@ namespace DCoTEMods
                 Console.WriteLine(one);
                 Console.WriteLine("  subtitle: " + ((string)o["text"] ?? "(none; only voice lines have one)"));
                 Console.WriteLine("  sound bank of: " + (o["banks"] is JsonArray ba ? string.Join(", ", ba) : "(no level)"));
+                Console.WriteLine("  description: " + ((string)o["description"] ?? "(none yet; see docs/sound-catalog)"));
                 Console.WriteLine("  note: " + ((string)o["note"] ?? "(none)"));
                 if (!extracted)
                     Console.WriteLine("  played by: (extract the scripts to search them)");
@@ -353,6 +464,208 @@ namespace DCoTEMods
                                   (extracted ? $", {uses.Count} named in scripts" : ", scripts not extracted") + $") -> {outFile}");
             }
             return 0;
+        }
+
+        // ---- the public catalog ------------------------------------------------------------------------------
+
+        private const int SfxPerPage = 1000;
+        private const int MaxScriptsShown = 6;
+
+        /// <summary>dcotemod sound catalog [--out DIR]: writes Markdown pages listing every sound with what is known
+        /// about it: length, format, sound banks, the scripts that play it, whether a voice line has a subtitle, and
+        /// the project's own description. It never writes the game's text (subtitles), only whether there is one.</summary>
+        private static int Catalog(Options opts)
+        {
+            string game = Game.Locate(opts);
+            var w = Workspace.From(opts, mustExist: false);
+            bool extracted = File.Exists(w.HashFile);
+            if (!extracted)
+                Console.WriteLine("warning: the scripts are not extracted, so the catalog will not say which scripts play each sound.");
+            string outDir = Path.GetFullPath(opts.Get("out", Path.Combine("docs", "sound-catalog")));
+            var lines = LanguageTable.ReadGame(game);
+            var banks = Banks(game);
+            var uses = extracted ? Uses(w) : new Dictionary<string, List<Use>>();
+            var shared = ReadSharedDescriptions();
+
+            string root = SoundDir(game);
+            var all = new List<string>();
+            foreach (string sub in new[] { "SFX", "Voice", "Music" })
+                if (Directory.Exists(Path.Combine(root, sub)))
+                    foreach (string f in Directory.GetFiles(Path.Combine(root, sub), "*.ogg", SearchOption.AllDirectories))
+                        all.Add(Key(Path.GetRelativePath(root, f)));
+            all.Sort(StringComparer.OrdinalIgnoreCase);
+            if (all.Count == 0)
+                throw new ToolException("no sounds found under " + root);
+
+            // pages: SFX by number range, Voice by folder, Music in one
+            var pages = new SortedDictionary<string, (string Title, List<string> Keys)>(StringComparer.Ordinal);
+            foreach (string key in all)
+            {
+                string file, title;
+                string[] parts = key.Split('/');
+                if (parts[0].Equals("SFX", StringComparison.OrdinalIgnoreCase))
+                {
+                    int.TryParse(Path.GetFileNameWithoutExtension(key), out int n);
+                    int lo = n / SfxPerPage * SfxPerPage;
+                    file = $"sfx-{lo:00000}.md";
+                    title = $"SFX {lo:00000} to {lo + SfxPerPage - 1:00000}";
+                }
+                else if (parts[0].Equals("Voice", StringComparison.OrdinalIgnoreCase))
+                {
+                    string folder = parts.Length > 2 ? parts[1] : "";
+                    file = "voice-" + folder.ToLowerInvariant().Replace('_', '-') + ".md";
+                    title = "Voice: " + folder;
+                }
+                else
+                {
+                    file = "music.md";
+                    title = "Music";
+                }
+                if (!pages.TryGetValue(file, out var page))
+                    pages[file] = page = (title, new List<string>());
+                page.Keys.Add(key);
+            }
+
+            Directory.CreateDirectory(outDir);
+            foreach (string old in Directory.GetFiles(outDir, "*.md"))
+                File.Delete(old);
+            var index = new List<(string File, string Title, int Count, int Described, int Used)>();
+            int withText = 0, voices = 0;
+            foreach (var kv in pages)
+            {
+                var sb = new System.Text.StringBuilder();
+                bool voice = kv.Value.Keys[0].StartsWith("Voice/", StringComparison.OrdinalIgnoreCase);
+                sb.Append("# ").Append(kv.Value.Title).Append("\n\n");
+                sb.Append("Part of the [sound catalog](README.md). Generated by `dcotemod sound catalog`; do not edit by hand. ")
+                  .Append("To add a description, edit [data/sound-descriptions.json](../../data/sound-descriptions.json).\n\n");
+                sb.Append(voice
+                    ? "| Sound | Length | Format | Subtitle | Sound banks | Played by | Description |\n|---|---|---|---|---|---|---|\n"
+                    : "| Sound | Length | Format | Sound banks | Played by | Description |\n|---|---|---|---|---|---|\n");
+                int described = 0, used = 0;
+                foreach (string key in kv.Value.Keys)
+                {
+                    var info = OggInfo.Read(Path.Combine(root, key));
+                    string length = info is OggInfo i1 ? $"{i1.Seconds:0.00} s" : "";
+                    string format = info is OggInfo i2 ? $"{(i2.Channels == 1 ? "mono" : i2.Channels == 2 ? "stereo" : i2.Channels + " ch")}, {i2.Rate / 1000.0:0.##} kHz" : "not Ogg Vorbis";
+                    string bank = banks.TryGetValue(key, out var b) ? string.Join(", ", b) : "";
+                    string played = "";
+                    if (uses.TryGetValue(key, out var u))
+                    {
+                        used++;
+                        var scripts = u.GroupBy(x => ScriptName(x.Script), StringComparer.OrdinalIgnoreCase)
+                            .Select(g =>
+                            {
+                                var calls = g.Select(x => x.Call).Where(c => c != "").Distinct().ToList();
+                                return "`" + g.Key + "`" + (calls.Count > 0 ? " (" + string.Join(", ", calls) + ")" : "");
+                            }).ToList();
+                        played = string.Join(", ", scripts.Take(MaxScriptsShown)) +
+                                 (scripts.Count > MaxScriptsShown ? $" and {scripts.Count - MaxScriptsShown} more" : "");
+                    }
+                    string desc = shared.TryGetValue(key, out string d) ? Cell(d) : "";
+                    if (desc != "")
+                        described++;
+                    string name = voice ? Path.GetFileName(key) : key.Substring(key.IndexOf('/') + 1);
+                    sb.Append("| ").Append(name).Append(" | ").Append(length).Append(" | ").Append(format).Append(" | ");
+                    if (voice)
+                    {
+                        voices++;
+                        int id = VoiceId(key);
+                        bool has = id >= 0 && lines.ContainsKey(id);
+                        if (has)
+                            withText++;
+                        sb.Append(has ? $"yes (text id {id})" : "no").Append(" | ");
+                    }
+                    sb.Append(bank).Append(" | ").Append(played).Append(" | ").Append(desc).Append(" |\n");
+                }
+                File.WriteAllText(Path.Combine(outDir, kv.Key), sb.ToString());
+                index.Add((kv.Key, kv.Value.Title, kv.Value.Keys.Count, described, used));
+            }
+
+            WriteCatalogIndex(outDir, index, all.Count, extracted, voices, withText, banks.Count, uses.Count, shared.Count);
+            Console.WriteLine($"{all.Count} sounds in {pages.Count} pages ({shared.Count} with a description) -> {outDir}");
+            return 0;
+        }
+
+        /// <summary>A script's path in the work folder as the catalog shows it: 01_house/house_start.</summary>
+        private static string ScriptName(string script)
+        {
+            string s = script.Replace('\\', '/');
+            int i = s.IndexOf("scripts/", StringComparison.OrdinalIgnoreCase);
+            if (i >= 0)
+                s = s.Substring(i + 8);
+            return Path.ChangeExtension(s, null);
+        }
+
+        private static string Cell(string text) => text.Replace("|", "\\|").Replace("\r", " ").Replace("\n", " ");
+
+        private static void WriteCatalogIndex(string outDir, List<(string File, string Title, int Count, int Described, int Used)> index,
+                                              int total, bool extracted, int voices, int withText, int inBanks, int inScripts, int described)
+        {
+            var sb = new System.Text.StringBuilder();
+            sb.Append(@"# Sound catalog
+
+Every sound file in the game's `Pc Sound` folder, with what DCoTE-mods knows about it. Use it to find a sound to
+replace (see [sounds.md](../sounds.md)), or to help describe the ones nobody has named yet.
+
+These pages are generated by `dcotemod sound catalog` from the GOG build. Do not edit them by hand; see
+[Adding descriptions](#adding-descriptions).
+
+## What each page lists
+
+| Column | What it is | Where it comes from |
+|---|---|---|
+| Sound | The file under `Pc Sound`. Scripts name it with `Sound/` in front and `.wav` at the end | The file name |
+| Length | Its length in seconds | The Ogg file's last page |
+| Format | Mono or stereo, and the sample rate. A replacement is converted to this | The Ogg file's first header |
+| Subtitle | Voice lines only: whether the game's text tables have a line for it, and that line's id. The text itself is not listed | `Resources\Xbox\*.xbd`, see [language-tables.md](../formats/language-tables.md) |
+| Sound banks | The levels whose XACT sound project includes it | `Pc Sound\XACT\<level>\<level>.xap` |
+| Played by | The scripts that name it, and the function they pass it to | The decompiled scripts |
+| Description | What the sound is, in this project's own words | [data/sound-descriptions.json](../../data/sound-descriptions.json) |
+
+Sounds with nothing under Sound banks or Played by are played by the game engine itself.
+
+## What is not here
+
+The catalog holds facts about the files and descriptions written for this project. It never holds anything taken
+from the game: no audio, no subtitles or other game text, and no script code. The subtitles stay on your own
+computer: `dcotemod sound info` and DCoTE Mod Studio read them from your copy of the game.
+
+## Totals
+
+");
+            sb.Append($"| | Count |\n|---|---|\n");
+            sb.Append($"| Sounds | {total:N0} |\n");
+            sb.Append($"| Voice lines with a subtitle | {withText:N0} of {voices:N0} |\n");
+            sb.Append($"| In a level's sound bank | {inBanks:N0} |\n");
+            sb.Append(extracted ? $"| Named in a script | {inScripts:N0} |\n" : "| Named in a script | (scripts not extracted) |\n");
+            sb.Append($"| With a description | {described:N0} |\n\n");
+            sb.Append("## Pages\n\n| Page | Sounds | Played by a script | Described |\n|---|---|---|---|\n");
+            foreach (var p in index)
+                sb.Append($"| [{p.Title}]({p.File}) | {p.Count:N0} | {p.Used:N0} | {p.Described:N0} |\n");
+            sb.Append(@"
+## Adding descriptions
+
+Descriptions live in [data/sound-descriptions.json](../../data/sound-descriptions.json), keyed by the sound's path
+under `Pc Sound` with forward slashes:
+
+```json
+{
+  ""sounds"": {
+    ""SFX/07529.ogg"": ""A threat shouted at the player; a separate recording of the same words as Voice/GLOBAL/005960, played by the engine""
+  }
+}
+```
+
+Write what the sound is in your own words. Do not paste subtitles or other text from the game. DCoTE Mod Studio
+and `dcotemod sound info` show these descriptions when you have no note of your own. Then regenerate the catalog:
+
+```powershell
+dcotemod sound catalog --game ""C:\...\Call of Cthulhu - DCotE"" --work work --out docs\sound-catalog
+```
+
+The scripts must be extracted (`dcotemod extract`) for the Played by column.
+");
+            File.WriteAllText(Path.Combine(outDir, "README.md"), sb.ToString());
         }
     }
 }

@@ -56,6 +56,21 @@ theme code, and the icons in `gui/assets/graphics/icons/godot/` are copied from 
 same MIT License. The editor fonts the theme uses are Noto Sans and JetBrains Mono (SIL Open Font License 1.1) and
 are covered by the notices in `LICENSE-Godot.txt`.
 
+## Audio libraries
+
+`dcotemod.exe` converts audio with these libraries, fetched from NuGet when it is built. Their license notices are
+in [third_party/notices/](third_party/notices/README.md), and `build.ps1` copies them into `dist\` as
+`LICENSE-<name>.txt`.
+
+| Library | License | Used for |
+|---|---|---|
+| [NAudio](https://github.com/naudio/NAudio) by Mark Heath | MIT | Reading WAV and AIFF, Windows' Media Foundation decoders (MP3, AAC, WMA, FLAC), mixing channels and resampling |
+| [NVorbis](https://github.com/NVorbis/NVorbis) by Andrew Ward | MIT | Reading Ogg Vorbis |
+| [OggVorbisEncoder](https://github.com/SteveLillis/.NET-Ogg-Vorbis-Encoder) by Steve Lillis | MIT | Writing Ogg Vorbis. It is a C# port of Xiph.Org's [libvorbis](https://xiph.org/vorbis/) encoder (BSD 3-Clause), whose notice is included too |
+
+[Audacity](https://www.audacityteam.org) (GPL) was the model for what the converter should do, but none of its code
+is used.
+
 ## Other projects referenced
 
 - [COC_DCoTE_export](https://github.com/Trololp/COC_DCoTE_export) by Trololp converts levels and objects to glTF.

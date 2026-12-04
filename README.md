@@ -32,7 +32,7 @@ the command-line tool that does the work. The app runs it for every action, and 
 | **Scripts** | Unpack every level script into editable source, edit it with completion and search, recompile only what changed, and install the result with an automatic backup of the originals |
 | **Difficulty** | Tune the player's damage on each difficulty, the health, aim, dodging and courage of each enemy class, and the AI's senses, or apply a preset such as Mythos+ or Story |
 | **Settings** | Change any of about 5,000 values in the 25 settings XMLs built into the game's exe: weapon damage, magazine sizes, ammo capacity, pickups, AI speeds, god mode and more |
-| **Sounds** | Browse, play and replace any sound effect, voice line or music track. Voice lines show their words, sound effects show the scripts and levels that use them, and you can add your own notes |
+| **Sounds** | Browse, play and replace any sound effect, voice line or music track. Replace with a WAV, MP3, FLAC, M4A, WMA, AIFF or Ogg file: it is converted to the game's format for you. Voice lines show their words, sound effects show the scripts and levels that use them, and you can add your own notes. The [sound catalog](docs/sound-catalog/README.md) lists every sound |
 | **Levels** | Fly through every level and its props in 3D, and export levels and objects to glTF for Blender |
 | **Mod packs** | Bundle script edits, settings changes and sounds into a pack that holds no game content. The [HD Patch launcher](https://github.com/coreydwillis/CoC-DCotE-HD-Patch) lists packs on its Mods tab and applies them when you press Play |
 
@@ -96,7 +96,8 @@ See [docs/getting-started.md](docs/getting-started.md) for the full workflow and
 | [The script language](docs/scripting.md) | The syntax of the decompiled `.hfs` source and how scripts run |
 | [Difficulty](docs/difficulty.md) | Where difficulty is decided, the enemy stat keys, and the tuning presets |
 | [Characters and spawning](docs/characters-and-spawning.md) | How levels create enemies and NPCs, and how to add more |
-| [Sounds](docs/sounds.md) | How scripts refer to sound effects and music |
+| [Sounds](docs/sounds.md) | How scripts refer to sound effects and music, and converting audio to replace them |
+| [Sound catalog](docs/sound-catalog/README.md) | Every sound file with its length, format, sound banks, the scripts that play it and its description |
 | [Script bundles (.bat)](docs/formats/script-bundle.md) | The container the game loads scripts from |
 | [Compiled scripts (.bin)](docs/formats/script-bin.md) | The header, value table and opcodes of the script VM |
 | [Levels and objects (.naf, .xbd)](docs/formats/levels-and-objects.md) | Level geometry, props, vertex layouts and textures |
