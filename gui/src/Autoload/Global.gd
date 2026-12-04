@@ -212,7 +212,7 @@ func work_dir() -> String:
 # the work folder, so each project has its own extracted scripts, sound notes, settings edits and tuning.
 
 const PROJECT_FILE := "project.dcotemod"
-const MAX_RECENT := 10
+const MAX_RECENT := 50
 
 var project := ConfigFile.new()
 ## Set by Main: before closing or switching projects, offers to save changed scripts, closes them, then calls
@@ -358,8 +358,39 @@ func recent_projects() -> Array:
 		if FileAccess.file_exists(file):
 			var cfg := ConfigFile.new()
 			cfg.load(file)
-			out.append({"dir": d, "name": String(cfg.get_value("project", "name", String(d).get_file()))})
+			out.append({"dir": d, "name": String(cfg.get_value("project", "name", String(d).get_file())),
+				"author": String(cfg.get_value("project", "author", "")),
+				"description": String(cfg.get_value("project", "description", "")),
+				"modified": FileAccess.get_modified_time(file)})
 	return out
+
+
+## Recent-list folders that no longer hold a project.
+func missing_projects() -> Array:
+	return config.get_value("projects", "recent", []).filter(func(d) -> bool:
+		return not FileAccess.file_exists(String(d).path_join(PROJECT_FILE)))
+
+
+func remove_missing_projects() -> void:
+	for d in missing_projects():
+		_forget_recent(d)
+
+
+## Adds every project folder found under a folder (one level deep, and the folder itself) to the list.
+func scan_projects(root: String) -> int:
+	var found := 0
+	var dirs := [root]
+	for sub in DirAccess.get_directories_at(root):
+		dirs.append(root.path_join(sub))
+	var list: Array = config.get_value("projects", "recent", [])
+	for d in dirs:
+		d = String(d).replace("\\", "/").trim_suffix("/")
+		if FileAccess.file_exists(d.path_join(PROJECT_FILE)) and not list.has(d):
+			list.append(d)
+			found += 1
+	config.set_value("projects", "recent", list)
+	config.save(SETTINGS_PATH)
+	return found
 
 
 func _add_recent(dir: String) -> void:
