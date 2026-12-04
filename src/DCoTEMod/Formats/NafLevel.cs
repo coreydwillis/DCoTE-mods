@@ -101,7 +101,8 @@ namespace DCoTEMods.Formats
         {
             var level = new NafLevel { Folder = folder, Name = Path.GetFileName(folder.TrimEnd('\\', '/')) };
             level.ReadScene(File.ReadAllBytes(Path.Combine(folder, SceneFile)));
-            level.Resources = File.ReadAllBytes(Path.Combine(folder, ResourceFile));
+            string game = Path.GetDirectoryName(Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder))));
+            level.Resources = File.ReadAllBytes(XbdLevel.ModCopy(game, Path.Combine(folder, ResourceFile)));
             level.ReadResources();
             level.ReadBanks(Path.Combine(folder, "banks.inf"));
             level.ReadRoomNames(Path.Combine(folder, "rooms.txt"));

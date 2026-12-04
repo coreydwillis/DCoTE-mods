@@ -30,6 +30,8 @@ var _file_dialog: FileDialog
 
 
 func _ready() -> void:
+	add_to_group("models_screen")
+	Global.textures_changed.connect(_on_textures_changed)
 	split_offset = 0
 	var left := VBoxContainer.new()
 	left.custom_minimum_size.x = 220
@@ -266,6 +268,24 @@ func _read_archive(archive: String, then_id := "") -> void:
 			for e in entries:
 				if e[1] == then_id:
 					_open_object(then_id, e[2]))
+
+
+## Opens one object of an archive (the Textures screen's Used By list).
+func show_object(archive: String, id: String) -> void:
+	_read_archive(archive, id)
+
+
+## A texture changed: drop the conversions that may show it, and convert the open object again.
+func _on_textures_changed(rel: String) -> void:
+	var file := rel.get_file().to_lower()
+	var all := file == "common.pc.xbd"
+	var archive := file.trim_suffix(".pc.xbd") if file.ends_with(".pc.xbd") else rel.replace("\\", "/").get_base_dir().get_file().to_lower()
+	var dir := ProjectSettings.globalize_path("user://cache/models/" + CACHE_VERSION)
+	for f in DirAccess.get_files_at(dir):
+		if all or f.to_lower().begins_with(archive + "_"):
+			DirAccess.remove_absolute(dir.path_join(f))
+	if _object != "" and (all or _archive.to_lower() == archive):
+		_open_object(_object, _object_label)
 
 
 func _cache_path(id: String) -> String:

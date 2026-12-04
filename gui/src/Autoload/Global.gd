@@ -26,6 +26,8 @@ signal playback_changed(rel: String, playing: bool)
 signal sound_info_changed
 ## A project was opened or closed, or its name or details changed.
 signal project_changed
+## A texture was replaced or restored (rel: its file in the game folder): 3D views that show it convert again.
+signal textures_changed(rel: String)
 
 enum LogKind { NORMAL, COMMAND, ERROR, SUCCESS }
 

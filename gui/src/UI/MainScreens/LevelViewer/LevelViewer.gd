@@ -43,6 +43,16 @@ var _pending_export := ""
 
 
 func _ready() -> void:
+	Global.textures_changed.connect(func(rel: String) -> void:
+		# the level geometry, its objects or the shared objects: convert the level again (now if it is open)
+		var parts := rel.replace("\\", "/").split("/")
+		var name := parts[1] if parts[0].to_lower() == "backgrounds" and parts.size() > 2 else rel.get_file().get_basename().get_basename()
+		var shared := name.to_lower() == "common"
+		for f in DirAccess.get_files_at(Global.work_dir().path_join(CACHE_FOLDER)):
+			if shared or f.get_basename().to_lower() == name.to_lower():
+				DirAccess.remove_absolute(Global.work_dir().path_join(CACHE_FOLDER).path_join(f))
+		if level != "" and (shared or level.to_lower() == name.to_lower()) and is_visible_in_tree():
+			open_level(level, true))
 	# The Wireframe view draws only meshes made after this is on: Godot builds a mesh's line list when the mesh is
 	# created, and only while this flag is set. Levels are loaded later, so all of them get one.
 	RenderingServer.set_debug_generate_wireframes(true)

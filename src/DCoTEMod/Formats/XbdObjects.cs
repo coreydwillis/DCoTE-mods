@@ -86,18 +86,25 @@ namespace DCoTEMods.Formats
         public static string Find(string game, string level) =>
             List(game).FirstOrDefault(n => string.Equals(n, level, StringComparison.OrdinalIgnoreCase));
 
+        /// <summary>The copy the game reads: a texture replacement in the mods folder has the same layout.</summary>
+        internal static string ModCopy(string game, string file)
+        {
+            string mod = Path.Combine(Game.ModsDir(game), Path.GetRelativePath(game, file));
+            return File.Exists(mod) ? mod : file;
+        }
+
         public static XbdLevel Load(string game, string name)
         {
             string dir = Dir(game);
             var x = new XbdLevel { Name = name };
             x.ReadChunks(File.ReadAllBytes(Path.Combine(dir, name + ".xbd")));
-            x.Resources = File.ReadAllBytes(Path.Combine(dir, name + ".pc.xbd"));
+            x.Resources = File.ReadAllBytes(ModCopy(game, Path.Combine(dir, name + ".pc.xbd")));
             x.ReadResources(x.Resources, x.Textures, x.Buffers);
             // textures shared by all levels: object texture ids below 20000
             string common = Path.Combine(dir, "common.pc.xbd");
             if (File.Exists(common))
             {
-                x.CommonResources = File.ReadAllBytes(common);
+                x.CommonResources = File.ReadAllBytes(ModCopy(game, common));
                 x.ReadResources(x.CommonResources, x.CommonTextures, new List<XbdBuffer>());
             }
             if (x.Chunks.TryGetValue("DYNL", out var dynl))
@@ -448,6 +455,37 @@ namespace DCoTEMods.Formats
                 return Textures.TryGetValue(index, out var t) ? new ReadOnlySpan<byte>(Resources, t.Offset, t.Size) : default;
             }
             return CommonTextures.TryGetValue(id, out var c) ? new ReadOnlySpan<byte>(CommonResources, c.Offset, c.Size) : default;
+        }
+
+        /// <summary>Who uses which texture: (file, index in that file, "character" or "object", label). File is
+        /// "level" (this level's .pc.xbd), "geometry" (NifExport.pc.naf) or "common" (common.pc.xbd). Labels are the
+        /// ids the Models screen uses: c{n} Name for characters, o{n} for props.</summary>
+        public IEnumerable<(string File, int Index, string Kind, string Label)> Uses()
+        {
+            var seen = new HashSet<(string, int, string)>();
+            IEnumerable<(string, int, string, string)> One(int id, string kind, string label)
+            {
+                if (id < 0 || id == 0xFFFF) yield break;
+                (string, int) at = (id & 0x8000) != 0 ? ("geometry", id & 0x7FFF)
+                    : id >= LevelTextureBase ? ("level", levelTexture.TryGetValue(id, out int k) ? k : id - LevelTextureBase)
+                    : ("common", id);
+                if (seen.Add((at.Item1, at.Item2, label)))
+                    yield return (at.Item1, at.Item2, kind, label);
+            }
+            foreach (var o in Objects)
+                foreach (var t in o.TextureSets)
+                    foreach (int id in new[] { t.Diffuse, t.Lightmap, t.Detail })
+                        foreach (var u in One(id, "object", "o" + o.Index)) yield return u;
+            foreach (var c in Characters)
+            {
+                string label = "c" + c.Index + " " + c.Name;
+                foreach (var sh in c.Shapes)
+                {
+                    if (sh.TextureSet >= 0 && sh.TextureSet < c.TextureSets.Count)
+                        foreach (var u in One(c.TextureSets[sh.TextureSet].Diffuse, "character", label)) yield return u;
+                    foreach (var u in One(sh.NormalMap, "character", label)) yield return u;
+                }
+            }
         }
 
         private const int LevelTextureBase = 20000;

@@ -28,7 +28,7 @@ namespace DCoTEMods
 
         public static int Run(Options opts)
         {
-            string sub = opts.Arg(0, "texture command (list, info, export, replace, restore, changed)");
+            string sub = opts.Arg(0, "texture command (list, info, export, replace, restore, users, changed)");
             string game = Game.Locate(opts);
             switch (sub)
             {
@@ -40,10 +40,11 @@ namespace DCoTEMods
                 case "export": return Export(game, opts);
                 case "replace": return Replace(game, opts);
                 case "restore": return Restore(game, opts);
+                case "users": return Users(game, Rel(opts.Arg(1, "file")));
                 case "changed":
                     foreach (var e in Changed(game)) Console.WriteLine(e);
                     return 0;
-                default: throw new ToolException($"unknown texture command '{sub}' (list, info, export, replace, restore, changed)");
+                default: throw new ToolException($"unknown texture command '{sub}' (list, info, export, replace, restore, users, changed)");
             }
         }
 
@@ -134,6 +135,35 @@ namespace DCoTEMods
                 else if (IsBmp(rel)) desc = $"{BitConverter.ToInt32(span.Slice(18, 4))}\t{Math.Abs(BitConverter.ToInt32(span.Slice(22, 4)))}\tBMP\t1";
                 else { var i = DdsInfo.Read(span); desc = $"{i.Width}\t{i.Height}\t{i.Format}\t{i.Mips}"; }
                 Console.WriteLine($"{kv.Key}\t{desc}\t{kv.Value.Size}\t{(changed.Contains(rel + "|" + kv.Key) ? "replaced" : "")}");
+            }
+            return 0;
+        }
+
+        /// <summary>texture users FILE: for each texture, who uses it: "index TAB character|object TAB level TAB label".
+        /// A level's own file is read from that level; the geometry file from its level's objects; common.pc.xbd from
+        /// every level (slower).</summary>
+        private static int Users(string game, string rel)
+        {
+            string name = Path.GetFileName(rel).ToLowerInvariant();
+            IEnumerable<string> levels; string file;
+            if (name == "common.pc.xbd") { levels = XbdLevel.List(game); file = "common"; }
+            else if (name.EndsWith(".pc.xbd")) { levels = new[] { name.Substring(0, name.Length - 7) }; file = "level"; }
+            else if (name == NafLevel.ResourceFile.ToLowerInvariant())
+            {
+                string level = Path.GetFileName(Path.GetDirectoryName(rel));
+                levels = XbdLevel.List(game).Where(l => string.Equals(l, level, StringComparison.OrdinalIgnoreCase));
+                file = "geometry";
+            }
+            else return 0;
+            foreach (string l in levels.ToList())
+            {
+                string real = XbdLevel.Find(game, l);
+                if (real == null) continue;
+                XbdLevel x;
+                try { x = XbdLevel.Load(game, real); }
+                catch (ToolException) { continue; }
+                foreach (var u in x.Uses().Where(u => u.File == file).OrderBy(u => u.Index))
+                    Console.WriteLine($"{u.Index}	{u.Kind}	{real}	{u.Label}");
             }
             return 0;
         }
