@@ -84,7 +84,8 @@ Each bank holds two vertex buffers, then a sync byte. Each vertex buffer is a u3
 vertices: 24 bytes each when the flag is set, 20 when it is not.
 
 Then a u32 texture count, and for each texture a u16 index, a u32 size, a complete DDS file of that size, and a sync
-byte. Level textures are DXT5.
+byte. Level textures are DXT5, with full mip chains. `dcotemod texture replace` rewrites one in place, keeping its size,
+format and mip count, so every offset in the file stays the same.
 
 ### Level vertices
 

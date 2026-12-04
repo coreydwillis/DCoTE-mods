@@ -33,7 +33,7 @@ Godot's own (see [Look and feel](#look-and-feel)).
 | Where | Godot editor | DCoTE Mod Studio |
 |---|---|---|
 | Title bar, left | Scene / Project / Debug / Editor / Help menus | **Project** (settings, extract, build, install, restore, export mod pack), **Editor**, **Help** |
-| Title bar, middle | 2D / 3D / Script / Game / AssetLib | **Scripts** (Ctrl+F1), **Sounds** (Ctrl+F2), **Settings** (Ctrl+F3), **Difficulty** (Ctrl+F4), **Levels** (Ctrl+F5) |
+| Title bar, middle | 2D / 3D / Script / Game / AssetLib | **Scripts** (Ctrl+F1), **Sounds** (Ctrl+F2), **Settings** (Ctrl+F3), **Difficulty** (Ctrl+F4), **Levels** (Ctrl+F5), **Textures** (Ctrl+F6), **Models** (Ctrl+F7) |
 | Title bar, right | Run (F5), Stop (F8), Build (Alt+B, C#) | **Build** (Alt+B) rebuilds changed scripts. **Run** (F5) builds, installs and starts the game. **Stop** (F8) |
 | Upper left dock | Scene | **Mod**: game folder, backup state, changed scripts, and the workflow buttons |
 | Lower left dock | FileSystem | **FileSystem**: the extracted scripts and the game's sounds; (*) marks changed scripts |
@@ -49,6 +49,8 @@ Godot's own (see [Look and feel](#look-and-feel)).
 | **Settings** | The 25 settings XMLs built into the game's exe, about 5,000 values in all: weapon damage and magazines, ammo capacity, pickups, AI health, senses and speeds, god mode, and more. Edit a value in the **Value** column; **Game Value** shows the original. Changes are kept in the work folder's `settings.json`, and Export Mod Pack puts them in a pack |
 | **Difficulty** | The values in the shared scripts that decide how hard the game is: the player's damage on each difficulty, the steps each difficulty adds to enemies, the health, aim, dodging and courage of each enemy class, and the AI's senses. Pick a **Preset** and press **Apply**, or edit values one by one; **Game Value** shows the original. These are script edits, so Build and Install them, or export a mod pack. See [difficulty.md](difficulty.md) |
 | **Levels** | A 3D view of every level, with the props placed in it. Pick a level and it is converted on first use (about ten seconds) and cached in the work folder. Fly with the right mouse button held and W A S D Q E, orbit with the middle button, pan with Shift + middle, zoom with the wheel, and press F to frame the selection. The tree lists the rooms and objects: tick them to show or hide them, select one and press **Isolate** to see it alone. **View** turns textures, baked lighting, lightmaps, untextured surfaces and wireframe on or off. **Export glTF** saves the level as a `.glb` for Blender |
+| **Textures** | The game's textures, grouped as level textures, level objects, shared objects, menus and fonts. Pick a file to see its textures as thumbnails, and one to see it larger with its size and format. **Replace...** takes any common picture (`.png`, `.jpg`, `.webp`, `.tga`, ...), scales it to the original's size and encodes it in the original's format; **Restore Original** puts the game's texture back; **Export PNG...** saves it. Replaced textures are marked with `*`. The game's files are not changed: the edited copy goes in `<game>\mods`, which needs the HD Patch (or DCoTEHook) to take effect. Fonts are view only, and mod packs can't carry textures yet. See [commands.md](commands.md#textures) |
+| **Models** | The objects in each level's archive (props, doors, machinery, creatures), one at a time in 3D, with the same camera controls as Levels. View only; **Export glTF...** saves the object as a `.glb`. A skinned body shows up misshapen, because the bones are not read yet |
 
 ### Projects
 
@@ -152,7 +154,10 @@ Keyboard shortcuts are input actions in Project Settings → Input Map.
 | Switch | Effect |
 |---|---|
 | `--set=game=…`, `--set=work=…`, `--set=dcotemod=…` | Store a setting |
-| `--section=Sounds` | Open a main screen (Scripts, Sounds, Settings, Difficulty, Levels) |
+| `--section=Sounds` | Open a main screen (Scripts, Sounds, Settings, Difficulty, Levels, Textures, Models) |
+| `--texture-file=Resources/Xbox/01_HOUSE.pc.xbd` | Open a file in the Textures screen (with `--section=Textures`) |
+| `--model=01_HOUSE:5` | Open an archive's object in the Models screen (with `--section=Models`) |
+| `--menu=0` | Click a top menu (0 Project, 1 Editor, 2 Help), to see where it opens; with `--screenshot` the picture is of the whole screen |
 | `--level=01_house [--room=MORGUE]` | Open a level in the Levels screen, and select the first room whose name contains the text |
 | `--textures=0`, `--lighting=1`, `--lightmaps=1`, `--objects=0`, `--wireframe=1` | Set the Levels screen's View options |
 | `--open=src/scripts/…/x.hfs:120` | Open a script at a line |

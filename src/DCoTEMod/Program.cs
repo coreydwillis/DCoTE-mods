@@ -45,6 +45,7 @@ namespace DCoTEMods
                     case "xml": return ModCommands.Xml(opts);
                     case "level": return Levels.Run(opts);
                     case "model": return Levels.Models(opts);
+                    case "texture": return Textures.Run(opts);
                     case "tune": return Tuning.Run(opts);
                     case "version": Console.WriteLine(Version); return 0;
                     default:
@@ -86,8 +87,9 @@ Workflow (game = the folder that holds Engine\ and Scripts\; found automatically
         ... edit W\src\**\*.hfs ...
   dcotemod build   [--work W] [--add-to B]   recompile changed scripts, rebuild W\bat\*.bat;
                                              --add-to puts new .hfs files into bundle B (e.g. 04_jail_break)
-  dcotemod install [--work W] [--game G]     back up the original .bat files once, copy the rebuilt ones in
-  dcotemod restore [--game G]                put the original .bat files back
+  dcotemod install [--work W] [--game G]     put the rebuilt .bat files that differ from the game's into
+                                             <game>\mods\Scripts (read through the HD Patch or DCoTEHook)
+  dcotemod restore [--game G]                remove them again
   dcotemod run     [--game G]                start the game the way the HD Patch launcher does
   dcotemod status  [--work W]                list the scripts you changed
 
@@ -112,7 +114,7 @@ Sounds (files under the game's Pc Sound folder; originals kept in Pc Sound\_dcot
                                              and your note; without <sound>, all of them as JSON
   dcotemod sound note <sound> [text]         save (or clear) your note for a sound
 
-Mod packs (folders in <game>\ModPacks, see docs/mod-packs.md; the HD Patch launcher has a Mods tab for these):
+Mod packs (folders in <game>\mods\ModPacks, see docs/mod-packs.md; the HD Patch launcher has a Mods tab for these):
   dcotemod mods [list]                       the packs found, [x] = enabled
   dcotemod mods enable|disable <id>...       turn packs on or off (later packs in the list win)
   dcotemod mods move <id> up|down            change the order
@@ -149,6 +151,17 @@ keep them on your own PC):
   dcotemod model list [<archive>]            the object archives, or the objects in one
   dcotemod model export <archive> <n,n|all> [--out F] [--no-textures] [--scale S]
                                              objects as a .glb
+
+Textures (edited copies go to <game>\mods\<same path>; the game's own files are not changed):
+  dcotemod texture list                      the files that hold textures (levels, objects, menus, fonts)
+  dcotemod texture info <file>               its textures: id, width, height, format, mip levels, bytes
+  dcotemod texture export <file> --out DIR [--ids 1,2]
+                                             textures as PNG files
+  dcotemod texture replace <file> <id> <image.png|.tga> [--work W]
+                                             replace one, in the original's size and format; --work keeps the
+                                             picture in W	extures
+  dcotemod texture restore <file> [<id>] | --all
+  dcotemod texture changed                   the textures replaced
 
 Inspection:
   dcotemod disasm <file.bin>                 header, values and opcodes of one compiled script

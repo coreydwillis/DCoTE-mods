@@ -103,9 +103,35 @@ holds the game's art: keep it on your own PC and don't share it.
 | `dcotemod model list [<archive>]` | Lists the object archives (`Resources\Xbox\*.xbd`), or the objects in one |
 | `dcotemod model export <archive> <n,n\|all> [--out F] [--no-textures] [--scale S]` | Writes some or all of an archive's objects to a `.glb` |
 
+Objects with a skinned body (characters and creatures) export with that body misshapen at the origin, because the
+bones are not read yet; their rigid parts come out where they belong.
+
 The exporter writes one node per room under a `Rooms` group and one node per object under an `Objects` group. Each
 material keeps the game's blend mode and its lightmap in its glTF `extras`, and the baked lighting goes into the vertex
 colours.
+
+## Textures
+
+These view and replace the game's textures: the level textures in `Backgrounds\<level>\NifExport.pc.naf`, the object
+textures in `Resources\Xbox\<archive>.pc.xbd` and `common.pc.xbd`, and the menu pictures in `MainMenu` (`.dds`,
+`.tga`). Fonts are listed for viewing only. `<file>` is a path in the game folder, such as
+`Resources\Xbox\01_HOUSE.pc.xbd`.
+
+| Command | What it does |
+|---|---|
+| `dcotemod texture list` | Lists the files that hold textures, with their kind (level, objects, common, menu, font) |
+| `dcotemod texture info <file>` | Lists the textures in a file: id, size, format, mip levels, and whether you replaced it |
+| `dcotemod texture export <file> --out DIR [--ids 1,2]` | Saves the textures as PNG files named by id |
+| `dcotemod texture replace <file> <id> <picture> [--work W]` | Replaces one texture with a `.png` or `.tga` picture (see below) |
+| `dcotemod texture restore <file> [<id>] [--work W]`, `dcotemod texture restore --all` | Puts back one texture, all of a file's, or every one |
+| `dcotemod texture changed` | Lists the textures you replaced |
+
+A replacement is scaled to the original's size and encoded in its format (DXT1, DXT3, DXT5 or 32-bit), with the same
+number of mip levels, so the file keeps its exact size and layout. The game's own file is never changed: the edited
+copy is written to `<game>\mods\<file>`, which the HD Patch's hook (or DCoTEHook) makes the game read instead. Without
+one of those hooks a replacement has no effect, and dcotemod says so. The replaced ids are listed in
+`<game>\mods\.dcotemod-textures.txt`. With `--work`, the picture is also kept in the work folder under `textures\`.
+Mod packs can't carry textures yet.
 
 ## Low level
 

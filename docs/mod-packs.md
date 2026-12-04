@@ -23,6 +23,8 @@ are stored as single values. Both are applied to the player's own copy of the ga
       .cache\                scripts unpacked from the game and bundles built for packs (made on the player's PC)
     Scripts\, Settings\, ... what applying the packs, or Mod Studio's Install, writes
     .modpacks.txt            the files applying wrote, so only those are removed again
+    Backgrounds\, Resources\, MainMenu\   edited copies from the Textures screen or `dcotemod texture`
+    .dcotemod-textures.txt   the textures replaced that way
 ```
 
 The `mods` folder is the one other tools use too. The HD Patch's hook (CoCHD.asi) and sucklead's DCoTEHook both make
