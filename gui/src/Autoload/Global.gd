@@ -252,19 +252,9 @@ func open_project(dir: String, remember := true) -> bool:
 		log_error("Project folder not found: " + dir)
 		_forget_recent(dir)
 		return false
-	var cfg := ConfigFile.new()
-	var file := dir.path_join(PROJECT_FILE)
-	if FileAccess.file_exists(file):
-		if cfg.load(file) != OK:
-			log_error("Could not read " + file)
-			return false
-	else:
-		cfg.set_value("project", "name", String(config.get_value("pack", "name", "My Mod")))
-		for k in ["author", "version", "description"]:
-			cfg.set_value("project", k, String(config.get_value("pack", k, "1.0" if k == "version" else "")))
-		if cfg.save(file) != OK:
-			log_error("Could not write " + file)
-			return false
+	var cfg := _project_file(dir)
+	if cfg == null:
+		return false
 	project = cfg
 	has_project = true
 	_sound_info_loaded = false
@@ -283,6 +273,25 @@ func open_project(dir: String, remember := true) -> bool:
 	project_changed.emit()
 	log_message("Opened project %s (%s)" % [project_name(), dir.replace("/", "\\")], LogKind.SUCCESS)
 	return true
+
+
+## The project file of dir, made first for a work folder from before projects (named from the last mod pack
+## export). null if it can't be read or written.
+func _project_file(dir: String) -> ConfigFile:
+	var cfg := ConfigFile.new()
+	var file := dir.path_join(PROJECT_FILE)
+	if FileAccess.file_exists(file):
+		if cfg.load(file) != OK:
+			log_error("Could not read " + file)
+			return null
+		return cfg
+	cfg.set_value("project", "name", String(config.get_value("pack", "name", "My Mod")))
+	for k in ["author", "version", "description"]:
+		cfg.set_value("project", k, String(config.get_value("pack", k, "1.0" if k == "version" else "")))
+	if cfg.save(file) != OK:
+		log_error("Could not write " + file)
+		return null
+	return cfg
 
 
 ## Makes a project folder and opens it; false if the folder already holds a project.
@@ -316,18 +325,20 @@ func close_project() -> void:
 	project_changed.emit()
 
 
-## Opens the project from last time, unless it was closed. Called once at startup.
+## Called once at startup. Like Godot, the app starts at the project list rather than in a project; --project=<dir>
+## opens one straight away (for testing). A work folder from before projects is put on the list, so it isn't lost.
 func open_last_project() -> void:
 	var test := cmd_arg("project")
 	if test != "":
 		open_project(test, false)
 		return
-	if get_setting("project_open", "1") == "0":
-		return
-	var dir := work_dir()
-	# a first run has no work folder yet: show the project list instead of making one
-	if DirAccess.dir_exists_absolute(dir):
-		open_project(dir)
+	var dir := work_dir().replace("\\", "/").trim_suffix("/")
+	var recent: Array = config.get_value("projects", "recent", [])
+	if DirAccess.dir_exists_absolute(dir) and not recent.has(dir) and _project_file(dir) != null:
+		recent.append(dir)
+		config.set_value("projects", "recent", recent)
+		config.save(SETTINGS_PATH)
+		project_changed.emit()   # the project list is already up: show the folder on it
 
 
 ## Recent projects, newest first: [{"dir", "name"}] for folders that still have a project file.

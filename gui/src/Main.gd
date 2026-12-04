@@ -223,6 +223,20 @@ func _cmdline_actions() -> void:
 		bottom_panel.set_collapsed(true)
 	# --dialog=ProjectSettings|About|ExportPack|Editor: open a dialog or the Editor menu, to check how they look
 	var dialog := Global.cmd_arg("dialog")
+	# --menu=0|1|2: click a top menu (Project, Editor, Help) as the mouse would, to check where its popup opens
+	var menu := Global.cmd_arg("menu")
+	if menu != "":
+		await get_tree().create_timer(1.0).timeout
+		var bar: MenuBar = top_menu.get_node("%MenuBar")
+		var at := bar.get_global_transform_with_canvas() * Vector2(bar.size.x / bar.get_menu_count() * (int(menu) + 0.5), bar.size.y / 2)
+		for pressed in [true, false]:
+			var e := InputEventMouseButton.new()
+			e.button_index = MOUSE_BUTTON_LEFT
+			e.pressed = pressed
+			e.position = at
+			e.global_position = at
+			get_viewport().push_input(e)
+		dialog = "menu"
 	if dialog == "Editor":
 		top_menu.editor_menu.popup(Rect2i(get_window().position + Vector2i(Vector2(100, 30) * Global.ui_scale()), Vector2i.ZERO))
 	elif dialog != "":

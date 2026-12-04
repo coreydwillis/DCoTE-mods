@@ -23,6 +23,8 @@ func _ready() -> void:
 	_setup_project_menu()
 	_setup_editor_menu()
 	_setup_help_menu()
+	for m: PopupMenu in [project_menu, editor_menu, help_menu]:
+		m.about_to_popup.connect(_below_bar.bind(m))
 	var group := ButtonGroup.new()
 	var n := 1
 	for b: Button in main_screens.get_children():
@@ -38,6 +40,12 @@ func _ready() -> void:
 	stop_button.pressed.connect(Workflow.stop_project)
 	Workflow.game_running_changed.connect(_on_game_running)
 	Global.busy_changed.connect(_on_busy)
+
+
+## The MenuBar opens a menu at the foot of its own row, which is shorter than this bar (the main-screen buttons
+## are taller), so the menu covered the lower half of the menu names. Open it under the whole bar instead.
+func _below_bar(m: PopupMenu) -> void:
+	m.position.y = int((get_screen_transform() * Vector2(0, size.y)).y)
 
 
 ## A Shortcut for an input action from the project's Input Map.

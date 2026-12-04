@@ -63,8 +63,9 @@ description, and the project's own extracted scripts, sound notes, settings edit
 | **Project > Close Project** | Goes back to the project list, where you can make, open or remove projects |
 | **Project > Project Settings** | The mod's name, version, author, description and attribution (credits), the game folder and the project folder |
 
-The last project opens again at the next start. A work folder from before projects opens as a project named after
-your last mod pack export (or "My Mod"); rename it in Project Settings. Replaced sounds are written into the game
+Like Godot, the app starts at the project list, where you make, open or remove projects. A work folder from before
+projects is put on the list as a project named after your last mod pack export (or "My Mod"); rename it in Project
+Settings. Replaced sounds are written into the game
 folder, so they are shared by every project. The mod pack export takes the mod's name, description and attribution from the project, and adds a list of the
 changes it holds (scripts edited, settings changed, sounds replaced), which the launcher's Mods tab shows.
 
