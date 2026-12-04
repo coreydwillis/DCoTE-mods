@@ -195,7 +195,7 @@ func _load_archives() -> void:
 		if _pending.has("object"):
 			var o: Array = _pending["object"]
 			_pending.erase("object")
-			show_object(o[0], o[1])
+			show_object(o[0], o[1], o[2] if o.size() > 2 else "")
 		var wanted := Global.cmd_arg("model")   # --model=<archive>:<id> (testing)
 		if wanted != "":
 			show_object(wanted.get_slice(":", 0), wanted.get_slice(":", 1))
@@ -387,9 +387,10 @@ static func _thousands(n: int) -> String:
 
 
 ## Opens one object of an archive (the Textures screen's Used By list).
-func show_object(archive: String, id: String) -> void:
+## title: a friendly name the link that led here knows (a prop has none of its own), or "".
+func show_object(archive: String, id: String, title := "") -> void:
 	if not _loaded:
-		_pending["object"] = [archive, id]
+		_pending["object"] = [archive, id, title]
 		_load_archives()
 		return
 	_archive = archive
@@ -402,7 +403,7 @@ func show_object(archive: String, id: String) -> void:
 	_fill_tree()
 	for e in _contents.get(archive, []):
 		if e[1] == id:
-			_open_object(id, e[2])
+			_open_object(id, title if title != "" else e[2])
 
 
 ## A texture changed: drop the conversions that may show it, and convert the open object again.

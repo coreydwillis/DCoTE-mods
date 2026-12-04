@@ -173,6 +173,7 @@ func _on_list(code: int, out: String) -> void:
 	_fill_files()
 	var wanted := Global.cmd_arg("texture-file")   # --texture-file=<rel>: open one (testing)
 	if wanted != "":
+		_set_user_filter(Global.cmd_arg("texture-user"), false)   # --texture-user=<name> (testing)
 		_open(wanted.replace("/", "\\"))
 
 
@@ -287,7 +288,9 @@ func _read_users() -> void:
 					var id := int(p[0])
 					if not _users.has(id):
 						_users[id] = []
-					_users[id].append([p[1], p[2], p[3]])
+					var x := [p[1], p[2], p[3]]
+					if not _users[id].has(x):   # the same model can name a texture more than once
+						_users[id].append(x)
 		_fill_grid())
 
 
@@ -337,6 +340,11 @@ func _fill_grid() -> void:
 		grid.set_item_tooltip(i, "Texture %d: %dx%d %s%s%s" % [e["id"], e["w"], e["h"], e["format"], "\nReplaced by you" if e["replaced"] else "", _users_text(e["id"], 6)])
 	var n := _entries.filter(func(e: Dictionary) -> bool: return e["replaced"]).size()
 	status_label.text = "%d texture(s)%s%s. * = replaced by you." % [_entries.size(), (", %d shown" % _shown.size()) if _shown.size() != _entries.size() else "", (", %d replaced" % n) if n > 0 else ""]
+	var pick := Global.cmd_arg("texture-pick")   # --texture-pick=<id> (testing)
+	if pick != "" and keep < 0:
+		for k in _shown:
+			if int(_entries[k]["id"]) == int(pick):
+				keep = k
 	var row := _shown.find(keep)
 	if row >= 0:
 		grid.select(row)
@@ -349,13 +357,37 @@ func _fill_grid() -> void:
 		_update_side()
 
 
+## A user's label with a friendly name where one is known. Characters carry theirs ("c7 Shot Cultist").
+## Props have none in the game files, so a prop is named from the characters that share the texture
+## ("o3 Prop, with Shot Cultist"), or else from the link that led here ("o3 Prop, with Cultist").
+func _user_label(x: Array, id: int) -> String:
+	if x[0] == "character":
+		return String(x[2])
+	var w := _user_with(x, id)
+	return String(x[2]) + " Prop" + (", with " + w if w != "" else "")
+
+
+## For a prop: who it goes with, from the texture's other users or the link that led here, or "".
+func _user_with(x: Array, id: int) -> String:
+	var with := PackedStringArray()
+	for y in _users.get(id, []):
+		if y[0] == "character" and y[1] == x[1]:
+			var n := String(y[2])
+			n = n.substr(n.find(" ") + 1) if n.find(" ") > 0 else n
+			if not with.has(n):
+				with.append(n)
+	if with.is_empty() and _user_filter != "" and not (_user_filter.begins_with("o") and _user_filter.substr(1).is_valid_int()):
+		with.append(_user_filter)
+	return ", ".join(with)
+
+
 func _users_text(id: int, most: int) -> String:
 	var u: Array = _users.get(id, [])
 	if u.is_empty():
 		return ""
 	var names := PackedStringArray()
 	for x in u.slice(0, most):
-		names.append("%s %s" % [x[1], x[2]])
+		names.append("%s %s" % [x[1], _user_label(x, id)])
 	return "\nUsed by: " + ", ".join(names) + (" and %d more" % (u.size() - most) if u.size() > most else "")
 
 
@@ -365,8 +397,13 @@ func _open_user(i: int) -> void:
 		return
 	var x: Array = m
 	var id: String = x[2].get_slice(" ", 0)
+	var title := ""
+	if x[0] != "character" and _selected >= 0:
+		var w := _user_with(x, _entries[_selected]["id"])
+		if w != "":
+			title = "Object %s, with %s" % [id.trim_prefix("o"), w]
 	Global.main_screen_requested.emit("Models")
-	get_tree().call_group("models_screen", "show_object", x[1], id.trim_prefix("o"))
+	get_tree().call_group("models_screen", "show_object", x[1], id.trim_prefix("o"), title)
 
 
 func _view_large() -> void:
@@ -419,7 +456,7 @@ func _update_side() -> void:
 		info_label.text = ""
 		return
 	for x in _users.get(_entries[_selected]["id"], []):
-		var i := used_list.add_item("%s  %s" % [x[1], x[2]])
+		var i := used_list.add_item("%s  %s" % [x[1], _user_label(x, _entries[_selected]["id"])])
 		used_list.set_item_metadata(i, x)
 		used_list.set_item_tooltip(i, "A %s in %s. Double-click to open it in the Models screen" % ["character" if x[0] == "character" else "prop", x[1]])
 	if used_list.item_count == 0:
