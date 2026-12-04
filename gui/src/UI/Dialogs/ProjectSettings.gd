@@ -7,8 +7,11 @@ const DETAILS := {
 	"name": ["Mod Name", "What the mod is called; also the name of its mod pack"],
 	"author": ["Author", "Who made it"],
 	"version": ["Version", "The mod's version, e.g. 1.0"],
-	"description": ["Description", "What the mod does, in a sentence"],
+	"description": ["Description", "What the mod does. The launcher's Mods tab shows it"],
+	"attribution": ["Attribution", "Credits: whose work the mod uses or builds on (tools, sounds, ideas), and their licenses. The launcher's Mods tab shows it"],
 }
+## Keys edited in a box of several lines.
+const MULTILINE := ["description", "attribution"]
 
 @onready var edits := {"game": %GameEdit, "dcotemod": %ToolEdit}
 var details := {}   # key -> LineEdit
@@ -47,10 +50,19 @@ func _add_details() -> void:
 		l.text = DETAILS[key][0]
 		l.custom_minimum_size.x = %GameLabel.get_combined_minimum_size().x
 		grid.add_child(l)
-		var e := LineEdit.new()
+		var e: Control
+		if key in MULTILINE:
+			var t := TextEdit.new()
+			t.custom_minimum_size.y = 72
+			t.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+			l.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+			e = t
+		else:
+			var le := LineEdit.new()
+			le.text_submitted.connect(_apply_detail.bind(key).unbind(1))
+			e = le
 		e.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		e.tooltip_text = DETAILS[key][1]
-		e.text_submitted.connect(_apply_detail.bind(key).unbind(1))
 		e.focus_exited.connect(_apply_detail.bind(key))
 		grid.add_child(e)
 		details[key] = e

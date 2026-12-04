@@ -32,6 +32,9 @@ enum LogKind { NORMAL, COMMAND, ERROR, SUCCESS }
 const SETTINGS_PATH := "user://settings.cfg"
 const SOUND_BACKUP := "_dcotemod_original"
 const SCRIPT_BACKUP := "Scripts/_dcotemod_original"
+const MODS_INSTALLED := "mods/.dcotemod-installed.txt"
+## Where mod packs are kept: inside the mods folder, which Vortex and DCoTEHook use too.
+const PACKS_FOLDER := "mods/ModPacks"
 const GAME_EXE := "Engine/CoCMainWin32.exe"
 const DOCS_URL := "https://github.com/coreydwillis/DCoTE-mods/tree/main/docs"
 const ISSUES_URL := "https://github.com/coreydwillis/DCoTE-mods/issues"
@@ -380,8 +383,11 @@ func is_extracted() -> bool:
 	return FileAccess.file_exists(work_dir().path_join(".dcotemod/src.sha256"))
 
 
+## Whether modded scripts are installed: in the mods folder (listed by dcotemod install), or over Scripts (an
+## older install, or a game without a hook that reads the mods folder).
 func has_script_backup() -> bool:
-	return game_dir() != "" and DirAccess.dir_exists_absolute(game_dir().path_join(SCRIPT_BACKUP))
+	return game_dir() != "" and (FileAccess.file_exists(game_dir().path_join(MODS_INSTALLED))
+		or DirAccess.dir_exists_absolute(game_dir().path_join(SCRIPT_BACKUP)))
 
 
 func is_sound_replaced(rel: String) -> bool:

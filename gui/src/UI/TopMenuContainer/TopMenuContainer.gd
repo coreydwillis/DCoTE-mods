@@ -184,7 +184,7 @@ func _on_project_menu(id: int) -> void:
 		ProjectMenu.EXPORT_PACK:
 			get_tree().call_group("export_pack", "popup_export")
 		ProjectMenu.OPEN_PACKS:
-			var packs := Global.game_dir().path_join("ModPacks")
+			var packs := Global.game_dir().path_join(Global.PACKS_FOLDER)
 			DirAccess.make_dir_recursive_absolute(packs)
 			Global.open_folder(packs)
 		ProjectMenu.OPEN_GAME:

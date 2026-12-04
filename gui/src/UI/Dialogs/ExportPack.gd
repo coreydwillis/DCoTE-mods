@@ -1,5 +1,5 @@
 ## Project > Export Mod Pack: turns your work (changed scripts, settings changes, replaced sounds) into a mod
-## pack in <game>\ModPacks\<id>, where the HD Patch launcher's Mods tab finds it. Changed scripts are saved
+## pack in <game>\mods\ModPacks\<id>, where the HD Patch launcher's Mods tab finds it. Changed scripts are saved
 ## as small find/replace edits, so the pack holds none of the game's own files.
 extends ConfirmationDialog
 
@@ -83,7 +83,7 @@ func _count_files(dir: String) -> int:
 
 func _update() -> void:
 	var id := make_id(name_edit.text)
-	var dest := Global.game_dir().path_join("ModPacks").path_join(id).replace("/", "\\")
+	var dest := Global.game_dir().path_join(Global.PACKS_FOLDER).path_join(id).replace("/", "\\")
 	id_label.text = id
 	var exists := FileAccess.file_exists(dest.path_join("modpack.json"))
 	summary.text = ("Replaces the pack in " if exists else "Saved to ") + dest
@@ -104,7 +104,9 @@ func _export() -> void:
 	var id := make_id(name_edit.text)
 	var args := PackedStringArray(["pack", "export", "--name", name_edit.text.strip_edges(), "--id", id,
 		"--version", version_edit.text.strip_edges(), "--author", author_edit.text.strip_edges(),
-		"--description", description_edit.text.strip_edges()])
+		"--description", description_edit.text.strip_edges(),
+		"--attribution", str(Global.project_value("attribution", "")),
+		"--made-with", "DCoTE Mod Studio " + str(ProjectSettings.get_setting("application/config/version"))])
 	if new_game.button_pressed:
 		args.append("--new-game")
 	if not scripts_box.button_pressed:

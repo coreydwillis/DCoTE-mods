@@ -89,6 +89,17 @@ namespace DCoTEMods
             return Directory.Exists(backup) && Directory.GetFiles(backup, "*.bat").Length > 0 ? backup : ScriptsDir(game);
         }
 
+        /// <summary>The mods folder the game reads through a hook, which Vortex installs into too.</summary>
+        public static string ModsDir(string game) => Path.Combine(game, "mods");
+
+        /// <summary>The bundles "dcotemod install" put in the mods folder, listed so restore removes only those.</summary>
+        public static string InstalledList(string game) => Path.Combine(ModsDir(game), ".dcotemod-installed.txt");
+
+        /// <summary>Whether the game reads the mods folder: the HD Patch's CoCHD.asi, or sucklead's DCoTEHook.</summary>
+        public static bool HasModsHook(string game) =>
+            File.Exists(Path.Combine(game, "Engine", "scripts", "CoCHD.asi")) ||
+            File.Exists(Path.Combine(ModsDir(game), "Engine", "DCoTEHook.dll"));
+
         public static string[] Bundles(string dir) =>
             Directory.GetFiles(dir, "*.bat").OrderBy(f => f, StringComparer.OrdinalIgnoreCase).ToArray();
     }

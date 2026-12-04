@@ -61,11 +61,12 @@ description, and the project's own extracted scripts, sound notes, settings edit
 | **Project > Open Project** / **Open Recent** | Opens another project. Unsaved scripts are offered for saving first |
 | **Project > Save Project** | Saves the open scripts and the project file |
 | **Project > Close Project** | Goes back to the project list, where you can make, open or remove projects |
-| **Project > Project Settings** | The mod's name and details, the game folder and the project folder |
+| **Project > Project Settings** | The mod's name, version, author, description and attribution (credits), the game folder and the project folder |
 
 The last project opens again at the next start. A work folder from before projects opens as a project named after
 your last mod pack export (or "My Mod"); rename it in Project Settings. Replaced sounds are written into the game
-folder, so they are shared by every project. The mod pack export takes the mod's name and details from the project.
+folder, so they are shared by every project. The mod pack export takes the mod's name, description and attribution from the project, and adds a list of the
+changes it holds (scripts edited, settings changed, sounds replaced), which the launcher's Mods tab shows.
 
 ### Mod packs
 
@@ -75,7 +76,7 @@ folder, so they are shared by every project. The mod pack export takes the mod's
 - your changed settings
 - your replaced sounds
 
-The pack is saved to `<game>\ModPacks\<id>`, where the HD Patch launcher's **Mods** tab lists it. Tick **Turn it on**
+The pack is saved to `<game>\mods\ModPacks\<id>` (the game's mods folder, which other tools use too), where the HD Patch launcher's **Mods** tab lists it. Tick **Turn it on**
 and the pack is enabled right away. **Project > Open Mod Packs Folder** opens that folder.
 
 ### Interface scale

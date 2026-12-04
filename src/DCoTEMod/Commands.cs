@@ -30,6 +30,13 @@ namespace DCoTEMods
             string exe = Path.Combine(engine, "CoCMainWin32.exe");
             if (!File.Exists(exe))
                 throw new FileNotFoundException("Game program not found: " + exe);
+            // without the HD Patch, sucklead's DCoTEHook (as Vortex sets it up) is what makes the game read the mods folder
+            string hook = Path.Combine(DCoTEMods.Game.ModsDir(game), "Engine", "DCoTEHook.exe");
+            if (!File.Exists(Path.Combine(engine, "scripts", "CoCHD.asi")) && File.Exists(hook))
+            {
+                exe = hook;
+                engine = Path.GetDirectoryName(hook);
+            }
             AllowSetForegroundWindow(-1);   // ASFW_ANY
             var p = Process.Start(new ProcessStartInfo(exe) { WorkingDirectory = engine, UseShellExecute = true });
             // bring its window to the front once it has one
@@ -44,7 +51,7 @@ namespace DCoTEMods
                 }
                 System.Threading.Thread.Sleep(100);
             }
-            if (p == null || p.HasExited)
+            if ((p == null || p.HasExited) && exe != hook)   // the hook starts the game and may then exit
             {
                 Console.Error.WriteLine("The game closed right after starting.");
                 return 1;
@@ -167,16 +174,57 @@ namespace DCoTEMods
             return 0;
         }
 
+        /// <summary>With a hook that reads the mods folder (the HD Patch, or DCoTEHook): copies the changed bundles to
+        /// mods\Scripts, where Vortex and other tools look too, and leaves the game's own files alone. Without one: the
+        /// old way, backing up Scripts once and copying the bundles over it.</summary>
         public static int Install(Options opts)
         {
             var w = Workspace.From(opts);
             string game = DCoTEMods.Game.Locate(opts);
-            string scripts = DCoTEMods.Game.ScriptsDir(game);
-            string backup = Path.Combine(scripts, DCoTEMods.Game.BackupFolder);
             var built = Directory.Exists(w.Bat) ? Directory.GetFiles(w.Bat, "*.bat") : Array.Empty<string>();
             if (built.Length == 0)
                 throw new ToolException("nothing built - run 'dcotemod build' first.");
+            if (!DCoTEMods.Game.HasModsHook(game))
+                return InstallIntoScripts(game, built);
 
+            // a game folder from an older install: put its own bundles back first
+            string scripts = DCoTEMods.Game.ScriptsDir(game);
+            string backup = Path.Combine(scripts, DCoTEMods.Game.BackupFolder);
+            if (Directory.Exists(backup))
+            {
+                foreach (string bat in DCoTEMods.Game.Bundles(backup))
+                    File.Copy(bat, Path.Combine(scripts, Path.GetFileName(bat)), true);
+                Directory.Delete(backup, true);
+                Console.WriteLine("Put the game's own bundles back in Scripts (modded ones now go in the mods folder).");
+            }
+            RemoveInstalled(game);
+
+            string modsScripts = Path.Combine(DCoTEMods.Game.ModsDir(game), "Scripts");
+            var installed = new List<string>();
+            int copied = 0;
+            foreach (string bat in built.OrderBy(f => f, StringComparer.OrdinalIgnoreCase))
+            {
+                Progress.Report(copied++, built.Length, "Installing script bundles");
+                string name = Path.GetFileName(bat);
+                if (FilesEqual(bat, Path.Combine(scripts, name)))
+                    continue;   // unchanged: the game's own is used
+                Directory.CreateDirectory(modsScripts);
+                File.Copy(bat, Path.Combine(modsScripts, name), true);
+                installed.Add(@"Scripts\" + name);
+                Console.WriteLine("  installed (modded) mods\\Scripts\\" + name);
+            }
+            if (installed.Count > 0)
+                File.WriteAllLines(DCoTEMods.Game.InstalledList(game), installed);
+            Console.WriteLine(installed.Count == 0
+                ? "Installed: all bundles match the originals."
+                : $"Installed {installed.Count} modded bundle(s) in {modsScripts}. Undo with: dcotemod restore");
+            return 0;
+        }
+
+        private static int InstallIntoScripts(string game, string[] built)
+        {
+            string scripts = DCoTEMods.Game.ScriptsDir(game);
+            string backup = Path.Combine(scripts, DCoTEMods.Game.BackupFolder);
             if (!Directory.Exists(backup) || Directory.GetFiles(backup, "*.bat").Length == 0)
             {
                 Directory.CreateDirectory(backup);
@@ -185,7 +233,6 @@ namespace DCoTEMods
                     File.Copy(bat, Path.Combine(backup, Path.GetFileName(bat)), false);
                 Console.WriteLine($"Backed up the original bundles to {backup}");
             }
-
             int modded = 0, copied = 0;
             foreach (string bat in built.OrderBy(f => f, StringComparer.OrdinalIgnoreCase))
             {
@@ -200,22 +247,45 @@ namespace DCoTEMods
                     Console.WriteLine("  installed (modded) " + name);
                 }
             }
+            Console.WriteLine("No hook reads the mods folder (install the HD Patch or DCoTEHook), so the bundles were copied over Scripts.");
             Console.WriteLine(modded == 0
                 ? "Installed: all bundles match the originals."
                 : $"Installed {modded} modded bundle(s). Undo with: dcotemod restore");
             return 0;
         }
 
+        /// <summary>Deletes the bundles the last install put in the mods folder.</summary>
+        private static int RemoveInstalled(string game)
+        {
+            string list = DCoTEMods.Game.InstalledList(game);
+            if (!File.Exists(list))
+                return 0;
+            int n = 0;
+            foreach (string rel in File.ReadAllLines(list).Where(l => l.Trim().Length > 0))
+            {
+                string f = Path.Combine(DCoTEMods.Game.ModsDir(game), rel.Trim());
+                if (File.Exists(f)) { File.Delete(f); n++; }
+            }
+            File.Delete(list);
+            return n;
+        }
+
         public static int Restore(Options opts)
         {
             string game = DCoTEMods.Game.Locate(opts);
+            int removed = RemoveInstalled(game);
+            if (removed > 0)
+                Console.WriteLine($"Removed {removed} modded bundle(s) from the mods folder.");
             string scripts = DCoTEMods.Game.ScriptsDir(game);
             string backup = Path.Combine(scripts, DCoTEMods.Game.BackupFolder);
-            if (!Directory.Exists(backup))
-                throw new ToolException("no backup found - the scripts were never replaced by dcotemod.");
-            foreach (string bat in DCoTEMods.Game.Bundles(backup))
-                File.Copy(bat, Path.Combine(scripts, Path.GetFileName(bat)), true);
-            Console.WriteLine("Original scripts restored. (The backup stays in Scripts\\" + DCoTEMods.Game.BackupFolder + ".)");
+            if (Directory.Exists(backup))
+            {
+                foreach (string bat in DCoTEMods.Game.Bundles(backup))
+                    File.Copy(bat, Path.Combine(scripts, Path.GetFileName(bat)), true);
+                Console.WriteLine("Original scripts restored. (The backup stays in Scripts\\" + DCoTEMods.Game.BackupFolder + ".)");
+            }
+            else if (removed == 0)
+                throw new ToolException("nothing to restore: no modded scripts are installed.");
             return 0;
         }
 

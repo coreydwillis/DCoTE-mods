@@ -95,8 +95,7 @@ func show_main_screen(screen_name: String) -> void:
 
 
 func _update_title() -> void:
-	var p := Global.project_name()
-	get_window().title = ("%s - DCoTE Mod Studio" % p) if p != "" else "DCoTE Mod Studio"
+	get_window().title = "DCoTE Mod Studio"   # just the app's name; the Mod dock shows the project
 
 
 # ---- leaving a project (Global.leave_project) ---------------------------------------------------

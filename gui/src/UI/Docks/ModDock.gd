@@ -13,15 +13,15 @@ var _buttons: Array[Button] = []
 
 
 func _ready() -> void:
-	_add_button("Extract Scripts", "Unpack and decompile all level scripts into the work folder (about a minute)", Workflow.extract)
+	_add_button("Extract Scripts", "Unpack and decompile all level scripts into the project folder (about half a minute)", Workflow.extract)
 	_add_button("Build", "Recompile the changed scripts and rebuild the level bundles in the work folder (Alt+B). Install puts them in the game", Workflow.build)
-	_add_button("Install into Game", "Build, back up the game's original bundles once, then copy the rebuilt ones into the game.
+	_add_button("Install into Game", "Build, then put the changed bundles in the game's mods folder, where the HD Patch and DCoTEHook make the game read them. The game's own files are not changed.
 Start a New Game to see the changes: a saved game keeps the scripts it was saved with", Workflow.install)
-	_add_button("Restore Originals", "Put the game's own script bundles back", Workflow.restore)
-	_add_button("Verify Tool Chain", "Round-trip test on the game's scripts in a temporary folder (about 2 minutes)", Workflow.verify)
+	_add_button("Restore Originals", "Remove the installed bundles, so the game uses its own scripts again", Workflow.restore)
+	_add_button("Verify Tool Chain", "Round-trip test on the game's scripts in a temporary folder (under a minute)", Workflow.verify)
 	var settings := Button.new()
 	settings.text = "Project Settings..."
-	settings.tooltip_text = "Game folder, work folder and where dcotemod.exe is"
+	settings.tooltip_text = "The mod's name, description and credits, the game folder and where dcotemod.exe is"
 	settings.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	settings.pressed.connect(func() -> void: get_tree().call_group("project_settings", "popup_settings"))
 	buttons_box.add_child(settings)
@@ -63,17 +63,16 @@ func refresh() -> void:
 		c.queue_free()
 	if Global.has_project:
 		var desc := str(Global.project_value("description", ""))
-		_row(INFO_ICON, "Project: " + Global.project_name(), (desc + "
-" if desc != "" else "") + Global.work_dir().replace("/", "\\"))
+		_row(INFO_ICON, "Project: " + Global.project_name(), (desc + "\n" if desc != "" else "") + Global.work_dir().replace("/", "\\"))
 	var g := Global.game_dir()
 	if g == "":
 		_row(WARN_ICON, "Game folder not set", "Project > Project Settings")
 	elif not Global.is_game_valid():
 		_row(ERROR_ICON, "Not the game folder", g + " has no Scripts/01_house.bat")
 	else:
-		_row(OK_ICON, "Game: " + g.get_file(), g)
+		_row(OK_ICON, "Game folder found", g.replace("/", "\\"))
 		if Global.has_script_backup():
-			_row(INFO_ICON, "Modded scripts installed", "The originals are backed up; Restore Originals puts them back")
+			_row(INFO_ICON, "Modded scripts installed", "Your changed bundles are in the game's mods folder; Restore Originals removes them")
 		else:
 			_row(INFO_ICON, "Game scripts are original")
 	if Global.is_extracted():

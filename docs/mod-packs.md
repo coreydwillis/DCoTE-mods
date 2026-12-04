@@ -11,21 +11,27 @@ are stored as single values. Both are applied to the player's own copy of the ga
 
 ```
 <game>\
-  ModPacks\
-    modpacks.json            which packs are on, and their order
-    all-weapons\
-      modpack.json           the pack
-    my-sounds\
-      modpack.json
-      files\                 files that replace the game's, laid out like the game folder
-        Pc Sound\SFX\05016.ogg
-    .cache\                  scripts unpacked from the game and bundles built for packs (made on the player's PC)
-  mods\                      what applying the packs writes; the game reads it (see below)
-    .modpacks.txt            the files written there, so only those are removed again
+  mods\                      the mods folder: the game reads files here instead of its own (see below)
+    ModPacks\
+      modpacks.json          which packs are on, and their order
+      all-weapons\
+        modpack.json         the pack
+      my-sounds\
+        modpack.json
+        files\               files that replace the game's, laid out like the game folder
+          Pc Sound\SFX\05016.ogg
+      .cache\                scripts unpacked from the game and bundles built for packs (made on the player's PC)
+    Scripts\, Settings\, ... what applying the packs, or Mod Studio's Install, writes
+    .modpacks.txt            the files applying wrote, so only those are removed again
 ```
 
-Studio exports a pack straight into `<game>\ModPacks\<id>`, so the launcher finds it without any copying. To share a
-pack, zip its folder; the player unzips it into their own `ModPacks` folder.
+The `mods` folder is the one other tools use too. The HD Patch's hook (CoCHD.asi) and sucklead's DCoTEHook both make
+the game read `<game>\mods\X` in place of `<game>\X`, and the Vortex mod manager installs this game's mods there. So
+the packs, and the files they write when applied, sit where any of these setups will find them.
+
+Studio exports a pack straight into `<game>\mods\ModPacks\<id>`, so the launcher finds it without any copying. To share
+a pack, zip its folder; the player unzips it into their own `mods\ModPacks` folder. Packs in the older
+`<game>\ModPacks` folder are moved into `mods\ModPacks` the first time the launcher or dcotemod reads them.
 
 ## modpack.json
 
@@ -58,6 +64,9 @@ pack, zip its folder; the player unzips it into their own `ModPacks` folder.
 | `format` | 1. A pack with a higher number is refused by older tools. |
 | `id` | The folder name. Lower case letters, digits and dashes. |
 | `name`, `version`, `author`, `description` | Shown on the launcher's Mods tab. `description` can be a string or an array of lines. |
+| `attribution` | Credits: whose work the mod uses or builds on, and their licenses. Written by the mod's author (Project Settings in Studio). Shown on the Mods tab. |
+| `changes` | What the pack changes, one line each, such as `Script 01_house/x.hfs: 2 edits` or `Sound replaced: SFX\05016.ogg`. Made by Studio on export, not written by hand. Shown on the Mods tab. |
+| `made_with`, `updated` | The tool that made the pack and the date (yyyy-MM-dd). |
 | `new_game` | `true` if the changes only show in a new game (the launcher says so). |
 | `tags` | Free words, such as `cheat`, `balance`, `sounds` or `experimental`. |
 | `scripts` | Edits to level scripts. See below. |
@@ -86,7 +95,7 @@ older script compiler. Its copy cannot be decompiled, so that level keeps the or
 Applying script edits needs `dcotemod.exe`. It is the only tool that can decompile and compile scripts.
 `dcotemod mods apply` does the following:
 
-1. The first time, it unpacks the game's original bundles into `ModPacks\.cache\base`. It uses the backup of the
+1. The first time, it unpacks the game's original bundles into `mods\ModPacks\.cache\base`. It uses the backup of the
    originals if `dcotemod install` made one.
 2. It decompiles only the scripts that packs edit, and applies the edits.
 3. It compiles the edited scripts and rebuilds the bundles that hold them.
@@ -94,7 +103,7 @@ Applying script edits needs `dcotemod.exe`. It is the only tool that can decompi
 
 The bundles built for a set of edits are cached. Applying the same packs again takes well under a second. The
 launcher runs `dcotemod.exe` for packs that edit scripts. It uses the path that `dcotemod` records in
-`modpacks.json` each time it runs, or a `dcotemod.exe` placed in `Engine\` or `ModPacks\`.
+`modpacks.json` each time it runs, or a `dcotemod.exe` placed in `Engine\` or `mods\ModPacks\`.
 
 ### Settings
 
@@ -129,7 +138,7 @@ packs bring the same file, the one lower in the list wins, and a warning says so
 
 ## Turning packs on and off
 
-`ModPacks\modpacks.json` holds which packs are on and their order:
+`mods\ModPacks\modpacks.json` holds which packs are on and their order:
 
 ```json
 { "format": 1, "enabled": ["god-mode", "all-weapons"], "order": ["all-weapons", "god-mode", "more-ammo"], "tool": "C:\\...\\dcotemod.exe" }

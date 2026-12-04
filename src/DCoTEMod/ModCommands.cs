@@ -156,9 +156,13 @@ namespace DCoTEMods
             p.Version = opts.Get("version", p.Version ?? "1.0");
             p.Author = opts.Get("author", p.Author ?? "");
             p.Description = opts.Get("description", p.Description ?? "");
+            p.Attribution = opts.Get("attribution", p.Attribution ?? "");
+            p.MadeWith = opts.Get("made-with", "dcotemod");
+            p.Updated = DateTime.Now.ToString("yyyy-MM-dd");
             p.NewGame = opts.Flag("new-game") || p.NewGame;
             p.Scripts.Clear();
             p.Settings.Clear();
+            p.Changes.Clear();
             if (opts.Get("tags") != null)
                 p.Tags = opts.Get("tags").Split(',').Select(t => t.Trim()).Where(t => t.Length > 0).ToList();
 
@@ -220,6 +224,17 @@ namespace DCoTEMods
             }
             if (Directory.Exists(p.FilesDir) && !Directory.EnumerateFileSystemEntries(p.FilesDir).Any())
                 Directory.Delete(p.FilesDir);
+
+            // what the pack changes, for the launcher's Mods tab: made here, never written by hand
+            foreach (var sp in p.Scripts)
+                p.Changes.Add($"Script {sp.File}: {sp.Edits.Count} edit{(sp.Edits.Count == 1 ? "" : "s")}");
+            foreach (var e in p.Settings)
+                p.Changes.Add($"Setting {e.Xml}: {e.Path} = {e.Value}");
+            foreach (string f in p.OverrideFiles())
+                p.Changes.Add(f.StartsWith(@"Pc Sound\", StringComparison.OrdinalIgnoreCase)
+                    ? "Sound replaced: " + f.Substring(9) : "File replaced: " + f);
+            if (p.NewGame)
+                p.Changes.Add("Start a new game to see the changes");
 
             p.Save();
             Console.WriteLine($"Exported '{p.Name}' to {folder}");

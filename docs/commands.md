@@ -15,8 +15,8 @@ The following options work with every command:
 | `dcotemod extract [--force]` | Splits and decompiles every bundle into the work folder. `--force` replaces an existing work folder |
 | `dcotemod status` | Lists changed and new `.hfs` files and the bundles that hold them |
 | `dcotemod build [--add-to <bundle>]` | Compiles changed sources and rebuilds all bundles into `work\bat`. `--add-to` adds new sources to the end of that bundle's list |
-| `dcotemod install` | Backs up the original bundles once to `Scripts\_dcotemod_original`, then copies `work\bat\*.bat` into `Scripts\` |
-| `dcotemod restore` | Copies the backed-up originals back into `Scripts\` |
+| `dcotemod install` | Copies the bundles in `work\bat` that differ from the game's into `<game>\mods\Scripts`, which the game reads through the HD Patch hook or DCoTEHook; the game's own files are not changed. Without either hook it backs up the originals once to `Scripts\_dcotemod_original` and copies into `Scripts\` |
+| `dcotemod restore` | Removes the installed bundles (or copies the backed-up originals back into `Scripts\`) |
 | `dcotemod run` | Starts the game the way the HD Patch launcher does: from its `Engine` folder, with the foreground. Mod Studio's Run button uses it |
 | `dcotemod verify` | Splits and rejoins every bundle, and decompiles and recompiles every script, in a temporary folder. The game is not touched |
 
@@ -44,13 +44,13 @@ See [mod-packs.md](mod-packs.md) for the format. `--game <dir>` picks the game f
 
 | Command | What it does |
 |---|---|
-| `dcotemod mods [list]` | Lists the packs in `<game>\ModPacks`; `[x]` marks the ones that are on |
+| `dcotemod mods [list]` | Lists the packs in `<game>\mods\ModPacks`; `[x]` marks the ones that are on |
 | `dcotemod mods enable\|disable <id>...` | Turns packs on or off |
 | `dcotemod mods move <id> up\|down\|<position>` | Changes the order; a later pack wins when two change the same thing |
 | `dcotemod mods apply` | Writes the enabled packs into `<game>\mods`, rebuilding the scripts they edit. The launcher runs this on Play |
 | `dcotemod mods clear` | Removes what the last apply wrote to `mods\` |
 | `dcotemod pack new <id> [--name N]` | Makes an empty pack to write by hand |
-| `dcotemod pack export --name N [--work W] [--id I] [--version V] [--author A] [--description D] [--tags a,b] [--new-game] [--no-scripts] [--no-settings] [--no-sounds] [--out DIR]` | Makes a pack from your work: changed scripts as find/replace edits, settings changes, and replaced sounds. It goes to `<game>\ModPacks\<id>` unless `--out` is given |
+| `dcotemod pack export --name N [--work W] [--id I] [--version V] [--author A] [--description D] [--attribution C] [--made-with T] [--tags a,b] [--new-game] [--no-scripts] [--no-settings] [--no-sounds] [--out DIR]` | Makes a pack from your work: changed scripts as find/replace edits, settings changes, and replaced sounds. `--attribution` is the credits text. The pack also gets a `changes` list made from what it holds, the tool (`--made-with`) and the date. It goes to `<game>\mods\ModPacks\<id>` unless `--out` is given |
 
 ## Settings XMLs
 

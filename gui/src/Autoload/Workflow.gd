@@ -87,7 +87,7 @@ func _after_build(code: int, _out: String, then_call: Callable) -> void:
 func install() -> void:
 	if not _need_game():
 		return
-	Global.confirm.call("Build, then copy the script bundles into the game?\nThe originals are backed up first, and Restore Original Scripts puts them back.", "Install", _build_then_install.bind(Callable()))
+	Global.confirm.call("Build, then put the changed script bundles in the game's mods folder?\nThe game's own files are not changed; Restore Originals removes the bundles again.", "Install", _build_then_install.bind(Callable()))
 
 
 func _build_then_install(then_call: Callable) -> void:
@@ -161,7 +161,7 @@ func run_project() -> void:
 	if Global.has_script_backup():
 		_build_then_install(launch_game)
 	else:
-		Global.confirm.call("You have changed scripts. Build them, install them into the game, then start it?\nThe original bundles are backed up first.", "Build, Install and Run", _build_then_install.bind(launch_game))
+		Global.confirm.call("You have changed scripts. Build them, put them in the game's mods folder, then start the game?\nThe game's own files are not changed.", "Build, Install and Run", _build_then_install.bind(launch_game))
 
 
 func launch_game() -> void:
