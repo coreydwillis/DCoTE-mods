@@ -353,7 +353,9 @@ namespace DCoTEMods.Formats
                 r.I32(); // vertices
                 s.Bones = r.I32();
                 r.I32(); // its own virtual buffer id
-                r.Skip(count * 2); // a second copy of the index buffer
+                // a second index list, in the order of the skinned vertex buffer (the first one is not: drawn with it,
+                // the triangles join far-apart vertices). Seen in 02_STREETS_ONE_PT1, objects 13, 14 and 16
+                for (int k = 0; k < count; k++) s.Indices[k] = (ushort)r.U16();
                 int palette = r.U16(), combos = r.U16();
                 for (int k = 0; k < combos; k++) r.Skip(20 + palette * 4);   // bone palettes (one, listing every bone, in those seen)
                 r.I32();
