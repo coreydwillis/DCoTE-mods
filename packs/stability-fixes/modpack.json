@@ -1,0 +1,93 @@
+{
+  "format": 1,
+  "id": "stability-fixes",
+  "name": "Stability Fixes",
+  "version": "0.1",
+  "author": "DCoTE-mods",
+  "description": "Lets the first level go on when a character who normally survives is killed or gone: their lines and moves are skipped, doors, keys and scenes still happen.",
+  "changes": [
+    "Script gamescripts/01_house/character_speech/police_and_victor/police_and_victor_con.hfs: 2 edits",
+    "Script gamescripts/01_house/internal/pickupstudykey.hfs: 1 edit",
+    "Script gamescripts/01_house/under/slam_trapdoor.hfs: 3 edits",
+    "Script scripts/01_house/police/police1/police1instructplayer.hfs: 4 edits"
+  ],
+  "made_with": "dcotemod",
+  "updated": "2026-12-04",
+  "new_game": false,
+  "tags": [
+    "fix",
+    "stability"
+  ],
+  "scripts": [
+    {
+      "file": "gamescripts/01_house/character_speech/police_and_victor/police_and_victor_con.hfs",
+      "edits": [
+        {
+          "op": "replace",
+          "find": "\ncVar769 = GetCharacterByName(\"Police1\");\n\ncVar768 = GetCharacterByName(\"Cultist3\");\n\nnVar763 = 1;\n\n",
+          "text": "int nSafe1;\n\nnVar763 = 0;\nnSafe1 = DoesCharacterExist(\"Police1\");\nif (nSafe1 == 1)\n{\n    nSafe1 = DoesCharacterExist(\"Cultist3\");\n    if (nSafe1 == 1)\n    {\n        cVar769 = GetCharacterByName(\"Police1\");\n        cVar768 = GetCharacterByName(\"Cultist3\");\n        nVar763 = 1;\n    }\n}\n\n"
+        },
+        {
+          "op": "replace",
+          "find": "    nVar767 = D_GetGlobalInt(\"Police_Talking\");\n",
+          "text": "    nVar767 = D_GetGlobalInt(\"Police_Talking\");\n    nSafe1 = IsCharacterAliveAndActive(\"Police1\");\n    if (nSafe1 == 1)\n    {\n        nSafe1 = IsCharacterAliveAndActive(\"Cultist3\");\n    }\n    if (nSafe1 == 0)\n    {\n        nVar767 = 1;\n        nVar763 = 0;\n    }\n"
+        }
+      ]
+    },
+    {
+      "file": "gamescripts/01_house/internal/pickupstudykey.hfs",
+      "edits": [
+        {
+          "op": "replace",
+          "find": "\ncVar763 = GetCharacterByName(\"Cultist3\");\nint nVar765;\n\nStopAllScripts(cVar763);\n\nClearViewMemory(cVar763, Player);\n\nDeactivateCharacter(cVar763);\n\n",
+          "text": "int nSafe1;\nint nVar765;\n\nnSafe1 = DoesCharacterExist(\"Cultist3\");\nif (nSafe1 == 1)\n{\n    cVar763 = GetCharacterByName(\"Cultist3\");\n    StopAllScripts(cVar763);\n    ClearViewMemory(cVar763, Player);\n    DeactivateCharacter(cVar763);\n}\n\n"
+        }
+      ]
+    },
+    {
+      "file": "gamescripts/01_house/under/slam_trapdoor.hfs",
+      "edits": [
+        {
+          "op": "replace",
+          "find": "Character cVar768;\n",
+          "text": "Character cVar768;\nint nSafe1;\n"
+        },
+        {
+          "op": "replace",
+          "find": "cVar764 = GetCharacterByName(\"Police1\");\n\ncVar765 = GetCharacterByName(\"Police2\");\n\ncVar766 = GetCharacterByName(\"Police3\");\n\ncVar767 = GetCharacterByName(\"Cultist1\");\n\ncVar768 = GetCharacterByName(\"Cultist2\");\n",
+          "text": "\n\n\n\n"
+        },
+        {
+          "op": "replace",
+          "find": "DeactivateCharacter(cVar764);\n\nDeactivateCharacter(cVar767);\n\nDeactivateCharacter(cVar768);\n\nDeactivateCharacter(cVar765);\n\nDeactivateCharacter(cVar766);\n",
+          "text": "nSafe1 = DoesCharacterExist(\"Police1\");\nif (nSafe1 == 1)\n{\n    cVar764 = GetCharacterByName(\"Police1\");\n    DeactivateCharacter(cVar764);\n}\n\nnSafe1 = DoesCharacterExist(\"Cultist1\");\nif (nSafe1 == 1)\n{\n    cVar767 = GetCharacterByName(\"Cultist1\");\n    DeactivateCharacter(cVar767);\n}\n\nnSafe1 = DoesCharacterExist(\"Cultist2\");\nif (nSafe1 == 1)\n{\n    cVar768 = GetCharacterByName(\"Cultist2\");\n    DeactivateCharacter(cVar768);\n}\n\nnSafe1 = DoesCharacterExist(\"Police2\");\nif (nSafe1 == 1)\n{\n    cVar765 = GetCharacterByName(\"Police2\");\n    DeactivateCharacter(cVar765);\n}\n\nnSafe1 = DoesCharacterExist(\"Police3\");\nif (nSafe1 == 1)\n{\n    cVar766 = GetCharacterByName(\"Police3\");\n    DeactivateCharacter(cVar766);\n}\n"
+        }
+      ]
+    },
+    {
+      "file": "scripts/01_house/police/police1/police1instructplayer.hfs",
+      "edits": [
+        {
+          "op": "replace",
+          "find": "Character cVar770;\n",
+          "text": "Character cVar770;\nint nSafe1;\n"
+        },
+        {
+          "op": "replace",
+          "find": "cVar769 = GetCharacterByName(\"Cultist3\");\n",
+          "text": ""
+        },
+        {
+          "op": "replace",
+          "find": "D_PlayerWatchNpc(\"Cultist3\", 1, \"WatchRateLaggyFast\");\n",
+          "text": "nSafe1 = DoesCharacterExist(\"Cultist3\");\nif (nSafe1 == 1)\n{\n    D_PlayerWatchNpc(\"Cultist3\", 1, \"WatchRateLaggyFast\");\n}\n"
+        },
+        {
+          "op": "replace",
+          "find": "ptVar777 = GetPositionOfCharacterHead(cVar769);\n\nPointAtLocation(Me, ptVar777, 0.5F, 1);\n\n",
+          "text": "nSafe1 = DoesCharacterExist(\"Cultist3\");\nif (nSafe1 == 1)\n{\n    cVar769 = GetCharacterByName(\"Cultist3\");\n    ptVar777 = GetPositionOfCharacterHead(cVar769);\n    PointAtLocation(Me, ptVar777, 0.5F, 1);\n}\n\n"
+        }
+      ]
+    }
+  ]
+}
