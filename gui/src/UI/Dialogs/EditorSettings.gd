@@ -16,6 +16,7 @@ const LEVEL_VIEW := [
 	["collision", "Collision", "The level's collision as green lines (it takes a moment to read)", false],
 	["wireframe", "Wireframe", "Draw every triangle's edges", false],
 	["map", "Map", "The level from above, in a corner of the view (where and how large: Map, below)", true],
+	["fps", "FPS Counter", "Frames drawn each second, in the corner of the view", false],
 ]
 
 var _rows := {}   # key -> the control showing it
@@ -137,6 +138,8 @@ func _levels() -> GridContainer:
 	_heading(g, "Shown When a Level Opens")
 	for v: Array in LEVEL_VIEW:
 		_check(g, "levels_" + v[0], v[1], v[2], v[3])
+	_choice(g, "levels_quality", "Quality", "Lower draws fewer pixels and less far, for big levels on slower graphics cards (View > Quality changes it too)",
+		[["0", "Full"], ["1", "Balanced"], ["2", "Fast"], ["3", "Fastest"]], "0")
 	_heading(g, "Map")
 	_choice(g, "levels_map_corner", "Corner", "Which corner of the view the map sits in (hover the map, or View > Map, to change it there)",
 		[["0", "↖  Top Left"], ["1", "↗  Top Right"], ["2", "↙  Bottom Left"], ["3", "↘  Bottom Right"]], "3")
@@ -158,7 +161,7 @@ func _levels() -> GridContainer:
 func _scripts() -> GridContainer:
 	var g := _grid()
 	_heading(g, "Script Editor")
-	_number(g, "script_font_size", "Font Size", "The size of the script editor's text (0: the interface's own)", 0, 48, 1, 0, " px")
+	_number(g, "script_font_size", "Font Size", "The size of the script editor's text (14 is the interface's own)", 8, 48, 1, 14, " px")
 	_number(g, "script_indent", "Indent Size", "Spaces per indent (Tab inserts these)", 1, 8, 1, 4)
 	_check(g, "script_minimap", "Minimap", "The small picture of the whole script at the right edge", true)
 	_check(g, "script_wrap", "Wrap Long Lines", "Wrap lines wider than the editor instead of scrolling sideways", false)
@@ -187,4 +190,5 @@ func _sync() -> void:
 				if str(o.get_item_metadata(i)) == v or (v.is_valid_float() and str(o.get_item_metadata(i)).is_valid_float() and is_equal_approx(float(v), float(o.get_item_metadata(i)))):
 					o.select(i)
 		elif c is SpinBox:
-			(c as SpinBox).set_value_no_signal(Global.get_number(key, c.get_meta("default")))
+			var sv := Global.get_number(key, c.get_meta("default"))
+			(c as SpinBox).set_value_no_signal(sv if sv >= (c as SpinBox).min_value else c.get_meta("default"))   # an old 0 (the interface's own) shows as the default

@@ -31,6 +31,18 @@ namespace DCoTEMods.Formats
         public int Bones;
         public readonly List<Matrix4x4> InverseBind = new List<Matrix4x4>();   // props' skinned shapes: per bone
         public readonly List<int> BoneNodes = new List<int>();
+        public readonly List<XbdBonePalette> Palettes = new List<XbdBonePalette>();   // skinned: which bones each vertex range uses
+
+        /// <summary>A skinned vertex's bone number as an index into BoneNodes: through its range's palette.</summary>
+        public int BoneOf(int vertex, int local)
+        {
+            XbdBonePalette pick = Palettes.Count == 1 ? Palettes[0] : null;
+            foreach (var p in Palettes)
+                if (vertex >= p.VertexStart && vertex < p.VertexStart + p.VertexCount) { pick = p; break; }
+            if (pick == null || local >= pick.Bones.Length) return local;
+            int b = pick.Bones[local];
+            return b >= 0 && b < Bones ? b : -1;
+        }
         public int NormalMap = -1;   // characters: the id of the normal map (not used for drawing yet)
         public string Part = "";   // a character's mesh name, such as #LOD[0]{1} (level of detail 0, part 1) or eyeL
         // filled in by XbdLevel.MapBuffers
@@ -38,6 +50,12 @@ namespace DCoTEMods.Formats
 
         public IEnumerable<(int, int, int)> Triangles() =>
             new NafTriShape { Strip = Strip, Indices = Indices }.Triangles();
+    }
+
+    internal sealed class XbdBonePalette
+    {
+        public int FaceStart, FaceCount, VertexStart, VertexCount;
+        public int[] Bones;   // palette slot -> index into the shape's BoneNodes (-1: empty)
     }
 
     internal sealed class XbdObject
@@ -392,8 +410,18 @@ namespace DCoTEMods.Formats
                 // a second index list, in the order of the skinned vertex buffer (the first one is not: drawn with it,
                 // the triangles join far-apart vertices). Seen in 02_STREETS_ONE_PT1, objects 13, 14 and 16
                 for (int k = 0; k < count; k++) s.Indices[k] = (ushort)r.U16();
+                // Direct3D bone combinations: each draws a range of the vertices with a palette of up to `palette`
+                // bones, and a vertex's bone numbers count in its range's palette (a character of 50 bones is drawn
+                // in two ranges of 25: read straight, one hand follows the other hand's bones)
                 int palette = r.U16(), combos = r.U16();
-                for (int k = 0; k < combos; k++) r.Skip(20 + palette * 4);   // bone palettes (one, listing every bone, in those seen)
+                for (int k = 0; k < combos; k++)
+                {
+                    r.I32();                                   // attribute
+                    int faceStart = r.I32(), faceCount = r.I32(), vertexStart = r.I32(), vertexCount = r.I32();
+                    var ids = new int[palette];
+                    for (int j = 0; j < palette; j++) ids[j] = r.I32();   // -1 (0xFFFFFFFF): not used
+                    s.Palettes.Add(new XbdBonePalette { FaceStart = faceStart, FaceCount = faceCount, VertexStart = vertexStart, VertexCount = vertexCount, Bones = ids });
+                }
                 r.I32();
                 for (int k = 0; k < s.Bones; k++)
                 {

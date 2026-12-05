@@ -8,6 +8,7 @@ signal speed_changed(speed: float)
 var fly_speed := 8.0
 var look_speed := 1.0   # Editor Settings > Mouse Look Speed
 var orbit_distance := 10.0
+var draw_distance := 0.0   # View > Quality: metres, 0 for as far as the level goes
 var _looking := false
 var _orbiting := false
 var _panning := false
@@ -35,7 +36,12 @@ func frame(box: AABB) -> void:
 	_sync_angles()
 	fly_speed = clampf(radius * 0.25, 1.0, 40.0)
 	speed_changed.emit(fly_speed)
-	far = maxf(1000.0, orbit_distance * 8.0)
+	far = far_for()
+
+
+## How far it draws: View > Quality's draw distance, else far enough for the level.
+func far_for() -> float:
+	return draw_distance if draw_distance > 0.0 else maxf(1000.0, orbit_distance * 8.0)
 
 
 ## Where the camera is, to keep between runs: [x, y, z, yaw, pitch, fly speed, orbit distance].

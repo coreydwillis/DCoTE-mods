@@ -26,6 +26,8 @@ signal playback_changed(rel: String, playing: bool)
 signal sound_info_changed
 ## A project was opened or closed, or its name or details changed.
 signal project_changed
+## Explore mode turned on or off (set_explore): screens hide what edits the game.
+signal explore_changed(on: bool)
 ## Show the Sounds screen filtered: which is "speaker" or "level".
 signal sound_filter_requested(which: String, value: String)
 ## A texture was replaced or restored (rel: its file in the game folder): 3D views that show it convert again.
@@ -339,8 +341,10 @@ func save_project() -> void:
 
 ## Opens the project in dir. A folder without a project file (a work folder from before projects) becomes one,
 ## named from the last mod pack export. remember: make it the project that opens next time.
-func open_project(dir: String, remember := true, fresh := false) -> bool:
+func open_project(dir: String, remember := true, fresh := false, switch_state := true) -> bool:
 	dir = dir.replace("\\", "/").trim_suffix("/")
+	if explore and dir != explore_dir():
+		set_explore(false)   # a project of yours opens for editing
 	if not DirAccess.dir_exists_absolute(dir):
 		log_error("Project folder not found: " + dir)
 		_forget_recent(dir)
@@ -349,7 +353,10 @@ func open_project(dir: String, remember := true, fresh := false) -> bool:
 	if cfg == null:
 		return false
 	var before := work_dir().replace("\\", "/").trim_suffix("/") if has_project else ""
-	_switch_game_state(dir, before, fresh)
+	if before == explore_dir():
+		before = ""   # the Explore workspace never owns the game's changes
+	if switch_state:
+		_switch_game_state(dir, before, fresh)
 	project = cfg
 	has_project = true
 	if bool(cfg.get_value("game", "set_aside", false)):   # opening it put its set-aside changes back in the game
@@ -448,10 +455,90 @@ func close_project() -> void:
 	if not has_project:
 		return
 	has_project = false
+	if explore:
+		set_explore(false)
 	if _work_override == "":
 		config.set_value("paths", "project_open", "0")
 		config.save(SETTINGS_PATH)
 	project_changed.emit()
+
+
+# ---- Explore mode -------------------------------------------------------------------------------
+# For looking at everything the game has (levels lit, models, characters, pictures, sounds, text) without editing:
+# the screens hide what changes the game, the Logic area and the build and run buttons, and nothing is tracked.
+# On in a project with the title bar's Explore button; or opened straight from the project list (Explore the
+# Game), in a workspace of its own that is never installed: the game is left as it is.
+
+const EXPLORE_FOLDER := "user://explore"
+var explore := false
+
+
+## Inspector buttons that change something (hidden in Explore mode), by how their text starts.
+const EDIT_ACTIONS := ["Replace", "Record", "Restore", "Put Back", "Put It Back", "Remove", "Duplicate", "Delete",
+	"Use Original", "Use the Original", "Save", "Reset", "Turn Off", "Turn On", "Bring Back", "Edit", "Change", "Move",
+	"Import", "Find Scripts", "Open in Script", "Open the Script", "Rename", "Add ", "Add...", "Cut ", "Undo", "Set ", "Make ", "Copy It"]
+## Inspector sections that are about editing, or open scripts (left out in Explore mode).
+const EDIT_SECTIONS := ["Moving It", "Copy It", "Put Back", "Added by You", "Scripts", "What Runs It", "In the Scripts"]
+
+
+func is_edit_action(text: String) -> bool:
+	for w: String in EDIT_ACTIONS:
+		if text.begins_with(w):
+			return true
+	return text.ends_with(" in Scripts") or text.ends_with(" in the Scripts")   # Scripts is not part of Explore mode
+
+
+func is_edit_section(name: String) -> bool:
+	for w: String in EDIT_SECTIONS:
+		if name.begins_with(w):
+			return true
+	return false
+
+
+func explore_dir() -> String:
+	return ProjectSettings.globalize_path(EXPLORE_FOLDER).replace("\\", "/").trim_suffix("/")
+
+
+## True in the Explore workspace (opened from the project list): there is no project of yours to edit.
+func is_explore_workspace() -> bool:
+	return has_project and work_dir().replace("\\", "/").trim_suffix("/") == explore_dir()
+
+
+func set_explore(on: bool) -> void:
+	if explore == on:
+		return
+	explore = on
+	explore_changed.emit(on)
+	log_message("Explore mode on: look around, nothing is changed." if on else "Explore mode off: editing is back.", LogKind.NORMAL)
+
+
+## Project list > Explore the Game: the Explore workspace, opened without touching the game's files (its scripts
+## are extracted there once, for the points and links; reading the game only).
+func open_explore() -> void:
+	if not is_game_valid():
+		log_error("Set the game folder first (Project > Project Settings).")
+		return
+	var dir := explore_dir()
+	DirAccess.make_dir_recursive_absolute(dir)
+	if not FileAccess.file_exists(dir.path_join(PROJECT_FILE)):
+		var cfg := ConfigFile.new()
+		cfg.set_value("project", "name", "Exploring the Game")
+		cfg.set_value("project", "description", "View only: nothing here is installed into the game")
+		cfg.save(dir.path_join(PROJECT_FILE))
+	explore = true
+	if not open_project(dir, false, false, false):
+		explore = false
+		return
+	explore_changed.emit(true)
+	_extract_explore()
+
+
+## The workspace's scripts (Characters and Levels read them): extracted once, when nothing else is running.
+func _extract_explore() -> void:
+	while runner.busy:
+		await runner.busy_changed
+	if has_project and is_explore_workspace() and not is_extracted():
+		Workflow.extract()
 
 
 ## Called once at startup. Like Godot, the app starts at the project list rather than in a project; --project=<dir>
@@ -646,6 +733,11 @@ func is_sound_replaced(rel: String) -> bool:
 
 ## Runs dcotemod.exe; on_done(exit_code, output) is called on the main thread.
 func run(args: PackedStringArray, on_done := Callable(), quiet := false) -> bool:
+	if explore and Workflow.writes_game(args):
+		log_error("Explore mode changes nothing in the game: turn off Explore (the title bar) to edit.")
+		return false
+	if not runner.busy and Workflow.changes_set_aside() and Workflow.writes_game(args):
+		return Workflow.put_back_then(args, on_done, quiet)
 	return runner.run(args, on_done, quiet)
 
 
@@ -711,6 +803,9 @@ func _on_runner_line(text: String, is_error: bool) -> void:
 
 
 func open_script(rel: String, line := 0) -> void:
+	if explore:
+		log_message("Scripts are not part of Explore mode: turn off Explore (the title bar) to read and edit them.", LogKind.NORMAL)
+		return
 	main_screen_requested.emit("Scripts")
 	script_open_requested.emit(rel.replace("\\", "/"), line)
 

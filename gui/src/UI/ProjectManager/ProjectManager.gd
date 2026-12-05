@@ -12,6 +12,7 @@ const CLOSE_ICON := preload("res://assets/graphics/icons/godot/Close.svg")
 const CLEAR_ICON := preload("res://assets/graphics/icons/godot/Clear.svg")
 const BROWSE_ICON := preload("res://assets/graphics/icons/godot/FolderBrowse.svg")
 const APP_ICON := preload("res://assets/graphics/icon.svg")
+const EXPLORE_ICON := preload("res://assets/graphics/icons/Explore.svg")
 const SORTS := ["Last Edited", "Name", "Path"]
 
 var list: VBoxContainer
@@ -71,6 +72,8 @@ func _ready() -> void:
 	_tool(tools, "Create", EDIT_ICON, "Name a new mod and make a folder for it (Ctrl+N)", _new_project)
 	_tool(tools, "Import", LOAD_ICON, "Open a project file (project.dcotemod) from any folder", _browse)
 	_tool(tools, "Scan", BROWSE_ICON, "Find the projects in a folder and add them to the list", _scan)
+	var look := _tool(tools, "Explore the Game", EXPLORE_ICON, "Look at everything the game has (levels lit, models, characters, pictures, sounds, text) with nothing to edit and nothing changed. No project needed", Global.open_explore)
+	look.add_theme_color_override("font_color", Color("57a0ff"))
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tools.add_child(gap)

@@ -25,6 +25,8 @@ var box := AABB()           # the selection, in the level
 var extra_boxes: Array = []  # the other selected props' boxes (AABB), drawn the same way
 var show_handles := true
 var move_only := false     # a script marker: it can only be moved, whatever the tool
+var axis_scale := false    # a collision shape: Scale has a handle per axis (its length, width and height)
+var turn_only := false     # a collision shape: Rotate only turns it about the vertical
 
 var _mesh := ImmediateMesh.new()
 var _box_mesh := ImmediateMesh.new()
@@ -84,12 +86,12 @@ func _draw_handles() -> void:
 			var q := [Vector3(0.22, 0, 0.22), Vector3(0.42, 0, 0.22), Vector3(0.42, 0, 0.42), Vector3(0.22, 0, 0.42)]
 			_quad(q[0] * L, q[1] * L, q[2] * L, q[3] * L, Color(c, 0.75))
 		Mode.ROTATE:
-			for h: Handle in [Handle.RING_X, Handle.RING_Z, Handle.RING]:
+			for h: Handle in ([Handle.RING] if turn_only else [Handle.RING_X, Handle.RING_Z, Handle.RING]):
 				_ring(L * (0.9 if h == Handle.RING_X else 0.95 if h == Handle.RING_Z else 1.0), L * 0.03, _color(h), RING_AXES[h])
 		Mode.SCALE:
 			for h: Handle in [Handle.X, Handle.Y, Handle.Z]:
 				var a: Vector3 = AXES[h]
-				var col: Color = _color(Handle.UNIFORM) if hover == Handle.UNIFORM or active == Handle.UNIFORM else COLORS[h]
+				var col: Color = _color(h) if axis_scale else _color(Handle.UNIFORM) if hover == Handle.UNIFORM or active == Handle.UNIFORM else COLORS[h]
 				_prism(a * L * 0.12, a * L * 0.9, L * 0.018, col)
 				_cube(a * L * 0.95, L * 0.06, col)
 			_cube(Vector3.ZERO, L * 0.07, _color(Handle.UNIFORM))
@@ -143,7 +145,7 @@ func pick(camera: Camera3D, at: Vector2) -> Handle:
 			for h: Handle in [Handle.X, Handle.Y, Handle.Z]:
 				lines.append([h, [o + AXES[h] * L * 0.12, o + AXES[h] * L * 1.08]])
 		Mode.ROTATE:
-			for h: Handle in [Handle.RING, Handle.RING_X, Handle.RING_Z]:
+			for h: Handle in ([Handle.RING] if turn_only else [Handle.RING, Handle.RING_X, Handle.RING_Z]):
 				var r := L * (0.9 if h == Handle.RING_X else 0.95 if h == Handle.RING_Z else 1.0)
 				var f := _ring_frame(RING_AXES[h])
 				var pts := []
@@ -155,7 +157,7 @@ func pick(camera: Camera3D, at: Vector2) -> Handle:
 			if at.distance_to(camera.unproject_position(o)) < 12:
 				return Handle.UNIFORM
 			for h: Handle in [Handle.X, Handle.Y, Handle.Z]:
-				lines.append([Handle.UNIFORM, [o + AXES[h] * L * 0.12, o + AXES[h] * L]])
+				lines.append([h if axis_scale else Handle.UNIFORM, [o + AXES[h] * L * 0.12, o + AXES[h] * L]])
 	var best := Handle.NONE
 	var best_d := 9.0
 	for line: Array in lines:

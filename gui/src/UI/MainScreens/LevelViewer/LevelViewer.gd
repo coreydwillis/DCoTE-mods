@@ -22,9 +22,17 @@ const TOOLS := [
 	[Gizmo.Mode.SCALE, "res://assets/graphics/icons/ToolScale.svg", "Scale (R): drag a cube, away from the middle to grow. Hold Ctrl to snap (the steps are in Editor Settings)"],
 ]
 
-enum ViewMenu { TEXTURES, LIGHTING, LIGHTMAPS, ROOMS, OBJECTS, WIREFRAME, FRAME, ISOLATE, HELPERS, ANIMATED, MARKERS, COLLISION }
+enum ViewMenu { TEXTURES, LIGHTING, LIGHTMAPS, ROOMS, OBJECTS, WIREFRAME, FRAME, ISOLATE, HELPERS, ANIMATED, MARKERS, COLLISION, FPS }
 
-const CACHE_FOLDER := "viewer/v11"   # bump when dcotemod converts levels differently
+## View > Quality: [name, tip, 3D render scale, MSAA, draw distance in m (0: as far as the level goes)]. Lower ones
+## draw fewer pixels and less far, for big levels on slower graphics cards.
+const QUALITY := [
+	["Full", "Every pixel, smoothed edges, the whole level", 1.0, Viewport.MSAA_4X, 0.0],
+	["Balanced", "Slightly fewer pixels, lighter edge smoothing, 300 m", 0.85, Viewport.MSAA_2X, 300.0],
+	["Fast", "Two thirds of the pixels, no edge smoothing, 150 m", 0.67, Viewport.MSAA_DISABLED, 150.0],
+	["Fastest", "Half the pixels, no edge smoothing, 80 m: for the biggest levels", 0.5, Viewport.MSAA_DISABLED, 80.0]]
+
+const CACHE_FOLDER := "viewer/v12"   # bump when dcotemod converts levels differently
 const ROOM_ICON := preload("res://assets/graphics/icons/godot/3D.svg")
 const OBJECT_ICON := preload("res://assets/graphics/icons/godot/Tools.svg")
 const FOLDER_ICON := preload("res://assets/graphics/icons/godot/Folder.svg")
@@ -37,7 +45,7 @@ var _materials: Array[BaseMaterial3D] = []
 var _lightmaps := {}  # material -> Texture2D
 # the baked lighting is very dark without the game's dynamic lights, so it starts off
 var _show := {"textures": true, "lighting": false, "lightmaps": false, "rooms": true, "objects": true, "helpers": false,
-	"wireframe": false, "animated": false, "markers": true, "collision": false}
+	"wireframe": false, "animated": false, "markers": true, "collision": false, "fps": false}
 var _isolated: Node3D
 var _filling := false
 var _load_thread: Thread
@@ -75,6 +83,10 @@ var _refs_pending: Array = []
 var _refs_names := PackedStringArray()
 var _level_inspected := false   # the Inspector shows the level's summary (refreshed when moves or markers change)
 var _bookmarks_menu: PopupMenu
+var _quality_menu: PopupMenu
+var _menus: Array = []        # the Props, Add and Collision menus
+var _view_before_explore := {}   # what View showed before Explore mode lit the level
+var _fps_label: Label
 var _kept_camera := []      # the camera's place last kept for this level (_keep_camera)
 var _select_sources := []   # scripts LevelAdd just wrote: their marker is picked when the markers are made
 const SPIN_KEYS := ["x", "y", "z", "turn", "tilt", "roll", "scale"]
@@ -157,6 +169,17 @@ func _ready() -> void:
 	popup.set_item_tooltip(popup.get_item_index(ViewMenu.ANIMATED), "Skinned props (ropes, arms, creatures) the game poses by animation. Without it they show in their rest pose, which looks scrambled")
 	popup.add_separator()
 	popup.add_check_item("Wireframe", ViewMenu.WIREFRAME)
+	popup.add_check_item("FPS Counter", ViewMenu.FPS)
+	popup.set_item_tooltip(popup.get_item_index(ViewMenu.FPS), "Frames drawn each second in the corner of the view (it counts while the view changes: an idle view is not redrawn)")
+	_quality_menu = PopupMenu.new()
+	_quality_menu.name = "QualityMenu"
+	for i in QUALITY.size():
+		_quality_menu.add_radio_check_item(QUALITY[i][0], i)
+		_quality_menu.set_item_tooltip(i, QUALITY[i][1])
+	_quality_menu.id_pressed.connect(func(i: int) -> void: Global.set_setting("levels_quality", str(i)))
+	popup.add_child(_quality_menu)
+	popup.add_submenu_node_item("Quality", _quality_menu)
+	popup.set_item_tooltip(popup.item_count - 1, "Fewer pixels and a shorter draw distance make big levels smoother on slower graphics cards (Editor Settings > Levels too)")
 	popup.add_separator()
 	popup.add_item("Frame Selection", ViewMenu.FRAME, KEY_F)
 	# camera bookmarks, as in other level editors: Ctrl+1..9 keeps the view, 1..9 goes back to it (per level)
@@ -174,7 +197,29 @@ func _ready() -> void:
 	popup.about_to_popup.connect(_sync_map_menu)
 	popup.about_to_popup.connect(_sync_bookmarks_menu)
 	popup.id_pressed.connect(_on_view_menu)
+	_fps_label = Label.new()
+	_fps_label.name = "Fps"
+	_fps_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fps_label.add_theme_color_override("font_color", Color(1, 1, 0.6, 0.9))
+	_fps_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))
+	_fps_label.add_theme_font_size_override("font_size", 13)
+	_fps_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_fps_label.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_fps_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_fps_label.visible = false
+	viewport_container.add_child(_fps_label)
+	var tick := Timer.new()
+	tick.wait_time = 0.5
+	tick.autostart = true
+	tick.timeout.connect(_update_fps)
+	add_child(tick)
+	Global.settings_changed.connect(func(key: String) -> void:
+		if key == "levels_quality":
+			_apply_quality())
+	_apply_quality()
 	_view_defaults()
+	Global.explore_changed.connect(func(_on: bool) -> void: _apply_explore())
+	_apply_explore.call_deferred()
 	for key in _show:
 		var v := Global.cmd_arg(key)
 		if v != "":
@@ -347,7 +392,19 @@ func _make_markers(points: Array) -> void:
 	_scene.add_child(top)
 	var kinds := {}
 	var shown := 0
+	# a thing added with Add is labeled with the name it was given ("New spawn: Visitor1"), not its folder
+	var named := {}
+	for g: Dictionary in LevelMade.groups(Global.work_dir(), level):
+		var nm := String((g["settings"] as Dictionary).get("name", ""))
+		if nm != "":
+			for f: String in g["files"]:
+				named[f.to_lower()] = nm
 	for p: Dictionary in points:
+		for src: Array in p.get("sources", []):
+			var key := String(src[0]).replace("\\", "/").to_lower()
+			if named.has(key):
+				p["who"] = named[key]
+				break
 		var at := PropEditor.to_godot(p["pos"] / 100.0)
 		if not area.has_point(at):
 			continue   # another part of the level, or an offset rather than a place
@@ -379,7 +436,7 @@ func _make_markers(points: Array) -> void:
 					if String(src[0]) in want_src:
 						select_marker_node(mk)
 						break
-	status_label.text = RegEx.create_from_string("  \\d+ script markers\\.").sub(status_label.text, "") + "  %d script markers." % shown
+	status_label.text = RegEx.create_from_string("  \\d+ script markers\\.").sub(status_label.text, "") + ("" if Global.explore else "  %d script markers." % shown)
 	var want := Global.cmd_arg("marker")   # --marker=<kind>: pick the first marker of that kind (testing)
 	if want != "" and kinds.has(want) and (kinds[want] as Node3D).get_child_count() > 0:
 		var m: Node3D = (kinds[want] as Node3D).get_child(0)
@@ -852,6 +909,7 @@ const SHAPES := [
 	["cylinder", "Collision Cylinder Here", "An upright solid cylinder (0.6 m across, 2 m high) where the view is looking: a post, a pillar", Vector3(60, 60, 200)],
 	["ramp", "Collision Ramp Here", "A ramp rising along its X side (3 m long, 1.5 m wide, 1 m high) where the view is looking: turn it in the Inspector", Vector3(300, 150, 100)],
 	["panel", "Collision Panel Here", "A flat square to stand on (2 x 2 m) where the view is looking: a floor, a ledge, a bridge", Vector3(200, 200, 1)],
+	["cut", "Collision Opening Here", "A box (1.2 m wide, 2.2 m high) that takes the game's collision out where it is, keeping the parts around it: open a blocked doorway or a gap in a wall. Drawn red; size and turn it like the others. View > Collision shows the result", Vector3(120, 60, 220)],
 ]
 
 
@@ -937,13 +995,18 @@ func _build_shapes() -> void:
 				b.size = Vector3(z.x, z.z, z.y)
 				mi.mesh = b
 		mi.material_override = mat
+		if sh[0] == "cut":   # an opening: red, so it reads as taken away
+			var cm := mat.duplicate() as StandardMaterial3D
+			cm.albedo_color = Color(1.0, 0.15, 0.15, 0.35)
+			mi.material_override = cm
 		var bottom := PropEditor.to_godot((sh[1] as Vector3) / 100.0)
 		top.add_child(mi)
 		mi.position = bottom + Vector3(0, lift, 0)
 		mi.rotation.y = deg_to_rad(float(sh[3]))
 		mi.set_meta("shape", i)
+		mi.set_meta("base_scale", mi.scale)
 		mi.set_meta("offset", Vector3(0, lift, 0))
-		mi.set_meta("label", "Collision %s %d" % [sh[0], i + 1])
+		mi.set_meta("label", ("Collision opening %d" if sh[0] == "cut" else "Collision " + String(sh[0]) + " %d") % (i + 1))
 		if i == was:
 			editor.select_marker(mi)
 	top.visible = true
@@ -1070,6 +1133,24 @@ func put_back_everything(markers := true) -> void:
 
 ## A marker was dragged or typed to a new place: rewrites the MakePoint of each script line that has it (through
 ## the Scripts screen, so an open script updates too), then updates the marker.
+## A collision shape turned or resized with the handles (Rotate, Scale): its turn and size from the node, the
+## bottom kept where it was.
+func _on_shape_handles(node: Node3D) -> void:
+	if not is_instance_valid(node) or not node.has_meta("shape"):
+		return
+	var i: int = node.get_meta("shape")
+	if i >= _shapes.size():
+		return
+	var base: Vector3 = node.get_meta("base_scale", Vector3.ONE)
+	var k := Vector3(node.scale.x / maxf(base.x, 0.0001), node.scale.y / maxf(base.y, 0.0001), node.scale.z / maxf(base.z, 0.0001))
+	var z: Vector3 = _shapes[i][2]
+	# the view's X, up and Z are the shape's own length (X), height and width (Y)
+	_shapes[i][2] = Vector3(maxf(snappedf(z.x * k.x, 1), 1.0), maxf(snappedf(z.y * k.z, 1), 1.0), maxf(snappedf(z.z * k.y, 1), 1.0))
+	_shapes[i][3] = snappedf(wrapf(rad_to_deg(node.rotation.y), -180.0, 180.0), 0.1)
+	_write_shape(i)
+	_inspect_shape.call_deferred(node)
+
+
 func _on_marker_moved(node: Node3D, _from: Vector3, to: Vector3) -> void:
 	if not is_instance_valid(node):
 		return
@@ -1124,6 +1205,7 @@ func _setup_editing() -> void:
 	editor.selection_changed.connect(_on_prop_selected)
 	editor.marker_pick = _pick_marker
 	editor.marker_moved = _on_marker_moved
+	editor.marker_shaped = _on_shape_handles
 	editor.moves_changed.connect(_on_moves_changed)
 	editor.moves_written.connect(func() -> void:   # the collision follows moved things: read it again
 		_collision_level = ""
@@ -1354,6 +1436,7 @@ func _setup_editing() -> void:
 ## Collision), what you see (View, Isolate, Map), then at the right the level as a whole (convert again, export).
 ## Everything is flat like Godot's: a button shows its frame on hover, a toggle while it is on.
 func _layout_toolbar(bar: HBoxContainer, menus: Array) -> void:
+	_menus = menus
 	var tools: Array = []
 	for mode in [Gizmo.Mode.SELECT, Gizmo.Mode.MOVE, Gizmo.Mode.ROTATE, Gizmo.Mode.SCALE]:
 		if _tool_buttons.has(mode):
@@ -1758,7 +1841,7 @@ func open_prop(name: String, id: String) -> void:
 
 
 func _on_prop_selected(id: String) -> void:
-	_edit_bar.visible = id != ""
+	_edit_bar.visible = id != "" and not Global.explore
 	_sync_selection_buttons(id)
 	if id != "":
 		_tree_follow(id)
@@ -1935,7 +2018,7 @@ func _inspect_prop(id: String) -> void:
 		return
 	if room:
 		Global.inspect_info({"title": _prop_label(id), "sections": [{"name": "Room Part" if id.contains(".") else "Room", "rows": rows,
-			"text": ("Removed from the level: the game draws it shrunk to nothing, and its collision goes with it. " if removed else "") + "A connected piece of the level's scenery. Type a value and press Enter, or drag the handles in the view. Moves are saved at once, in copies of the level's NifExport files in the game's mods folder. Its baked lighting and its collision move with it (see Collision in the docs). Start a New Game to see it."},
+			"text": ("Removed from the level: the game draws it shrunk to nothing, and its collision goes with it. " if removed else "") + "A connected piece of the level's scenery." + _edit_note(" Type a value and press Enter, or drag the handles in the view. Moves are saved at once, in copies of the level's NifExport files in the game's mods folder. Its baked lighting and its collision move with it (see Collision in the docs). Start a New Game to see it.")},
 			{"name": "Links", "buttons": ([back_button] if editor.is_moved(id) else []) + [remove_button] + [
 				["Textures of the Level Geometry", func() -> void:
 					Global.main_screen_requested.emit("Textures")
@@ -1952,7 +2035,7 @@ func _inspect_prop(id: String) -> void:
 			get_tree().call_group("script_editor", "find_in_files", gname),
 			"Every script line that names it (opening, locking or hiding it)"])
 	Global.inspect_info({"title": _prop_label(id), "sections": [{"name": "Prop", "rows": rows,
-		"text": ("Removed from the level: the game draws it shrunk to nothing, and its collision goes with it. " if removed else "") + "Type a value and press Enter, or drag the handles in the view. Moves are saved at once, in the level's copy in the game's mods folder. Start a New Game to see them: a saved game keeps where things were."},
+		"text": ("Removed from the level: the game draws it shrunk to nothing, and its collision goes with it. " if removed else "") + _edit_note("Type a value and press Enter, or drag the handles in the view. Moves are saved at once, in the level's copy in the game's mods folder. Start a New Game to see them: a saved game keeps where things were.")},
 		{"name": "Links", "buttons": ([back_button] if editor.is_moved(id) else []) + [remove_button, ["Duplicate  (Ctrl+D)", func() -> void: editor.duplicate_selected(), "A copy of it 1 m to the side, to move anywhere (experimental)"]] + links + [
 			["Object %s in Models" % g, func() -> void:
 				Global.main_screen_requested.emit("Models")
@@ -1983,6 +2066,8 @@ func _inspect_selection() -> void:
 
 
 func _on_visibility_changed() -> void:
+	# the 3D view is drawn only while Levels is on screen: other screens don't pay for a big level
+	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS if is_visible_in_tree() else SubViewport.UPDATE_DISABLED
 	if is_visible_in_tree() and not _levels_loaded:
 		load_levels()
 
@@ -2146,7 +2231,7 @@ func _on_loaded(scene: Node3D, state: GLTFState, err: int) -> void:
 		map._gui_input(up)
 		await get_tree().process_frame
 		print("test map drag: ", map.position, " ", map.size, " width ", Global.get_number("levels_map_size", 0), "% height ", Global.get_number("levels_map_height", 0), "% ", "%.1f ms a frame" % frame_ms)
-	status_label.text = "%s: %d rooms, %d objects, %s triangles. Click a prop to move it." % [level, _count("rooms"), _count("objects"), _tri_text()]
+	status_label.text = "%s: %d rooms, %d objects, %s triangles. %s" % [level, _count("rooms"), _count("objects"), _tri_text(), "Click anything to see what it is." if Global.explore else "Click a prop to move it."]
 	_build_markers()
 	if _collision:
 		_collision.queue_free()
@@ -2247,6 +2332,9 @@ func _prepare_materials() -> void:
 
 
 func _apply_view() -> void:
+	if _fps_label:
+		_fps_label.visible = _show["fps"]
+		_update_fps()
 	for m in _materials:
 		m.albedo_texture = m.get_meta("albedo_texture") if _show["textures"] else null
 		# additive glows take their strength from the vertex colours, so they always use them; multiply decals carry
@@ -2276,6 +2364,83 @@ func _apply_view() -> void:
 				mi.visible = _show["animated"]
 
 
+## Explore mode: the level lit, no markers or collision, and only what looks (pick, View, Isolate, Map, export):
+## the move tools, Snap, Undo, Duplicate, Remove and the Add, Props and Collision menus go, and nothing moves.
+func _apply_explore() -> void:
+	var on := Global.explore
+	if editor == null:
+		return
+	editor.view_only = on
+	if on:
+		set_tool(Gizmo.Mode.SELECT)
+	var edit: Array = [_snap_button, _undo_button, _redo_button, _dup_button, _remove_button, _moved_only] + _menus
+	for mode in [Gizmo.Mode.MOVE, Gizmo.Mode.ROTATE, Gizmo.Mode.SCALE]:
+		if _tool_buttons.has(mode):
+			edit.append(_tool_buttons[mode])
+	for c in edit:
+		if c is Control:
+			(c as Control).visible = not on
+	if on and _moved_only and _moved_only.button_pressed:
+		_moved_only.button_pressed = false
+	if _edit_bar and on:
+		_edit_bar.visible = false
+	# separators only between groups that show
+	var bar := view_menu.get_parent()
+	var prev_sep := true
+	for c in bar.get_children():
+		if c is VSeparator:
+			(c as Control).visible = not prev_sep
+			prev_sep = true
+		elif c is Control and (c as Control).visible:
+			prev_sep = false
+	if on and _view_before_explore.is_empty():
+		_view_before_explore = _show.duplicate()
+		_show["lighting"] = true
+		_show["markers"] = false
+		_show["collision"] = false
+		_show["helpers"] = false
+	elif not on and not _view_before_explore.is_empty():
+		for k in _view_before_explore:
+			if k in ["lighting", "markers", "collision", "helpers"]:
+				_show[k] = _view_before_explore[k]
+		_view_before_explore = {}
+	_sync_view_menu()
+	_apply_view()
+	_update_overlay()
+	if _scene != null:
+		_fill_tree()
+
+
+## Text on how to move a thing, left out in Explore mode (nothing moves there).
+func _edit_note(t: String) -> String:
+	return "" if Global.explore else t
+
+
+## View > FPS Counter: frames each second and the time of one, in the view's corner.
+func _update_fps() -> void:
+	if _fps_label == null or not _fps_label.visible or not is_visible_in_tree():
+		return
+	var fps := Engine.get_frames_per_second()
+	_fps_label.text = "%d FPS  %.1f ms  %s" % [fps, 1000.0 / maxf(fps, 1.0), QUALITY[_quality()][0]]
+
+
+func _quality() -> int:
+	return clampi(int(Global.get_number("levels_quality", 0)), 0, QUALITY.size() - 1)
+
+
+## View > Quality: the view's render scale, edge smoothing and draw distance.
+func _apply_quality() -> void:
+	var q: Array = QUALITY[_quality()]
+	viewport.scaling_3d_scale = q[2]
+	viewport.msaa_3d = q[3]
+	camera.draw_distance = q[4]
+	camera.far = camera.far_for()
+	if _quality_menu:
+		for i in QUALITY.size():
+			_quality_menu.set_item_checked(i, i == _quality())
+	_update_fps()
+
+
 func _on_view_menu(id: int) -> void:
 	match id:
 		ViewMenu.TEXTURES: _show["textures"] = not _show["textures"]
@@ -2287,6 +2452,7 @@ func _on_view_menu(id: int) -> void:
 		ViewMenu.HELPERS: _show["helpers"] = not _show["helpers"]
 		ViewMenu.ANIMATED: _show["animated"] = not _show["animated"]
 		ViewMenu.MARKERS: _show["markers"] = not _show["markers"]
+		ViewMenu.FPS: _show["fps"] = not _show["fps"]
 		ViewMenu.COLLISION:
 			_show["collision"] = not _show["collision"]
 			if _show["collision"]:
@@ -2301,7 +2467,7 @@ func _on_view_menu(id: int) -> void:
 func _sync_view_menu() -> void:
 	var p := view_menu.get_popup()
 	var keys := {ViewMenu.TEXTURES: "textures", ViewMenu.LIGHTING: "lighting", ViewMenu.LIGHTMAPS: "lightmaps",
-		ViewMenu.ROOMS: "rooms", ViewMenu.OBJECTS: "objects", ViewMenu.HELPERS: "helpers", ViewMenu.WIREFRAME: "wireframe", ViewMenu.ANIMATED: "animated", ViewMenu.MARKERS: "markers", ViewMenu.COLLISION: "collision"}
+		ViewMenu.ROOMS: "rooms", ViewMenu.OBJECTS: "objects", ViewMenu.HELPERS: "helpers", ViewMenu.WIREFRAME: "wireframe", ViewMenu.ANIMATED: "animated", ViewMenu.MARKERS: "markers", ViewMenu.COLLISION: "collision", ViewMenu.FPS: "fps"}
 	for id in keys:
 		p.set_item_checked(p.get_item_index(id), _show[keys[id]])
 
@@ -2751,7 +2917,8 @@ func _update_overlay() -> void:
 	if _scene == null:
 		overlay.text = "Pick a level on the left.\nThe first time, it is converted from the game's files (a few seconds)."
 		return
-	overlay.text = "Right mouse: look, W A S D Q E: fly (Shift faster), wheel: speed %.1f m/s\nMiddle mouse: orbit, Shift + middle: pan, wheel: zoom, F: frame selection, Ctrl+1..9 / 1..9: bookmark / go back\nLeft click: pick a prop. Q W E R: select, move, turn, scale. Ctrl+Z: undo" % camera.fly_speed
+	overlay.text = "Right mouse: look, W A S D Q E: fly (Shift faster), wheel: speed %.1f m/s\nMiddle mouse: orbit, Shift + middle: pan, wheel: zoom, F: frame selection, Ctrl+1..9 / 1..9: bookmark / go back\n%s" % [camera.fly_speed,
+		"Left click: see what something is." if Global.explore else "Left click: pick a prop. Q W E R: select, move, turn, scale. Ctrl+Z: undo"]
 
 
 func _exit_tree() -> void:

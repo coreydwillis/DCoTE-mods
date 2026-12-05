@@ -57,7 +57,7 @@ func _ready() -> void:
 	kind_option.add_item("All Text", Kind.ALL)
 	kind_option.add_item("Subtitles", Kind.SPOKEN)
 	kind_option.add_item("Shown Only", Kind.SHOWN)
-	level_option = _option(bar, "The archive that holds the line: Shared (common.xbd, every level) or a level's own")
+	level_option = _option(bar, "The level whose text has the line: Shared lines (common.xbd) are in every level")
 	changed_only = CheckBox.new()
 	changed_only.text = "Changed Only"
 	changed_only.tooltip_text = "Only the lines you changed"
@@ -102,11 +102,19 @@ func _ready() -> void:
 			_fill())
 	Global.playback_changed.connect(func(_r: String, _p: bool) -> void: _update_editor())
 	Global.busy_changed.connect(func(_b: bool) -> void: _update_editor())
+	var reread := func() -> void:   # another project, or the game's state changed (Restore, Install): read again
+		_loaded = false
+		selected = -1
+		if is_visible_in_tree():
+			_load()
 	Global.settings_changed.connect(func(k: String) -> void:
 		if k == "game" or k == "work":
-			_loaded = false
-			if is_visible_in_tree():
-				_load())
+			reread.call())
+	Global.project_changed.connect(reread)
+	Global.explore_changed.connect(func(_on: bool) -> void:
+		if changed_only.button_pressed and Global.explore:
+			changed_only.button_pressed = false
+		_show_selected())
 	Global.script_status_changed.connect(func() -> void:
 		if _uses_state == "done":
 			_uses_state = ""   # extracted again: read the scripts again when next needed
@@ -256,7 +264,7 @@ func _fill_levels() -> void:
 	names.sort_custom(func(a: String, b: String) -> bool:
 		return (a.to_lower() == "common") or (b.to_lower() != "common" and a.naturalnocasecmp_to(b) < 0))
 	level_option.clear()
-	level_option.add_item("All Archives")
+	level_option.add_item("All Levels")
 	level_option.set_item_metadata(0, ANY)
 	for n: String in names:
 		level_option.add_item("%s (%d)" % [_place(n), count[n]])
@@ -409,7 +417,7 @@ func _on_selected() -> void:
 
 func _show_selected() -> void:
 	var l: Dictionary = _by_id.get(selected, {})
-	edit.editable = not l.is_empty()
+	edit.editable = not l.is_empty() and not Global.explore   # Explore mode: read only
 	edit.text = String(l.get("text", ""))
 	edit.clear_undo_history()
 	_update_editor()
@@ -417,6 +425,9 @@ func _show_selected() -> void:
 
 
 func _update_editor() -> void:
+	save_button.visible = not Global.explore
+	revert_button.visible = not Global.explore
+	changed_only.visible = not Global.explore
 	var l: Dictionary = _by_id.get(selected, {})
 	if l.is_empty():
 		for b in [save_button, revert_button, play_button]:
@@ -439,7 +450,7 @@ func _update_editor() -> void:
 
 
 func _save() -> void:
-	if selected < 0 or save_button.disabled:
+	if selected < 0 or save_button.disabled or Global.explore:
 		return
 	if edit.text.strip_edges() == "":
 		Global.log_error("A line can't be empty; use the game's text instead to undo a change.")

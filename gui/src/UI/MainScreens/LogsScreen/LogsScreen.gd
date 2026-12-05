@@ -24,6 +24,8 @@ var crash_text: RichTextLabel
 var list: Tree
 
 var _runs := []          # "" (this run, live) or a kept copy's path, by run_option index
+var all_runs: CheckBox   # off: only the runs started from this project
+var _run_project := ""   # the project folder of the run going now (started from the Studio)
 var _lines := []         # [kind, text]
 var _crash := {}
 var _read_at := 0        # how far the live log has been read
@@ -44,6 +46,13 @@ func _ready() -> void:
 	run_option.tooltip_text = "This run's log, read live while the game runs, or a copy of an earlier run (the game writes its log again on every start; the Studio keeps the last %d)" % GameLog.KEEP
 	run_option.item_selected.connect(func(_i: int) -> void: _load())
 	bar.add_child(run_option)
+	all_runs = CheckBox.new()
+	all_runs.text = "All Runs"
+	all_runs.tooltip_text = "Also list runs started from other projects or outside the Studio. Off: only the runs this project started with Run"
+	all_runs.toggled.connect(func(_on: bool) -> void:
+		_refresh_runs()
+		_load())
+	bar.add_child(all_runs)
 	show_option = OptionButton.new()
 	show_option.tooltip_text = "Which lines to show"
 	for t in ["Everything", "Script Trace", "Mod Files", "HD Patch", "Crash Report"]:
@@ -171,8 +180,16 @@ func _refresh_runs() -> void:
 	var was: String = _runs[run_option.selected] if run_option.selected >= 0 and run_option.selected < _runs.size() else ""
 	run_option.clear()
 	_runs = [""]
-	run_option.add_item("This Run (Live)" if Workflow.game_running else "Latest Run")
+	var live := "This Run (Live)" if Workflow.game_running else "Latest Run"
+	if not Workflow.game_running and Global.has_project:
+		var owner_ := GameLog.live_owner()
+		if owner_[0] and owner_[1] != Global.work_dir():
+			live += "  (not this project's)" if owner_[1] != "" else "  (started outside the Studio)"
+	run_option.add_item(live)
+	var mine := Global.work_dir() if Global.has_project else ""
 	for p: String in GameLog.saved():
+		if mine != "" and not all_runs.button_pressed and GameLog.project_of(p) != mine:
+			continue   # another project's run, or one started outside the Studio
 		_runs.append(p)
 		run_option.add_item(GameLog.label_of(p))
 	var i := _runs.find(was)
@@ -436,13 +453,14 @@ func _report(rich: bool) -> String:
 func _on_game_running(running: bool) -> void:
 	_refresh_runs()
 	if running:
+		_run_project = Global.work_dir() if Global.has_project else ""
 		_read_at = 0
 		if visible and run_option.selected == LIVE:
 			_load()
 		return
 	# it stopped: read the rest, keep a copy, and say so if it crashed
 	await get_tree().create_timer(1.5).timeout
-	var copy := GameLog.keep_copy()
+	var copy := GameLog.keep_copy(_run_project)
 	_refresh_runs()
 	if run_option.selected == LIVE:
 		_load()

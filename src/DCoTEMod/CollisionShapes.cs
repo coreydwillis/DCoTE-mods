@@ -7,7 +7,8 @@
 //                                                                  a new shape (centimetres, Z up; YAW in degrees about Z)
 //   dcotemod level collision <LEVEL> --shape-set N,KIND,X,Y,Z,SX,SY,SZ[,YAW[,SURFACE]]
 //   dcotemod level collision <LEVEL> --shape-remove N|all
-// KIND: box, cylinder (upright, 16 sides), ramp (rising along its +X side) or panel (a flat square, both sides).
+// KIND: box, cylinder (upright, 16 sides), ramp (rising along its +X side), panel (a flat square, both sides), or
+// cut: a box that takes the game's collision out where it is (a doorway in a wall), keeping the parts around it.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -20,7 +21,7 @@ namespace DCoTEMods
 {
     internal sealed class CollisionShape
     {
-        public static readonly string[] Kinds = { "box", "cylinder", "ramp", "panel" };
+        public static readonly string[] Kinds = { "box", "cylinder", "ramp", "panel", "cut" };
         public string Kind = "box";
         public Vector3 Pos;                      // the middle of its bottom, centimetres, Z up
         public Vector3 Size = new Vector3(100);  // centimetres
@@ -58,6 +59,8 @@ namespace DCoTEMods
             void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d) { r.Add(new[] { a, b, c }); r.Add(new[] { a, c, d }); }
             switch (Kind)
             {
+                case "cut":
+                    break;   // no triangles of its own: Collision.Cut opens the game's
                 case "box":
                 {
                     Vector3 b0 = P(-hx, -hy, 0), b1 = P(hx, -hy, 0), b2 = P(hx, hy, 0), b3 = P(-hx, hy, 0);

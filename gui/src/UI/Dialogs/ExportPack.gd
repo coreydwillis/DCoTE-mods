@@ -53,6 +53,9 @@ static func make_id(pack_name: String) -> String:
 
 
 func popup_export() -> void:
+	var pe := get_tree().get_first_node_in_group("prop_editor")
+	if pe != null and pe.has_method("flush_moves") and pe.flush_moves(popup_export):
+		return   # moves in Levels written first, so the pack has them
 	if not Global.has_project:
 		Global.log_error("Open or create a project first: Project > New Project or Open Project.")
 		return

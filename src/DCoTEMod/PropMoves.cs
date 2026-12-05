@@ -169,6 +169,22 @@ namespace DCoTEMods
             // --moved: the mods folder's copy, with the moves in it (to check them)
             string read = opts.Flag("moved") && File.Exists(Path.Combine(Game.ModsDir(game), Path.GetRelativePath(game, file))) ? Path.Combine(Game.ModsDir(game), Path.GetRelativePath(game, file)) : file;
             var props = XbdLevel.ParseObjects(Chunk(File.ReadAllBytes(read), "DYNL").ToArray(), level);
+            if (opts.Flag("ids"))   // --ids: how the level numbers its nodes (dense or not, repeated or not)
+            {
+                var all = props.SelectMany(p => p.Nodes.Select(n => (p, n))).ToList();
+                var ids = all.Where(x => x.n.Id != 0xFFFF).Select(x => x.n.Id).ToList();
+                Console.WriteLine($"objects {props.Count}, nodes {all.Count}, with id {ids.Count}, distinct {ids.Distinct().Count()}, min {ids.DefaultIfEmpty(0).Min()}, max {ids.DefaultIfEmpty(0).Max()}");
+                int gaps = 0;
+                var set = ids.ToHashSet();
+                for (int i = 0; i <= ids.DefaultIfEmpty(0).Max(); i++) if (!set.Contains(i)) gaps++;
+                Console.WriteLine($"ids missing below max: {gaps}");
+                int k = 0;
+                foreach (var (p, n) in all.Take(40))
+                    Console.WriteLine($"  obj {p.Index} node {n.Index} type {n.Type} id {n.Id} (running index {k++})");
+                foreach (var p in props)
+                    Console.WriteLine($"obj {p.Index}: nodes {p.Nodes.Count}, ids {string.Join(",", p.Nodes.Select(n => n.Id).Take(12))}, meshes {string.Join(",", p.Shapes.Select(s => s.Mesh).Take(8))}");
+                return 0;
+            }
             foreach (var o in props)
             {
                 var root = o.Nodes.FirstOrDefault(n => n.Parent < 0) ?? o.Nodes.FirstOrDefault();
@@ -457,12 +473,17 @@ namespace DCoTEMods
                     Put(rec, rel, local);
                     Put(rec, rel + 64, w);
                 }
+                // the game numbers nodes in one run from 30000 (dcotemod model places <LEVEL> --ids): each object takes
+                // the next block, its header node sharing its first id, and its nodes keep their own order inside the
+                // block. A copy takes the next free block and keeps that order (new = block + old - the object's first)
+                var own = o.Nodes.Where(n => n.LocalAt >= 0 && n.Id != 0xFFFF).Select(n => n.Id).ToList();
                 var ids = new Dictionary<int, int>();
-                foreach (var n in o.Nodes)
+                if (own.Count > 0)
                 {
-                    if (n.LocalAt < 0 || n.Id == 0xFFFF || ids.ContainsKey(n.Id)) continue;
-                    if (nextId >= 0xFFFF) throw new ToolException("too many copies in this level: the game's node ids have run out");
-                    ids[n.Id] = nextId++;
+                    int lo = own.Min(), span = own.Max() - lo + 1;
+                    if (nextId + span >= 0xFFFF) throw new ToolException("too many copies in this level: the game's node ids have run out");
+                    foreach (int id in own.Distinct()) ids[id] = nextId + id - lo;
+                    nextId += span;
                 }
                 foreach (var n in o.Nodes)
                     if (n.LocalAt >= 0 && ids.TryGetValue(n.Id, out int nid))

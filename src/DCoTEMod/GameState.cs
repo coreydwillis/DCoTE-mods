@@ -199,11 +199,18 @@ namespace DCoTEMods
         {
             string mods = Game.ModsDir(game);
             string modsIn = Path.Combine(dir, "mods"), soundsIn = Path.Combine(dir, "sounds");
-            int n = 0, s = 0;
+            int n = 0, s = 0, kept = 0;
+            // a file changed in the game after these were kept (a sound replaced again after Restore Originals) is
+            // newer than the kept copy: it stays, so loading never brings an older change back over a newer one
+            string readme = Path.Combine(dir, "README.txt");
+            DateTime savedAt = File.Exists(readme) ? File.GetLastWriteTimeUtc(readme) : DateTime.MaxValue;
+            bool Newer(string live) => File.Exists(live) && File.GetLastWriteTimeUtc(live) > savedAt.AddSeconds(2);
             if (Directory.Exists(modsIn))
                 foreach (string f in Directory.GetFiles(modsIn, "*", SearchOption.AllDirectories))
                 {
-                    Copy(f, Path.Combine(mods, Path.GetRelativePath(modsIn, f)));
+                    string target = Path.Combine(mods, Path.GetRelativePath(modsIn, f));
+                    if (Newer(target) && !Path.GetFileName(target).StartsWith(".dcotemod", StringComparison.OrdinalIgnoreCase)) { kept++; continue; }
+                    Copy(f, target);
                     n++;
                 }
             if (Directory.Exists(soundsIn))
@@ -213,11 +220,12 @@ namespace DCoTEMods
                     string target = Path.Combine(Sounds.SoundDir(game), rel);
                     string backup = Path.Combine(Sounds.SoundDir(game), Sounds.BackupFolder, rel);
                     if (!File.Exists(target)) continue;   // not a sound of this game
+                    if (File.Exists(backup) && Newer(target)) { kept++; continue; }   // replaced again since: the newer stays
                     if (!File.Exists(backup)) Copy(target, backup);
                     File.Copy(f, target, true);
                     s++;
                 }
-            log($"Put back {n} file(s) and {s} sound(s) of this project's changes.");
+            log($"Put back {n} file(s) and {s} sound(s) of this project's changes." + (kept > 0 ? $" {kept} changed again since were kept as they are." : ""));
         }
 
         /// <summary>The files in the mods folder that dcotemod wrote for the player's edits (relative paths).</summary>

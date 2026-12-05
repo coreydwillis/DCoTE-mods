@@ -66,7 +66,24 @@ func _after_extract(code: int, _out: String) -> void:
 
 
 ## Saves open scripts and rebuilds the changed ones. then_call(ok: bool) runs afterwards.
+## Moves in Levels are written a moment after the last one: write them now, then go on (true: wait for then).
+func _moves_first(then: Callable) -> bool:
+	var pe := get_tree().get_first_node_in_group("prop_editor")
+	return pe != null and pe.has_method("flush_moves") and pe.flush_moves(then)
+
+
+## Explore mode: nothing is built, installed or run (true: refused, with a word in Output).
+func _exploring() -> bool:
+	if Global.explore:
+		Global.log_error("Explore mode changes nothing in the game: turn off Explore (the title bar) to build or run.")
+	return Global.explore
+
+
 func build(then_call := Callable()) -> void:
+	if _exploring():
+		return
+	if _moves_first(build.bind(then_call)):
+		return
 	if not Global.has_project:
 		Global.log_error("Open or create a project first: Project > New Project or Open Project.")
 		return
@@ -87,6 +104,8 @@ func _after_build(code: int, _out: String, then_call: Callable) -> void:
 
 
 func install() -> void:
+	if _exploring():
+		return
 	if not _need_game():
 		return
 	Global.confirm.call("Build, then put the changed script bundles in the game's mods folder?\nThe game's own files are not changed; Restore Originals puts the game back as it shipped.", "Install", _build_then_install.bind(Callable()))
@@ -173,6 +192,46 @@ func put_back_changes() -> void:
 		Global.textures_changed.emit("Resources/Xbox/common.pc.xbd"))
 
 
+## True for a dcotemod command that changes the game's files (a sound, a texture, a text line, a prop, collision,
+## an install). When Restore Originals set this project's changes aside, they go back first (put_back_then), so a
+## change made now is never overwritten later by the older one kept aside (a sound recorded again, say).
+static func writes_game(args: PackedStringArray) -> bool:
+	if args.is_empty():
+		return false
+	var a := args[0]
+	var b := args[1] if args.size() > 1 else ""
+	match a:
+		"install":
+			return true
+		"sound", "texture":
+			return b in ["replace", "restore"]
+		"text":
+			return b in ["set", "reset"]
+		"model":
+			return b == "move"
+		"level":
+			if b != "collision":
+				return false
+			for x in args:
+				if x.begins_with("--shape-add") or x.begins_with("--shape-set") or x.begins_with("--shape-remove") or x.begins_with("--import") or x == "--reset":
+					return true
+	return false
+
+
+## Puts the set-aside changes back, then runs the command (Global.run calls this for writes_game commands).
+func put_back_then(args: PackedStringArray, on_done: Callable, quiet: bool) -> bool:
+	return Global.runner.run(PackedStringArray(["state", "load", _game_state_dir()]) + Global.game_args(), func(code: int, _out: String) -> void:
+		if code != 0:
+			Global.log_error("Could not put this project's set-aside changes back first, so nothing was changed. See the Output panel.")
+			if on_done.is_valid():
+				on_done.call(code, "Could not put the set-aside changes back first.")
+			return
+		_set_aside(false)
+		Global.log_message("This project's set-aside changes are back in the game (a change made after Restore Originals keeps them).")
+		Global.settings_changed.emit("game")
+		Global.runner.run(args, on_done, quiet), true)
+
+
 func changes_set_aside() -> bool:
 	return Global.has_project and bool(Global.project.get_value("game", "set_aside", false))
 
@@ -224,7 +283,9 @@ func _after_verify(code: int, _out: String) -> void:
 
 ## Like Run Project (F5) in Godot: save, build and install changed scripts, then start the game.
 func run_project() -> void:
-	if not _need_game():
+	if _exploring() or not _need_game():
+		return
+	if _moves_first(run_project):
 		return
 	if Global.is_busy():
 		Global.log_error("Wait for the current task to finish.")
@@ -241,6 +302,8 @@ func run_project() -> void:
 
 
 func launch_game() -> void:
+	if _moves_first(launch_game):
+		return
 	var exe := Global.game_dir().path_join(Global.GAME_EXE)
 	if not FileAccess.file_exists(exe):
 		Global.log_error("Game program not found: " + exe)
@@ -325,13 +388,16 @@ func set_text(id: int, text: String, on_done := Callable()) -> void:
 	var args := PackedStringArray(["text", "set", str(id), text]) + Global.game_args()
 	if Global.has_project:
 		args += PackedStringArray(["--work", Global.work_dir()])
-	Global.run(args, func(code: int, out: String) -> void:
+	var started := Global.run(args, func(code: int, out: String) -> void:
 		if code != 0:
+			_text_failed(id, out)
 			return
 		_text_saved(id, text, not out.contains("is the game's text again"))
 		if on_done.is_valid():
 			on_done.call()
 		Global.log_message("Text line %d changed. It is in the mods folder; the game shows it once installed." % id, Global.LogKind.SUCCESS))
+	if not started:
+		_text_failed(id, "Another task is still running.")
 
 
 ## Puts the game's own text back for a line (dcotemod text reset). original: that text, for the sound index.
@@ -339,11 +405,23 @@ func reset_text(id: int, original: String) -> void:
 	var args := PackedStringArray(["text", "reset", str(id)]) + Global.game_args()
 	if Global.has_project:
 		args += PackedStringArray(["--work", Global.work_dir()])
-	Global.run(args, func(code: int, _out: String) -> void:
+	var started := Global.run(args, func(code: int, out: String) -> void:
 		if code != 0:
+			_text_failed(id, out)
 			return
 		_text_saved(id, original, false)
 		Global.log_message("Text line %d is the game's text again." % id, Global.LogKind.SUCCESS))
+	if not started:
+		_text_failed(id, "Another task is still running.")
+
+
+## A line could not be saved: say why where it is seen (the Text screen's buttons stay as they were).
+func _text_failed(id: int, out: String) -> void:
+	var lines := out.strip_edges().split("\n", false)
+	var why := lines[lines.size() - 1] if not lines.is_empty() else "dcotemod stopped with an error."
+	if game_running:
+		why += "\nThe game is running and may be holding the file: close it and save again."
+	Global.alert("Text line %d was not saved.\n%s" % [id, why], "Text Not Saved")
 
 
 func _text_saved(id: int, text: String, changed: bool) -> void:

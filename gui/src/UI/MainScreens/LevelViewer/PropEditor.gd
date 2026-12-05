@@ -36,10 +36,12 @@ var base := {}               # id -> its pivot's Transform3D before any move
 var selected := ""
 var also: Array = []         # the other selected props (Shift or Ctrl click): they move with the selected one
 var snap := false
+var view_only := false        # Explore mode: click to pick and look; nothing moves
 var gizmo: Node3D
 var marker_pick := Callable()   # (at: Vector2) -> bool: a click on a script marker, which the viewer handles
 var marker: Node3D = null       # the script marker being moved, instead of a prop (select_marker)
 var marker_moved := Callable()  # (node, from, to: Vector3 in the view) -> void: writes the point into the scripts
+var marker_shaped := Callable() # (node) -> void: a collision shape was turned or resized with the handles
 
 var _queue := []
 var _undo := []              # [id, the move before]
@@ -144,7 +146,12 @@ func _next() -> void:
 # ---- setting up a level ---------------------------------------------------------------------------
 
 ## Called when the viewer has loaded a level: reads where its props are and what is moved, then makes the pivots.
+func _enter_tree() -> void:
+	add_to_group("prop_editor")
+
+
 func setup(objects: Node3D, lvl: String, rooms: Node3D = null) -> void:
+	flush_moves()   # the last level's moves not written yet
 	level = lvl.to_upper()
 	props.clear()
 	groups.clear()
@@ -650,11 +657,48 @@ func set_move(id: String, m: Array, record := true) -> void:
 		args.append("--reset")
 	else:
 		args += PackedStringArray(["--set", set_text(m)])
-	_run(args, func(code: int, _out: String) -> void:
-		if code != 0:
-			Global.log_error("Saving the move of %s failed. See the Output panel." % id)
-		get_tree().call_group("home_screen", "refresh"))
+	# written a moment after the last change (each write makes the level's copy again, which takes a while): moving
+	# a thing several times in a row writes it once, and the view never waits
+	_pending[id] = args
+	if _flush_timer == null:
+		_flush_timer = Timer.new()
+		_flush_timer.one_shot = true
+		_flush_timer.wait_time = SAVE_DELAY
+		_flush_timer.timeout.connect(flush_moves)
+		add_child(_flush_timer)
+	_flush_timer.start()
 	moves_changed.emit()
+
+
+const SAVE_DELAY := 2.0   # seconds after the last move before it is written
+var _pending := {}         # id -> the model move arguments not written yet
+var _flush_timer: Timer
+
+
+## Writes the moves not written yet. then: called once they are in the level's copy (Build, Install, Run and Export
+## call this first). Returns true when there were some (then is called later), false when none (then is not called).
+func flush_moves(then := Callable()) -> bool:
+	if _flush_timer:
+		_flush_timer.stop()
+	if _pending.is_empty():
+		return false
+	var jobs := _pending.duplicate()
+	_pending.clear()
+	var left := [jobs.size()]
+	for id: String in jobs:
+		_run(jobs[id], func(code: int, _out: String) -> void:
+			if code != 0:
+				Global.log_error("Saving the move of %s failed. See the Output panel." % id)
+			left[0] -= 1
+			if left[0] == 0:
+				get_tree().call_group("home_screen", "refresh")
+				if then.is_valid():
+					then.call())
+	return true
+
+
+func has_unsaved_moves() -> bool:
+	return not _pending.is_empty()
 
 
 func put_back(id: String) -> void:
@@ -864,7 +908,10 @@ func _target() -> Node3D:
 func _update_gizmo() -> void:
 	var node := _target()
 	gizmo.visible = node != null and node.is_visible_in_tree()
-	gizmo.move_only = marker != null
+	var shape := marker != null and is_instance_valid(marker) and marker.has_meta("shape")
+	gizmo.move_only = marker != null and not shape
+	gizmo.axis_scale = shape
+	gizmo.turn_only = shape
 	if not gizmo.visible:
 		return
 	gizmo.global_position = node.global_position
@@ -937,7 +984,7 @@ func handle_input(event: InputEvent) -> bool:
 	var mb := event as InputEventMouseButton
 	if mb and mb.button_index == MOUSE_BUTTON_LEFT:
 		if mb.pressed:
-			var h: int = gizmo.pick(camera, mb.position) if _target() != null else Gizmo.Handle.NONE
+			var h: int = gizmo.pick(camera, mb.position) if _target() != null and not view_only else Gizmo.Handle.NONE
 			if h != Gizmo.Handle.NONE:
 				_start_drag(h, mb.position)
 			else:
@@ -966,6 +1013,8 @@ func handle_input(event: InputEvent) -> bool:
 				refresh_gizmo()
 		return false
 	var k := event as InputEventKey
+	if k and view_only:
+		return false   # Explore mode: no edit keys (W A S D Q E fly)
 	if k and k.pressed and not k.echo:
 		if k.keycode == KEY_ESCAPE and not _drag.is_empty():
 			if _drag.has("marker"):
@@ -1016,7 +1065,8 @@ func handle_input(event: InputEvent) -> bool:
 func _start_drag(h: int, at: Vector2) -> void:
 	var node := _target()
 	if marker != null:
-		_drag = {"marker": marker, "id": "", "handle": h, "o": node.global_position, "at": at}
+		_drag = {"marker": marker, "id": "", "handle": h, "o": node.global_position, "at": at,
+			"mode": gizmo.mode if marker.has_meta("shape") else Gizmo.Mode.MOVE, "rot0": node.rotation.y, "scale0": node.scale}
 	else:
 		_drag = {"id": selected, "handle": h, "m0": move_of(selected), "o": node.global_position, "at": at,
 			"parent": (node.get_parent() as Node3D).global_transform.basis.inverse(), "others": {}}
@@ -1088,8 +1138,32 @@ func _drag_to(at: Vector2, snapping: bool) -> void:
 			var s := clampf(float(m[4]) * k, 0.05, 20.0)
 			m[4] = snappedf(s, _snap_scale()) if snapping else s
 	if _drag.has("marker"):
-		(_drag["marker"] as Node3D).global_position = o + world
-		_drag["to"] = o + world
+		var mk := _drag["marker"] as Node3D
+		match int(_drag["mode"]):
+			Gizmo.Mode.SCALE:   # a collision shape: longer, wider or higher along the handle, or all of it
+				var s0: Vector3 = _drag["scale0"]
+				var h := int(_drag["handle"])
+				if h in [Gizmo.Handle.X, Gizmo.Handle.Y, Gizmo.Handle.Z]:
+					var t := _axis_param(o, Gizmo.AXES[h], from, dir) - float(_drag["t0"])
+					var k := maxf(0.05, 1.0 + t / maxf(gizmo.length, 0.1))
+					var axis := 0 if h == Gizmo.Handle.X else 1 if h == Gizmo.Handle.Y else 2
+					var s := s0
+					s[axis] = s0[axis] * (snappedf(k, 0.05) if snapping else k)
+					mk.scale = s
+				elif h == Gizmo.Handle.UNIFORM:
+					var k := at.distance_to(camera.unproject_position(o)) / float(_drag["d0"])
+					mk.scale = s0 * maxf(0.05, snappedf(k, 0.05) if snapping else k)
+				_drag["shaped"] = true
+			Gizmo.Mode.ROTATE:
+				if int(_drag["handle"]) == Gizmo.Handle.RING:
+					var hit = Plane(Vector3.UP, o.y).intersects_ray(from, dir)
+					if hit != null:
+						var d := rad_to_deg(((_drag["hit0"] as Vector3) - o).signed_angle_to((hit as Vector3) - o, Vector3.UP))
+						mk.rotation.y = float(_drag["rot0"]) + deg_to_rad(snappedf(d, _snap_turn()) if snapping else d)
+						_drag["shaped"] = true
+			_:
+				mk.global_position = o + world
+				_drag["to"] = o + world
 		_update_gizmo()
 		return
 	if world != Vector3.ZERO:
@@ -1145,8 +1219,14 @@ func _end_drag() -> void:
 		var node: Node3D = _drag["marker"]
 		var from: Vector3 = _drag["o"]
 		var to: Vector3 = _drag.get("to", from)
+		var shaped: bool = _drag.get("shaped", false)
 		_drag.clear()
 		gizmo.active = Gizmo.Handle.NONE
+		if shaped:
+			if marker_shaped.is_valid():
+				marker_shaped.call(node)
+			_update_gizmo()
+			return
 		if not to.is_equal_approx(from) and marker_moved.is_valid():
 			_undo.append(["@marker", node, from])
 			_redo.clear()

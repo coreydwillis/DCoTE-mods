@@ -5,8 +5,9 @@ extends PanelContainer
 signal main_screen_selected(screen_name: String)
 
 ## File and Project share these ids (both menus go to _on_project_menu).
-enum ProjectMenu { NEW_PROJECT, OPEN_PROJECT, SAVE_PROJECT, CLOSE_PROJECT, SETTINGS, EXTRACT, BUILD, INSTALL, RESTORE, VERIFY, EXPORT_PACK, OPEN_PACKS, OPEN_GAME, OPEN_WORK, QUIT, IMPORT_PACK, RESET_GAME }
-enum EditorMenu { TOGGLE_BOTTOM, SCREENSHOT, FULLSCREEN, OPEN_DATA, SETTINGS }
+enum ProjectMenu { NEW_PROJECT, OPEN_PROJECT, SAVE_PROJECT, CLOSE_PROJECT, SETTINGS, EXTRACT, BUILD, INSTALL, RESTORE, VERIFY, EXPORT_PACK, OPEN_PACKS, OPEN_GAME, OPEN_WORK, QUIT, IMPORT_PACK, RESET_GAME, EXPLORE_GAME, RUN, STOP }
+## Editor and View share these ids (both menus go to _on_editor_menu).
+enum EditorMenu { TOGGLE_BOTTOM, SCREENSHOT, FULLSCREEN, OPEN_DATA, SETTINGS, EXPLORE }
 enum HelpMenu { DOCS, SCRIPTING_DOCS, ISSUES, ABOUT, GETTING_STARTED }
 
 @onready var file_menu: PopupMenu = %File
@@ -36,15 +37,50 @@ var _sub_row: HBoxContainer
 var _scale_menu: PopupMenu
 var _recent_menu: PopupMenu
 var _bar: HBoxContainer   # the row with the menus (the sub-tabs are under it)
+var _menu_bar: MenuBar
+var view_menu: PopupMenu
+var _run_bar: Control
+var _explore_button: Button
+const EXPLORE_ICON := preload("res://assets/graphics/icons/Explore.svg")
 
 
 func _ready() -> void:
+	_menu_bar = $HBox/Left/MenuBar
+	_run_bar = $HBox/Right/RunBar
+	_explore_button = Button.new()
+	_explore_button.text = "Explore"
+	_explore_button.icon = EXPLORE_ICON
+	_explore_button.toggle_mode = true
+	_explore_button.flat = true
+	_explore_button.focus_mode = Control.FOCUS_NONE
+	_explore_button.tooltip_text = "Explore mode: look at everything the game has (levels lit, models, characters, pictures, sounds, text) with nothing to edit, and nothing changed. Press again to edit"
+	_explore_button.toggled.connect(_on_explore_toggled)
+	($HBox/Right as HBoxContainer).add_child(_explore_button)
+	($HBox/Right as HBoxContainer).move_child(_explore_button, _run_bar.get_index())
+	Global.explore_changed.connect(func(_on: bool) -> void: _apply_explore())
+	Global.project_changed.connect(_apply_explore)
+	# File, View, Project, Editor, Help: View is made here, after File
+	view_menu = PopupMenu.new()
+	view_menu.name = "View"
+	_menu_bar.add_child(view_menu)
+	_menu_bar.move_child(view_menu, file_menu.get_index() + 1)
 	_setup_file_menu()
+	_setup_view_menu()
 	_setup_project_menu()
 	_setup_editor_menu()
 	_setup_help_menu()
-	for m: PopupMenu in [file_menu, project_menu, editor_menu, help_menu]:
+	for m: PopupMenu in [file_menu, view_menu, project_menu, editor_menu, help_menu]:
 		m.about_to_popup.connect(_below_bar.bind(m))
+	if Global.cmd_arg("menu") != "":   # testing: --menu=1 prints every menu's items once the screens are up
+		get_tree().create_timer(15.0).timeout.connect(func() -> void:
+			for i in _menu_bar.get_menu_count():
+				if _menu_bar.is_menu_hidden(i):
+					continue
+				var pm := _menu_bar.get_menu_popup(i)
+				var items := PackedStringArray()
+				for k in pm.item_count:
+					items.append("|" if pm.is_item_separator(k) else pm.get_item_text(k) + (" >" if pm.get_item_submenu_node(k) != null else ""))
+				print("MENU ", _menu_bar.get_menu_title(i), ": ", ", ".join(items)))
 	_build_areas()
 	build_button.shortcut = shortcut_for("build_project")
 	run_button.shortcut = shortcut_for("run_project")
@@ -54,7 +90,42 @@ func _ready() -> void:
 	stop_button.pressed.connect(Workflow.stop_project)
 	Workflow.game_running_changed.connect(_on_game_running)
 	Global.busy_changed.connect(_on_busy)
+	_apply_explore()
 
+
+## Explore mode: the Logic area, the Project menu and the run bar go (nothing there is for looking around).
+func _apply_explore() -> void:
+	var on := Global.explore
+	_explore_button.visible = Global.has_project
+	_explore_button.set_pressed_no_signal(on)
+	_explore_button.text = "Exploring" if on else "Explore"
+	_explore_button.add_theme_color_override("font_color", ACCENT if on else Color(1, 1, 1, 0.7))
+	_explore_button.add_theme_color_override("font_pressed_color", ACCENT)
+	_explore_button.add_theme_color_override("icon_pressed_color", ACCENT)
+	_run_bar.visible = not on
+	if _area_buttons.has("Logic"):
+		(_area_buttons["Logic"] as Button).visible = not on
+	var pi := _menu_index(project_menu)
+	if pi >= 0:
+		_menu_bar.set_menu_hidden(pi, on)
+	if on and area_of(Global.current_screen) == "Logic":
+		main_screen_selected.emit("Home")
+
+
+func _menu_index(m: PopupMenu) -> int:
+	for i in _menu_bar.get_menu_count():
+		if _menu_bar.get_menu_popup(i) == m:
+			return i
+	return -1
+
+
+func _on_explore_toggled(on: bool) -> void:
+	if not on and Global.is_explore_workspace():
+		_explore_button.set_pressed_no_signal(true)
+		Global.confirm.call("This is the Explore workspace: it has nothing to edit.\nGo to the project list to create or open a project?", "Projects", func() -> void:
+			Global.leave_project.call(Global.close_project))
+		return
+	Global.set_explore(on)
 
 func _build_areas() -> void:
 	# a second row under the bar, for the sub-tabs
@@ -161,6 +232,8 @@ func _shortcut_input(event: InputEvent) -> void:
 		return
 	for i in SHORTCUT_ORDER.size():
 		if event.is_action_pressed("main_screen_%d" % (i + 1)):
+			if Global.explore and area_of(SHORTCUT_ORDER[i]) == "Logic":
+				return   # not in Explore mode
 			main_screen_selected.emit(SHORTCUT_ORDER[i])
 			get_viewport().set_input_as_handled()
 			return
@@ -198,7 +271,7 @@ func set_main_screen(screen_name: String) -> void:
 	_sub_bar.visible = area != ""
 
 
-## File: projects and folders, as Godot's Scene menu holds scenes.
+## File: projects, mod packs and folders, as in most apps (Godot's Scene menu holds scenes the same way).
 func _setup_file_menu() -> void:
 	var m := file_menu
 	m.add_item("New Project...", ProjectMenu.NEW_PROJECT)
@@ -207,9 +280,16 @@ func _setup_file_menu() -> void:
 	_recent_menu.name = "RecentProjects"
 	_recent_menu.index_pressed.connect(_on_recent)
 	m.add_submenu_node_item("Open Recent", _recent_menu)
+	m.add_item("Explore the Game", ProjectMenu.EXPLORE_GAME)
+	m.set_item_tooltip(m.get_item_index(ProjectMenu.EXPLORE_GAME), "Look at everything the game has (levels lit, models, characters, pictures, sounds, text) with nothing to edit and nothing changed")
 	m.add_separator()
 	m.add_item("Save Project", ProjectMenu.SAVE_PROJECT)
 	m.add_item("Close Project", ProjectMenu.CLOSE_PROJECT)
+	m.add_separator()
+	m.add_item("Import Mod Pack...", ProjectMenu.IMPORT_PACK)
+	m.set_item_tooltip(m.get_item_index(ProjectMenu.IMPORT_PACK), "Adds a mod pack (a .zip) to the game's mod packs, as the launcher's Mods tab does")
+	m.add_item("Export Mod Pack...", ProjectMenu.EXPORT_PACK)
+	m.set_item_tooltip(m.get_item_index(ProjectMenu.EXPORT_PACK), "Save everything this project changed as one mod pack to share")
 	m.add_separator()
 	m.add_item("Open Game Folder", ProjectMenu.OPEN_GAME)
 	m.add_item("Open Project Folder", ProjectMenu.OPEN_WORK)
@@ -223,7 +303,8 @@ func _setup_file_menu() -> void:
 	m.set_item_tooltip(m.get_item_index(ProjectMenu.CLOSE_PROJECT), "Back to the project list")
 
 
-## Project: what is done with the open project (its settings, building, installing, mod packs).
+## Project: what is done with the open project: its settings, then building, installing and running it, then
+## undoing what it changed in the game, then checking the tools.
 func _setup_project_menu() -> void:
 	var m := project_menu
 	m.add_item("Project Settings...", ProjectMenu.SETTINGS)
@@ -232,18 +313,20 @@ func _setup_project_menu() -> void:
 	m.add_shortcut(shortcut_for("build_project"), ProjectMenu.BUILD)
 	m.set_item_text(m.get_item_index(ProjectMenu.BUILD), "Build Changed Scripts")
 	m.add_item("Install into Game...", ProjectMenu.INSTALL)
+	m.add_item("Run the Game", ProjectMenu.RUN)
+	m.set_item_tooltip(m.get_item_index(ProjectMenu.RUN), "Builds and installs changed scripts first (F5, or the run bar at the top right)")
+	m.add_item("Stop the Game", ProjectMenu.STOP)
+	m.add_separator()
 	m.add_item("Restore Original Scripts...", ProjectMenu.RESTORE)
 	m.add_item("Reset Game to Original...", ProjectMenu.RESET_GAME)
 	m.set_item_tooltip(m.get_item_index(ProjectMenu.RESET_GAME), "Undo everything this project changed in the game: installed scripts, replaced sounds and textures, edited text, moved props and collision. Your scripts and pictures in the project folder stay")
-	m.add_item("Verify Tool Chain", ProjectMenu.VERIFY)
 	m.add_separator()
-	m.add_item("Export Mod Pack...", ProjectMenu.EXPORT_PACK)
-	m.add_item("Import Mod Pack...", ProjectMenu.IMPORT_PACK)
-	m.set_item_tooltip(m.get_item_index(ProjectMenu.IMPORT_PACK), "Adds a mod pack (a .zip) to the game's mod packs, as the launcher's Mods tab does")
+	m.add_item("Verify Tool Chain", ProjectMenu.VERIFY)
 	m.id_pressed.connect(_on_project_menu)
 	m.about_to_popup.connect(func() -> void:
-		for id in [ProjectMenu.SETTINGS, ProjectMenu.EXTRACT, ProjectMenu.BUILD, ProjectMenu.INSTALL, ProjectMenu.EXPORT_PACK]:
-			m.set_item_disabled(m.get_item_index(id), not Global.has_project))
+		for id in [ProjectMenu.SETTINGS, ProjectMenu.EXTRACT, ProjectMenu.BUILD, ProjectMenu.INSTALL, ProjectMenu.RUN, ProjectMenu.RESTORE, ProjectMenu.RESET_GAME]:
+			m.set_item_disabled(m.get_item_index(id), not Global.has_project)
+		m.set_item_disabled(m.get_item_index(ProjectMenu.STOP), not Workflow.game_running))
 
 
 func _fill_recent() -> void:
@@ -260,6 +343,9 @@ func _fill_recent() -> void:
 	var has := Global.has_project
 	for id in [ProjectMenu.SAVE_PROJECT, ProjectMenu.CLOSE_PROJECT, ProjectMenu.OPEN_WORK]:
 		file_menu.set_item_disabled(file_menu.get_item_index(id), not has)
+	file_menu.set_item_disabled(file_menu.get_item_index(ProjectMenu.EXPORT_PACK), not has or Global.explore)
+	file_menu.set_item_disabled(file_menu.get_item_index(ProjectMenu.SAVE_PROJECT), not has or Global.explore)
+	file_menu.set_item_disabled(file_menu.get_item_index(ProjectMenu.EXPLORE_GAME), Global.is_explore_workspace())
 
 
 func _on_recent(index: int) -> void:
@@ -268,10 +354,11 @@ func _on_recent(index: int) -> void:
 		Global.leave_project.call(Global.open_project.bind(dir))
 
 
-func _setup_editor_menu() -> void:
-	var m := editor_menu
-	m.add_item("Editor Settings...", EditorMenu.SETTINGS)
-	m.set_item_tooltip(m.get_item_index(EditorMenu.SETTINGS), "How the app starts, what the Levels screen shows when a level opens, and more")
+## View: how the Studio looks (Explore mode, panels, fullscreen, size) and a picture of it.
+func _setup_view_menu() -> void:
+	var m := view_menu
+	m.add_check_item("Explore Mode", EditorMenu.EXPLORE)
+	m.set_item_tooltip(m.get_item_index(EditorMenu.EXPLORE), "Look around with nothing to edit: the Logic screens, the run bar and every edit are hidden, and levels open lit (the Explore button in the title bar does the same)")
 	m.add_separator()
 	m.add_shortcut(shortcut_for("toggle_bottom_panel"), EditorMenu.TOGGLE_BOTTOM)
 	m.set_item_text(m.get_item_index(EditorMenu.TOGGLE_BOTTOM), "Toggle Bottom Panel")
@@ -288,8 +375,21 @@ func _setup_editor_menu() -> void:
 	_scale_menu.id_pressed.connect(_on_scale_menu)
 	m.add_submenu_node_item("Interface Scale", _scale_menu)
 	_sync_scale_menu()
+	m.id_pressed.connect(_on_editor_menu)
+	m.about_to_popup.connect(func() -> void:
+		var i := m.get_item_index(EditorMenu.EXPLORE)
+		m.set_item_checked(i, Global.explore)
+		m.set_item_disabled(i, not Global.has_project))
+
+
+## Editor: the Studio's own settings and data (as Godot's Editor menu).
+func _setup_editor_menu() -> void:
+	var m := editor_menu
+	m.add_item("Editor Settings...", EditorMenu.SETTINGS)
+	m.set_item_tooltip(m.get_item_index(EditorMenu.SETTINGS), "How the app starts, what the Levels screen shows when a level opens, and more")
 	m.add_separator()
 	m.add_item("Open Editor Data Folder", EditorMenu.OPEN_DATA)
+	m.set_item_tooltip(m.get_item_index(EditorMenu.OPEN_DATA), "The Studio's settings, kept game logs, screenshots and caches")
 	m.id_pressed.connect(_on_editor_menu)
 
 
@@ -358,6 +458,17 @@ func _on_project_menu(id: int) -> void:
 			Global.open_folder(Global.work_dir())
 		ProjectMenu.QUIT:
 			get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
+		ProjectMenu.EXPLORE_GAME:
+			if Global.has_project:
+				Global.leave_project.call(func() -> void:
+					Global.close_project()
+					Global.open_explore())
+			else:
+				Global.open_explore()
+		ProjectMenu.RUN:
+			Workflow.run_project()
+		ProjectMenu.STOP:
+			Workflow.stop_project()
 
 
 func _on_editor_menu(id: int) -> void:
@@ -373,6 +484,9 @@ func _on_editor_menu(id: int) -> void:
 			w.mode = Window.MODE_MAXIMIZED if w.mode == Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
 		EditorMenu.OPEN_DATA:
 			OS.shell_open(ProjectSettings.globalize_path("user://"))
+		EditorMenu.EXPLORE:
+			if Global.has_project:
+				_on_explore_toggled(not Global.explore)
 
 
 func _on_help_menu(id: int) -> void:

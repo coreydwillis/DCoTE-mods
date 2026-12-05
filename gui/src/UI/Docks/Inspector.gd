@@ -37,6 +37,7 @@ func _ready() -> void:
 	Global.sound_info_changed.connect(_on_sound_info_changed)
 	Global.playback_changed.connect(_on_playback)
 	Global.busy_changed.connect(func(_b: bool) -> void: _refresh())
+	Global.explore_changed.connect(func(_on: bool) -> void: _refresh())
 	_refresh()
 
 
@@ -86,6 +87,8 @@ func _category(text: String) -> void:
 
 ## A name / value row. With on_set, the value can be typed in: Enter or leaving the box calls on_set(text).
 func _property(label: String, value: String, tooltip := "", on_set := Callable()) -> void:
+	if Global.explore:
+		on_set = Callable()   # Explore mode: shown, not typed in
 	var row := HBoxContainer.new()
 	var l := Label.new()
 	l.text = label
@@ -119,6 +122,9 @@ func _property(label: String, value: String, tooltip := "", on_set := Callable()
 
 ## A name and a dropdown: picking another choice calls on_pick with its index.
 func _choice(label: String, choices: Array, selected: int, tooltip: String, on_pick: Callable) -> void:
+	if Global.explore:
+		_property(label, str(choices[clampi(selected, 0, choices.size() - 1)]) if not choices.is_empty() else "", tooltip)
+		return
 	var row := HBoxContainer.new()
 	var l := Label.new()
 	l.text = label
@@ -158,6 +164,7 @@ func _button(text: String, tex: Texture2D, tooltip: String, action: Callable, di
 		b.tooltip_text = text
 	b.disabled = disabled
 	b.pressed.connect(action)
+	b.visible = not (Global.explore and Global.is_edit_action(text))   # Explore mode: only what looks and plays
 	content.add_child(b)
 	return b
 
@@ -184,6 +191,8 @@ func _show_info() -> void:
 					(act as Callable).call())
 		content.add_child(pic)
 	for sec: Dictionary in info.get("sections", []):
+		if Global.explore and Global.is_edit_section(str(sec.get("name", ""))):
+			continue
 		if str(sec.get("name", "")) != "":
 			_category(str(sec["name"]))
 		if str(sec.get("text", "")) != "":
@@ -302,6 +311,7 @@ func _show_sound() -> void:
 	match_box.tooltip_text = "Scale your sound to the loudness of the game's own one when replacing"
 	match_box.button_pressed = Global.get_setting("sound_match_volume", "1") == "1"
 	match_box.toggled.connect(func(on: bool) -> void: Global.set_setting("sound_match_volume", "1" if on else "0"))
+	match_box.visible = not Global.explore
 	content.add_child(match_box)
 	if replaced:
 		_button("Restore Original", RELOAD_ICON, "Put the game's own sound back", Workflow.restore_sound.bind(rel), busy)

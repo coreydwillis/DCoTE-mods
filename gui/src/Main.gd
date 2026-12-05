@@ -41,9 +41,12 @@ func _ready() -> void:
 	add_child(projects)   # the last child: drawn over the editor while no project is open
 	Global.project_changed.connect(_update_title)
 	Global.project_changed.connect(func() -> void:
-		if Global.has_project and Global.cmd_arg("section") == "" and Global.get_flag("restore_screen", true):
-			var last := String(Global.get_kept("projects", "last_screen", ""))
-			if last != "" and last != Global.current_screen:
+		if Global.has_project and Global.cmd_arg("section") == "":
+			# this project's last screen (Editor Settings > Reopen the Last Screen); a new project opens on Home
+			var last := String(Global.get_kept("last_screen", Global.work_dir().md5_text(), "")) if Global.get_flag("restore_screen", true) else ""
+			if last == "":
+				last = "Home"
+			if last != Global.current_screen:
 				show_main_screen.call_deferred(last))
 	var settings_dialog := preload("res://src/UI/Dialogs/EditorSettings.gd").new()
 	settings_dialog.name = "EditorSettings"
@@ -55,6 +58,9 @@ func _ready() -> void:
 	confirm_dialog.confirmed.connect(_on_confirmed)
 	top_menu.main_screen_selected.connect(show_main_screen)
 	Global.main_screen_requested.connect(show_main_screen)
+	Global.explore_changed.connect(func(_on: bool) -> void:
+		if Global.current_screen != "":
+			show_main_screen.call_deferred(Global.current_screen))
 	bottom_panel.collapsed_changed.connect(_on_bottom_collapsed)
 	Global.settings_changed.connect(func(_k: String) -> void: _update_title())
 	show_main_screen(Global.cmd_arg("section", "Home"))
@@ -63,6 +69,12 @@ func _ready() -> void:
 		ProjectSettings.get_setting("application/config/version"), Engine.get_version_info()["string"],
 		roundi(Global.ui_scale() * 100), DisplayServer.screen_get_dpi()])
 	Global.open_last_project()
+	match Global.cmd_arg("explore"):   # testing: --explore=1 turns Explore mode on, --explore=workspace opens the workspace
+		"1":
+			Global.set_explore(true)
+		"workspace":
+			Global.close_project()
+			Global.open_explore()
 	if Global.game_dir() == "":
 		Workflow.detect_game()
 		Global.busy_changed.connect(_first_run_check, CONNECT_ONE_SHOT)
@@ -86,11 +98,11 @@ func show_main_screen(screen_name: String) -> void:
 	for c in main_screen.get_children():
 		c.visible = c == target
 	top_menu.set_main_screen(screen_name)
-	left_docks.visible = screen_name in FILE_SCREENS
+	left_docks.visible = screen_name in FILE_SCREENS and not Global.explore   # Explore mode: no files to open
 	right_docks.visible = screen_name != "Home"
 	Global.current_screen = screen_name
 	if Global.has_project:
-		Global.set_kept("projects", "last_screen", screen_name)   # Editor Settings > Reopen the Last Screen
+		Global.set_kept("last_screen", Global.work_dir().md5_text(), screen_name)   # Editor Settings > Reopen the Last Screen
 	Global.replay_selection()
 	_fit_min_width.call_deferred()
 
@@ -190,6 +202,9 @@ func _on_dont_save(action: StringName) -> void:
 
 
 func _quit() -> void:
+	var pe := get_tree().get_first_node_in_group("prop_editor")
+	if pe != null and pe.flush_moves(_quit):
+		return   # moves in Levels written first
 	_quitting = true
 	Global.stop_sound()
 	get_tree().quit()

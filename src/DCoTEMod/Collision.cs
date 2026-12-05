@@ -409,8 +409,24 @@ namespace DCoTEMods
                 Refit(Root);
                 return $"{moved} corner(s) moved; the game's tree kept, its boxes fitted again";
             }
-            Rebuild(pts, tris);
-            return $"{tris.Count} triangle(s) (the game's had {mine.Count}); a new tree built";
+            // triangles added or taken out: as a change to the game's tree (kept, with its tags), not a new tree
+            var left = new Dictionary<string, Queue<int>>();
+            var cur = Triangles();
+            for (int i = 0; i < cur.Count; i++)
+            {
+                string k = Key(cur[i].A, cur[i].B, cur[i].C, cur[i].Surface);
+                if (!left.TryGetValue(k, out var q)) left[k] = q = new Queue<int>();
+                q.Enqueue(i);
+            }
+            var edit = new CollisionEdit();
+            foreach (var (a, b, c, s) in tris)
+            {
+                if (left.TryGetValue(Key(pts[a], pts[b], pts[c], s), out var q) && q.Count > 0) { q.Dequeue(); continue; }
+                edit.Added.Add(new double[] { pts[a].X, pts[a].Y, pts[a].Z, pts[b].X, pts[b].Y, pts[b].Z, pts[c].X, pts[c].Y, pts[c].Z, s });
+            }
+            edit.Removed.AddRange(left.Values.SelectMany(q => q).OrderBy(i => i));
+            if (edit.Empty) return "unchanged";
+            return Apply(edit);
         }
 
         // ---- as a mod pack carries it: the game's triangles that go, and new ones --------------------------------
@@ -454,23 +470,119 @@ namespace DCoTEMods
         public string Apply(CollisionEdit e)
         {
             if (e.Empty) return "unchanged";
-            var pts = Vertices.ToList();
-            var start = new List<int>();
-            int total = 0;
-            foreach (var b in Blocks) { start.Add(total); total += b.Count; }
-            var mine = Leaves().SelectMany(l => l.Tris).ToList();
+            // The game's tree is kept with its tags (they look like rooms or zones, and a tree built anew without them
+            // blocked the player far from any change): removed triangles leave their leaves, and added ones hang on a
+            // new branch beside the game's tree, under a new top node
+            var leaves = Leaves().ToList();
+            var mine = leaves.SelectMany(l => l.Tris).ToList();
             var gone = new HashSet<int>(e.Removed);
             if (gone.Any(i => i >= mine.Count)) throw new ToolException($"the collision change removes triangle {gone.Max()}, but the level has {mine.Count}: it was made for another version of the level");
-            var tris = new List<(int, int, int, byte)>();
-            for (int i = 0; i < mine.Count; i++)
-                if (!gone.Contains(i)) { var t = mine[i]; int s = start[t.Block]; tris.Add((s + t.A, s + t.B, s + t.C, t.Surface)); }
-            foreach (var a in e.Added)
+            if (gone.Count >= mine.Count && e.Added.Count == 0) throw new ToolException("the collision has no triangles: keep at least one (a level with none lets the player fall)");
+            if (gone.Count > 0)
             {
-                for (int k = 0; k < 3; k++) pts.Add(new Vector3((float)a[3 * k], (float)a[3 * k + 1], (float)a[3 * k + 2]));
-                tris.Add((pts.Count - 3, pts.Count - 2, pts.Count - 1, (byte)Math.Clamp(a[9], 0, 255)));
+                var goneTris = new HashSet<Tri>(gone.Select(i => mine[i]));
+                foreach (var leaf in leaves)
+                {
+                    leaf.Tris.RemoveAll(goneTris.Contains);
+                    if (leaf.Tris.Count == 0) leaf.Max = leaf.Min;   // an empty leaf: a box of no size
+                }
             }
-            Rebuild(pts, tris);
-            return $"{gone.Count} triangle(s) removed, {e.Added.Count} added; a new tree built";
+            if (e.Added.Count > 0) Graft(e.Added);
+            Refit(Root);
+            return $"{gone.Count} triangle(s) taken out, {e.Added.Count} added beside the game's own (its tree and tags kept)";
+        }
+
+        /// <summary>New triangles (9 coordinates and a surface each) on a branch of their own beside the game's tree:
+        /// their corners in the last block (or a new one), their leaves built over them, and a new top node over the
+        /// game's top and the branch.</summary>
+        private void Graft(List<double[]> added)
+        {
+            int bi = Blocks.Count - 1;
+            if (Blocks[bi].Count + 3 * added.Count > BlockSize)
+            {
+                if (Blocks.Count == 4) throw new ToolException("the collision has too many corners (a level holds at most 4 x 65532)");
+                Blocks.Add(new List<Vector3>());
+                bi++;
+            }
+            var blk = Blocks[bi];
+            var tris = new List<Tri>();
+            foreach (var a in added)
+            {
+                int s = blk.Count;
+                for (int k = 0; k < 3; k++) blk.Add(new Vector3((float)a[3 * k], (float)a[3 * k + 1], (float)a[3 * k + 2]));
+                var t = new Tri { Block = bi, A = s, B = s + 1, C = s + 2, Surface = (byte)Math.Clamp(a[9], 0, 255) };
+                SetCorners(t);
+                tris.Add(t);
+            }
+            Vector3 Mid(Tri t) { var v = Corners(t); return (v[0] + v[1] + v[2]) / 3; }
+            Node Build(List<Tri> list)
+            {
+                if (list.Count <= LeafSize) return new Node { Tris = list };
+                var lo = list.Select(Mid).Aggregate(Vector3.Min);
+                var hi = list.Select(Mid).Aggregate(Vector3.Max);
+                var size = hi - lo;
+                int axis = size.X >= size.Y && size.X >= size.Z ? 0 : size.Y >= size.Z ? 1 : 2;
+                var sorted = list.OrderBy(t => axis == 0 ? Mid(t).X : axis == 1 ? Mid(t).Y : Mid(t).Z).ToList();
+                int half = Math.Min(sorted.Count - 1, (sorted.Count / 2 + LeafSize - 1) / LeafSize * LeafSize);
+                return new Node { Kids = new List<Node> { Build(sorted.Take(half).ToList()), Build(sorted.Skip(half).ToList()) } };
+            }
+            var branch = Build(tris);
+            Root = new Node { Kids = new List<Node> { Root, branch }, Tag = Root.Tag };
+        }
+
+        /// <summary>The game's triangles a cut shape passes through: each is taken out, and the parts of it outside
+        /// the shape's box are added back (so a wall keeps its sides and gets a doorway). The box is the shape's own,
+        /// turned by its yaw.</summary>
+        public void Cut(CollisionShape cut, CollisionEdit e)
+        {
+            var turn = Matrix4x4.CreateRotationZ(cut.Yaw * MathF.PI / 180);
+            Matrix4x4.Invert(turn, out var back);
+            Vector3 ToLocal(Vector3 p) => Vector3.Transform(p - cut.Pos, back);
+            Vector3 ToWorld(Vector3 p) => Vector3.Transform(p, turn) + cut.Pos;
+            float hx = cut.Size.X / 2, hy = cut.Size.Y / 2, h = cut.Size.Z;
+            // the box's six sides: outward normal and how far along it the side is
+            var sides = new (Vector3 N, float D)[] { (Vector3.UnitX, hx), (-Vector3.UnitX, hx), (Vector3.UnitY, hy), (-Vector3.UnitY, hy), (Vector3.UnitZ, h), (-Vector3.UnitZ, 0) };
+            var mine = Leaves().SelectMany(l => l.Tris).ToList();
+            for (int i = 0; i < mine.Count; i++)
+            {
+                var v = Corners(mine[i]).Select(ToLocal).ToList();
+                var lo = v.Aggregate(Vector3.Min);
+                var hi = v.Aggregate(Vector3.Max);
+                if (hi.X <= -hx || lo.X >= hx || hi.Y <= -hy || lo.Y >= hy || hi.Z <= 0 || lo.Z >= h) continue;   // nowhere near
+                var rest = v;
+                var outside = new List<List<Vector3>>();
+                foreach (var (n, d) in sides)
+                {
+                    var o = ClipPoly(rest, n, d, true);
+                    if (o.Count >= 3) outside.Add(o);
+                    rest = ClipPoly(rest, n, d, false);
+                    if (rest.Count < 3) break;
+                }
+                if (rest.Count < 3) continue;   // it only touches the box
+                if (!e.Removed.Contains(i)) e.Removed.Add(i);
+                foreach (var poly in outside)
+                    for (int k = 1; k + 1 < poly.Count; k++)
+                    {
+                        Vector3 a = ToWorld(poly[0]), b = ToWorld(poly[k]), c = ToWorld(poly[k + 1]);
+                        if (Vector3.Cross(b - a, c - a).Length() < 0.01f) continue;   // a sliver of no size
+                        e.Added.Add(new double[] { a.X, a.Y, a.Z, b.X, b.Y, b.Z, c.X, c.Y, c.Z, mine[i].Surface });
+                    }
+            }
+        }
+
+        /// <summary>The part of a convex polygon outside (n·p &gt; d) or inside (n·p &lt;= d) a plane.</summary>
+        private static List<Vector3> ClipPoly(List<Vector3> poly, Vector3 n, float d, bool keepOutside)
+        {
+            var r = new List<Vector3>();
+            for (int i = 0; i < poly.Count; i++)
+            {
+                Vector3 a = poly[i], b = poly[(i + 1) % poly.Count];
+                float da = Vector3.Dot(n, a) - d, db = Vector3.Dot(n, b) - d;
+                if (!keepOutside) { da = -da; db = -db; }
+                if (da >= 0) r.Add(a);
+                if ((da >= 0) != (db >= 0)) r.Add(a + (b - a) * (da / (da - db)));
+            }
+            return r;
         }
 
         /// <summary>Adds collision shapes (CollisionShapes.cs) as new triangles; the tree is built again.</summary>
@@ -478,7 +590,17 @@ namespace DCoTEMods
         {
             if (shapes.Count == 0) return "unchanged";
             int common = Leaves().SelectMany(l => l.Tris).GroupBy(t => t.Surface).OrderByDescending(g => g.Count()).Select(g => (int)g.Key).FirstOrDefault();
-            return Apply(CollisionShapes.Edit(shapes, common));
+            string done = "unchanged";
+            // openings first, one at a time, so a second cut also cuts the pieces the first one left
+            foreach (var cut in shapes.Where(s => s.Kind == "cut"))
+            {
+                var ce = new CollisionEdit();
+                Cut(cut, ce);
+                if (!ce.Empty) done = Apply(ce);
+            }
+            var e = CollisionShapes.Edit(shapes.Where(s => s.Kind != "cut").ToList(), common);
+            if (!e.Empty) done = Apply(e);
+            return done;
         }
 
         // ---- following moved props and room parts (CollisionFollow.cs) ----------------------------------------

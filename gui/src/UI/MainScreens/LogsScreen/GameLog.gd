@@ -9,6 +9,7 @@ enum Kind { PATCH, MODS, SCRIPT, CRASH }
 const KIND_NAMES := ["Patch", "Mods", "Script", "Crash"]
 const KEEP := 30   # copies of runs kept
 const SAVED_DIR := "user://game-logs"
+const RUNS_CFG := "user://game-logs/runs.cfg"   # which project each kept run was started from
 const SCRIPT_RE := "([A-Za-z0-9_\\-]+)\\.hfs"
 
 const CODES := {
@@ -209,8 +210,9 @@ static func null_access(c: Dictionary) -> bool:
 # ---- copies of runs ------------------------------------------------------------------------------
 
 ## Keeps a copy of the log as it is now, named by when the game last wrote it ("_crash" when it crashed).
+## project: the project folder the run was started from (Run in the Studio), "" for a run started outside it.
 ## Returns the copy's path, or "" when there is no log or the copy is already kept.
-static func keep_copy() -> String:
+static func keep_copy(project := "") -> String:
 	var src := log_path()
 	if Global.game_dir() == "" or not FileAccess.file_exists(src):
 		return ""
@@ -230,6 +232,11 @@ static func keep_copy() -> String:
 		return ""
 	f.store_buffer(bytes)
 	f.close()
+	if project != "":
+		var cfg := ConfigFile.new()
+		cfg.load(RUNS_CFG)
+		cfg.set_value("project", path.get_file(), project)
+		cfg.save(RUNS_CFG)
 	var all := saved()
 	for i in range(KEEP, all.size()):
 		DirAccess.remove_absolute(all[i])
@@ -247,6 +254,26 @@ static func saved() -> Array:
 	out.sort()
 	out.reverse()
 	return out
+
+
+## Whose the game's current log is: [true, project folder] when a kept copy is of it, [false, ""] when none is yet.
+static func live_owner() -> Array:
+	var src := log_path()
+	if Global.game_dir() == "" or not FileAccess.file_exists(src):
+		return [false, ""]
+	var stamp := Time.get_datetime_string_from_unix_time(FileAccess.get_modified_time(src) + _utc_offset()).replace("T", "_").replace(":", "-")
+	for p: String in saved():
+		if p.get_file().begins_with(stamp):
+			return [true, project_of(p)]
+	return [false, ""]
+
+
+## The project folder a kept copy's run was started from, "" when it was started outside the Studio.
+static func project_of(path: String) -> String:
+	var cfg := ConfigFile.new()
+	if cfg.load(RUNS_CFG) != OK:
+		return ""
+	return str(cfg.get_value("project", path.get_file(), ""))
 
 
 ## "Dec 5, 14:02 (crash)" for a kept copy.

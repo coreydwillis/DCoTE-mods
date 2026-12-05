@@ -9,6 +9,41 @@ const CHANGED := Color("ffd07b")
 const GOOD := Color("5fd38d")
 const ICON := preload("res://assets/graphics/splash.png")
 
+## Explore mode's areas: looking, not changing (no Logic).
+const EXPLORE_AREAS := [
+	["World", "res://assets/graphics/icons/World.svg", [
+		["Levels", "Fly through a level in 3D, lit as in the game. Click anything to see what it is."],
+		["Models", "Every prop and character of a level, one at a time, to turn around and look at."],
+		["Characters", "Each character's model, the levels they are in, their textures and voice lines."]]],
+	["Media", "res://assets/graphics/icons/Media.svg", [
+		["Textures", "Every picture of the characters, props, scenery and menus."],
+		["Sounds", "Play any sound, voice line or piece of music."],
+		["Text", "Read the subtitles, descriptions and other words the game shows."]]],
+]
+
+## The steps of making a mod, in order: [title, what to do, button, action name, done check name]. Home shows the one
+## to do next; the arrows go back and forth through all of them, to see the whole flow and where each thing is.
+const STEPS := [
+	["Find the game", "Tell the Studio where the game is installed (the folder with CoCMainWin32.exe). It is found on its own when it can be.", "Project Settings", "settings", "game"],
+	["Make a project", "A project keeps one mod: its scripts, pictures, sounds, text and moves, in a folder of its own. Each project's changes to the game are kept apart.", "New Project", "new_project", "project"],
+	["Extract the scripts", "Unpack the level scripts into the project (about half a minute). Script markers in Levels, the links between screens and the Scripts screen need them.", "Extract Scripts", "extract", "extracted"],
+	["Look around a level", "World > Levels: fly with the right mouse button and W A S D. Click a prop to pick it, then W moves it, E turns it and R scales it. Add puts new things in.", "Open Levels", "Levels", ""],
+	["Change pictures, sounds and text", "Media: Textures replaces a picture, Sounds replaces or records a sound or voice line, Text changes the words the game shows.", "Open Textures", "Textures", ""],
+	["Tune how it plays", "Logic: Difficulty has presets for damage and enemy senses; Settings has the weapons, ammo, AI and player values.", "Open Difficulty", "Difficulty", ""],
+	["Change what happens", "Logic > Scripts: the level scripts say what happens, when and to whom. Build (Alt+B) checks and compiles your changes.", "Open Scripts", "Scripts", ""],
+	["Try it in the game", "Run (top right, F5) builds, installs and starts the game. Start a New Game to see script and level changes. If it crashes, Logic > Logs shows what was running.", "Run the Game", "run", ""],
+	["Share it", "Export Mod Pack saves everything you changed as one pack. The HD Patch launcher's Mods tab installs it on another PC; none of the game's own files are in it.", "Export Mod Pack", "export", ""],
+]
+## Explore mode's tour: where to look.
+const EXPLORE_STEPS := [
+	["Fly through a level", "World > Levels: pick a level on the left. Hold the right mouse button and use W A S D (Q E down and up, Shift faster). Click a prop to see what it is.", "Open Levels", "Levels", ""],
+	["Meet the characters", "World > Characters: every character, the levels they are in, their textures and voice lines.", "Open Characters", "Characters", ""],
+	["Turn a model around", "World > Models: any prop or character of a level, on its own, to look at from every side.", "Open Models", "Models", ""],
+	["See the pictures", "Media > Textures: every picture the game draws, from faces to the menus.", "Open Textures", "Textures", ""],
+	["Listen", "Media > Sounds: play any sound, voice line or piece of music, with who says it.", "Open Sounds", "Sounds", ""],
+	["Read", "Media > Text: the subtitles, notes, descriptions and menus, with the voice line to play.", "Open Text", "Text", ""],
+]
+
 ## The areas of the top bar, each with its screens: [screen, what it is for]
 const AREAS := [
 	["World", "res://assets/graphics/icons/World.svg", [
@@ -33,6 +68,16 @@ var _actions: HBoxContainer
 var _next_panel: PanelContainer
 var _next_text: Label
 var _next_button: Button
+var _next_head: Label
+var _step_title: Label
+var _prev_step: Button
+var _next_step: Button
+var _step := -1         # the step shown, when you went back or forth (-1: the one to do now)
+var _step_now := -1     # the step to do now, when last worked out
+var _areas_section: VBoxContainer
+var _stats_section: VBoxContainer
+var _status_section: VBoxContainer
+var _links: HBoxContainer
 var _stats: HFlowContainer
 var _status: HFlowContainer
 var _areas: GridContainer
@@ -89,26 +134,44 @@ func _ready() -> void:
 	var nrow := HBoxContainer.new()
 	nrow.add_theme_constant_override("separation", 14)
 	_next_panel.add_child(nrow)
-	var nl := _label("NEXT STEP", 12, ACCENT)
-	nl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	nrow.add_child(nl)
-	_next_text = _label("", 15, Color.WHITE)
-	_next_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_prev_step = _button("<")
+	_prev_step.tooltip_text = "The step before"
+	_prev_step.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_prev_step.custom_minimum_size.x = 34
+	_prev_step.pressed.connect(func() -> void: _go_step(-1))
+	nrow.add_child(_prev_step)
+	var ncol := VBoxContainer.new()
+	ncol.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ncol.add_theme_constant_override("separation", 4)
+	nrow.add_child(ncol)
+	_next_head = _label("NEXT STEP", 12, ACCENT)
+	ncol.add_child(_next_head)
+	_step_title = _label("", 17, Color.WHITE)
+	ncol.add_child(_step_title)
+	_next_text = _label("", 14, Color(1, 1, 1, 0.8))
 	_next_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	nrow.add_child(_next_text)
+	ncol.add_child(_next_text)
 	_next_button = _button("", true)
 	_next_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	nrow.add_child(_next_button)
+	_next_step = _button(">")
+	_next_step.tooltip_text = "The step after"
+	_next_step.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_next_step.custom_minimum_size.x = 34
+	_next_step.pressed.connect(func() -> void: _go_step(1))
+	nrow.add_child(_next_step)
 
 	# ---- status and changes
 	_status = HFlowContainer.new()
 	_status.add_theme_constant_override("h_separation", 8)
 	_status.add_theme_constant_override("v_separation", 8)
-	_column.add_child(_section("Status", _status))
+	_status_section = _section("Status", _status)
+	_column.add_child(_status_section)
 	_stats = HFlowContainer.new()
 	_stats.add_theme_constant_override("h_separation", 12)
 	_stats.add_theme_constant_override("v_separation", 12)
-	_column.add_child(_section("Your changes", _stats))
+	_stats_section = _section("Your changes", _stats)
+	_column.add_child(_stats_section)
 
 	# ---- the project's workflow commands
 	_project_tools = HFlowContainer.new()
@@ -145,24 +208,17 @@ func _ready() -> void:
 	# ---- the areas and their screens
 	# one grid, an area per column and a screen per row, so every tile has the same size and the rows line up
 	_areas = GridContainer.new()
-	_areas.columns = AREAS.size()
 	_areas.add_theme_constant_override("h_separation", 12)
 	_areas.add_theme_constant_override("v_separation", 10)
-	for a: Array in AREAS:
-		_areas.add_child(_area_head(a))
-	var rows := 0
-	for a: Array in AREAS:
-		rows = maxi(rows, (a[2] as Array).size())
-	for i in rows:
-		for a: Array in AREAS:
-			var screens: Array = a[2]
-			_areas.add_child(_screen_tile(screens[i]) if i < screens.size() else Control.new())
-	_column.add_child(_section("Explore", _areas))
+	_areas_section = _section("The Studio's screens", _areas)
+	_column.add_child(_areas_section)
+	_fill_areas()
 
 	# ---- links
 	var links := HBoxContainer.new()
 	links.add_theme_constant_override("separation", 16)
 	_column.add_child(links)
+	_links = links
 	for l: Array in [["Documentation", Global.DOCS_URL], ["Scripting guide", Global.DOCS_URL + "/scripting.md"],
 			["Report a problem", Global.ISSUES_URL]]:
 		var b := LinkButton.new()
@@ -182,6 +238,10 @@ func _ready() -> void:
 	Global.settings_changed.connect(func(_k: String) -> void: _refresh())
 	Global.textures_changed.connect(func(_r: String) -> void: _refresh())
 	Global.busy_changed.connect(_on_busy)
+	Global.explore_changed.connect(func(_on: bool) -> void:
+		_step = -1
+		_fill_areas()
+		_refresh())
 	visibility_changed.connect(func() -> void: if visible: _refresh())
 	_refresh()
 	_on_resized.call_deferred()
@@ -270,6 +330,25 @@ func _clickable(content: Control, action: Callable, tip := "", tint := Color(0, 
 		(c as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.add_child(content)
 	return p
+
+
+## The screens' tiles: an area per column and a screen per row, so every tile has the same size and the rows line up.
+## Explore mode has only World and Media, said for looking.
+func _fill_areas() -> void:
+	for c in _areas.get_children():
+		_areas.remove_child(c)
+		c.queue_free()
+	var areas: Array = EXPLORE_AREAS if Global.explore else AREAS
+	_areas.columns = areas.size()
+	for a: Array in areas:
+		_areas.add_child(_area_head(a))
+	var rows := 0
+	for a: Array in areas:
+		rows = maxi(rows, (a[2] as Array).size())
+	for i in rows:
+		for a: Array in areas:
+			var screens: Array = a[2]
+			_areas.add_child(_screen_tile(screens[i]) if i < screens.size() else Control.new())
 
 
 ## The heading of an area of the top bar (World, Media, Logic) over its column of screens.
@@ -402,14 +481,27 @@ func _refresh() -> void:
 		if a != "":
 			sub += "   ·   by " + a
 	else:
-		sub = "Make mods for Call of Cthulhu: Dark Corners of the Earth. Open a project to begin."
+		sub = "Make mods for Call of Cthulhu: Dark Corners of the Earth. Open a project to begin, or explore the game."
+	var exploring := Global.explore and has
+	if exploring:
+		_title.text = "Exploring the Game" if Global.is_explore_workspace() else Global.project_name() + "  (Exploring)"
+		sub = "View only: look at the levels, models, characters, pictures, sounds and text. Nothing is changed or installed."
 	_subtitle.text = sub
 
 	# actions
 	for c in _actions.get_children():
 		c.queue_free()
 	_busy_buttons.assign(_busy_buttons.filter(func(b: Button) -> bool: return b.get_parent() == _project_tools))
-	if has:
+	if exploring:
+		var stop := _button("Back to Projects" if Global.is_explore_workspace() else "Stop Exploring", true)
+		stop.tooltip_text = "The project list, to make or open a mod" if Global.is_explore_workspace() else "Editing again: the Logic screens, the run bar and every edit come back"
+		stop.pressed.connect(func() -> void:
+			if Global.is_explore_workspace():
+				Global.leave_project.call(Global.close_project)
+			else:
+				Global.set_explore(false))
+		_actions.add_child(stop)
+	elif has:
 		var pack := _button("Export Mod Pack")
 		pack.tooltip_text = "Save everything you changed as one mod pack to share"
 		pack.pressed.connect(func() -> void: get_tree().call_group("export_pack", "popup_export"))
@@ -428,6 +520,10 @@ func _refresh() -> void:
 		open.pressed.connect(func() -> void: preload("res://src/UI/ProjectManager/ProjectManager.gd").browse_project(self))
 		var new := _button("New Project", true)
 		new.pressed.connect(func() -> void: get_tree().call_group("new_project", "popup_new"))
+		var look := _button("Explore the Game")
+		look.tooltip_text = "Look at everything the game has, with nothing to edit and nothing changed"
+		look.pressed.connect(Global.open_explore)
+		_actions.add_child(look)
 		_actions.add_child(open)
 		_actions.add_child(new)
 	_on_busy(Global.is_busy())
@@ -441,7 +537,7 @@ func _refresh() -> void:
 		g.replace("/", "\\") if game_ok else ("Set it in Project Settings" if g == "" else g + " has no Scripts/01_house.bat"), settings))
 	if not FileAccess.file_exists(Global.runner.exe_path):
 		_status.add_child(_chip(false, "dcotemod.exe not found", Global.runner.exe_path + "\nSet where it is in Project Settings", settings))
-	if has:
+	if has and not exploring:
 		_status.add_child(_chip(extracted, "Scripts extracted" if extracted else "Scripts not extracted",
 			Global.work_dir().replace("/", "\\") if extracted else "Click to extract them", Callable() if extracted else Workflow.extract))
 		if extracted and not Global.script_status_known:
@@ -452,11 +548,12 @@ func _refresh() -> void:
 		if Workflow.changes_set_aside():
 			_status.add_child(_chip(false, "Your changes are set aside: Put Them Back",
 				"Restore Originals set this project's changes to the game aside in the project folder. Click to put them back (Install does it too)", Workflow.put_back_changes))
-	var unknown := Global.unknown_mods_files() if game_ok else []
+	var unknown := Global.unknown_mods_files() if game_ok and not exploring else []
 	if not unknown.is_empty():
 		_status.add_child(_chip(false, "%d file(s) in the mods folder from no project" % unknown.size(),
 			"The game reads these, but no project or mod pack made them (an older version of the Studio, another tool, or by hand), so Restore Originals leaves them:\n" + "\n".join(unknown.slice(0, 12)) + "\nClick to see them", _show_unknown.bind(unknown)))
-	_project_tools_box.visible = has
+	_project_tools_box.visible = has and not exploring
+	_stats_section.visible = not exploring
 
 	# changes
 	for c in _stats.get_children():
@@ -471,7 +568,13 @@ func _refresh() -> void:
 	var ss := get_tree().get_first_node_in_group("settings_screen")
 	if has and ss and ss.has_method("change_count"):
 		settings_n = ss.change_count()
-	_stats.add_child(_stat(scripts, "scripts changed", "Scripts", "Scripts changed in this project since extracting; marked (*) in the FileSystem dock"))
+	if has and Workflow.changes_set_aside():
+		# Restore Originals put the game back: like the other counts, scripts count what the game runs now
+		_stats.add_child(_stat(0, "scripts changed (%d set aside)" % scripts if scripts > 0 else "scripts changed", "Scripts",
+			"Restore Originals set this project's changes aside: the game runs its own scripts. The %d changed script(s) stay in the project; Put Them Back (Status) or Install returns them" % scripts))
+		scripts = 0
+	else:
+		_stats.add_child(_stat(scripts, "scripts changed", "Scripts", "Scripts changed in this project since extracting; marked (*) in the FileSystem dock"))
 	_stats.add_child(_stat(settings_n, "settings changed", "Settings", "Settings screen edits (weapons, AI, player). They go into the game through a mod pack"))
 	_stats.add_child(_stat(sounds, "sounds replaced", "Sounds", "Replaced sounds in the game"))
 	_stats.add_child(_stat(textures, "texture files", "Textures", "Pictures replaced in the game's mods folder"))
@@ -498,24 +601,79 @@ func _refresh() -> void:
 			var dir := String(p["dir"])
 			_recent.add_child(_clickable(row, func() -> void: Global.leave_project.call(func() -> void: Global.open_project(dir)), "Open " + dir))
 
-	# the next step
+	# the steps: the one to do now, or the one you went back or forth to
+	var now := 0
+	if exploring:
+		now = 0
+	elif not game_ok:
+		now = 0
+	elif not has:
+		now = 1
+	elif not extracted:
+		now = 2
+	elif total == 0:
+		now = 3
+	else:
+		now = 7   # changes made: try them
+	if now != _step_now:
+		_step_now = now
+		_step = -1   # the state moved on: show the new step to do
+	_show_step()
+
+
+func _steps() -> Array:
+	return EXPLORE_STEPS if Global.explore and Global.has_project else STEPS
+
+
+## The arrows: the step before or after the one shown.
+func _go_step(d: int) -> void:
+	var cur := _step if _step >= 0 else _step_now
+	_step = clampi(cur + d, 0, _steps().size() - 1)
+	_show_step()
+
+
+func _step_done(check: String) -> bool:
+	match check:
+		"game": return Global.is_game_valid()
+		"project": return Global.has_project
+		"extracted": return Global.has_project and Global.is_extracted()
+	return false
+
+
+func _show_step() -> void:
+	var steps := _steps()
+	var i := clampi(_step if _step >= 0 else _step_now, 0, steps.size() - 1)
+	var s: Array = steps[i]
+	var done := _step_done(s[4])
+	_next_head.text = ("STEP %d OF %d" % [i + 1, steps.size()]) + ("  ·  DONE" if done else ("  ·  NEXT" if i == _step_now and not (Global.explore and Global.has_project) else ""))
+	_next_head.add_theme_color_override("font_color", GOOD if done else ACCENT)
+	_step_title.text = s[0]
+	_next_text.text = s[1]
+	_prev_step.disabled = i == 0
+	_next_step.disabled = i == steps.size() - 1
 	for c in _next_button.pressed.get_connections():
 		_next_button.pressed.disconnect(c["callable"])
-	var step := []
-	if not game_ok:
-		step = ["Tell the Studio where the game is installed.", "Project Settings", settings]
-	elif not has:
-		step = ["Make a project to keep your mod in.", "New Project", func() -> void: get_tree().call_group("new_project", "popup_new")]
-	elif total == 0:
-		step = ["Make your first change. The quickest: pick a preset in Difficulty, or replace a texture.", "Open Difficulty",
-			Global.main_screen_requested.emit.bind("Difficulty")]
-	elif scripts > 0 and not Global.has_script_backup():
-		step = ["You have changed scripts. Install them into the game to try them (Install into Game, above).", "", Callable()]
-	else:
-		step = ["Start the game to try your changes (the Run button at the top right), or export them as a mod pack to share.", "Export Mod Pack",
-			func() -> void: get_tree().call_group("export_pack", "popup_export")]
-	_next_text.text = step[0]
-	_next_button.text = step[1]
-	_next_button.visible = step[1] != ""   # no second button for what the header already offers
-	if step[2].is_valid():
-		_next_button.pressed.connect(step[2])
+	_next_button.text = s[2]
+	_next_button.visible = not done
+	var action := _step_action(String(s[3]))
+	_next_button.disabled = not action.is_valid()
+	if action.is_valid():
+		_next_button.pressed.connect(action)
+
+
+## What a step's button does: a screen's name opens it; the others are the Studio's commands.
+func _step_action(what: String) -> Callable:
+	match what:
+		"settings":
+			return func() -> void: get_tree().call_group("project_settings", "popup_settings")
+		"new_project":
+			return func() -> void: get_tree().call_group("new_project", "popup_new")
+		"extract":
+			return Workflow.extract if Global.has_project else Callable()
+		"run":
+			return Workflow.run_project if Global.has_project else Callable()
+		"export":
+			return (func() -> void: get_tree().call_group("export_pack", "popup_export")) if Global.has_project else Callable()
+	if not Global.has_project:
+		return Callable()   # the screens need a project
+	return Global.main_screen_requested.emit.bind(what)

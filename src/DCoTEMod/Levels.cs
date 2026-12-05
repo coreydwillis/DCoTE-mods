@@ -552,14 +552,14 @@ namespace DCoTEMods
         }
 
         // A skinned vertex (36 bytes): position, ..., four bone indices at 12, four weights (bytes) at 16, normal, UV at 28.
-        private static Vector3 Skin(byte[] d, int o, Vector3 local, Matrix4x4[] bones, Matrix4x4 fallback)
+        private static Vector3 Skin(byte[] d, int o, Vector3 local, Matrix4x4[] bones, Matrix4x4 fallback, XbdShape s, int vertex)
         {
             var sum = Vector3.Zero;
             float total = 0;
             for (int k = 0; k < 4; k++)
             {
-                int bone = d[o + 12 + k], w = d[o + 16 + k];
-                if (w == 0 || bone >= bones.Length) continue;
+                int bone = s.BoneOf(vertex, d[o + 12 + k]), w = d[o + 16 + k];
+                if (w == 0 || bone < 0 || bone >= bones.Length) continue;
                 sum += Vector3.Transform(local, bones[bone]) * w;
                 total += w;
             }
@@ -595,7 +595,7 @@ namespace DCoTEMods
             {
                 int o = buf.Offset + (s.FirstVertex + i) * s.Stride;
                 var local = center + Raw(d, o) * s.Center[3];
-                b.Add(ToGltf(bones != null ? Skin(d, o, local, bones, world) : Vector3.Transform(local, world)));
+                b.Add(ToGltf(bones != null ? Skin(d, o, local, bones, world, s, i) : Vector3.Transform(local, world)));
                 if (hasColor)
                     b.Color(Light(d[o + colorAt]), Light(d[o + colorAt + 1]), Light(d[o + colorAt + 2]), d[o + colorAt + 3] / 255f);
                 else

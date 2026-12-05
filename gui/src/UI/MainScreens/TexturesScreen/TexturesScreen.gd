@@ -81,6 +81,12 @@ func _ready() -> void:
 	changed_only.tooltip_text = "Only the files with textures you replaced, and in them only those textures"
 	changed_only.toggled.connect(func(_on: bool) -> void: _refilter())
 	head.add_child(changed_only)
+	var explore_now := func(_on := false) -> void:   # Explore mode: nothing is replaced, so no Changed Only
+		changed_only.visible = not Global.explore
+		if Global.explore and changed_only.button_pressed:
+			changed_only.button_pressed = false
+	Global.explore_changed.connect(explore_now)
+	explore_now.call()
 	user_chip = Button.new()
 	user_chip.visible = false
 	user_chip.tooltip_text = "Showing only this model's textures. Click to show them all"

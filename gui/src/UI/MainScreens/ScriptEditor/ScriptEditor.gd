@@ -319,11 +319,11 @@ func _new_editor() -> CodeEdit:
 
 ## Editor Settings > Scripts: font size, indent, minimap, wrapping, brackets, whitespace.
 static func apply_editor_settings(ed: CodeEdit) -> void:
-	var size := int(Global.get_number("script_font_size", 0))
-	if size > 0:
+	var size := int(Global.get_number("script_font_size", 14))
+	if size >= 8 and size != 14:
 		ed.add_theme_font_size_override("font_size", size)
 	else:
-		ed.remove_theme_font_size_override("font_size")
+		ed.remove_theme_font_size_override("font_size")   # the interface's own (14)
 	ed.indent_size = clampi(int(Global.get_number("script_indent", 4)), 1, 8)
 	ed.minimap_draw = Global.get_flag("script_minimap", true)
 	ed.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY if Global.get_flag("script_wrap", false) else TextEdit.LINE_WRAPPING_NONE
