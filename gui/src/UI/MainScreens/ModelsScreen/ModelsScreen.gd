@@ -536,7 +536,7 @@ func _inspect(verts: int, tris: int, meshes: int, textures: int) -> void:
 	buttons.append(["Sounds of " + sound_level, func() -> void: Global.sound_filter_requested.emit("level", sound_level),
 		"The Sounds screen, filtered to this level's sounds"])
 	if not character:
-		var obj := int(_object)
+		var obj := _object
 		buttons.append(["Placement Map of " + archive, func() -> void:
 			Global.main_screen_requested.emit("Placement")
 			get_tree().call_group("placement_screen", "open_level", archive, obj),

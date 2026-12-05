@@ -1,5 +1,5 @@
 // DCoTE-mods - moving props (the objects of a level's DYNL chunk):
-//   dcotemod model move <LEVEL> <n> --by X,Y,Z [--turn DEG]   move prop n by X,Y,Z metres (Z is up) and turn it about
+//   dcotemod model move <LEVEL> <n>[.k] --by X,Y,Z [--turn DEG]   move prop n by X,Y,Z metres (Z is up) and turn it about
 //                                                               its own place, adding to any earlier move
 //   dcotemod model move <LEVEL> <n> --reset | --all             put it (or every prop) back
 //   dcotemod model moves [--json]                               the props moved so far
@@ -57,13 +57,14 @@ namespace DCoTEMods
             string level = opts.Arg(1, "level").ToUpperInvariant();
             string file = Path.Combine(game, "Resources", "Xbox", level + ".xbd");
             if (!File.Exists(file)) throw new ToolException($"no level {level} (dcotemod model list)");
-            if (!moves.TryGetValue(level, out var mine)) moves[level] = mine = new Dictionary<int, Move>();
+            if (!moves.TryGetValue(level, out var mine)) moves[level] = mine = new Dictionary<string, Move>();
             if (opts.Flag("all")) mine.Clear();
             else
             {
-                int id = int.TryParse(opts.Arg(2, "prop number"), out int n) ? n : throw new ToolException("the prop is a number (dcotemod model list " + level + ")");
+                // "n" moves prop n as a whole; "n.k" moves one item of it, node k (dcotemod model places)
+                string id = opts.Arg(2, "prop number");
                 var props = XbdLevel.ParseObjects(Chunk(File.ReadAllBytes(file), "DYNL").ToArray(), level);
-                if (!props.Any(o => o.Index == id)) throw new ToolException($"{level} has no prop {id}");
+                if (!Exists(props, id)) throw new ToolException($"{level} has no prop or item {id} (dcotemod model places {level})");
                 if (opts.Flag("reset")) mine.Remove(id);
                 else
                 {
@@ -96,7 +97,9 @@ namespace DCoTEMods
             string level = opts.Arg(1, "level").ToUpperInvariant();
             string file = Path.Combine(game, "Resources", "Xbox", level + ".xbd");
             if (!File.Exists(file)) throw new ToolException($"no level {level} (dcotemod model list)");
-            var props = XbdLevel.ParseObjects(Chunk(File.ReadAllBytes(file), "DYNL").ToArray(), level);
+            // --moved: the mods folder's copy, with the moves in it (to check them)
+            string read = opts.Flag("moved") && File.Exists(Path.Combine(Game.ModsDir(game), Path.GetRelativePath(game, file))) ? Path.Combine(Game.ModsDir(game), Path.GetRelativePath(game, file)) : file;
+            var props = XbdLevel.ParseObjects(Chunk(File.ReadAllBytes(read), "DYNL").ToArray(), level);
             foreach (var o in props)
             {
                 var root = o.Nodes.FirstOrDefault(n => n.Parent < 0) ?? o.Nodes.FirstOrDefault();
@@ -104,10 +107,104 @@ namespace DCoTEMods
                 var pts = o.Shapes.Select(sh => Vector3.Transform(new Vector3(sh.Center[0], sh.Center[1], sh.Center[2]), o.NodeFor(sh)?.World ?? root.World)).ToList();
                 var mid = Pivot(o, root);
                 var size = pts.Count > 1 ? pts.Aggregate(Vector3.Max) - pts.Aggregate(Vector3.Min) : Vector3.Zero;
-                Console.WriteLine(string.Format(CultureInfo.InvariantCulture, "{0}	{1:0.###},{2:0.###},{3:0.###}	{4:0.##},{5:0.##},{6:0.##}	{7}",
-                    o.Index, mid.X / Metre, mid.Y / Metre, mid.Z / Metre, size.X / Metre, size.Y / Metre, size.Z / Metre, o.Shapes.Count));
+                Line(o.Index.ToString(), mid, size, o.Shapes.Count);
+                foreach (var item in Items(o))
+                {
+                    var nodes = Subtree(o, item);
+                    int parts = ShapeMiddles(o, nodes).Count;
+                    if (parts == 0) continue;   // helpers with nothing drawn
+                    var c = ShapeCorners(o, nodes);
+                    var lo = c.Aggregate(Vector3.Min);
+                    var hi = c.Aggregate(Vector3.Max);
+                    Line($"{o.Index}.{item.Index}", (lo + hi) / 2, hi - lo, parts);
+                }
             }
             return 0;
+        }
+
+        private static void Line(string id, Vector3 mid, Vector3 size, int shapes) =>
+            Console.WriteLine(string.Format(CultureInfo.InvariantCulture, "{0}\t{1:0.###},{2:0.###},{3:0.###}\t{4:0.##},{5:0.##},{6:0.##}\t{7}",
+                id, mid.X / Metre, mid.Y / Metre, mid.Z / Metre, size.X / Metre, size.Y / Metre, size.Z / Metre, shapes));
+
+        private const float ItemSpan = 3 * Metre;   // a node wider than this, with several drawn parts below, is a group
+
+        /// <summary>The placed items of a prop. A prop is a tree of nodes, often a whole floor's furniture and doors: a
+        /// node is split into its children while it draws nothing itself, has more than one drawn child and spreads
+        /// over more than a few metres; what is left are the single things (a chair, a door, a lamp).</summary>
+        public static List<XbdNode> Items(XbdObject o)
+        {
+            var r = new List<XbdNode>();
+            var root = o.Nodes.FirstOrDefault(n => n.Parent < 0);
+            if (root == null) return r;
+            var kids = o.Nodes.Where(n => n.Parent >= 0).ToLookup(n => n.Parent);
+            var own = o.Shapes.Select(o.NodeFor).Where(n => n != null).GroupBy(n => n.Index).ToDictionary(g => g.Key, g => g.Count());
+            var drawn = new Dictionary<int, List<Vector3>>();
+            List<Vector3> Mids(XbdNode n) => drawn.TryGetValue(n.Index, out var m) ? m : drawn[n.Index] = ShapeMiddles(o, Subtree(o, n));
+            void Split(XbdNode n, bool top)
+            {
+                var parts = kids[n.Index].Where(k => Mids(k).Count > 0).ToList();
+                bool ownShapes = own.ContainsKey(n.Index);
+                if (!ownShapes && parts.Count == 1) { Split(parts[0], top); return; }
+                var m = Mids(n);
+                float span = m.Count > 1 ? Vector3.Distance(m.Aggregate(Vector3.Min), m.Aggregate(Vector3.Max)) : 0;
+                if (!ownShapes && parts.Count > 1 && span > ItemSpan)
+                    foreach (var p in parts) Split(p, false);
+                else if (m.Count > 0)
+                    r.Add(n);
+            }
+            Split(root, true);
+            return r;
+        }
+
+        /// <summary>A node and every node below it.</summary>
+        public static List<XbdNode> Subtree(XbdObject o, XbdNode top)
+        {
+            var inside = new HashSet<int> { top.Index };
+            var r = new List<XbdNode> { top };
+            foreach (var n in o.Nodes)   // parents come before their children
+                if (n.Parent >= 0 && inside.Contains(n.Parent) && inside.Add(n.Index)) r.Add(n);
+            return r;
+        }
+
+        /// <summary>The middles of the shapes the given nodes place, in the level.</summary>
+        private static List<Vector3> ShapeMiddles(XbdObject o, List<XbdNode> nodes)
+        {
+            var set = nodes.ToHashSet();
+            var r = new List<Vector3>();
+            foreach (var sh in o.Shapes)
+            {
+                var n = o.NodeFor(sh);
+                if (n != null && set.Contains(n))
+                    r.Add(Vector3.Transform(new Vector3(sh.Center[0], sh.Center[1], sh.Center[2]), n.World));
+            }
+            return r;
+        }
+
+        /// <summary>The corners of the boxes the shapes' vertices fit in (middle plus or minus the shape's scale),
+        /// in the level: how much room the nodes' shapes take.</summary>
+        private static List<Vector3> ShapeCorners(XbdObject o, List<XbdNode> nodes)
+        {
+            var set = nodes.ToHashSet();
+            var r = new List<Vector3>();
+            foreach (var sh in o.Shapes)
+            {
+                var n = o.NodeFor(sh);
+                if (n == null || !set.Contains(n)) continue;
+                float w = sh.Center[3];
+                for (int k = 0; k < 8; k++)
+                    r.Add(Vector3.Transform(new Vector3(sh.Center[0] + ((k & 1) != 0 ? w : -w), sh.Center[1] + ((k & 2) != 0 ? w : -w),
+                        sh.Center[2] + ((k & 4) != 0 ? w : -w)), n.World));
+            }
+            return r;
+        }
+
+        private static bool Exists(List<XbdObject> props, string id)
+        {
+            var p = id.Split('.');
+            if (!int.TryParse(p[0], out int oi)) return false;
+            var o = props.FirstOrDefault(x => x.Index == oi);
+            if (o == null) return false;
+            return p.Length == 1 || (p.Length == 2 && int.TryParse(p[1], out int k) && Items(o).Any(n => n.Index == k));
         }
 
         private static float F(string s) => float.Parse(s, NumberStyles.Float, CultureInfo.InvariantCulture);
@@ -137,22 +234,42 @@ namespace DCoTEMods
             if (at < 0) return null;
             foreach (var o in props)
             {
-                if (!mine.TryGetValue(o.Index, out var m)) continue;
                 var root = o.Nodes.FirstOrDefault(n => n.Parent < 0) ?? o.Nodes.FirstOrDefault();
                 if (root == null) continue;
-                var pivot = Pivot(o, root);
-                // row vectors: about the pivot (Z up), then along By
-                var t = Matrix4x4.CreateTranslation(-pivot) * Matrix4x4.CreateRotationZ(m.Turn * MathF.PI / 180f)
-                        * Matrix4x4.CreateTranslation(pivot + m.By);
+                // where each node ends up in the level; a moved node's local matrix follows from its parent's
+                var world = o.Nodes.ToDictionary(n => n.Index, n => n.World);
+                var changed = new HashSet<int>();
+                if (mine.TryGetValue(o.Index.ToString(), out var m))
+                {
+                    var t = Turn(Pivot(o, root), m);
+                    foreach (var n in o.Nodes) { world[n.Index] = n.World * t; changed.Add(n.Index); }
+                }
+                foreach (var item in Items(o))
+                {
+                    if (!mine.TryGetValue($"{o.Index}.{item.Index}", out var im)) continue;
+                    var nodes = Subtree(o, item);
+                    var mids = ShapeMiddles(o, nodes);
+                    var pivot = mids.Count == 0 ? item.World.Translation : (mids.Aggregate(Vector3.Min) + mids.Aggregate(Vector3.Max)) / 2;
+                    var t = Turn(pivot, im);
+                    foreach (var n in nodes) { world[n.Index] = world[n.Index] * t; changed.Add(n.Index); }
+                }
                 foreach (var n in o.Nodes)
                 {
-                    if (n.LocalAt < 0) continue;
-                    if (n.Parent < 0) Put(d, at + n.LocalAt, n.Local * t);
-                    Put(d, at + n.LocalAt + 64, n.World * t);
+                    if (n.LocalAt < 0 || !changed.Contains(n.Index)) continue;
+                    var local = n.Local;
+                    if (n.Parent < 0) local = world[n.Index];
+                    else if (!changed.Contains(n.Parent) && Matrix4x4.Invert(world[n.Parent], out var inv))
+                        local = world[n.Index] * inv;   // the top of a moved item: relative to its parent, which stays
+                    Put(d, at + n.LocalAt, local);
+                    Put(d, at + n.LocalAt + 64, world[n.Index]);
                 }
             }
             return d;
         }
+
+        // row vectors: about the pivot (Z up), then along By
+        private static Matrix4x4 Turn(Vector3 pivot, Move m) =>
+            Matrix4x4.CreateTranslation(-pivot) * Matrix4x4.CreateRotationZ(m.Turn * MathF.PI / 180f) * Matrix4x4.CreateTranslation(pivot + m.By);
 
         /// <summary>Where a prop turns about: the middle of its parts (each shape's centre, placed by its node), as
         /// a prop's root node is often at the level's origin.</summary>
@@ -195,9 +312,9 @@ namespace DCoTEMods
 
         // ---- the list -------------------------------------------------------------------------------------------
 
-        public static Dictionary<string, Dictionary<int, Move>> Load(string game)
+        public static Dictionary<string, Dictionary<string, Move>> Load(string game)
         {
-            var r = new Dictionary<string, Dictionary<int, Move>>(StringComparer.OrdinalIgnoreCase);
+            var r = new Dictionary<string, Dictionary<string, Move>>(StringComparer.OrdinalIgnoreCase);
             string f = Path.Combine(Game.ModsDir(game), ListFile);
             if (!File.Exists(f)) return r;
             try
@@ -205,11 +322,11 @@ namespace DCoTEMods
                 if (JsonNode.Parse(File.ReadAllText(f)) is JsonObject o)
                     foreach (var lv in o)
                     {
-                        var m = new Dictionary<int, Move>();
+                        var m = new Dictionary<string, Move>();
                         if (lv.Value is JsonObject props)
                             foreach (var kv in props)
-                                if (int.TryParse(kv.Key, out int id) && kv.Value is JsonArray a && a.Count >= 4)
-                                    m[id] = new Move { By = new Vector3(a[0].GetValue<float>(), a[1].GetValue<float>(), a[2].GetValue<float>()), Turn = a[3].GetValue<float>() };
+                                if (kv.Value is JsonArray a && a.Count >= 4)
+                                    m[kv.Key] = new Move { By = new Vector3(a[0].GetValue<float>(), a[1].GetValue<float>(), a[2].GetValue<float>()), Turn = a[3].GetValue<float>() };
                         r[lv.Key] = m;
                     }
             }
@@ -217,7 +334,7 @@ namespace DCoTEMods
             return r;
         }
 
-        private static void Save(string game, Dictionary<string, Dictionary<int, Move>> moves)
+        private static void Save(string game, Dictionary<string, Dictionary<string, Move>> moves)
         {
             string f = Path.Combine(Game.ModsDir(game), ListFile);
             if (moves.Count == 0) { if (File.Exists(f)) File.Delete(f); return; }
@@ -225,7 +342,7 @@ namespace DCoTEMods
             foreach (var lv in moves.OrderBy(k => k.Key))
             {
                 var m = new JsonObject();
-                foreach (var kv in lv.Value.OrderBy(k => k.Key))
+                foreach (var kv in lv.Value.OrderBy(k => k.Key, StringComparer.Ordinal))
                     m[kv.Key.ToString()] = new JsonArray(kv.Value.By.X, kv.Value.By.Y, kv.Value.By.Z, kv.Value.Turn);
                 o[lv.Key] = m;
             }
