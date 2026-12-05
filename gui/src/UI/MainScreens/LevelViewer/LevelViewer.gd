@@ -10,6 +10,7 @@ const ScriptMarkers := preload("res://src/UI/MainScreens/LevelViewer/ScriptMarke
 const PropEditor := preload("res://src/UI/MainScreens/LevelViewer/PropEditor.gd")
 const LevelMap := preload("res://src/UI/MainScreens/LevelViewer/LevelMap.gd")
 const LevelAdd := preload("res://src/UI/MainScreens/LevelViewer/LevelAdd.gd")
+const LevelObjectPicker := preload("res://src/UI/MainScreens/LevelViewer/LevelObjectPicker.gd")
 const Gizmo := preload("res://src/UI/MainScreens/LevelViewer/Gizmo.gd")
 const CHANGED_COLOR := Color("ffd07b")
 const TOOLS := [
@@ -46,6 +47,8 @@ var map: Control
 var _tool_buttons := {}
 var _snap_button: Button
 var _map_button: Button
+var _dup_button: Button
+var _remove_button: Button
 var _moved_only: CheckBox
 var _edit_bar: HFlowContainer   # wraps onto a second row when the view is narrow
 var _edit_name: Label
@@ -753,9 +756,6 @@ func _setup_editing() -> void:
 	bar.move_child(_undo_button, i + 1)
 	_redo_button = _tool_button(bar, "res://assets/graphics/icons/Redo.svg", "Redo (Ctrl+Shift+Z or Ctrl+Y)", editor.redo)
 	bar.move_child(_redo_button, i + 2)
-	var sep := VSeparator.new()
-	bar.add_child(sep)
-	bar.move_child(sep, i + 3)
 	_map_button = Button.new()
 	_map_button.text = "Map"
 	_map_button.toggle_mode = true
@@ -787,7 +787,7 @@ func _setup_editing() -> void:
 	var add_menu := MenuButton.new()
 	add_menu.text = "Add"
 	add_menu.flat = false
-	add_menu.tooltip_text = "Add a character, a sound or a copy of a prop to the level, where the view is looking"
+	add_menu.tooltip_text = "Add a character, a sound or any object of this level, where the view is looking"
 	var ap := add_menu.get_popup()
 	Global.drop_below(ap, add_menu)
 	ap.add_item("Character Spawn Here...", 0)
@@ -795,8 +795,8 @@ func _setup_editing() -> void:
 	ap.add_item("Positional Sound Here...", 1)
 	ap.set_item_tooltip(1, "A sound plays from the point in the middle of the view, heard nearby. Written into the level's scripts")
 	ap.add_separator()
-	ap.add_item("Duplicate Selected Prop  (Ctrl+D)", 2)
-	ap.set_item_tooltip(2, "A second copy of the picked object, to move anywhere (experimental: drawn, without collision)")
+	ap.add_item("Object from This Level Here...", 3)
+	ap.set_item_tooltip(ap.get_item_index(3), "Pick any object or item this level places (a door, a lamp, a crate) from a searchable list: a copy goes where the view is looking (experimental: drawn, without collision)")
 	ap.id_pressed.connect(_on_add_menu)
 	bar.add_child(add_menu)
 	bar.move_child(add_menu, props_menu.get_index() + 1)
@@ -814,6 +814,11 @@ func _setup_editing() -> void:
 	cp.id_pressed.connect(_on_collision_menu)
 	bar.add_child(col_menu)
 	bar.move_child(col_menu, add_menu.get_index() + 1)
+	_dup_button = _tool_button(bar, "res://assets/graphics/icons/Duplicate.svg", "Duplicate (Ctrl+D): a copy of the selected object or item, 1 m to the side, picked so you can move it. Add > Object from This Level Here places any object of the level", func() -> void: editor.duplicate_selected())
+	_dup_button.text = "Duplicate"
+	_remove_button = _tool_button(bar, "res://assets/graphics/icons/godot/Close.svg", "Remove (Delete): take the selected props, items, room parts or pieces out of the level (listed in red; Ctrl+Z or Props > Bring Back Selected returns them). A copy is deleted", func() -> void: editor.remove_selection())
+	_remove_button.text = "Remove"
+	_layout_toolbar(bar, [props_menu, add_menu, col_menu])
 	set_tool(Gizmo.Mode.MOVE)
 
 	# the map, in the bottom right corner of the view
@@ -884,6 +889,59 @@ func _setup_editing() -> void:
 	_edit_bar.add_child(back)
 
 
+## The toolbar, in groups as the Godot editor's 3D toolbar has them, separated by lines: how you pick and move
+## (tools, Snap), history (Undo, Redo), the selection (Duplicate, Remove), the level's menus (Add, Props,
+## Collision), what you see (View, Isolate, Map), then at the right the level as a whole (convert again, export).
+## Everything is flat like Godot's: a button shows its frame on hover, a toggle while it is on.
+func _layout_toolbar(bar: HBoxContainer, menus: Array) -> void:
+	var tools: Array = []
+	for mode in [Gizmo.Mode.SELECT, Gizmo.Mode.MOVE, Gizmo.Mode.ROTATE, Gizmo.Mode.SCALE]:
+		if _tool_buttons.has(mode):
+			tools.append(_tool_buttons[mode])
+	var add_menu: Control = menus[1]
+	var groups := [tools + [_snap_button], [_undo_button, _redo_button], [_dup_button, _remove_button],
+		[add_menu, menus[0], menus[2]], [view_menu, isolate_button, _map_button]]
+	for c in bar.get_children():
+		if c is VSeparator:
+			c.queue_free()
+	var at := 0
+	for gi in groups.size():
+		if gi > 0:
+			var sep := VSeparator.new()
+			bar.add_child(sep)
+			bar.move_child(sep, at)
+			at += 1
+		for c: Control in groups[gi]:
+			bar.move_child(c, at)
+			at += 1
+			if c is MenuButton:
+				(c as MenuButton).flat = true
+			elif c is Button and c != export_button:
+				(c as Button).theme_type_variation = &"FlatButton"
+	_sync_selection_buttons("")
+	_fit_toolbar.call_deferred()
+
+
+## On a small screen (under 1800 interface pixels across) Duplicate and Remove show only their icons, with their
+## tooltips saying what they do, so the Levels screen needs no wider a window than the other screens.
+func _fit_toolbar() -> void:
+	var screen := DisplayServer.screen_get_usable_rect(get_window().current_screen).size.x
+	var wide := screen / maxf(Global.ui_scale(), 0.01) >= 1800 and Global.cmd_arg("narrow-toolbar") == ""
+	_dup_button.text = "Duplicate" if wide else ""
+	_remove_button.text = "Remove" if wide else ""
+
+
+## Duplicate and Remove work on the selection: greyed out without one (Duplicate also for rooms and pieces).
+func _sync_selection_buttons(id: String) -> void:
+	if _dup_button == null:
+		return
+	_remove_button.disabled = id == ""
+	_dup_button.disabled = id == "" or editor.is_room(id) or id.contains("/")
+	_dup_button.tooltip_text = ("Duplicate (Ctrl+D): a copy of the selected object or item, 1 m to the side, picked so you can move it" if not _dup_button.disabled
+		else ("Rooms, room parts and pieces are the level's own geometry and can't be copied. " if id != "" else "Pick an object or item to duplicate. ")
+			+ "Add > Object from This Level Here places a copy of any object of the level")
+
+
 func _tool_button(bar: Node, icon_path: String, tip: String, action: Callable) -> Button:
 	var b := Button.new()
 	if ResourceLoader.exists(icon_path):
@@ -927,6 +985,9 @@ func _on_add_menu(id: int) -> void:
 		return
 	if id == 2:
 		editor.duplicate_selected()
+		return
+	if id == 3:
+		LevelObjectPicker.open(self, view_point_cm() / 100.0)
 		return
 	if not Global.has_project or not Global.is_extracted():
 		Global.log_error("Adding to the scripts needs a project with the scripts extracted (Scripts screen).")
@@ -985,6 +1046,17 @@ func copies_changed() -> void:
 
 func _test_add(what: String) -> void:
 	await get_tree().create_timer(1.0).timeout
+	if what.begins_with("pick:"):   # --test-add=pick:<id>: Add > Object from This Level Here, that object (testing)
+		var d = LevelObjectPicker.open(self, view_point_cm() / 100.0)
+		await get_tree().create_timer(1.0).timeout
+		print("test pick list: ", d._ids.size(), " objects and items")
+		var shot := Global.cmd_arg("screenshot")
+		if shot != "":
+			d.get_texture().get_image().save_png(shot.get_basename() + "_pick.png")
+		d._list.select(d._ids.find(what.get_slice(":", 1)))
+		d._place()
+		print("test pick: ", editor.selected, " ", editor.move_of(editor.selected), " at ", view_point_cm() / 100.0)
+		return
 	if what == "dup":
 		var id := editor.duplicate_selected()
 		var m := editor.move_of(id)
@@ -992,8 +1064,22 @@ func _test_add(what: String) -> void:
 		editor.set_move(id, m)
 		print("test add dup: ", id, " ", editor.move_of(id), " pivots ", editor.pivots.has(id))
 		return
-	var d = LevelAdd.open(self, what.get_slice(":", 0), view_point_cm())
+	var d = LevelAdd.open(self, what.get_slice(":", 0).trim_suffix("-open"), view_point_cm())
 	await get_tree().create_timer(4.0).timeout
+	if what.ends_with("-open"):   # spawn-open / sound-open: show the dialog (and a list), save its picture, write nothing
+		print("test add dialog: size ", d.size, " window ", get_window().size, " screen ", DisplayServer.screen_get_usable_rect().size)
+		var shot := Global.cmd_arg("screenshot")
+		if shot != "":
+			d.get_texture().get_image().save_png(shot.get_basename() + "_add.png")
+		if Global.cmd_arg("open-list") != "":   # --open-list=1: also open the dialog's Nth dropdown
+			var obs: Array = d.find_children("*", "OptionButton", true, false)
+			var ob: OptionButton = obs[int(Global.cmd_arg("open-list")) - 1]
+			ob.show_popup()
+			await get_tree().create_timer(1.0).timeout
+			print("test add list: ", ob.item_count, " items, size ", ob.get_popup().size, " at ", ob.get_popup().position)
+			if shot != "":
+				ob.get_popup().get_texture().get_image().save_png(shot.get_basename() + "_list.png")
+		return
 	if what.begins_with("sound:"):
 		d._set_sound(what.get_slice(":", 1))
 	elif d._like.item_count > 1:
@@ -1089,6 +1175,7 @@ func open_prop(name: String, id: String) -> void:
 
 func _on_prop_selected(id: String) -> void:
 	_edit_bar.visible = id != ""
+	_sync_selection_buttons(id)
 	if id != "":
 		_tree_follow(id)
 		show_move(id, editor.move_of(id))
@@ -1681,7 +1768,9 @@ func _fill_tree() -> void:
 				children = pivot.get_children().filter(func(c: Node) -> bool: return c is Node3D) if pivot else []
 			if group in ["objects", "markers", "rooms"] and not children.is_empty():
 				var oi := content.create_item(gi)
-				_check_item(oi, label + "  (%d)" % children.size(), node, ROOM_ICON if group == "rooms" else OBJECT_ICON)
+				# the count says what it counts: "(1)" would read like a copy's number
+				var noun: String = {"rooms": "part", "markers": "marker"}.get(group, "item")
+				_check_item(oi, "%s  · %d %s%s" % [label, children.size(), noun, "" if children.size() == 1 else "s"], node, ROOM_ICON if group == "rooms" else OBJECT_ICON)
 				var any := filter == "" or label.to_lower().contains(filter)
 				for c in children:
 					var cl := _label(c)

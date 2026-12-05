@@ -34,6 +34,7 @@ signal textures_changed(rel: String)
 enum LogKind { NORMAL, COMMAND, ERROR, SUCCESS }
 
 const SETTINGS_PATH := "user://settings.cfg"
+const GAME_STATE := "game-state"   # in a project folder: its changes to the game, while another project is open
 const SOUND_BACKUP := "_dcotemod_original"
 const SCRIPT_BACKUP := "Scripts/_dcotemod_original"
 const MODS_INSTALLED := "mods/.dcotemod-installed.txt"
@@ -53,6 +54,24 @@ var script_status_known := false
 var save_all_scripts := func() -> bool: return true
 ## Set by Main: shows a confirmation dialog and calls the action on OK.
 var confirm := func(_text: String, _ok: String, action: Callable) -> void: action.call()
+
+
+## A message that needs to be seen (why something can't be done), in a small dialog; also in the Output panel.
+func alert(text: String, title := "DCoTE Mod Studio") -> void:
+	log_message(text.replace("
+
+", " "))
+	if cmd_arg("screenshot") != "":   # tests: the log is enough
+		return
+	var d := AcceptDialog.new()
+	d.title = title
+	d.dialog_text = text
+	d.dialog_autowrap = true
+	d.min_size = Vector2i(Vector2(460, 0) * ui_scale())
+	get_tree().root.add_child(d)
+	d.confirmed.connect(d.queue_free)
+	d.canceled.connect(d.queue_free)
+	d.popup_centered()
 
 var player: AudioStreamPlayer
 ## The sound that is playing (relative to Pc Sound), or "".
@@ -317,7 +336,7 @@ func save_project() -> void:
 
 ## Opens the project in dir. A folder without a project file (a work folder from before projects) becomes one,
 ## named from the last mod pack export. remember: make it the project that opens next time.
-func open_project(dir: String, remember := true) -> bool:
+func open_project(dir: String, remember := true, fresh := false) -> bool:
 	dir = dir.replace("\\", "/").trim_suffix("/")
 	if not DirAccess.dir_exists_absolute(dir):
 		log_error("Project folder not found: " + dir)
@@ -326,6 +345,8 @@ func open_project(dir: String, remember := true) -> bool:
 	var cfg := _project_file(dir)
 	if cfg == null:
 		return false
+	var before := work_dir().replace("\\", "/").trim_suffix("/") if has_project else ""
+	_switch_game_state(dir, before, fresh)
 	project = cfg
 	has_project = true
 	_sound_info_loaded = false
@@ -344,6 +365,35 @@ func open_project(dir: String, remember := true) -> bool:
 	project_changed.emit()
 	log_message("Opened project %s (%s)" % [project_name(), dir.replace("/", "\\")], LogKind.SUCCESS)
 	return true
+
+
+## Each project has its own changes in the game (scripts installed, sounds, textures, text, moved props,
+## collision). Opening one keeps the game's changes in the project they belong to (its game-state folder),
+## resets the game and puts this one's back (dcotemod state switch). fresh: a new project, which starts from the
+## game as it shipped. before: the project open until now, which owns the game's changes if none is recorded.
+func _switch_game_state(dir: String, before: String, fresh: bool) -> void:
+	if not is_game_valid() or runner.exe_path == "" or not FileAccess.file_exists(runner.exe_path):
+		return
+	var args := PackedStringArray(["state", "switch", dir.path_join(GAME_STATE).replace("/", "\\")]) + game_args()
+	if before == "" and fresh:
+		var recent: Array = config.get_value("projects", "recent", [])
+		if not recent.is_empty():
+			before = String(recent[0])
+	if before != "" and before != dir:
+		args += PackedStringArray(["--from", before.path_join(GAME_STATE).replace("/", "\\")])
+	if fresh:
+		args.append("--fresh")
+	var out := []
+	var code := OS.execute(runner.exe_path, args, out, true)
+	for line: String in "
+".join(out).split("
+", false):
+		if line.strip_edges() != "":
+			log_message(line.strip_edges(), LogKind.ERROR if code != 0 else LogKind.NORMAL)
+	if "
+".join(out).contains("Reset the game"):
+		sounds_changed.emit()
+		textures_changed.emit.call_deferred("Resources/Xbox/common.pc.xbd")   # cached pictures and levels show the old state
 
 
 ## The project file of dir, made first for a work folder from before projects (named from the last mod pack
@@ -387,7 +437,7 @@ func new_project(name: String, description: String, dir: String, author: String 
 	if cfg.save(dir.path_join(PROJECT_FILE)) != OK:
 		log_error("Could not write the project file in " + dir)
 		return false
-	return open_project(dir)
+	return open_project(dir, true, true)
 
 
 ## Closes the project; the project list shows until one is opened. Save open scripts first.
@@ -653,11 +703,34 @@ var _by_screen := {}
 ## later, fits its items each time it opens and is never taller than most of the window: a longer list scrolls.
 ## Godot keeps the size a menu once grew to, and opens a long OptionButton list as tall as the screen.
 func _watch_popup(n: Node) -> void:
+	var dlg := n as AcceptDialog
+	if dlg != null and not dlg.has_meta("fitted"):
+		dlg.set_meta("fitted", true)
+		dlg.about_to_popup.connect(func() -> void: _fit_dialog.call_deferred(dlg))
+		return
 	var m := n as PopupMenu
 	if m == null or m.has_meta("fitted"):
 		return
 	m.set_meta("fitted", true)
 	m.about_to_popup.connect(_fit_popup.bind(m))
+
+
+## Every dialog, once open, is as tall as its content at its real width and no taller than the window. A
+## wrapping label is measured before the dialog has a width, one word to a line, which made dialogs (Add > Character
+## Spawn) several screens tall.
+func _fit_dialog(d: AcceptDialog) -> void:
+	for i in 2:
+		await get_tree().process_frame
+	if not is_instance_valid(d) or not d.visible:
+		return
+	var win := get_tree().root
+	var tall := int(minf(win.size.y, DisplayServer.screen_get_usable_rect(win.current_screen).size.y) * 0.9)
+	var before := d.size
+	d.size = Vector2i(d.size.x, 0)   # grows back to what its content needs at this width
+	if d.size.y > tall:
+		d.size = Vector2i(d.size.x, tall)
+	if d.size != before:
+		d.position = win.position + (win.size - d.size) / 2
 
 
 func _fit_popup(m: PopupMenu) -> void:

@@ -400,18 +400,40 @@ func _make_copy(id: String) -> Node3D:
 ## the copy's id, or "".
 func duplicate_selected() -> String:
 	if selected == "":
-		Global.log_message("Pick a prop to duplicate first.")
+		Global.alert("Pick the object or item to copy first: click it in the view or in the list.
+
+To place a copy of any object of this level where you are looking, use Add > Object from This Level Here...", "Duplicate")
 		return ""
 	if is_room(selected) or selected.contains("/"):
-		Global.log_message("Rooms, room parts and pieces can't be duplicated: only props and their items (see Duplicating in the docs).", Global.LogKind.ERROR)
+		Global.alert("%s is part of a room's own geometry, which can't be copied (the level's rooms are one fixed mesh table).
+
+Objects and their items can: pick one, or use Add > Object from This Level Here..." % label(selected), "Duplicate")
 		return ""
-	var src := copy_of(selected)
+	var m := move_of(selected if is_copy(selected) else copy_of(selected))
+	m[0] += 1.0
+	return duplicate_of(copy_of(selected), m)
+
+
+## A copy of object or item src (an id the game has, such as 4 or 4.62), placed by move m from where src is in the
+## game, or with its middle at at_m (the game's metres, its bottom resting there) when m is empty. Picked, so it can
+## be moved at once. Returns the copy's id, or "".
+func duplicate_of(src: String, m: Array = [], at_m: Variant = null) -> String:
+	if not pivots.has(src):
+		Global.alert("There is no object or item %s in this level to copy." % src, "Duplicate")
+		return ""
+	if m.is_empty():
+		m = NO_MOVE.duplicate()
+		var e := entry(src)
+		if at_m is Vector3 and not e.is_empty():
+			var to: Vector3 = at_m + Vector3(0, 0, (e["size"] as Vector3).z / 2)
+			var d: Vector3 = to - (e["mid"] as Vector3)
+			m[0] = d.x
+			m[1] = d.y
+			m[2] = d.z
 	var k := 1
 	while level_moves().has("C%s-%d" % [src, k]):
 		k += 1
 	var id := "C%s-%d" % [src, k]
-	var m := move_of(selected if is_copy(selected) else src)
-	m[0] += 1.0
 	_write_copy(id, m)
 	_undo.append(["@copy", id, m, true])
 	_redo.clear()

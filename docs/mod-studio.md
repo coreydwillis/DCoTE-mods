@@ -65,7 +65,10 @@ content is longer.
 ### Moving props
 
 The props of a level (furniture, doors, lamps, crates) can be moved, turned and scaled in the **Levels** screen, as
-in the Godot editor:
+in the Godot editor. Its toolbar is in groups, left to right: the tools (select, move, turn, scale) and **Snap**;
+**Undo** and **Redo**; **Duplicate** and **Remove**, for the selection; the **Add**, **Props** and **Collision**
+menus; **View**, **Isolate** and **Map**; and at the right, converting the level again and **Export glTF**. On a small
+screen Duplicate and Remove show only their icons.
 
 - Pick a prop by clicking it in the view, on the map or in the list. An object in the list moves all its items at
   once. The box at the right of each row shows or hides it; clicking the name only picks it.
@@ -85,12 +88,14 @@ in the Godot editor:
   prop) puts the selected props where the game has them. The **Props** menu puts back everything in the level (props,
   parts, pieces, copies, removed things and script markers), only the props and parts, or only the script markers.
   The level's Inspector (pick nothing) counts what you moved, copied and removed, with the same buttons.
-- **Ctrl+D** (or **Add > Duplicate Selected Prop**, or **Duplicate** in the Inspector) makes a copy of the selected
+- **Duplicate** in the toolbar (or **Ctrl+D**, or **Duplicate** in the Inspector) makes a copy of the selected
   object or item 1 m along X, which you then move like any prop. It is listed right under the original, in green, as
   the original's name with **(1)**, **(2)** and so on; type a new name in its Inspector to rename it. A copy draws
   the same meshes; the game's collision and scripts don't know it, so it is solid only where the original is.
   **Delete This Copy** in its Inspector (or the Delete key) removes it.
-- **Delete** (or **Props > Remove Selected**, or **Remove** in the Inspector) takes the selected props, items, room
+- **Add > Object from This Level Here...** lists every object and item the level places (doors, lamps, crates),
+  with a filter: the one you pick is copied to where the view is looking, resting on what is there.
+- **Remove** in the toolbar (or **Delete**, **Props > Remove Selected**, or **Remove** in the Inspector) takes the selected props, items, room
   parts or pieces out of the level: they are shrunk to nothing where they are, with their collision, and listed in
   red. **Bring Back** returns them; Ctrl+Z undoes it too.
 - Rooms come apart too: a room's tree row lists its parts (a fence, a rock, a barrier), and an item that draws
@@ -115,7 +120,7 @@ view, else the floor, else 4 m ahead), and writes the scripts for it in the proj
 |---|---|
 | **Character Spawn Here...** | A character the game loads in this level (the list comes from `dcotemod model list`), with a name, a behaviour copied from one of the level's own start scripts, a weapon, and when it appears: when the level starts, or when a script you pick runs (an event, a trigger). It writes `<level>\dcote\<Name>Spawn.hfs` (the `CreateModel`, `AddCharacter` and `ActivateCharacter` lines) and `<Name>Start.hfs` (its position, weapon and behaviour), and a `RunScript` line in the level's main script or in the event script |
 | **Positional Sound Here...** | A sound played at this point: pick it from the searchable sound list, set its range and volume, and optionally **Record Over It** or **Open in Sounds** to replace it first. It writes `Sound<Name>.hfs` and the `RunScript` line the same way |
-| **Duplicate Selected Prop** | As Ctrl+D |
+| **Object from This Level Here...** | A copy of any object or item of the level, picked from a searchable list, placed where the view is looking |
 
 The new markers appear at once and can be dragged like the level's own; their scripts open from the Inspector. New
 scripts are built into the level's bundle by Build, and go into mod packs.
@@ -182,12 +187,20 @@ description, and the project's own extracted scripts, sound notes, settings edit
 | **File > Open Project** / **Open Recent** | Opens another project. Unsaved scripts are offered for saving first |
 | **File > Save Project** | Saves the open scripts and the project file |
 | **File > Close Project** | Goes back to the project list, where you can make, open or remove projects |
+| **Project > Reset Game to Original** | Undoes everything the open project changed in the game (installed scripts, replaced sounds and textures, edited text, moved props, collision). The project's own files are kept |
 | **Project > Project Settings** | The mod's name, version, author, description and attribution (credits), the game folder and the project folder |
 
 Like Godot, the app starts at the project list (or, with Editor Settings > On Startup, in the last project), where you make, open or remove projects. A work folder from before
 projects is put on the list as a project named after your last mod pack export (or "My Mod"); rename it in Project
-Settings. Replaced sounds are written into the game
-folder, so they are shared by every project. The mod pack export takes the mod's name, description and attribution from the project, and adds a list of the
+Settings.
+
+**Each project has its own game.** A project's changes live in the game folder while it is open: installed scripts,
+replaced textures, edited text, moved props and collision in the `mods` folder, and replaced sounds in `Pc Sound`.
+Opening another project keeps them in the first project's `game-state` folder, puts the game back as it shipped, and
+puts the opened project's own changes back (`dcotemod state switch`). A new project starts from the game as it
+shipped. Only files dcotemod wrote are touched: mod packs the launcher put in the `mods` folder, Vortex installs and
+DCoTEHook stay. The `game-state` folder holds your edited copies of the game's files: keep it on your computer, and
+share your work as a mod pack instead. The mod pack export takes the mod's name, description and attribution from the project, and adds a list of the
 changes it holds (scripts edited, settings changed, sounds replaced), which the launcher's Mods tab shows.
 
 ### Mod packs
@@ -301,6 +314,9 @@ Keyboard shortcuts are input actions in Project Settings → Input Map.
 | `--bookmark-test=1` | With `--level`, keep a camera bookmark, look elsewhere, go back to it and print whether the view matches |
 | `--menu-button=Add` | Open the toolbar menu with that name once it is on screen, print its size and save its picture next to the screenshot (`long-list`: a dropdown of 300 items) |
 | `--test-add=dup\|spawn\|sound:<rel>` | With `--level` and `--prop`, run the Add menu's item and confirm it |
+| `--test-add=spawn-open [--open-list=2]` | Open the Character Spawn dialog (or `sound-open`), print its size and save its picture (and the Nth dropdown's) next to the screenshot, writing nothing |
+| `--test-add=pick:4.62` | Add > Object from This Level Here with that object or item, placed where the view looks |
+| `--narrow-toolbar=1` | Show the Levels toolbar as on a small screen (Duplicate and Remove as icons only) |
 | `--textures=0`, `--lighting=1`, `--lightmaps=1`, `--objects=0`, `--wireframe=1`, `--markers=0`, `--collision=1` | Set the Levels screen's View options |
 | `--character=Policeman [--char-tab=4]` | Open a character on the Characters screen, on one of its tabs (0 Textures to 4 Spawns) |
 | `--scroll=600` | Scroll the Home screen down |

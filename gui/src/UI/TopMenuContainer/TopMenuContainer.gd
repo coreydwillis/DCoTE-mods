@@ -5,7 +5,7 @@ extends PanelContainer
 signal main_screen_selected(screen_name: String)
 
 ## File and Project share these ids (both menus go to _on_project_menu).
-enum ProjectMenu { NEW_PROJECT, OPEN_PROJECT, SAVE_PROJECT, CLOSE_PROJECT, SETTINGS, EXTRACT, BUILD, INSTALL, RESTORE, VERIFY, EXPORT_PACK, OPEN_PACKS, OPEN_GAME, OPEN_WORK, QUIT, IMPORT_PACK }
+enum ProjectMenu { NEW_PROJECT, OPEN_PROJECT, SAVE_PROJECT, CLOSE_PROJECT, SETTINGS, EXTRACT, BUILD, INSTALL, RESTORE, VERIFY, EXPORT_PACK, OPEN_PACKS, OPEN_GAME, OPEN_WORK, QUIT, IMPORT_PACK, RESET_GAME }
 enum EditorMenu { TOGGLE_BOTTOM, SCREENSHOT, FULLSCREEN, OPEN_DATA, SETTINGS }
 enum HelpMenu { DOCS, SCRIPTING_DOCS, ISSUES, ABOUT, GETTING_STARTED }
 
@@ -226,6 +226,8 @@ func _setup_project_menu() -> void:
 	m.set_item_text(m.get_item_index(ProjectMenu.BUILD), "Build Changed Scripts")
 	m.add_item("Install into Game...", ProjectMenu.INSTALL)
 	m.add_item("Restore Original Scripts...", ProjectMenu.RESTORE)
+	m.add_item("Reset Game to Original...", ProjectMenu.RESET_GAME)
+	m.set_item_tooltip(m.get_item_index(ProjectMenu.RESET_GAME), "Undo everything this project changed in the game: installed scripts, replaced sounds and textures, edited text, moved props and collision. Your scripts and pictures in the project folder stay")
 	m.add_item("Verify Tool Chain", ProjectMenu.VERIFY)
 	m.add_separator()
 	m.add_item("Export Mod Pack...", ProjectMenu.EXPORT_PACK)
@@ -331,6 +333,8 @@ func _on_project_menu(id: int) -> void:
 			Workflow.install()
 		ProjectMenu.RESTORE:
 			Workflow.restore()
+		ProjectMenu.RESET_GAME:
+			Workflow.reset_game()
 		ProjectMenu.VERIFY:
 			Workflow.verify()
 		ProjectMenu.EXPORT_PACK:

@@ -133,6 +133,25 @@ func _after_restore(_code: int, _out: String) -> void:
 	Global.settings_changed.emit("game")
 
 
+## Project > Reset Game to Original: the game as it shipped (dcotemod state reset). Mod packs the launcher put in
+## the mods folder, and other mods there, are left alone.
+func reset_game() -> void:
+	if not _need_game():
+		return
+	Global.confirm.call("Undo every change this project made in the game: installed scripts, replaced sounds and textures, edited text, moved props and collision?
+
+Your scripts, pictures and notes in the project folder are kept: Install and the screens put them back.", "Reset Game", _do_reset_game)
+
+
+func _do_reset_game() -> void:
+	Global.run(PackedStringArray(["state", "reset"]) + Global.game_args(), func(code: int, _out: String) -> void:
+		Global.settings_changed.emit("game")
+		Global.sounds_changed.emit()
+		Global.textures_changed.emit("Resources/Xbox/common.pc.xbd")   # every cached picture and level again
+		if code == 0:
+			Global.log_message("The game is as it shipped. Reopen a level in Levels to see the props where the game has them.", Global.LogKind.SUCCESS))
+
+
 func verify() -> void:
 	if _need_game():
 		Global.log_message("Verifying the tool chain: every bundle and script is unpacked, decompiled and rebuilt. This takes under a minute.")

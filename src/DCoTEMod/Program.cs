@@ -31,6 +31,7 @@ namespace DCoTEMods
                     case "build": return Commands.Build(opts);
                     case "install": return Commands.Install(opts);
                     case "restore": return Commands.Restore(opts);
+                    case "state": return GameState.Run(opts);
                     case "status": return Commands.Status(opts);
                     case "originals": return Commands.Originals(opts);
                     case "verify": return Commands.Verify(opts);
@@ -93,6 +94,8 @@ Workflow (game = the folder that holds Engine\ and Scripts\; found automatically
   dcotemod install [--work W] [--game G]     put the rebuilt .bat files that differ from the game's into
                                              <game>\mods\Scripts (read through the HD Patch or DCoTEHook)
   dcotemod restore [--game G]                remove them again
+  dcotemod state [reset|save D|load D|switch D]   the game's changes per project: reset to the game as it
+                                             shipped, or keep and put back a project's changes (see GameState.cs)
   dcotemod run     [--game G]                start the game the way the HD Patch launcher does
   dcotemod status  [--work W]                list the scripts you changed
   dcotemod originals --out DIR [--work W]  write the game's own text of each script you changed to DIR
