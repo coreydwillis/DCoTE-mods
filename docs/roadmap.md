@@ -107,6 +107,8 @@ The level geometry itself (rooms, walls, floors) is in `Backgrounds\<LEVEL>\NifE
 |---|---|---|---|
 | Animations (play them in the Models screen, export them) | ❓ | Hard: `RESL` must be decoded | Find the per-bone key layout in `RESL` |
 | Moving props in a level | 🧪 | Built: `dcotemod model move`, and the Levels screen's handles (move, turn, scale) | Look in game: does it draw, in which rooms, and does its collision follow |
+| Rebuilding a level's baked lighting after moving props | 🛠 | Possible in stages: the lighting is plain data that can be rewritten in place, but the game ships no light positions | A contact shadow under a moved prop first, then lights fitted from the existing bake |
+| Markers for where scripts place things | 🧪 | Built: the Levels screen reads `MakePoint` positions from the level's scripts | Check in game that a marker stands where the character appears |
 | Moving doors, triggers, spawn points | ❓ | Unknown until `DOBS` is decoded | Decode the data after the `DOBS` name table |
 | Placing things with scripts | ✅ | Possible today | Scripts spawn characters at named points, open doors, move cameras |
 | Hit boxes and collision | ❓ | Possibly, by editing values in place | Grow one bone record in `CHAR` and test shots |
@@ -150,6 +152,45 @@ are. Decoding it is the next step for both object placement and triggers.
 
 The level geometry (walls and floors) is harder: rooms are packed with portals, visibility lists and lightmaps that
 all depend on each other. Editing it in place is not realistic; adding rooms would need a level compiler.
+
+### Baked lighting (rebuilding it after moving props)
+
+**Checked on 01_HOUSE.** The level's light and shadow are baked, the way the artists' tools left them, in two places:
+
+- every level vertex has a colour (RGBA at half brightness, the game doubles it), so all 1,116 shapes of the house
+  are lit by their vertices;
+- 223 of its 322 texture sets have a lightmap as well, 21 lightmap textures in all, used by 359 shapes. The
+  lightmaps are DXT textures in `NifExport.pc.naf`, beside the other level textures.
+
+Props carry their own vertex colours and lightmaps too (in `DYNL` and the level's `.pc.xbd`), so a moved prop keeps
+its own shading. What goes wrong is the room around it: the shadow it cast stays on the floor where it was, and its
+new place has none. The level files hold no light positions or colours (`PLS.txt` only says which rooms are lit by
+which vertex banks), so the lights must be worked out or placed by hand.
+
+Both kinds of data can be rewritten in place, as textures already are: a vertex colour is 4 bytes at a known offset in
+`NifExport.pc.naf`, and a lightmap is a DDS of fixed size and format. The plan, in stages:
+
+1. **Contact shadows.** For each moved prop, darken the vertex colours and lightmap texels of the floor under its new
+   place, and lift the old shadow by copying the light of the floor around it. Needs only the prop's footprint (from
+   `model places`) and the room geometry. This alone makes most moved furniture look right.
+2. **Lights fitted from the bake.** Find the bright spots and their fall-off in the vertex colours and lightmaps (or
+   take the lamps and windows the props and room names show) and fit point lights to them. Show them in the Levels
+   screen as editable markers.
+3. **Rebaking.** Trace those lights against the rooms and the props where they now stand, with the room visibility
+   from `PVS.txt`, and write new vertex colours and lightmaps into the mods copy of `NifExport.pc.naf` (and the
+   props' own lighting into the `.pc.xbd`). In the Mod Studio: a **Rebuild Lighting** button in Levels, with a before
+   and after view (the viewer's Baked Lighting and Lightmaps views already show the bake).
+
+Open questions: whether the game reads a `NifExport.pc.naf` from the mods folder (textures replaced in it already are
+read, so it should), and how the game's dynamic lights (the lantern, muzzle flashes) mix with the bake.
+
+### Markers from the scripts
+
+The Levels screen shows where the level's scripts place things: each `MakePoint(x, y, z)` in a script of that level
+is a see-through marker, coloured by what the script does with it (the player, a character, a camera, a sound, other).
+Click one for its point and the scripts and lines that use it, each a button that opens the script there. Not known yet: whether every point is in the level's
+world space (a few may be offsets), and the named points (`D_GetGlobalPoint`) and the `DOBS` spawn points, which are
+not decoded, are not shown.
 
 ### Hit boxes and collision
 

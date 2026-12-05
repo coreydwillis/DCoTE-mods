@@ -27,6 +27,7 @@ var base := {}               # id -> its pivot's Transform3D before any move
 var selected := ""
 var snap := false
 var gizmo: Node3D
+var marker_pick := Callable()   # (at: Vector2) -> bool: a click on a script marker, which the viewer handles
 
 var _queue := []
 var _undo := []              # [id, the move before]
@@ -397,7 +398,8 @@ func handle_input(event: InputEvent) -> bool:
 			_end_drag()
 			return true
 		if _pressed and mb.position.distance_to(_press_at) < 5:
-			select(pick(mb.position))
+			if not (marker_pick.is_valid() and marker_pick.call(mb.position)):
+				select(pick(mb.position))
 		_pressed = false
 		return true
 	var mm := event as InputEventMouseMotion

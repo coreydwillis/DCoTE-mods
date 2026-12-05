@@ -6,6 +6,7 @@
 ## with the handles (W, E, R, like the Godot editor) or type the numbers in the bar under the view (PropEditor).
 extends HSplitContainer
 
+const ScriptMarkers := preload("res://src/UI/MainScreens/LevelViewer/ScriptMarkers.gd")
 const PropEditor := preload("res://src/UI/MainScreens/LevelViewer/PropEditor.gd")
 const LevelMap := preload("res://src/UI/MainScreens/LevelViewer/LevelMap.gd")
 const Gizmo := preload("res://src/UI/MainScreens/LevelViewer/Gizmo.gd")
@@ -17,7 +18,7 @@ const TOOLS := [
 	[Gizmo.Mode.SCALE, "res://assets/graphics/icons/ToolScale.svg", "Scale (R): drag a cube, away from the middle to grow. Hold Ctrl to snap to 0.1"],
 ]
 
-enum ViewMenu { TEXTURES, LIGHTING, LIGHTMAPS, ROOMS, OBJECTS, WIREFRAME, FRAME, ISOLATE, HELPERS, ANIMATED }
+enum ViewMenu { TEXTURES, LIGHTING, LIGHTMAPS, ROOMS, OBJECTS, WIREFRAME, FRAME, ISOLATE, HELPERS, ANIMATED, MARKERS }
 
 const CACHE_FOLDER := "viewer/v7"   # bump when dcotemod converts levels differently
 const ROOM_ICON := preload("res://assets/graphics/icons/godot/3D.svg")
@@ -32,7 +33,7 @@ var _materials: Array[BaseMaterial3D] = []
 var _lightmaps := {}  # material -> Texture2D
 # the baked lighting is very dark without the game's dynamic lights, so it starts off
 var _show := {"textures": true, "lighting": false, "lightmaps": false, "rooms": true, "objects": true, "helpers": false,
-	"wireframe": false, "animated": false}
+	"wireframe": false, "animated": false, "markers": true}
 var _isolated: Node3D
 var _filling := false
 var _load_thread: Thread
@@ -107,6 +108,8 @@ func _ready() -> void:
 	popup.add_check_item("Objects", ViewMenu.OBJECTS)
 	popup.add_check_item("Untextured Surfaces", ViewMenu.HELPERS)
 	popup.add_check_item("Animated Objects (rest pose)", ViewMenu.ANIMATED)
+	popup.add_check_item("Script Markers", ViewMenu.MARKERS)
+	popup.set_item_tooltip(popup.get_item_index(ViewMenu.MARKERS), "Where the level's scripts put the player and characters, play sounds and look: every MakePoint in the project's scripts of this level")
 	popup.set_item_tooltip(popup.get_item_index(ViewMenu.ANIMATED), "Skinned props (ropes, arms, creatures) the game poses by animation. Without it they show in their rest pose, which looks scrambled")
 	popup.add_separator()
 	popup.add_check_item("Wireframe", ViewMenu.WIREFRAME)
@@ -122,6 +125,158 @@ func _ready() -> void:
 	_update_overlay()
 
 
+# ---- markers from the scripts ------------------------------------------------------------------------
+
+## A see-through marker for each point the level's scripts use (ScriptMarkers), under a "Markers" node of the level
+## so the list, the View menu, Isolate and framing treat them like rooms and objects.
+func _build_markers() -> void:
+	if _scene == null or not Global.has_project:
+		return
+	var points := ScriptMarkers.scan(Global.work_dir(), level)
+	var rooms := _group_node("rooms")
+	var area := _bounds(rooms if rooms else _scene).grow(10.0)
+	var top := Node3D.new()
+	top.name = "Markers"
+	_scene.add_child(top)
+	var kinds := {}
+	var shown := 0
+	for p: Dictionary in points:
+		var at := PropEditor.to_godot(p["pos"] / 100.0)
+		if not area.has_point(at):
+			continue   # another part of the level, or an offset rather than a place
+		var kind: String = p["kind"]
+		if not kinds.has(kind):
+			var k := Node3D.new()
+			k.name = kind.capitalize()
+			k.set_meta("label", ScriptMarkers.KINDS[kind][0])
+			kinds[kind] = k
+		(kinds[kind] as Node3D).add_child(_marker(p, at))
+		shown += 1
+	# in a fixed order, the people first
+	for kind: String in ScriptMarkers.KINDS:
+		if kinds.has(kind):
+			top.add_child(kinds[kind])
+	if top.get_child_count() == 0:
+		top.free()
+		return
+	top.visible = _show["markers"]
+	_fill_tree()
+	status_label.text += "  %d script markers." % shown
+	var want := Global.cmd_arg("marker")   # --marker=<kind>: pick the first marker of that kind (testing)
+	if want != "" and kinds.has(want) and (kinds[want] as Node3D).get_child_count() > 0:
+		var m: Node3D = (kinds[want] as Node3D).get_child(0)
+		var it := content.get_root()
+		while it:
+			if it.get_metadata(0) == m:
+				it.get_parent().collapsed = false
+				it.select(0)
+				content.scroll_to_item(it)
+				frame_selected()
+				break
+			it = it.get_next_in_tree()
+
+
+func _marker(p: Dictionary, at: Vector3) -> MeshInstance3D:
+	var kind: String = p["kind"]
+	var col: Color = ScriptMarkers.KINDS[kind][1]
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_color = Color(col, 0.45)
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var mi := MeshInstance3D.new()
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var person := kind in ["player", "character"]
+	if person:
+		var c := CapsuleMesh.new()
+		c.radius = 0.3
+		c.height = 1.8
+		mi.mesh = c
+		mi.position = at + Vector3(0, 0.9, 0)   # standing on the point
+	else:
+		var sp := SphereMesh.new()
+		sp.radius = 0.22
+		sp.height = 0.44
+		mi.mesh = sp
+		mi.position = at
+	mi.material_override = mat
+	var who: String = p["who"]
+	var src: Array = p["sources"][0]
+	var label := "%s: %s" % [p["func"] if p["func"] != "" else "MakePoint", who if who != "" else String(src[0]).get_file()]
+	mi.set_meta("label", label)
+	mi.set_meta("marker", p)
+	mi.set_meta("point", at)
+	mi.set_meta("radius", 0.45 if person else 0.3)
+	if person or kind == "stored":
+		var l := Label3D.new()
+		l.text = who if who != "" else ScriptMarkers.KINDS[kind][0]
+		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		l.pixel_size = 0.004
+		l.font_size = 40
+		l.outline_size = 10
+		l.modulate = col
+		l.position = Vector3(0, 1.25, 0) if person else Vector3(0, 0.45, 0)
+		l.visibility_range_end = 35.0
+		mi.add_child(l)
+	return mi
+
+
+## Picks the marker the mouse ray passes nearest, within its size; false if there is none.
+func _pick_marker(at: Vector2) -> bool:
+	var top := _group_node("markers")
+	if top == null or not top.is_visible_in_tree():
+		return false
+	var from := camera.project_ray_origin(at)
+	var dir := camera.project_ray_normal(at)
+	var best: Node3D = null
+	var best_t := INF
+	for mi in top.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		if not m.is_visible_in_tree():
+			continue
+		var c := m.global_position
+		var t := (c - from).dot(dir)
+		if t <= 0 or t >= best_t:
+			continue
+		if (from + dir * t).distance_to(c) <= float(m.get_meta("radius", 0.3)) * (2.0 if m.mesh is CapsuleMesh else 1.0):
+			best_t = t
+			best = m
+	if best == null:
+		return false
+	editor.select("")
+	var it := content.get_root()
+	while it:
+		if it.get_metadata(0) == best:
+			var pa := it.get_parent()
+			while pa:
+				pa.collapsed = false
+				pa = pa.get_parent()
+			it.select(0)   # shows it in the Inspector
+			content.scroll_to_item(it)
+			break
+		it = it.get_next_in_tree()
+	return true
+
+
+func _inspect_marker(node: Node3D) -> void:
+	var p: Dictionary = node.get_meta("marker")
+	var kind: String = p["kind"]
+	var pos: Vector3 = p["pos"]
+	var rows := [["Kind", ScriptMarkers.KINDS[kind][0], ScriptMarkers.KINDS[kind][2]],
+		["Used by", p["func"] if p["func"] != "" else "(not used near it)"],
+		["Who / what", p["who"] if p["who"] != "" else "-"],
+		["Point (m)", "%.2f, %.2f, %.2f" % [pos.x / 100, pos.y / 100, pos.z / 100], "The game's X, Y and Z (up)"],
+		["In the script", "MakePoint(%sF, %sF, %sF)" % [str(pos.x), str(pos.y), str(pos.z)], "Centimetres, as the script has it"]]
+	var buttons := []
+	for s: Array in (p["sources"] as Array).slice(0, 12):
+		var rel: String = s[0]
+		var line: int = s[1]
+		buttons.append(["%s, line %d" % [rel.get_file(), line], func() -> void: Global.open_script(rel, line), rel])
+	Global.inspect_info({"title": _label(node), "sections": [{"name": "Script Marker", "rows": rows,
+		"text": "Where this level's scripts use this point. Change the numbers in the script to move it; the marker follows when the level is opened again."},
+		{"name": "Scripts (%d)" % (p["sources"] as Array).size(), "buttons": buttons}]}, self)
+
+
 # ---- moving props ------------------------------------------------------------------------------------
 
 func _setup_editing() -> void:
@@ -129,6 +284,7 @@ func _setup_editing() -> void:
 	editor.name = "PropEditor"
 	add_child(editor)
 	editor.selection_changed.connect(_on_prop_selected)
+	editor.marker_pick = _pick_marker
 	editor.moves_changed.connect(_on_moves_changed)
 	editor.built.connect(func() -> void:
 		_fill_tree()
@@ -527,6 +683,7 @@ func _on_loaded(scene: Node3D, state: GLTFState, err: int) -> void:
 	map.visible = _map_button.button_pressed
 	_place_map()
 	status_label.text = "%s: %d rooms, %d objects, %s triangles. Click a prop to move it." % [level, _count("rooms"), _count("objects"), _tri_text()]
+	_build_markers()
 	_update_overlay()
 	var room := Global.cmd_arg("room")
 	if room != "":
@@ -605,7 +762,7 @@ func _apply_view() -> void:
 			m.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MUL
 	viewport.debug_draw = Viewport.DEBUG_DRAW_WIREFRAME if _show["wireframe"] else Viewport.DEBUG_DRAW_DISABLED
 	if _scene:
-		for group in ["rooms", "objects"]:
+		for group in ["rooms", "objects", "markers"]:
 			var n := _group_node(group)
 			if n:
 				n.visible = _show[group]
@@ -625,6 +782,7 @@ func _on_view_menu(id: int) -> void:
 		ViewMenu.WIREFRAME: _show["wireframe"] = not _show["wireframe"]
 		ViewMenu.HELPERS: _show["helpers"] = not _show["helpers"]
 		ViewMenu.ANIMATED: _show["animated"] = not _show["animated"]
+		ViewMenu.MARKERS: _show["markers"] = not _show["markers"]
 		ViewMenu.FRAME:
 			frame_selected()
 			return
@@ -635,7 +793,7 @@ func _on_view_menu(id: int) -> void:
 func _sync_view_menu() -> void:
 	var p := view_menu.get_popup()
 	var keys := {ViewMenu.TEXTURES: "textures", ViewMenu.LIGHTING: "lighting", ViewMenu.LIGHTMAPS: "lightmaps",
-		ViewMenu.ROOMS: "rooms", ViewMenu.OBJECTS: "objects", ViewMenu.HELPERS: "helpers", ViewMenu.WIREFRAME: "wireframe", ViewMenu.ANIMATED: "animated"}
+		ViewMenu.ROOMS: "rooms", ViewMenu.OBJECTS: "objects", ViewMenu.HELPERS: "helpers", ViewMenu.WIREFRAME: "wireframe", ViewMenu.ANIMATED: "animated", ViewMenu.MARKERS: "markers"}
 	for id in keys:
 		p.set_item_checked(p.get_item_index(id), _show[keys[id]])
 
@@ -658,7 +816,10 @@ func _count(group: String) -> int:
 
 func _tri_text() -> String:
 	var tris := 0
+	var markers := _group_node("markers")
 	for m in _scene.find_children("*", "MeshInstance3D", true, false):
+		if markers and markers.is_ancestor_of(m):
+			continue
 		var mesh: Mesh = (m as MeshInstance3D).mesh
 		for s in mesh.get_surface_count():
 			var arrays := mesh.surface_get_arrays(s)
@@ -684,7 +845,7 @@ func _fill_tree() -> void:
 		return
 	var filter := filter_edit.text.strip_edges().to_lower()
 	var root := content.create_item()
-	for group in ["rooms", "objects"]:
+	for group in ["rooms", "objects", "markers"]:
 		var g := _group_node(group)
 		if g == null:
 			continue
@@ -697,9 +858,9 @@ func _fill_tree() -> void:
 			var moved_only := _moved_only != null and _moved_only.button_pressed
 			if group == "objects" and moved_only and not editor.group_touched(String(node.get_meta("prop_id", ""))):
 				continue
-			if group == "rooms" and moved_only:
+			if group in ["rooms", "markers"] and moved_only:
 				continue
-			if group == "objects" and not children.is_empty():
+			if group in ["objects", "markers"] and not children.is_empty():
 				var oi := content.create_item(gi)
 				_check_item(oi, label + "  (%d)" % children.size(), node, OBJECT_ICON)
 				var any := filter == "" or label.to_lower().contains(filter)
@@ -748,6 +909,8 @@ func _mark_tree() -> void:
 
 ## Room names come as NDLRM_HOUSE_MORGUE_01: drop the prefix the game gives every room.
 func _label(node: Node) -> String:
+	if node.has_meta("label"):
+		return String(node.get_meta("label"))
 	var n := String(node.name)
 	if n.begins_with("Item "):
 		return n.replace("-", ".")
@@ -788,6 +951,8 @@ func _on_item_selected() -> void:
 		return
 	if not _filling and editor:
 		editor.select(String(node.get_meta("prop_id", "")) if node.has_meta("prop_id") else "")
+	if node.has_meta("marker"):
+		_inspect_marker(node)
 	if isolate_button.button_pressed:
 		_isolate(node)
 	var box := _bounds(node)
@@ -815,7 +980,8 @@ func frame_selected() -> void:
 	if node == null and _scene:
 		node = _scene
 	if node:
-		camera.frame(_bounds(node))
+		var box := _bounds(node)
+		camera.frame(box.grow(2.0) if box.size.length() < 3.0 else box)   # a marker or a small item: some room around it
 
 
 func _bounds(node: Node3D) -> AABB:

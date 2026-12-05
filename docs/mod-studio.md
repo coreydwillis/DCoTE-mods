@@ -50,7 +50,7 @@ Each piece of information has one place. The state of the mod (the game folder, 
 | **Sounds** | Lists SFX, Voice or Music with a **Description** of each, and for voice lines the **Speaker** (see [sounds.md](sounds.md#speakers)). The description is your note, else the project's description from the [sound catalog](sound-catalog/README.md), else the words of a voice line, else the scripts and sound banks that use it. The search box also searches descriptions, so "hide from me" finds the line. The drop-downs below it narrow the list by **Speaker** (voice lines only: "Player (Jack)" lists only the lines Jack says, not lines that mention him), by **Level** (the level folder of a voice line or music track, or the sound banks of a sound effect) and by **Source** (played by scripts, or only by the engine). Each drop-down shows how many sounds match. The Inspector shows the subtitle, the scripts that play it (click one to open it at that line) and a note you can edit. Play a sound, replace it with any common audio file (`.ogg`, `.wav`, `.mp3`, `.flac`, `.m4a`, `.wma`, `.aiff`), play the original or restore it. A replacement is converted to the original's channels and sample rate, and to its volume when "Match the original's volume" is ticked; the original is backed up. See [sounds.md](sounds.md#converting-audio) |
 | **Settings** | The 25 settings XMLs built into the game's exe, about 5,000 values in all: weapon damage and magazines, ammo capacity, pickups, AI health, senses and speeds, god mode, and more. Edit a value in the **Value** column; **Game Value** shows the original. Changes are kept in the work folder's `settings.json`, and Export Mod Pack puts them in a pack |
 | **Difficulty** | The values in the shared scripts that decide how hard the game is: the player's damage on each difficulty, the steps each difficulty adds to enemies, the health, aim, dodging and courage of each enemy class, and the AI's senses. Pick a **Preset** and press **Apply**, or edit values one by one; **Game Value** shows the original. These are script edits, so Build and Install them, or export a mod pack. See [difficulty.md](difficulty.md) |
-| **Levels** | A 3D view of every level, with the props placed in it, where you also move them. Pick a level and it is converted on first use (about ten seconds) and cached in the work folder. Fly with the right mouse button held and W A S D Q E, orbit with the middle button, pan with Shift + middle, zoom with the wheel, and press F to frame the selection. The tree lists the rooms and the objects with their items (chairs, doors, lamps: several hundred in 01_HOUSE): tick them to show or hide them, select one and press **Isolate** to see it alone, tick **Moved** to list only what you moved. **View** turns textures, baked lighting, lightmaps, untextured surfaces and wireframe on or off. **Map** shows the level from above in a corner, with the camera on it: click an item to pick it, double-click to go there. **Export glTF** saves the level as a `.glb` for Blender. See [Moving props](#moving-props) |
+| **Levels** | A 3D view of every level, with the props placed in it, where you also move them. Pick a level and it is converted on first use (about ten seconds) and cached in the work folder. Fly with the right mouse button held and W A S D Q E, orbit with the middle button, pan with Shift + middle, zoom with the wheel, and press F to frame the selection. The tree lists the rooms and the objects with their items (chairs, doors, lamps: several hundred in 01_HOUSE): tick them to show or hide them, select one and press **Isolate** to see it alone, tick **Moved** to list only what you moved. **View** turns textures, baked lighting, lightmaps, untextured surfaces and wireframe on or off. **Script Markers** (on by default, in View) shows where the level's scripts put things; see [Script markers](#script-markers). **Map** shows the level from above in a corner, with the camera on it: click an item to pick it, double-click to go there. **Export glTF** saves the level as a `.glb` for Blender. See [Moving props](#moving-props) |
 | **Textures** | The game's textures, grouped as level textures, level objects, shared objects, menus and fonts. Pick a file to see its textures as thumbnails, and one to see it larger with its size and format. **Replace...** takes any common picture (`.png`, `.jpg`, `.webp`, `.tga`, ...), scales it to the original's size and encodes it in the original's format; **Restore Original** puts the game's texture back; **Export PNG...** saves it. Replaced textures are marked with `*`. The game's files are not changed: the edited copy goes in `<game>\mods`, which needs the HD Patch (or DCoTEHook) to take effect. Fonts are view only, and mod packs can't carry textures yet. See [commands.md](commands.md#textures) |
 | **Home** | The start page: the project with **Install into Game**, **Export Mod Pack** and **Project Settings**, the next step to take, the state of the game folder and the scripts, what you changed (each count opens the screen that changes it), the project's commands (Extract Scripts, Build, Restore Originals, Verify Tool Chain), and the three areas with their screens |
 | **Characters** | Pick a character to see everything about it: its model turning in 3D, every level and variant it appears in, its textures (double-click to replace one in Textures), its voice lines in the order the game plays them (double-click to play) and the scripts that name it (double-click to open). The Inspector links to Models, Sounds and Textures, and the Models screen links back |
@@ -75,6 +75,27 @@ Each change is saved at once: the moved copy of the level goes to the game's mod
 where the HD Patch or DCoTEHook makes the game read it. The game's own files are not changed. Moved props show in
 amber in the list and on the map. Start a New Game to see them. Whether the game moves or scales what a prop
 collides with is not known yet.
+
+### Script markers
+
+The Levels screen reads the project's scripts of the open level and puts a see-through marker at every point they
+make with `MakePoint(x, y, z)`, coloured by what the script does with it next:
+
+| Marker | Colour | The point is used to |
+|---|---|---|
+| **Player** | green, standing | put the player there, move or glide them (`D_PlayerTeleport`, `D_PsSetStartPosition`, ...) |
+| **Characters placed** | red, standing | put a character there: their spawn points (`TeleportToPosition`) |
+| **Characters walk to** | orange | send a character there (`MoveToPosition`) |
+| **Sounds** | blue | play a sound or a spoken line there |
+| **Looked at** | yellow | turn a character or the camera to face it |
+| **Named points** | purple | store it under a name for other scripts (`D_SetGlobalPoint`) |
+| **Other points** | grey | anything else |
+
+People markers are labelled with the character's name when the script names it. They are listed under **Markers** in
+the tree (tick to hide a kind) and can be clicked in the view: the Inspector shows the point in metres and as the
+script has it, and a button per script and line that uses it, which opens the script there. Points outside the
+level's rooms (another part of the level, or offsets) are left out. Edit the numbers in the script to move a point;
+the marker follows when the level is opened again.
 
 ### Projects
 
