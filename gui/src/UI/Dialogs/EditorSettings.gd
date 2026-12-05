@@ -140,8 +140,8 @@ func _levels() -> GridContainer:
 	_heading(g, "Map")
 	_choice(g, "levels_map_corner", "Corner", "Which corner of the view the map sits in (hover the map, or View > Map, to change it there)",
 		[["0", "↖  Top Left"], ["1", "↗  Top Right"], ["2", "↙  Bottom Left"], ["3", "↘  Bottom Right"]], "3")
-	_choice(g, "levels_map_size", "Size", "How wide the map is, as a share of the view (the map's − and + change it there)",
-		[["18", "Small (18% of the view)"], ["28", "Medium (28%)"], ["40", "Large (40%)"], ["55", "Extra Large (55%)"]], "28")
+	_number(g, "levels_map_size", "Width", "How wide the map is, as a share of the view's width (or drag the map's inner corner or edges)", 5, 95, 1, 28, " %")
+	_number(g, "levels_map_height", "Height", "How tall the map is, as a share of the view's height; 0 is three quarters of its width (or drag the map's inner corner or edges)", 0, 95, 1, 0, " %")
 	_heading(g, "Camera")
 	_check(g, "levels_remember_camera", "Remember Where You Were", "Open each level where you last looked from, instead of an overview", true)
 	_number(g, "levels_fly_speed", "Fly Speed", "The speed of W A S D flying when a level opens (0: fitted to the level's size). The mouse wheel still changes it while you look around", 0, 100, 0.5, 0, " m/s")

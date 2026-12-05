@@ -1,11 +1,12 @@
 ## The level seen from above, in a corner of the Levels viewer: each prop item's footprint, the picked one bright
 ## (a picked group shows all its items), moved ones amber with a line from where the game has them, and where the
 ## camera is and which way it looks. Click an item to pick it; double-click to go there. Wheel: zoom, drag: move.
-## Hovering it shows a small strip on its inner edge: which corner it sits in, smaller, larger, and hide.
+## Hovering it shows a small strip on its inner edge: which corner it sits in, zoom out and in, fit, and hide. Its
+## inner corner and edges (the ones facing the middle of the view) drag to resize it.
 extends Control
 
 signal corner_requested(corner: int)   ## 0 top left, 1 top right, 2 bottom left, 3 bottom right
-signal size_requested(step: int)       ## -1 smaller, 1 larger
+signal size_dragged(new_size: Vector2)   ## the map was resized by dragging (pixels), on release
 signal hide_requested
 
 const CORNERS := ["Top Left", "Top Right", "Bottom Left", "Bottom Right"]
@@ -23,15 +24,19 @@ var _dragging := false
 var corner := 3
 var _strip: PanelContainer
 var _corner_button: MenuButton
-var _smaller: Button
-var _larger: Button
-var _last_width := 0.0
+var _resize := Vector2i.ZERO   # while dragging an edge: which way each side moves (-1 the left or top edge, 1 the right or bottom, 0 not)
+var _resize_from := Vector2.ZERO   # the mouse where the drag started (on screen)
+var _resize_rect := Rect2()        # the map where the drag started
+var _hover_grip := false
+
+const GRIP := 9.0      # how near the inner edge the mouse resizes (pixels)
+const MIN_SIZE := Vector2(160, 120)
 
 
 func _ready() -> void:
 	clip_contents = true
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	tooltip_text = "The level from above. Click an item to pick it, double-click to go there; wheel: zoom, drag: move"
+	tooltip_text = "The level from above. Click an item to pick it, double-click to go there; wheel: zoom, drag: move. Drag its inner corner or edges to resize it"
 	_build_strip()
 	resized.connect(_on_resized)
 
@@ -57,11 +62,14 @@ func _build_strip() -> void:
 		pm.add_radio_check_item("%s  %s" % [ARROWS[i], CORNERS[i]], i)
 	pm.id_pressed.connect(func(id: int) -> void: corner_requested.emit(id))
 	row.add_child(_corner_button)
-	_smaller = _strip_button(row, "−", "Smaller map", func() -> void: size_requested.emit(-1))
-	_larger = _strip_button(row, "+", "Larger map", func() -> void: size_requested.emit(1))
+	_strip_button(row, "−", "Zoom out (or the mouse wheel)", func() -> void: zoom(1 / 1.4))
+	_strip_button(row, "+", "Zoom in (or the mouse wheel)", func() -> void: zoom(1.4))
+	_strip_button(row, "Fit", "Zoom to show the whole level", func() -> void:
+		fit()
+		queue_redraw())
 	_strip_button(row, "×", "Hide the map (Map in the toolbar, or View > Map, shows it again)", func() -> void: hide_requested.emit())
 	add_child(_strip)
-	set_corner(corner, true, true)
+	set_corner(corner)
 
 
 func _strip_button(row: Control, text: String, tip: String, action: Callable) -> Button:
@@ -75,17 +83,22 @@ func _strip_button(row: Control, text: String, tip: String, action: Callable) ->
 	return b
 
 
-## Shows where the map is, and whether it can grow or shrink; the strip sits on the map's edge nearest the middle
-## of the view, so it is never against the window's edge.
-func set_corner(c: int, can_shrink: bool, can_grow: bool) -> void:
+## Shows which corner the map is in. The strip sits on the map's edge nearest the middle of the view, so it is never
+## against the window's edge, at its outer end, away from the resize corner.
+func set_corner(c: int) -> void:
 	corner = c
 	_corner_button.text = ARROWS[c]
 	var pm := _corner_button.get_popup()
 	for i in CORNERS.size():
 		pm.set_item_checked(i, i == c)
-	_smaller.disabled = not can_shrink
-	_larger.disabled = not can_grow
 	_place_strip()
+
+
+## Zooms about the middle of the map.
+func zoom(by: float) -> void:
+	if _scale > 0:
+		_scale = clampf(_scale * by, 0.05, 400.0)
+	queue_redraw()
 
 
 func _place_strip() -> void:
@@ -93,16 +106,42 @@ func _place_strip() -> void:
 		return
 	_strip.reset_size()
 	var top := corner >= 2   # a map at the bottom has its strip along its top
-	var left := corner % 2 == 1   # a map on the right has its strip at its left
+	var left := corner % 2 == 0   # at the outer end of that edge: the left for a map on the left
 	_strip.position = Vector2(4 if left else size.x - _strip.size.x - 4, 4 if top else size.y - _strip.size.y - 4)
 
 
-## A larger or smaller map shows the same part of the level.
+## A larger map shows more of the level at the same zoom.
 func _on_resized() -> void:
-	if _scale > 0 and _last_width > 0:
-		_scale *= size.x / _last_width
-	_last_width = size.x
 	_place_strip()
+
+
+## Which way each side moves when dragging at p (on the map): the inner edges only, the corner both.
+func _grip_at(p: Vector2) -> Vector2i:
+	var right := corner % 2 == 1   # a map on the right resizes from its left edge
+	var bottom := corner >= 2
+	var gx := 0
+	var gy := 0
+	if (p.x <= GRIP if right else p.x >= size.x - GRIP):
+		gx = -1 if right else 1
+	if (p.y <= GRIP if bottom else p.y >= size.y - GRIP):
+		gy = -1 if bottom else 1
+	# the corner grip is larger than the edges
+	var cx := 0.0 if right else size.x
+	var cy := 0.0 if bottom else size.y
+	if absf(p.x - cx) <= GRIP * 2 and absf(p.y - cy) <= GRIP * 2:
+		gx = -1 if right else 1
+		gy = -1 if bottom else 1
+	return Vector2i(gx, gy)
+
+
+func _cursor_for(g: Vector2i) -> Control.CursorShape:
+	if g.x != 0 and g.y != 0:
+		return Control.CURSOR_FDIAGSIZE if g.x == g.y else Control.CURSOR_BDIAGSIZE
+	if g.x != 0:
+		return Control.CURSOR_HSIZE
+	if g.y != 0:
+		return Control.CURSOR_VSIZE
+	return Control.CURSOR_ARROW
 
 
 func _items() -> Array:
@@ -205,6 +244,19 @@ func _draw() -> void:
 	var y := size.y - 9
 	draw_line(Vector2(9, y), Vector2(9 + metres * _scale, y), Color(1, 1, 1, 0.6), 2.0)
 	draw_string(font, Vector2(14 + metres * _scale, y + 4), "%d m" % metres, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(1, 1, 1, 0.55))
+	_draw_grip()
+
+
+## Three short diagonal lines in the inner corner: it drags to resize the map.
+func _draw_grip() -> void:
+	var right := corner % 2 == 1
+	var bottom := corner >= 2
+	var c := Vector2(0.0 if right else size.x, 0.0 if bottom else size.y)
+	var sx := 1.0 if right else -1.0   # towards the inside of the map
+	var sy := 1.0 if bottom else -1.0
+	var col := Color(1, 1, 1, 0.8 if (_hover_grip or _resize != Vector2i.ZERO) else 0.3)
+	for k in [5.0, 9.0, 13.0]:
+		draw_line(c + Vector2(sx * 3, sy * (k + 3)), c + Vector2(sx * (k + 3), sy * 3), col, 1.5)
 
 
 func _item_at(p: Vector2) -> String:
@@ -219,6 +271,9 @@ func _item_at(p: Vector2) -> String:
 
 
 func _gui_input(event: InputEvent) -> void:
+	if _resize_input(event):
+		accept_event()
+		return
 	var mb := event as InputEventMouseButton
 	if mb and mb.pressed and mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 		var at := _to_level(mb.position)
@@ -246,3 +301,41 @@ func _gui_input(event: InputEvent) -> void:
 			_dragging = true
 			_centre -= Vector2(mm.relative.x, -mm.relative.y) / _scale
 		accept_event()
+
+
+## Dragging an inner edge or corner: the map follows the mouse at once (the outer corner stays put), and the size is
+## kept (size_dragged) when the button is let go.
+func _resize_input(event: InputEvent) -> bool:
+	var mb := event as InputEventMouseButton
+	var mm := event as InputEventMouseMotion
+	if mb and mb.button_index == MOUSE_BUTTON_LEFT:
+		if mb.pressed and not mb.double_click:
+			var g := _grip_at(mb.position)
+			if g == Vector2i.ZERO:
+				return false
+			_resize = g
+			_resize_from = mb.global_position
+			_resize_rect = Rect2(position, size)
+			return true
+		if not mb.pressed and _resize != Vector2i.ZERO:
+			_resize = Vector2i.ZERO
+			size_dragged.emit(size)
+			return true
+		return false
+	if mm == null:
+		return false
+	if _resize == Vector2i.ZERO:
+		if mm.button_mask == 0:
+			var g := _grip_at(mm.position)
+			mouse_default_cursor_shape = _cursor_for(g)
+			_hover_grip = g != Vector2i.ZERO
+		return false
+	var d := mm.global_position - _resize_from
+	var room := get_parent_area_size() - Vector2(20, 20)
+	var r := _resize_rect
+	var w := clampf(r.size.x + d.x * _resize.x, MIN_SIZE.x, maxf(room.x, MIN_SIZE.x))
+	var h := clampf(r.size.y + d.y * _resize.y, MIN_SIZE.y, maxf(room.y, MIN_SIZE.y))
+	# the side that does not move stays where it was
+	position = Vector2(r.position.x + (r.size.x - w if _resize.x < 0 else 0.0), r.position.y + (r.size.y - h if _resize.y < 0 else 0.0))
+	size = Vector2(w, h)
+	return true

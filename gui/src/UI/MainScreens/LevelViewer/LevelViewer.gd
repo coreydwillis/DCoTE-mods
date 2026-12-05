@@ -839,13 +839,11 @@ func _setup_editing() -> void:
 	viewport_container.resized.connect(_place_map)
 	overlay.resized.connect(_place_map)   # the help text above a top left map
 	map.corner_requested.connect(func(c: int) -> void: Global.set_setting("levels_map_corner", str(c)))
-	map.size_requested.connect(func(step: int) -> void:
-		var si := clampi(_map_size_index() + step, 0, MAP_SIZES.size() - 1)
-		Global.set_setting("levels_map_size", str(MAP_SIZES[si][0])))
+	map.size_dragged.connect(_on_map_dragged)
 	map.hide_requested.connect(func() -> void: _map_button.button_pressed = false)
 	# Editor Settings, the View menu and the map's own strip all change these: placed again at once
 	Global.settings_changed.connect(func(key: String) -> void:
-		if key in ["levels_map_corner", "levels_map_size"]:
+		if key in ["levels_map_corner", "levels_map_size", "levels_map_height"]:
 			_place_map())
 
 	# the list: only what is moved
@@ -1151,13 +1149,33 @@ func _map_corner() -> int:
 	return clampi(int(Global.get_number("levels_map_corner", 3)), 0, 3)
 
 
+## The map's width, as a share of the view's (%): a preset, or what dragging its corner left.
+func _map_width() -> float:
+	return clampf(Global.get_number("levels_map_size", 28), 5, 95)
+
+
+## The map's height as a share of the view's (%), or 0: three quarters of its width.
+func _map_height() -> float:
+	return clampf(Global.get_number("levels_map_height", 0), 0, 95)
+
+
+## The size preset the map is at, or -1 when it was dragged to another size.
 func _map_size_index() -> int:
-	var want := Global.get_number("levels_map_size", 28)
-	var best := 1
+	if _map_height() > 0:
+		return -1
 	for i in MAP_SIZES.size():
-		if absf(MAP_SIZES[i][0] - want) < absf(MAP_SIZES[best][0] - want):
-			best = i
-	return best
+		if absf(MAP_SIZES[i][0] - _map_width()) < 0.5:
+			return i
+	return -1
+
+
+## The map was dragged to a new size: kept as shares of the view, so it scales with the window.
+func _on_map_dragged(new_size: Vector2) -> void:
+	var view := viewport_container.size
+	if view.x < 1 or view.y < 1:
+		return
+	Global.set_setting("levels_map_height", "%.1f" % (new_size.y / view.y * 100.0))
+	Global.set_setting("levels_map_size", "%.1f" % (new_size.x / view.x * 100.0))
 
 
 ## The map in its corner of the view (Editor Settings > Levels > Map, View > Map, or the strip on the map), its
@@ -1166,16 +1184,15 @@ func _place_map() -> void:
 	if map == null:
 		return
 	var view := viewport_container.size
-	var w := clampf(view.x * MAP_SIZES[_map_size_index()][0] / 100.0, 160, maxf(view.x - 20, 160))
-	var h := minf(w * 0.75, maxf(view.y - 20, 120))
+	var w := clampf(view.x * _map_width() / 100.0, 160, maxf(view.x - 20, 160))
+	var h := clampf(view.y * _map_height() / 100.0 if _map_height() > 0 else w * 0.75, 120, maxf(view.y - 20, 120))
 	map.size = Vector2(w, h)
 	var corner := _map_corner()
 	var top := 10.0
 	if corner == 0 and overlay.visible:
 		top = minf(overlay.get_rect().end.y + 8, maxf(view.y - h - 10, 10))
 	map.position = Vector2(10 if corner % 2 == 0 else view.x - w - 10, top if corner < 2 else view.y - h - 10)
-	var i := _map_size_index()
-	map.set_corner(corner, i > 0, i < MAP_SIZES.size() - 1)
+	map.set_corner(corner)
 
 
 func set_tool(mode: int) -> void:
@@ -1572,6 +1589,38 @@ func _on_loaded(scene: Node3D, state: GLTFState, err: int) -> void:
 		_on_map_menu(11)
 		_on_map_menu(22)
 		print("test map: corner ", _map_corner(), " size ", Global.get_number("levels_map_size", 0), " at ", map.position, " ", map.size, " view ", viewport_container.size)
+	if Global.cmd_arg("map-drag") != "":   # --map-drag=DX,DY: drag the map's inner corner by that much (testing)
+		await get_tree().process_frame
+		var d := Global.cmd_arg("map-drag").split_floats(",")
+		var right := _map_corner() % 2 == 1
+		var bottom := _map_corner() >= 2
+		var at := Vector2(0.0 if right else map.size.x, 0.0 if bottom else map.size.y)
+		var steps := 20
+		var t_idle := Time.get_ticks_usec()
+		for k in steps:
+			await get_tree().process_frame
+		print("test map idle: %.1f ms a frame" % ((Time.get_ticks_usec() - t_idle) / 1000.0 / steps))
+		var g0 := map.get_global_transform() * at   # global positions in the events: the real mouse is not moved
+		var press := InputEventMouseButton.new()
+		press.button_index = MOUSE_BUTTON_LEFT
+		press.pressed = true
+		press.position = at
+		press.global_position = g0
+		map._gui_input(press)
+		var t0 := Time.get_ticks_usec()
+		for k in steps:
+			var mm := InputEventMouseMotion.new()
+			mm.button_mask = MOUSE_BUTTON_MASK_LEFT
+			mm.global_position = g0 + Vector2(d[0], d[1]) * (k + 1) / steps
+			map._gui_input(mm)
+			await get_tree().process_frame
+		var frame_ms := (Time.get_ticks_usec() - t0) / 1000.0 / steps
+		var up := InputEventMouseButton.new()
+		up.button_index = MOUSE_BUTTON_LEFT
+		up.pressed = false
+		map._gui_input(up)
+		await get_tree().process_frame
+		print("test map drag: ", map.position, " ", map.size, " width ", Global.get_number("levels_map_size", 0), "% height ", Global.get_number("levels_map_height", 0), "% ", "%.1f ms a frame" % frame_ms)
 	status_label.text = "%s: %d rooms, %d objects, %s triangles. Click a prop to move it." % [level, _count("rooms"), _count("objects"), _tri_text()]
 	_build_markers()
 	if _collision:
@@ -2122,7 +2171,7 @@ func _sync_map_menu() -> void:
 	for c in 4:
 		_map_menu.add_radio_check_item("%s  %s" % [LevelMap.ARROWS[c], LevelMap.CORNERS[c]], 10 + c)
 		_map_menu.set_item_checked(_map_menu.get_item_index(10 + c), c == _map_corner())
-	_map_menu.add_separator("Size")
+	_map_menu.add_separator("Size (or drag the map's inner corner)")
 	for i in MAP_SIZES.size():
 		_map_menu.add_radio_check_item("%s  (%d%% of the view)" % [MAP_SIZES[i][1], MAP_SIZES[i][0]], 20 + i)
 		_map_menu.set_item_checked(_map_menu.get_item_index(20 + i), i == _map_size_index())
@@ -2134,6 +2183,7 @@ func _on_map_menu(id: int) -> void:
 	elif id >= 10 and id < 14:
 		Global.set_setting("levels_map_corner", str(id - 10))
 	elif id >= 20 and id < 20 + MAP_SIZES.size():
+		Global.set_setting("levels_map_height", "0")
 		Global.set_setting("levels_map_size", str(MAP_SIZES[id - 20][0]))
 
 
