@@ -85,7 +85,10 @@ vertices: 24 bytes each when the flag is set, 20 when it is not.
 
 Then a u32 texture count, and for each texture a u16 index, a u32 size, a complete DDS file of that size, and a sync
 byte. Level textures are DXT5, with full mip chains. `dcotemod texture replace` rewrites one in place, keeping its size,
-format and mip count, so every offset in the file stays the same.
+format and mip count, so every offset in the file stays the same. With `--size picture` an entry can grow (a larger
+DDS, its u32 size updated): the textures are the last thing in the file and each is read by its own size, so the rest
+of the file is unchanged. An object archive's `.pc.xbd` entry (u16 id, the 4-byte DXT name, u16 width, u16 height, u32
+size, then the DDS) has its width, height and size rewritten the same way.
 
 ### Level vertices
 

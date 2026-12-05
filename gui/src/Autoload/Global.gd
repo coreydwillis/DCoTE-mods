@@ -119,6 +119,27 @@ func mark_changed(it: TreeItem, on := true) -> void:
 			it.clear_custom_color(c)
 
 
+const NEW_FG := Color("8ee69a")
+const NEW_BG := Color(0.4, 0.95, 0.5, 0.12)
+const REMOVED_FG := Color("ff8a80")
+const REMOVED_BG := Color(1.0, 0.35, 0.3, 0.13)
+
+
+## A list row's colour by what happened to it: "changed" (amber), "new" (green), "removed" (red), or "" (none).
+func mark_state(it: TreeItem, state: String) -> void:
+	if state == "changed":
+		mark_changed(it, true)
+		return
+	var colours := {"new": [NEW_BG, NEW_FG], "removed": [REMOVED_BG, REMOVED_FG]}
+	for c in it.get_tree().columns:
+		if colours.has(state):
+			it.set_custom_bg_color(c, colours[state][0])
+			it.set_custom_color(c, colours[state][1])
+		else:
+			it.clear_custom_bg_color(c)
+			it.clear_custom_color(c)
+
+
 ## The same for an ItemList item (the Textures grid, the Settings files).
 func mark_changed_item(list: ItemList, i: int, on := true) -> void:
 	list.set_item_custom_bg_color(i, CHANGED_BG if on else Color(0, 0, 0, 0))
@@ -193,6 +214,31 @@ func cmd_arg(key: String, fallback := "") -> String:
 func get_setting(key: String, fallback := "") -> String:
 	var v = config.get_value("paths", key, "")
 	return v if v != "" else fallback
+
+
+## An on or off setting (Editor Settings), "1" or "0" in the file.
+func get_flag(key: String, fallback: bool) -> bool:
+	var v := get_setting(key, "")
+	return fallback if v == "" else v == "1"
+
+
+func set_flag(key: String, on: bool) -> void:
+	set_setting(key, "1" if on else "0")
+
+
+func get_number(key: String, fallback: float) -> float:
+	var v := get_setting(key, "")
+	return float(v) if v.is_valid_float() else fallback
+
+
+## A value kept between runs that is not a setting (where the camera was in a level, the last screen).
+func get_kept(section: String, key: String, fallback: Variant = null) -> Variant:
+	return config.get_value(section, key, fallback) if config.has_section_key(section, key) else fallback
+
+
+func set_kept(section: String, key: String, value: Variant) -> void:
+	config.set_value(section, key, value)
+	config.save(SETTINGS_PATH)
 
 
 func set_setting(key: String, value: String) -> void:
@@ -364,6 +410,11 @@ func open_last_project() -> void:
 		return
 	var dir := work_dir().replace("\\", "/").trim_suffix("/")
 	var recent: Array = config.get_value("projects", "recent", [])
+	# Editor Settings > On Startup: open the last project instead of showing the list
+	if get_setting("startup", "list") == "last" and cmd_arg("project-list") == "" and not recent.is_empty() \
+			and _project_file(String(recent[0])) != null:
+		open_project(String(recent[0]))
+		return
 	if DirAccess.dir_exists_absolute(dir) and not recent.has(dir) and _project_file(dir) != null:
 		recent.append(dir)
 		config.set_value("projects", "recent", recent)

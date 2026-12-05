@@ -32,7 +32,7 @@ Godot's own (see [Look and feel](#look-and-feel)).
 
 | Where | Godot editor | DCoTE Mod Studio |
 |---|---|---|
-| Title bar, left | Scene / Project / Debug / Editor / Help menus | **Project** (settings, extract, build, install, restore, export mod pack), **Editor**, **Help** |
+| Title bar, left | Scene / Project / Debug / Editor / Help menus | **File** (new, open, open recent, save and close a project, open the game, project and mod packs folders, quit), **Project** (settings, extract, build, install, restore, verify, export and import mod packs), **Editor** (Editor Settings, interface scale), **Help** |
 | Title bar, middle | 2D / 3D / Script / Game / AssetLib | **Home** (the house, Ctrl+F1) and three areas: **World**, **Media** and **Logic**. The screens of the open area are the sub-tabs under the title bar: World has **Levels** (Ctrl+F2), **Models** (Ctrl+F3) and **Characters** (Ctrl+F4); Media has **Textures** (Ctrl+F5), **Sounds** (Ctrl+F6) and **Text** (Ctrl+F7); Logic has **Scripts** (Ctrl+F8), **Settings** (Ctrl+F9) and **Difficulty** (Ctrl+F10). An area opens on the screen it showed last |
 | Title bar, right | Run (F5), Stop (F8), Build (Alt+B, C#) | **Build** (Alt+B) rebuilds changed scripts. **Run** (F5) builds, installs and starts the game. **Stop** (F8) |
 | Left dock | Scene, FileSystem | **FileSystem**: the extracted scripts and the game's sounds; (*) marks changed scripts. It shows on the Scripts and Sounds screens, which use its files |
@@ -56,8 +56,8 @@ content is longer.
 | **Text** | Every line of text the game shows, about 4,500 in all: the subtitles of the voice lines and the text shown without a voice (item descriptions, hints, menus). Search the text, ids and speakers, and narrow the list to **Subtitles** or **Shown Only**, to one archive (**Shared** is `common.xbd`, read in every level) or to the lines you changed. Pick a line to edit it in the box under the list: **Save** (Ctrl+Enter) writes it, **Use the Game's Text** puts the original back, and **Play Voice Line** plays the recorded line. The Inspector links the line to its voice line (**Show in Sounds**), its speaker's model, and the script lines that show it (the `Say` calls that use its id). Saved lines go into an edited copy of the archives in the game's mods folder, as [`dcotemod text set`](commands.md#game-text) does; only Windows-1252 characters can be shown |
 | **Settings** | The 25 settings XMLs built into the game's exe, about 5,000 values in all: weapon damage and magazines, ammo capacity, pickups, AI health, senses and speeds, god mode, and more. Edit a value in the **Value** column; **Game Value** shows the original. Changes are kept in the work folder's `settings.json`, and Export Mod Pack puts them in a pack |
 | **Difficulty** | The values in the shared scripts that decide how hard the game is: the player's damage on each difficulty, the steps each difficulty adds to enemies, the health, aim, dodging and courage of each enemy class, and the AI's senses. Pick a **Preset** and press **Apply**, or edit values one by one; **Game Value** shows the original. These are script edits, so Build and Install them, or export a mod pack. See [difficulty.md](difficulty.md) |
-| **Levels** | A 3D view of every level, with the props placed in it, where you also move them. Pick a level and it is converted on first use (about ten seconds) and cached in the work folder. Fly with the right mouse button held and W A S D Q E, orbit with the middle button, pan with Shift + middle, zoom with the wheel, and press F to frame the selection. The tree lists the rooms and the objects with their items (chairs, doors, lamps: several hundred in 01_HOUSE): tick them to show or hide them, select one and press **Isolate** to see it alone, tick **Moved** to list only what you moved. **View** turns textures, baked lighting, lightmaps, untextured surfaces and wireframe on or off. **Script Markers** (on by default, in View) shows where the level's scripts put things; see [Script markers](#script-markers). **Map** shows the level from above in a corner, with the camera on it: click an item to pick it, double-click to go there. **Collision** (in View) shows the level's collision as green lines, and the **Collision** menu changes it. **Add** puts a character, a sound or a copy of a prop into the level. Props and items carry the game's own names where the level has them (doors, pickups, physics props, breakable glass), and an unnamed object says what it holds ("Object 3: Doors, Pickups"). **Export glTF** saves the level as a `.glb` for Blender. See [Moving props](#moving-props) and [Adding to a level](#adding-to-a-level) |
-| **Textures** | The game's textures, grouped as level textures, level objects, shared objects, menus and fonts. Pick a file to see its textures as thumbnails, and one to see it larger with its size and format. **Replace...** takes any common picture (`.png`, `.jpg`, `.webp`, `.tga`, ...), scales it to the original's size and encodes it in the original's format; **Restore Original** puts the game's texture back; **Export PNG...** saves it. Replaced textures are marked with `*`. The game's files are not changed: the edited copy goes in `<game>\mods`, which needs the HD Patch (or DCoTEHook) to take effect. Fonts are view only. Export Mod Pack carries replaced textures as your pictures, never the game's files. See [commands.md](commands.md#textures) |
+| **Levels** | A 3D view of every level, with the props placed in it, where you also move them. Pick a level and it is converted on first use (about ten seconds) and cached in the work folder. Fly with the right mouse button held and W A S D Q E, orbit with the middle button, pan with Shift + middle, zoom with the wheel, and press F to frame the selection. The tree lists the rooms and the objects with their items (chairs, doors, lamps: several hundred in 01_HOUSE): tick them to show or hide them, select one and press **Isolate** to see it alone, tick **Moved** to list only what you changed. Each level opens where you last looked from, and **View > Bookmarks** keeps up to nine views per level: **Ctrl+1** to **Ctrl+9** keeps the view, **1** to **9** goes back to it. **View** turns textures, baked lighting, lightmaps, untextured surfaces and wireframe on or off. **Script Markers** (on by default, in View) shows where the level's scripts put things; see [Script markers](#script-markers). **Map** shows the level from above in a corner, with the camera on it: click an item to pick it, double-click to go there. **Collision** (in View) shows the level's collision as green lines, and the **Collision** menu changes it. **Add** puts a character, a sound or a copy of a prop into the level. Props and items carry the game's own names where the level has them (doors, pickups, physics props, breakable glass), and an unnamed object says what it holds ("Object 3: Doors, Pickups"). **Export glTF** saves the level as a `.glb` for Blender. See [Moving props](#moving-props) and [Adding to a level](#adding-to-a-level) |
+| **Textures** | The game's textures, grouped as level textures, level objects, shared objects, menus and fonts. Pick a file to see its textures as thumbnails, and one to see it larger with its size and format. **Replace...** takes any common picture (`.png`, `.jpg`, `.webp`, `.tga`, ...) and encodes it in the original's format. It is scaled to the original's size, unless **Editor Settings > Scripts and Media > Replacement Size** is **Use the Picture's Size**: then a larger picture keeps its size (rounded to a power of 2, up to 4096), for sharper textures, as high resolution texture packs do; **Restore Original** puts the game's texture back; **Export PNG...** saves it. Replaced textures are marked with `*`. The game's files are not changed: the edited copy goes in `<game>\mods`, which needs the HD Patch (or DCoTEHook) to take effect. Fonts are view only. Export Mod Pack carries replaced textures as your pictures, never the game's files. See [commands.md](commands.md#textures) |
 | **Home** | The start page: the project with **Install into Game**, **Export Mod Pack** and **Project Settings**, the next step to take, the state of the game folder and the scripts, what you changed (each count opens the screen that changes it), the project's commands (Extract Scripts, Build, Restore Originals, Verify Tool Chain), and the three areas with their screens |
 | **Characters** | Pick a character to see everything about it: its model turning in 3D, every level and variant it appears in, and five tabs. **Textures** (double-click to replace one in Textures). **Voice Lines** in the order the game plays them. **Scripts** that name it (double-click to open). **Sound Effects**: the sounds its scripts play and those of its weapons. **Spawns**: every place a level creates it (`CreateModel` with its class and variant), with the start script. Selecting a voice line or a sound effect shows it in the Inspector, where you can play it, open it in Sounds, record over it or open the script that plays it. Selecting a spawn links to the point in Levels, its scripts and its model. The character's Inspector lists its weapons, its spawns and its models in every level (each opens in Models) |
 | **Models** | The objects in each level's archive (props, doors, machinery, creatures), one at a time in 3D, with the same camera controls as Levels. **Weapons and Shared Objects** is `common.xbd`, which every level loads: the guns and melee weapons as the player holds them, the player's arm, other weapon parts and items, the ammunition box and the body of the health screen. Their Inspector lists the **Weapon Sounds** (sound effects whose names or descriptions name a weapon), each opening in Sounds. **Export glTF...** saves the object as a `.glb`. A skinned body shows up misshapen, because the bones are not read yet |
@@ -75,16 +75,24 @@ in the Godot editor:
   to undo.
 - **Q** select, **W** move, **E** turn, **R** scale, or the buttons at the left of the toolbar. Drag an arrow to move
   along it, the yellow square to slide over the floor, the ring to turn about the vertical, a cube to scale.
-- Hold **Ctrl** while dragging, or turn on **Snap**, for steps of 10 cm, 15 degrees and 0.1.
+- Hold **Ctrl** while dragging, or turn on **Snap**, for steps of 10 cm, 15 degrees and 0.1 (Editor Settings > Levels
+  changes the steps, and whether Snap starts on).
 - Or type the numbers, in the bar under the view or in the Inspector: how far it moved along the game's X, Y and Z
   (up) in metres, its turn (about the vertical), tilt (about X) and roll (about Y) in degrees, and its scale. Press
   Enter to apply.
 - **Ctrl+Z** undoes and **Ctrl+Shift+Z** redoes, or the two arrow buttons in the toolbar, which are greyed out when
   there is nothing to undo or redo (their tooltips say what). **Put Back** (in the bar, or in the Inspector of a moved
-  prop) puts the selected props where the game has them, and **Props > Put Back All** the whole level.
-- **Ctrl+D** (or **Add > Duplicate Selected Prop**) makes a copy of the selected prop 1 m along X, which you then move
-  like any prop. A copy draws the same meshes; the game's collision and scripts don't know it, so it is solid only
-  where the original is. **Delete This Copy** in its Inspector removes it.
+  prop) puts the selected props where the game has them. The **Props** menu puts back everything in the level (props,
+  parts, pieces, copies, removed things and script markers), only the props and parts, or only the script markers.
+  The level's Inspector (pick nothing) counts what you moved, copied and removed, with the same buttons.
+- **Ctrl+D** (or **Add > Duplicate Selected Prop**, or **Duplicate** in the Inspector) makes a copy of the selected
+  object or item 1 m along X, which you then move like any prop. It is listed right under the original, in green, as
+  the original's name with **(1)**, **(2)** and so on; type a new name in its Inspector to rename it. A copy draws
+  the same meshes; the game's collision and scripts don't know it, so it is solid only where the original is.
+  **Delete This Copy** in its Inspector (or the Delete key) removes it.
+- **Delete** (or **Props > Remove Selected**, or **Remove** in the Inspector) takes the selected props, items, room
+  parts or pieces out of the level: they are shrunk to nothing where they are, with their collision, and listed in
+  red. **Bring Back** returns them; Ctrl+Z undoes it too.
 - Rooms come apart too: a room's tree row lists its parts (a fence, a rock, a barrier), and an item that draws
   several separate things lists its pieces. Both move like props.
 
@@ -94,8 +102,9 @@ it.
 
 Each change is saved at once: the moved copy of the level goes to the game's mods folder (`dcotemod model move`),
 where the HD Patch or DCoTEHook makes the game read it. The game's own files are not changed. Moved props show in
-amber in the list and on the map. Start a New Game to see them. Whether the game moves or scales what a prop
-collides with is not known yet.
+amber in the list and on the map, copies in green and removed things in red. **Moved, copied and removed props need
+a New Game**: a saved game keeps where the level's props were, so loading a save shows them where they were. Their
+collision goes with them (see [Collision](#collision)).
 
 ### Adding to a level
 
@@ -158,7 +167,9 @@ the tree (tick to hide a kind) and can be clicked in the view: the Inspector sho
 script has it, what that kind of marker is for (a spawn, a walk-to point for enemy navigation, a sound, a trigger),
 and a button per script and line that uses it, which opens the script there. Points outside the level's rooms
 (another part of the level, or offsets) are left out. Drag a marker, or type its numbers in the Inspector, to move the
-point: the `MakePoint` numbers in the script change with it (and an open script with them).
+point: the `MakePoint` numbers in the script change with it (and an open script with them). A moved marker is
+amber in the tree like a moved prop, and its Inspector says where it was, with **Put Back** to return it to the
+game's numbers. **Props > Put Back All Script Markers** returns every one in the level.
 
 ### Projects
 
@@ -167,13 +178,13 @@ description, and the project's own extracted scripts, sound notes, settings edit
 
 | Command | What it does |
 |---|---|
-| **Project > New Project** | Names a new mod and makes its folder |
-| **Project > Open Project** / **Open Recent** | Opens another project. Unsaved scripts are offered for saving first |
-| **Project > Save Project** | Saves the open scripts and the project file |
-| **Project > Close Project** | Goes back to the project list, where you can make, open or remove projects |
+| **File > New Project** | Names a new mod and makes its folder |
+| **File > Open Project** / **Open Recent** | Opens another project. Unsaved scripts are offered for saving first |
+| **File > Save Project** | Saves the open scripts and the project file |
+| **File > Close Project** | Goes back to the project list, where you can make, open or remove projects |
 | **Project > Project Settings** | The mod's name, version, author, description and attribution (credits), the game folder and the project folder |
 
-Like Godot, the app starts at the project list, where you make, open or remove projects. A work folder from before
+Like Godot, the app starts at the project list (or, with Editor Settings > On Startup, in the last project), where you make, open or remove projects. A work folder from before
 projects is put on the list as a project named after your last mod pack export (or "My Mod"); rename it in Project
 Settings. Replaced sounds are written into the game
 folder, so they are shared by every project. The mod pack export takes the mod's name, description and attribution from the project, and adds a list of the
@@ -192,20 +203,32 @@ changes it holds (scripts edited, settings changed, sounds replaced), which the 
   `dcotemod.exe` rebuilds the level files from their own copy of the game
 
 The pack is saved to `<game>\mods\ModPacks\<id>` (the game's mods folder, which other tools use too), where the HD Patch launcher's **Mods** tab lists it. Tick **Turn it on**
-and the pack is enabled right away. **Project > Open Mod Packs Folder** opens that folder.
+and the pack is enabled right away. **File > Open Mod Packs Folder** opens that folder. **Project > Import Mod Pack**
+brings someone else's pack into the game's mods folder.
 
 ### Interface scale
 
 The app follows Windows' display scaling (Settings > System > Display > Scale), as the Godot editor does: at 150% the
 whole interface, its menus and dialogs are drawn half as large again, and the window opens at a size to match.
-**Editor > Interface Scale** overrides it with a fixed size from 75% to 300%, or goes back to **Auto**. The choice is
-saved with the other settings.
+**Editor > Interface Scale** (or Editor Settings > General) overrides it with a fixed size from 75% to 300%, or goes
+back to **Auto**. The choice is saved with the other settings.
+
+### Editor Settings
+
+**Editor > Editor Settings** holds the app's own choices, kept for every project:
+
+| Page | Settings |
+|---|---|
+| **General** | On Startup (the project list, or the last project), Reopen the Last Screen, Interface Scale, Ask Before Putting Everything Back |
+| **Levels** | What View shows when a level opens (textures, baked lighting, lightmaps, rooms, objects, untextured surfaces, animated objects, script markers, collision, wireframe, the map), Remember Where You Were, the fly and mouse look speeds, whether Snap starts on, and the snap steps |
+| **Scripts and Media** | The script editor's font size, indent size, minimap, line wrapping, closing brackets and drawn tabs and spaces; the size of replaced textures (the game's or the picture's); whether a sound plays when picked |
 
 Settings are kept in `%APPDATA%\DCoTE Mod Studio\settings.cfg`. Version 0.1 kept them under `Godot\app_userdata`;
 the app copies them over once.
 
 ## Things to know
 
+- **Moved, copied and removed props need a new game**, for the same reason: a save keeps where the props were.
 - **Script changes need a new game.** A saved game holds the scripts that were running when it was saved, so loading a
   save does not show your edits. Start a New Game, or reach the level from the previous one.
 - **Sound replacements apply at once.** They change files in `Pc Sound\` directly and don't need a build. Close the game
@@ -270,10 +293,12 @@ Keyboard shortcuts are input actions in Project Settings → Input Map.
 | `--text=77 [--text-edit=words]` | Select a line on the Text screen (with `--section=Text`), and save new words into it |
 | `--texture-file=Resources/Xbox/01_HOUSE.pc.xbd` | Open a file in the Textures screen (with `--section=Textures`) |
 | `--model=01_HOUSE:5` | Open an archive's object in the Models screen (with `--section=Models`); `common:1` is the weapons |
-| `--menu=0` | Click a top menu (0 Project, 1 Editor, 2 Help), to see where it opens; with `--screenshot` the picture is of the whole screen |
+| `--menu=0` | Click a top menu (0 File, 1 Project, 2 Editor, 3 Help) and print where it opens; with `--screenshot` the menu's own picture is saved next to it |
 | `--level=01_house [--room=MORGUE]` | Open a level in the Levels screen, and select the first room whose name contains the text |
 | `--prop=3.1231` | With `--level`, select a prop, item, room part or copy once the level is built |
 | `--props=R31.0,R31.1` | With `--prop`, select several |
+| `--marker-back=1` | With a marker test move, put the marker back after and print its state |
+| `--bookmark-test=1` | With `--level`, keep a camera bookmark, look elsewhere, go back to it and print whether the view matches |
 | `--menu-button=Add` | Open the toolbar menu with that name once it is on screen, print its size and save its picture next to the screenshot (`long-list`: a dropdown of 300 items) |
 | `--test-add=dup\|spawn\|sound:<rel>` | With `--level` and `--prop`, run the Add menu's item and confirm it |
 | `--textures=0`, `--lighting=1`, `--lightmaps=1`, `--objects=0`, `--wireframe=1`, `--markers=0`, `--collision=1` | Set the Levels screen's View options |
@@ -293,8 +318,9 @@ Keyboard shortcuts are input actions in Project Settings → Input Map.
 | `--window-size=1500x1000` | Start with a smaller window (in pixels), to check that no screen is cut off |
 | `--layout-check=1` | Print how wide each screen needs the window to be, and the widest controls on it |
 | `--scale=1.5` | Use this interface scale instead of the saved or automatic one |
-| `--dialog=ProjectSettings` | Open a dialog (ProjectSettings, About, ExportPack) or the Editor menu (`Editor`) |
-| `--screenshot=out.png [--wait=6]` | Save a picture of the window after loading, then quit. With `--dialog`, the picture is of the whole screen, because dialogs and menus are separate windows |
+| `--dialog=ProjectSettings` | Open a dialog (ProjectSettings, About, ExportPack, EditorSettings) or the Editor menu (`Editor`) |
+| `--settings-tab=1` | With `--dialog=EditorSettings`, show a page (0 General, 1 Levels, 2 Scripts and Media) |
+| `--screenshot=out.png [--wait=6]` | Save a picture of the window after loading, then quit. With `--dialog`, the picture is of the dialog or menu itself (never the screen) |
 
 Pass them after `--`, for example:
 

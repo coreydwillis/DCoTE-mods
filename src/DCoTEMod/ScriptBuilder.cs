@@ -251,7 +251,7 @@ namespace DCoTEMods
                 // pictures first: moved pieces and room parts are written over the copies they make, keeping them
                 foreach (var t in textures)
                 {
-                    Textures.ReplaceOne(game, t.File, t.Id, t.Image);
+                    Textures.ReplaceOne(game, t.File, t.Id, t.Image, keepSize: false);   // the pack's picture is the size it wants
                     log($"  texture {t.Id} of {t.File}");
                 }
                 PropMoves.SaveList(game, moves);

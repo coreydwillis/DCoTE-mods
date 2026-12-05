@@ -192,7 +192,8 @@ namespace DCoTEMods
             string mod = Path.Combine(Game.ModsDir(game), Path.GetRelativePath(game, own));
             var x = XbdLevel.Load(game, level, true);
             byte[] orig = File.ReadAllBytes(own);
-            byte[] data = File.Exists(mod) && new FileInfo(mod).Length == orig.Length ? File.ReadAllBytes(mod) : (byte[])orig.Clone();
+            string rel = Path.GetRelativePath(game, own);
+            byte[] data = Textures.WorkCopy(game, rel, orig);   // with its replaced textures (in the game's sizes)
             foreach (var b in x.Buffers)
                 Array.Copy(orig, b.Offset, data, b.Offset, b.Count * b.Stride);   // the vertices start from the game's
             foreach (var (s, (pts, mid, radius, turn)) in Plan(x, moves, notes))
@@ -212,12 +213,7 @@ namespace DCoTEMods
                     }
                 }
             }
-            if (data.AsSpan().SequenceEqual(orig)) { if (File.Exists(mod)) File.Delete(mod); }
-            else
-            {
-                Directory.CreateDirectory(Path.GetDirectoryName(mod));
-                File.WriteAllBytes(mod, data);
-            }
+            Textures.SaveWork(game, rel, data, orig);   // the larger textures put in, if any
             return notes.Distinct().ToList();
         }
 

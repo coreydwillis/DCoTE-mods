@@ -4,10 +4,12 @@ extends PanelContainer
 
 signal main_screen_selected(screen_name: String)
 
-enum ProjectMenu { NEW_PROJECT, OPEN_PROJECT, SAVE_PROJECT, CLOSE_PROJECT, SETTINGS, EXTRACT, BUILD, INSTALL, RESTORE, VERIFY, EXPORT_PACK, OPEN_PACKS, OPEN_GAME, OPEN_WORK, QUIT }
-enum EditorMenu { TOGGLE_BOTTOM, SCREENSHOT, FULLSCREEN, OPEN_DATA }
+## File and Project share these ids (both menus go to _on_project_menu).
+enum ProjectMenu { NEW_PROJECT, OPEN_PROJECT, SAVE_PROJECT, CLOSE_PROJECT, SETTINGS, EXTRACT, BUILD, INSTALL, RESTORE, VERIFY, EXPORT_PACK, OPEN_PACKS, OPEN_GAME, OPEN_WORK, QUIT, IMPORT_PACK }
+enum EditorMenu { TOGGLE_BOTTOM, SCREENSHOT, FULLSCREEN, OPEN_DATA, SETTINGS }
 enum HelpMenu { DOCS, SCRIPTING_DOCS, ISSUES, ABOUT, GETTING_STARTED }
 
+@onready var file_menu: PopupMenu = %File
 @onready var project_menu: PopupMenu = %Project
 @onready var editor_menu: PopupMenu = %Editor
 @onready var help_menu: PopupMenu = %Help
@@ -33,13 +35,15 @@ var _sub_bar: PanelContainer
 var _sub_row: HBoxContainer
 var _scale_menu: PopupMenu
 var _recent_menu: PopupMenu
+var _bar: HBoxContainer   # the row with the menus (the sub-tabs are under it)
 
 
 func _ready() -> void:
+	_setup_file_menu()
 	_setup_project_menu()
 	_setup_editor_menu()
 	_setup_help_menu()
-	for m: PopupMenu in [project_menu, editor_menu, help_menu]:
+	for m: PopupMenu in [file_menu, project_menu, editor_menu, help_menu]:
 		m.about_to_popup.connect(_below_bar.bind(m))
 	_build_areas()
 	build_button.shortcut = shortcut_for("build_project")
@@ -55,6 +59,7 @@ func _ready() -> void:
 func _build_areas() -> void:
 	# a second row under the bar, for the sub-tabs
 	var bar := $HBox as HBoxContainer
+	_bar = bar
 	var rows := VBoxContainer.new()
 	rows.add_theme_constant_override("separation", 0)
 	remove_child(bar)
@@ -154,10 +159,12 @@ func _shortcut_input(event: InputEvent) -> void:
 			return
 
 
-## The MenuBar opens a menu at the foot of its own row, which is shorter than this bar (the main-screen buttons
-## are taller), so the menu covered the lower half of the menu names. Open it under the whole bar instead.
+## The MenuBar opens a menu at the foot of its own row, which is shorter than the bar's row (the main-screen
+## buttons are taller), so the menu covered the lower half of the menu names. Open it under that row: not under the
+## sub-tabs below it, which left a gap between a menu and its name.
 func _below_bar(m: PopupMenu) -> void:
-	m.position.y = int((get_screen_transform() * Vector2(0, size.y)).y)
+	var row: Control = _bar if _bar != null else self
+	m.position.y = int((row.get_screen_transform() * Vector2(0, row.size.y)).y)
 
 
 ## A Shortcut for an input action from the project's Input Map.
@@ -184,17 +191,34 @@ func set_main_screen(screen_name: String) -> void:
 	_sub_bar.visible = area != ""
 
 
-func _setup_project_menu() -> void:
-	var m := project_menu
+## File: projects and folders, as Godot's Scene menu holds scenes.
+func _setup_file_menu() -> void:
+	var m := file_menu
 	m.add_item("New Project...", ProjectMenu.NEW_PROJECT)
 	m.add_item("Open Project...", ProjectMenu.OPEN_PROJECT)
 	_recent_menu = PopupMenu.new()
 	_recent_menu.name = "RecentProjects"
 	_recent_menu.index_pressed.connect(_on_recent)
 	m.add_submenu_node_item("Open Recent", _recent_menu)
+	m.add_separator()
 	m.add_item("Save Project", ProjectMenu.SAVE_PROJECT)
 	m.add_item("Close Project", ProjectMenu.CLOSE_PROJECT)
 	m.add_separator()
+	m.add_item("Open Game Folder", ProjectMenu.OPEN_GAME)
+	m.add_item("Open Project Folder", ProjectMenu.OPEN_WORK)
+	m.add_item("Open Mod Packs Folder", ProjectMenu.OPEN_PACKS)
+	m.add_separator()
+	m.add_shortcut(shortcut_for("quit"), ProjectMenu.QUIT)
+	m.set_item_text(m.get_item_index(ProjectMenu.QUIT), "Quit")
+	m.id_pressed.connect(_on_project_menu)
+	m.about_to_popup.connect(_fill_recent)
+	m.set_item_tooltip(m.get_item_index(ProjectMenu.SAVE_PROJECT), "Saves the open scripts and the project's details")
+	m.set_item_tooltip(m.get_item_index(ProjectMenu.CLOSE_PROJECT), "Back to the project list")
+
+
+## Project: what is done with the open project (its settings, building, installing, mod packs).
+func _setup_project_menu() -> void:
+	var m := project_menu
 	m.add_item("Project Settings...", ProjectMenu.SETTINGS)
 	m.add_separator()
 	m.add_item("Extract Scripts...", ProjectMenu.EXTRACT)
@@ -205,17 +229,12 @@ func _setup_project_menu() -> void:
 	m.add_item("Verify Tool Chain", ProjectMenu.VERIFY)
 	m.add_separator()
 	m.add_item("Export Mod Pack...", ProjectMenu.EXPORT_PACK)
-	m.add_item("Open Mod Packs Folder", ProjectMenu.OPEN_PACKS)
-	m.add_separator()
-	m.add_item("Open Game Folder", ProjectMenu.OPEN_GAME)
-	m.add_item("Open Work Folder", ProjectMenu.OPEN_WORK)
-	m.add_separator()
-	m.add_shortcut(shortcut_for("quit"), ProjectMenu.QUIT)
-	m.set_item_text(m.get_item_index(ProjectMenu.QUIT), "Quit")
+	m.add_item("Import Mod Pack...", ProjectMenu.IMPORT_PACK)
+	m.set_item_tooltip(m.get_item_index(ProjectMenu.IMPORT_PACK), "Adds a mod pack (a .zip) to the game's mod packs, as the launcher's Mods tab does")
 	m.id_pressed.connect(_on_project_menu)
-	m.about_to_popup.connect(_fill_recent)
-	m.set_item_tooltip(m.get_item_index(ProjectMenu.SAVE_PROJECT), "Saves the open scripts and the project's details")
-	m.set_item_tooltip(m.get_item_index(ProjectMenu.CLOSE_PROJECT), "Back to the project list")
+	m.about_to_popup.connect(func() -> void:
+		for id in [ProjectMenu.SETTINGS, ProjectMenu.EXTRACT, ProjectMenu.BUILD, ProjectMenu.INSTALL, ProjectMenu.EXPORT_PACK]:
+			m.set_item_disabled(m.get_item_index(id), not Global.has_project))
 
 
 func _fill_recent() -> void:
@@ -230,8 +249,8 @@ func _fill_recent() -> void:
 		_recent_menu.add_item("No recent projects")
 		_recent_menu.set_item_disabled(0, true)
 	var has := Global.has_project
-	for id in [ProjectMenu.SAVE_PROJECT, ProjectMenu.CLOSE_PROJECT, ProjectMenu.SETTINGS]:
-		project_menu.set_item_disabled(project_menu.get_item_index(id), not has)
+	for id in [ProjectMenu.SAVE_PROJECT, ProjectMenu.CLOSE_PROJECT, ProjectMenu.OPEN_WORK]:
+		file_menu.set_item_disabled(file_menu.get_item_index(id), not has)
 
 
 func _on_recent(index: int) -> void:
@@ -242,6 +261,9 @@ func _on_recent(index: int) -> void:
 
 func _setup_editor_menu() -> void:
 	var m := editor_menu
+	m.add_item("Editor Settings...", EditorMenu.SETTINGS)
+	m.set_item_tooltip(m.get_item_index(EditorMenu.SETTINGS), "How the app starts, what the Levels screen shows when a level opens, and more")
+	m.add_separator()
 	m.add_shortcut(shortcut_for("toggle_bottom_panel"), EditorMenu.TOGGLE_BOTTOM)
 	m.set_item_text(m.get_item_index(EditorMenu.TOGGLE_BOTTOM), "Toggle Bottom Panel")
 	m.add_shortcut(shortcut_for("take_screenshot"), EditorMenu.SCREENSHOT)
@@ -313,6 +335,8 @@ func _on_project_menu(id: int) -> void:
 			Workflow.verify()
 		ProjectMenu.EXPORT_PACK:
 			get_tree().call_group("export_pack", "popup_export")
+		ProjectMenu.IMPORT_PACK:
+			_import_pack()
 		ProjectMenu.OPEN_PACKS:
 			var packs := Global.game_dir().path_join(Global.PACKS_FOLDER)
 			DirAccess.make_dir_recursive_absolute(packs)
@@ -327,6 +351,8 @@ func _on_project_menu(id: int) -> void:
 
 func _on_editor_menu(id: int) -> void:
 	match id:
+		EditorMenu.SETTINGS:
+			get_tree().call_group("editor_settings", "popup_settings")
 		EditorMenu.TOGGLE_BOTTOM:
 			get_tree().call_group("bottom_panel", "toggle")
 		EditorMenu.SCREENSHOT:
@@ -350,6 +376,30 @@ func _on_help_menu(id: int) -> void:
 			OS.shell_open(Global.ISSUES_URL)
 		HelpMenu.ABOUT:
 			get_tree().call_group("about_dialog", "popup_centered")
+
+
+## Project > Import Mod Pack: a .zip into the game's mod packs (dcotemod mods import), as the launcher does.
+func _import_pack() -> void:
+	if Global.game_dir() == "":
+		Global.log_error("Set the game folder first (Project > Project Settings).")
+		return
+	var d := FileDialog.new()
+	d.file_mode = FileDialog.FILE_MODE_OPEN_FILE
+	d.access = FileDialog.ACCESS_FILESYSTEM
+	d.use_native_dialog = true
+	d.title = "Import Mod Pack"
+	d.filters = PackedStringArray(["*.zip ; Mod pack"])
+	d.file_selected.connect(func(path: String) -> void:
+		d.queue_free()
+		Global.run(PackedStringArray(["mods", "import", path]) + Global.game_args(), func(code: int, out: String) -> void:
+			if code == 0:
+				Global.log_message(out.strip_edges(), Global.LogKind.SUCCESS)
+				get_tree().call_group("home_screen", "refresh")
+			else:
+				Global.log_error("Importing the mod pack failed. See the Output panel.")))
+	d.canceled.connect(d.queue_free)
+	add_child(d)
+	d.popup_centered_ratio(0.6)
 
 
 func _take_screenshot() -> void:

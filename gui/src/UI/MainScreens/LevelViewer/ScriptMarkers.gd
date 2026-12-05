@@ -196,13 +196,17 @@ static func _scan_dir(work: String, rel: String, merged: Dictionary, changed: Di
 		if f.get_extension().to_lower() == "hfs":
 			var file := rel.path_join(f)
 			var theirs = null   # the game's own points of a changed script: kind + who + place -> true
+			var game_points := []   # the same, in order: where a moved point was (paired by order, else by line)
 			if changed.get(file, "") == "new":
 				theirs = {}
 			elif changed.has(file) and originals != "" and FileAccess.file_exists(originals.path_join(file)):
 				theirs = {}
-				for p: Dictionary in points_of(_lines(originals.path_join(file)), file):
+				game_points = points_of(_lines(originals.path_join(file)), file)
+				for p: Dictionary in game_points:
 					theirs[_key(p)] = true
-			for p: Dictionary in points_of(_lines(work.path_join(file)), file):
+			var mine := points_of(_lines(work.path_join(file)), file)
+			for pi in mine.size():
+				var p: Dictionary = mine[pi]
 				var yours: bool = theirs != null and not (theirs as Dictionary).has(_key(p))
 				var key := "%s %d %d %d" % [p["kind"], roundi(p["pos"].x), roundi(p["pos"].y), roundi(p["pos"].z)]
 				if not merged.has(key):
@@ -211,6 +215,16 @@ static func _scan_dir(work: String, rel: String, merged: Dictionary, changed: Di
 				merged[key]["sources"].append([file, p["line"]])
 				if yours:
 					merged[key]["yours"] = true
+					# the game's own place of a moved point: the point in the same place in the game's script
+					var was = null
+					if game_points.size() == mine.size():
+						was = game_points[pi]
+					else:
+						for g: Dictionary in game_points:
+							if g["line"] == p["line"]:
+								was = g
+					if was != null and (was as Dictionary)["kind"] == p["kind"] and (was as Dictionary)["pos"] != p["pos"]:
+						merged[key]["orig"] = (was as Dictionary)["pos"]
 
 
 static func _key(p: Dictionary) -> String:

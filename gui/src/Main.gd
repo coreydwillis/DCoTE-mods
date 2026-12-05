@@ -40,6 +40,14 @@ func _ready() -> void:
 	projects.name = "ProjectManager"
 	add_child(projects)   # the last child: drawn over the editor while no project is open
 	Global.project_changed.connect(_update_title)
+	Global.project_changed.connect(func() -> void:
+		if Global.has_project and Global.cmd_arg("section") == "" and Global.get_flag("restore_screen", true):
+			var last := String(Global.get_kept("projects", "last_screen", ""))
+			if last != "" and last != Global.current_screen:
+				show_main_screen.call_deferred(last))
+	var settings_dialog := preload("res://src/UI/Dialogs/EditorSettings.gd").new()
+	settings_dialog.name = "EditorSettings"
+	%Dialogs.add_child(settings_dialog)
 	confirm_dialog.confirmed.connect(_on_confirmed)
 	top_menu.main_screen_selected.connect(show_main_screen)
 	Global.main_screen_requested.connect(show_main_screen)
@@ -77,6 +85,8 @@ func show_main_screen(screen_name: String) -> void:
 	left_docks.visible = screen_name in FILE_SCREENS
 	right_docks.visible = screen_name != "Home"
 	Global.current_screen = screen_name
+	if Global.has_project:
+		Global.set_kept("projects", "last_screen", screen_name)   # Editor Settings > Reopen the Last Screen
 	Global.replay_selection()
 	_fit_min_width.call_deferred()
 
@@ -249,11 +259,11 @@ func _cmdline_actions() -> void:
 		bottom_panel.set_collapsed(true)
 	# --dialog=ProjectSettings|About|ExportPack|Editor: open a dialog or the Editor menu, to check how they look
 	var dialog := Global.cmd_arg("dialog")
-	# --menu=0|1|2: click a top menu (Project, Editor, Help) as the mouse would, to check where its popup opens
+	# --menu=0|1|2|3: click a top menu (File, Project, Editor, Help) as the mouse would, to check where its popup opens
 	var menu := Global.cmd_arg("menu")
 	if menu != "":
 		await get_tree().create_timer(1.0).timeout
-		var bar: MenuBar = top_menu.get_node("%MenuBar")
+		var bar: MenuBar = top_menu.file_menu.get_parent()
 		var at := bar.get_global_transform_with_canvas() * Vector2(bar.size.x / bar.get_menu_count() * (int(menu) + 0.5), bar.size.y / 2)
 		for pressed in [true, false]:
 			var e := InputEventMouseButton.new()
@@ -262,7 +272,13 @@ func _cmdline_actions() -> void:
 			e.position = at
 			e.global_position = at
 			get_viewport().push_input(e)
-		dialog = "menu"
+		# where it opened, from the window's own numbers (no picture of the screen): the gap under the menu's name
+		await get_tree().create_timer(0.8).timeout
+		var pm := bar.get_menu_popup(int(menu))
+		var name_bottom := (bar.get_screen_transform() * Vector2(0, bar.size.y)).y
+		print("TOPMENU %s: visible %s, opens at y %d, its name ends at y %d (gap %d)" % [bar.get_menu_title(int(menu)), pm.visible, pm.position.y, int(name_bottom), pm.position.y - int(name_bottom)])
+		if Global.cmd_arg("screenshot") != "":
+			pm.get_texture().get_image().save_png(Global.cmd_arg("screenshot").get_basename() + "_menu.png")
 	# --menu-button=<text>: open a toolbar menu with that text once it is on screen, to check how it looks
 	if Global.cmd_arg("menu-button") != "":
 		_open_menu_button(Global.cmd_arg("menu-button"))
@@ -273,6 +289,10 @@ func _cmdline_actions() -> void:
 		if d != null:
 			if d.has_method("popup_settings"):
 				d.popup_settings()
+				# --settings-tab=N: show that page of Editor Settings
+				var tabs := d.find_children("*", "TabContainer", true, false)
+				if Global.cmd_arg("settings-tab") != "" and not tabs.is_empty():
+					(tabs[0] as TabContainer).current_tab = int(Global.cmd_arg("settings-tab"))
 			elif d.has_method("popup_new"):
 				d.popup_new()
 			else:
@@ -291,9 +311,10 @@ func _cmdline_actions() -> void:
 		OS.low_processor_usage_mode = false  # an idle window does not redraw otherwise
 		await RenderingServer.frame_post_draw
 		await RenderingServer.frame_post_draw
-		if dialog != "":
-			# dialogs and menus are separate windows: capture the screen
-			DisplayServer.screen_get_image(DisplayServer.window_get_current_screen()).save_png(shot)
+		var w: Window = top_menu.editor_menu if dialog == "Editor" else get_node_or_null("Dialogs/" + dialog) as Window
+		if dialog != "" and w != null and w.visible:
+			# dialogs and menus are separate windows: their own picture (never the screen, which shows other apps)
+			w.get_texture().get_image().save_png(shot)
 		else:
 			get_viewport().get_texture().get_image().save_png(shot)
 		if Global.cmd_arg("task") == "verify":

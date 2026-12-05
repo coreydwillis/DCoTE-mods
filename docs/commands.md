@@ -127,9 +127,11 @@ many moved, and with what; `--obj` writes it as it is then. Importing your own c
 | `dcotemod model list [<archive>] [--all]` | Lists the object archives (`Resources\Xbox\*.xbd`), or the objects in one; a character line ends with its class and variant, which `CreateModel` asks for. `common` is the archive every level shares (weapons, the player's arm); `--all` lists it too |
 | `dcotemod model export <archive> <n,n\|all> [--out F] [--no-textures] [--scale S]` | Writes some or all of an archive's objects to a `.glb` |
 | `dcotemod model move <level> <n>[.k] [--by X,Y,Z] [--turn DEG] [--scale F]` | Moves prop n (or its item k) by X,Y,Z metres (Z up), turns it about its middle and scales it, adding to earlier moves; written to the level's copy in the mods folder. An item of a moved prop moves with the prop |
-| `dcotemod model move <level> <n>[.k] --set X,Y,Z,DEG[,F[,TILT,ROLL]]` | Sets the whole move at once, replacing an earlier one (what the Levels screen uses). TILT and ROLL turn it about the game's X and Y |
+| `dcotemod model move <level> <n>[.k] --set X,Y,Z,DEG[,F[,TILT,ROLL[,REMOVED]]]` | Sets the whole move at once, replacing an earlier one (what the Levels screen uses). TILT and ROLL turn it about the game's X and Y; REMOVED is 1 for a removed thing |
+| `dcotemod model move <level> <id> --remove` / `--restore` | Takes a prop, item, room part or piece out of the level (shrunk to nothing where it is, with its collision), or brings it back. Its other move is kept |
 | `dcotemod model move <level> R<r>[.p] ...` / `<n>.<k>/<p> ...` | Moves a whole room or one part of it (see `places --rooms`), or one piece of an item (see `places --pieces`). Room parts are written into copies of the level geometry, pieces into the level's `.pc.xbd` copy |
 | `dcotemod model move <level> C<n>-<k> --set ...` | Copy k of prop n: a second copy of the whole prop, placed by its move from where prop n is. A zero move keeps it, on top of the original; `--reset` deletes it. The copy has no collision of its own |
+| `dcotemod model move <level> C<n>.<i>-<k> --set ...` | Copy k of item i of prop n: the prop's record again, with everything but the item (and the items under it) shrunk to nothing, placed by its move from where the item is |
 | `dcotemod model move <level> <n> --reset` / `--all` | Puts one prop, or every prop of the level, back |
 | `dcotemod model moves [--json]` | Lists the moved props |
 | `dcotemod model places <LEVEL> [--moved] [--rooms] [--pieces]` | Where each group and each placed item of a level is: its number (`2` for a group, `2.546` for an item of it), middle X,Y,Z and size W,D,H in metres, as the game has it (`--moved`: in the mods folder's copy), its parts, and the meshes it draws (as `level export` names them). `--rooms` adds each room (`R3`) and room part (`R3.12`), `--pieces` the separate pieces of items that draw several things (`4.62/1`) |
@@ -154,12 +156,21 @@ textures in `Resources\Xbox\<archive>.pc.xbd` and `common.pc.xbd`, and the menu 
 | `dcotemod texture list` | Lists the files that hold textures, with their kind (level, objects, common, menu, font) |
 | `dcotemod texture info <file>` | Lists the textures in a file: id, size, format, mip levels, and whether you replaced it |
 | `dcotemod texture export <file> --out DIR [--ids 1,2]` | Saves the textures as PNG files named by id |
-| `dcotemod texture replace <file> <id> <picture> [--work W]` | Replaces one texture with a `.png` or `.tga` picture (see below) |
+| `dcotemod texture replace <file> <id> <picture> [--size keep\|picture] [--work W]` | Replaces one texture with a `.png` or `.tga` picture (see below). `--size picture` keeps the picture's own size |
 | `dcotemod texture restore <file> [<id>] [--work W]`, `dcotemod texture restore --all` | Puts back one texture, all of a file's, or every one |
 | `dcotemod texture changed` | Lists the textures you replaced |
 
 A replacement is scaled to the original's size and encoded in its format (DXT1, DXT3, DXT5 or 32-bit), with the same
-number of mip levels, so the file keeps its exact size and layout. The game's own file is never changed: the edited
+number of mip levels, so the file keeps its exact size and layout.
+
+**Larger textures.** With `--size picture` the picture keeps its own size, rounded to the nearest power of 2 from 4
+to 4096 (a 300x300 picture becomes 256x256), with a full mip chain: a 256x256 picture over a 128x128 texture gives a
+sharper texture, as high resolution texture packs do. The game reads each texture's size from its own DDS header, and
+texture coordinates run from 0 to 1, so a larger texture covers the same surface. A loose picture is simply larger. In
+a `.pc.xbd` or `.pc.naf` the entry grows, so the copy in the mods folder is no longer the same size as the game's file:
+dcotemod keeps a same-layout work copy in `<game>\mods\.dcotemod-textures\<file>` (what moved pieces and room parts
+are written into) with the larger textures beside it in `<file>.bigger\<id>.dds`, and writes the game's copy from
+the two. `texture info` shows the new size, and `texture restore` puts the game's size back. The game's own file is never changed: the edited
 copy is written to `<game>\mods\<file>`, which the HD Patch's hook (or DCoTEHook) makes the game read instead. Without
 one of those hooks a replacement has no effect, and dcotemod says so. The replaced ids are listed in
 `<game>\mods\.dcotemod-textures.txt`. With `--work`, the picture is also kept in the work folder under `textures\`.

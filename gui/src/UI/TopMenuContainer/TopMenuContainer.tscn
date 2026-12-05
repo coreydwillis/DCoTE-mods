@@ -32,6 +32,9 @@ size_flags_vertical = 4
 theme_type_variation = &"MainMenuBar"
 flat = true
 
+[node name="File" type="PopupMenu" parent="HBox/Left/MenuBar"]
+unique_name_in_owner = true
+
 [node name="Project" type="PopupMenu" parent="HBox/Left/MenuBar"]
 unique_name_in_owner = true
 

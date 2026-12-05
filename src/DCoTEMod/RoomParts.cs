@@ -195,7 +195,7 @@ namespace DCoTEMods
             string sceneMod = Path.Combine(Game.ModsDir(game), Path.GetRelativePath(game, sceneFile));
             var lvl = NafLevel.Load(folder, true);
             byte[] orig = lvl.Original;
-            byte[] data = File.Exists(resMod) && new FileInfo(resMod).Length == orig.Length ? File.ReadAllBytes(resMod) : (byte[])orig.Clone();
+            byte[] data = Textures.WorkCopy(game, Path.GetRelativePath(game, resFile), orig);   // with its replaced textures
             foreach (var vb in lvl.VertexBuffers)
                 Array.Copy(orig, vb.Offset, data, vb.Offset, vb.Count * vb.Stride);   // the vertices start from the game's
             byte[] scene = File.ReadAllBytes(sceneFile);
@@ -256,7 +256,7 @@ namespace DCoTEMods
                         notes.Add($"a part of room {s.Room} ({r.Name}) now reaches outside the room's box: the game may hide it when you look from another room");
                 }
             }
-            Save(resMod, data, orig);
+            Textures.SaveWork(game, Path.GetRelativePath(game, resFile), data, orig);
             Save(sceneMod, touched.Count > 0 ? scene : null, null);
             return notes.Distinct().ToList();
         }

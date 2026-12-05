@@ -60,6 +60,9 @@
 | ✅ | Textures: view every texture of a `.pc.xbd`, `.pc.naf` or `.bmp`, see which models use it, replace it or restore it, written to the mods folder |
 | ✅ | The main menu background and the other screens (inventory, journal, item icons, font, blood on the screen) are textures in `common.pc.xbd`; the Textures screen names them and lists them under Show: Menus and Screens. The loose `MainMenu` files are not read by the game |
 | 🧪 | Replaced level textures in the game |
+| 🧪 | Larger textures than the game's (`texture replace --size picture`, Editor Settings > Replacement Size): the file reads back with the new size and moved pieces keep it. High resolution texture packs for the game replace these files the same way. Not yet seen in the game |
+| 🧪 | Removing props, items, room parts and pieces (shrunk to nothing, with their collision), and copies of single items |
+| ✅ | Studio: File menu, Editor Settings (startup, view defaults, snap steps, script editor, textures), the camera kept per level, camera bookmarks, and Put Back for moved script markers |
 | ❓ | New areas. These need geometry (`.naf`), navigation (`.AI*`) and packed data (`.xbd`); a long way off |
 
 ## Text

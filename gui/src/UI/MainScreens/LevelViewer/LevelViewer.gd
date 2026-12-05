@@ -14,9 +14,9 @@ const Gizmo := preload("res://src/UI/MainScreens/LevelViewer/Gizmo.gd")
 const CHANGED_COLOR := Color("ffd07b")
 const TOOLS := [
 	[Gizmo.Mode.SELECT, "res://assets/graphics/icons/ToolSelect.svg", "Select (Q): click a prop to pick it"],
-	[Gizmo.Mode.MOVE, "res://assets/graphics/icons/ToolMove.svg", "Move (W): drag an arrow to move along it, the square to slide over the floor. Hold Ctrl to snap to 10 cm"],
-	[Gizmo.Mode.ROTATE, "res://assets/graphics/icons/ToolRotate.svg", "Turn (E): the green ring turns about the vertical, the red one tilts about X, the blue one rolls about Y. Hold Ctrl to snap to 15 degrees"],
-	[Gizmo.Mode.SCALE, "res://assets/graphics/icons/ToolScale.svg", "Scale (R): drag a cube, away from the middle to grow. Hold Ctrl to snap to 0.1"],
+	[Gizmo.Mode.MOVE, "res://assets/graphics/icons/ToolMove.svg", "Move (W): drag an arrow to move along it, the square to slide over the floor. Hold Ctrl to snap (the steps are in Editor Settings)"],
+	[Gizmo.Mode.ROTATE, "res://assets/graphics/icons/ToolRotate.svg", "Turn (E): the green ring turns about the vertical, the red one tilts about X, the blue one rolls about Y. Hold Ctrl to snap (the steps are in Editor Settings)"],
+	[Gizmo.Mode.SCALE, "res://assets/graphics/icons/ToolScale.svg", "Scale (R): drag a cube, away from the middle to grow. Hold Ctrl to snap (the steps are in Editor Settings)"],
 ]
 
 enum ViewMenu { TEXTURES, LIGHTING, LIGHTMAPS, ROOMS, OBJECTS, WIREFRAME, FRAME, ISOLATE, HELPERS, ANIMATED, MARKERS, COLLISION }
@@ -58,6 +58,9 @@ var _triggers := {}          # script key -> what starts it (ScriptMarkers.trigg
 var _pending_point := {}     # show_point waiting for a level: {folder, pos (cm), tried: [level names]}
 var _collision: MeshInstance3D   # the collision points of the level (View > Collision Points)
 var _collision_level := ""
+var _level_inspected := false   # the Inspector shows the level's summary (refreshed when moves or markers change)
+var _bookmarks_menu: PopupMenu
+var _kept_camera := []      # the camera's place last kept for this level (_keep_camera)
 var _select_sources := []   # scripts LevelAdd just wrote: their marker is picked when the markers are made
 const SPIN_KEYS := ["x", "y", "z", "turn", "tilt", "roll", "scale"]
 const MOVE_INDEX := {"x": 0, "y": 1, "z": 2, "turn": 3, "scale": 4, "tilt": 5, "roll": 6}
@@ -80,6 +83,11 @@ const MOVE_INDEX := {"x": 0, "y": 1, "z": 2, "turn": 3, "scale": 4, "tilt": 5, "
 
 
 func _ready() -> void:
+	var keep := Timer.new()
+	keep.wait_time = 2.0
+	keep.autostart = true
+	keep.timeout.connect(_keep_camera)
+	add_child(keep)
 	add_to_group("levels_screen")
 	Global.textures_changed.connect(func(rel: String) -> void:
 		# the level geometry, its objects or the shared objects: convert the level again (now if it is open)
@@ -136,7 +144,15 @@ func _ready() -> void:
 	popup.add_check_item("Wireframe", ViewMenu.WIREFRAME)
 	popup.add_separator()
 	popup.add_item("Frame Selection", ViewMenu.FRAME, KEY_F)
+	# camera bookmarks, as in other level editors: Ctrl+1..9 keeps the view, 1..9 goes back to it (per level)
+	_bookmarks_menu = PopupMenu.new()
+	_bookmarks_menu.name = "Bookmarks"
+	_bookmarks_menu.id_pressed.connect(_on_bookmarks_menu)
+	popup.add_child(_bookmarks_menu)
+	popup.add_submenu_node_item("Bookmarks", _bookmarks_menu)
+	popup.about_to_popup.connect(_sync_bookmarks_menu)
 	popup.id_pressed.connect(_on_view_menu)
+	_view_defaults()
 	for key in _show:
 		var v := Global.cmd_arg(key)
 		if v != "":
@@ -325,6 +341,8 @@ func _make_markers(points: Array) -> void:
 		return
 	top.visible = _show["markers"]
 	_fill_tree()
+	if _level_inspected:
+		_inspect_prop("")
 	if not _select_sources.is_empty():
 		var want_src := _select_sources
 		_select_sources = []
@@ -356,6 +374,10 @@ func _make_markers(points: Array) -> void:
 			editor.record_marker(m, from)
 			_on_marker_moved(m, from, to)
 			print("test marker move: ", (m.get_meta("marker") as Dictionary)["pos"], " ", (m.get_meta("marker") as Dictionary)["sources"], " from ", from, " to ", to)
+		print("test marker state: ", (m.get_meta("marker") as Dictionary).get("orig", "no orig"), " moved markers ", moved_markers().size())
+		if Global.cmd_arg("marker-back") != "":   # --marker-back=1: put it back after (testing)
+			put_back_marker(m)
+			print("test marker back: ", (m.get_meta("marker") as Dictionary)["pos"], " ", (m.get_meta("marker") as Dictionary).get("orig", "no orig"), " moved markers ", moved_markers().size())
 
 
 func _marker(p: Dictionary, at: Vector3) -> MeshInstance3D:
@@ -541,6 +563,7 @@ func _pick_marker(at: Vector2) -> bool:
 
 
 func _inspect_marker(node: Node3D) -> void:
+	_level_inspected = false
 	var p: Dictionary = node.get_meta("marker")
 	var kind: String = p["kind"]
 	var pos: Vector3 = p["pos"]
@@ -562,7 +585,10 @@ func _inspect_marker(node: Node3D) -> void:
 		["Y (m)", "%.2f" % (pos.y / 100), "The game's Y", set_axis.bind(1)],
 		["Z (m)", "%.2f" % (pos.z / 100), "Up", set_axis.bind(2)],
 		["In the script", "MakePoint(%sF, %sF, %sF)" % [ScriptMarkers._num(pos.x), ScriptMarkers._num(pos.y), ScriptMarkers._num(pos.z)], "Centimetres, as the script has it"]]
-	if p.get("yours", false):
+	if p.has("orig"):
+		var o: Vector3 = p["orig"]
+		rows.append(["Moved from (m)", "%.2f, %.2f, %.2f" % [o.x / 100, o.y / 100, o.z / 100], "Where the game's own script has it"])
+	elif p.get("yours", false):
 		rows.append(["Yours", "Not in the game's own scripts", "Added or changed in this project"])
 	# what makes the scripts with this point run
 	var runs := []
@@ -583,10 +609,44 @@ func _inspect_marker(node: Node3D) -> void:
 		buttons.append(["%s, line %d" % [rel.get_file(), line], func() -> void: Global.open_script(rel, line), rel])
 	var move_text := "Drag it with the move handles (W) or type X, Y and Z above: the MakePoint on %s rewritten, and the scripts saved. Build to try it in the game." % ("its script line is" if n == 1 else "all %d script lines is" % n)
 	var sections := [{"name": "Script Marker", "rows": rows, "text": ScriptMarkers.CONTEXT.get(kind, "")},
-		{"name": "Moving It", "text": move_text},
+		{"name": "Moving It", "text": move_text, "buttons": [["Put Back", put_back_marker.bind(node), "Where the game's own script has it, in every script line above (Ctrl+Z undoes it)"]] if p.has("orig") else []},
 		{"name": "What Runs It", "text": ScriptMarkers.TRIGGER_NOTE if not runs.is_empty() else "Nothing in this level's scripts starts the script with this point: it may run when the level loads, or be started by the game itself.", "buttons": runs.slice(0, 10)},
 		{"name": "Scripts (%d)" % n, "buttons": buttons}]
 	Global.inspect_info({"title": _label(node), "sections": sections}, self)
+
+
+## Puts a moved script marker back where the game's own script has it.
+func put_back_marker(node: Node3D) -> void:
+	if not is_instance_valid(node):
+		return
+	var p: Dictionary = node.get_meta("marker")
+	if not p.has("orig"):
+		return
+	var at := PropEditor.to_godot((p["orig"] as Vector3) / 100.0) + (node.get_meta("offset", Vector3.ZERO) as Vector3)
+	var from := node.global_position
+	node.global_position = at
+	editor.record_marker(node, from)
+	_on_marker_moved(node, from, at)
+
+
+## The script markers moved from where the game has them.
+func moved_markers() -> Array:
+	var r := []
+	var top := markers_node()
+	if top:
+		for n in top.find_children("*", "Node3D", true, false):
+			if n.has_meta("marker") and (n.get_meta("marker") as Dictionary).has("orig"):
+				r.append(n)
+	return r
+
+
+## Props, items, room parts and pieces put back, copies deleted, removed things brought back, and (with markers)
+## the moved script markers put back: everything this level's Levels screen changed.
+func put_back_everything(markers := true) -> void:
+	editor.put_back_all()
+	if markers:
+		for n in moved_markers():
+			put_back_marker(n)
 
 
 ## A marker was dragged or typed to a new place: rewrites the MakePoint of each script line that has it (through
@@ -606,8 +666,17 @@ func _on_marker_moved(node: Node3D, _from: Vector3, to: Vector3) -> void:
 			errors.append(e)
 	if not errors.is_empty():
 		Global.log_error("Moving the point: " + "; ".join(errors))
+	if not p.get("yours", false) and not p.has("orig"):
+		p["orig"] = p["pos"]   # the game's own place, for Put Back
 	p["pos"] = cm
-	if not p.get("yours", false):
+	if p.has("orig") and (p["orig"] as Vector3).distance_to(cm) < 0.5:
+		p.erase("orig")   # back where the game has it
+		p["yours"] = false
+		node.set_meta("label", marker_label(p))
+		for l in node.get_children():
+			if l is Label3D:
+				(l as Label3D).text = marker_label(p)
+	elif not p.get("yours", false):
 		p["yours"] = true
 		node.set_meta("label", marker_label(p))
 		for l in node.get_children():
@@ -675,8 +744,9 @@ func _setup_editing() -> void:
 	_snap_button.toggle_mode = true
 	_snap_button.theme_type_variation = &"FlatButton"
 	_snap_button.focus_mode = Control.FOCUS_NONE
-	_snap_button.tooltip_text = "Snap moves to 10 cm, turns to 15 degrees and scales to 0.1 (or hold Ctrl while dragging)"
+	_snap_button.tooltip_text = "Snap moves, turns and scales to steps (or hold Ctrl while dragging). The steps are in Editor > Editor Settings > Levels"
 	_snap_button.toggled.connect(func(on: bool) -> void: editor.snap = on)
+	_snap_button.button_pressed = Global.get_flag("levels_snap", false)
 	bar.add_child(_snap_button)
 	bar.move_child(_snap_button, i)
 	_undo_button = _tool_button(bar, "res://assets/graphics/icons/Undo.svg", "Undo (Ctrl+Z)", editor.undo)
@@ -689,7 +759,7 @@ func _setup_editing() -> void:
 	_map_button = Button.new()
 	_map_button.text = "Map"
 	_map_button.toggle_mode = true
-	_map_button.button_pressed = true
+	_map_button.button_pressed = Global.get_flag("levels_map", true)
 	_map_button.tooltip_text = "Show the level from above in the corner of the view"
 	_map_button.toggled.connect(func(on: bool) -> void: map.visible = on and _scene != null)
 	bar.add_child(_map_button)
@@ -699,9 +769,18 @@ func _setup_editing() -> void:
 	props_menu.flat = false
 	props_menu.tooltip_text = "The props you moved"
 	Global.drop_below(props_menu.get_popup(), props_menu)
-	props_menu.get_popup().add_item("Put Back All Props of This Level", 0)
-	props_menu.get_popup().add_item("Undo  (Ctrl+Z)", 1)
-	props_menu.get_popup().add_item("Redo  (Ctrl+Shift+Z)", 2)
+	var pp := props_menu.get_popup()
+	pp.add_item("Put Back Everything in This Level...", 3)
+	pp.set_item_tooltip(pp.get_item_index(3), "Every moved prop, item, room part and piece where the game has it, copies deleted, removed things back, and every moved script marker back in its script")
+	pp.add_item("Put Back All Props and Parts...", 0)
+	pp.add_item("Put Back All Script Markers...", 4)
+	pp.add_separator()
+	pp.add_item("Remove Selected from the Level  (Delete)", 5)
+	pp.set_item_tooltip(pp.get_item_index(5), "Takes the selected props, items, room parts or pieces out of the game's level (they show in red in the list); copies are deleted")
+	pp.add_item("Bring Back Selected", 6)
+	pp.add_separator()
+	pp.add_item("Undo  (Ctrl+Z)", 1)
+	pp.add_item("Redo  (Ctrl+Shift+Z)", 2)
 	props_menu.get_popup().id_pressed.connect(_on_props_menu)
 	bar.add_child(props_menu)
 	bar.move_child(props_menu, _map_button.get_index() + 1)
@@ -747,7 +826,7 @@ func _setup_editing() -> void:
 	# the list: only what is moved
 	_moved_only = CheckBox.new()
 	_moved_only.text = "Moved"
-	_moved_only.tooltip_text = "List only the props you moved"
+	_moved_only.tooltip_text = "List only what you changed: moved, copied and removed props and parts, and moved or added script markers"
 	_moved_only.toggled.connect(func(_on: bool) -> void: _fill_tree())
 	var frow := HBoxContainer.new()
 	var fbox := filter_edit.get_parent()
@@ -819,8 +898,23 @@ func _tool_button(bar: Node, icon_path: String, tip: String, action: Callable) -
 
 
 func _on_props_menu(id: int) -> void:
+	var ask := func(text: String, ok: String, action: Callable) -> void:
+		if Global.get_flag("confirm_put_back_all", true):
+			Global.confirm.call(text, ok, action)
+		else:
+			action.call()
 	if id == 0:
-		Global.confirm.call("Put every moved prop of %s back where the game has it?" % level, "Put Back All", editor.put_back_all)
+		ask.call("Put every moved prop and part of %s back where the game has it, and delete its copies?" % level, "Put Back All", editor.put_back_all)
+	elif id == 3:
+		ask.call("Put everything in %s back as the game has it: moved, removed and copied props and parts, and %d moved script marker(s)?" % [level, moved_markers().size()], "Put Back Everything", put_back_everything)
+	elif id == 4:
+		ask.call("Put %d moved script marker(s) of %s back where the game's scripts have them?" % [moved_markers().size(), level], "Put Back Markers", func() -> void:
+			for n in moved_markers():
+				put_back_marker(n))
+	elif id == 5:
+		editor.remove_selection(true)
+	elif id == 6:
+		editor.remove_selection(false)
 	elif id == 1:
 		editor.undo()
 	elif id == 2:
@@ -1085,6 +1179,8 @@ func _on_moves_changed() -> void:
 	if editor.selected != "":
 		show_move(editor.selected, editor.move_of(editor.selected))
 		_inspect_prop(editor.selected)
+	elif _level_inspected:
+		_inspect_prop("")
 
 
 func _prop_label(id: String) -> String:
@@ -1094,10 +1190,25 @@ func _prop_label(id: String) -> String:
 func _inspect_prop(id: String) -> void:
 	if id == "":
 		if level != "" and _scene:
+			var counts := {"moved": 0, "copies": 0, "removed": 0}
+			for k: String in editor.level_moves():
+				if PropEditor.is_copy(k):
+					counts["copies"] += 1
+				elif editor.is_removed(k):
+					counts["removed"] += 1
+				else:
+					counts["moved"] += 1
+			var nm := moved_markers().size()
+			var any: bool = counts["moved"] + counts["copies"] + counts["removed"] + nm > 0
 			Global.inspect_info({"title": level, "sections": [{"name": "Level", "rows": [["Rooms", str(_count("rooms"))],
-				["Objects", str(_count("objects"))], ["Props moved", str(editor.level_moves().size())]],
-				"text": "Click a prop, or a part of a room (a barrier, a rock, a wall), in the view, on the map or in the list to move, turn or scale it."}]}, self)
+				["Objects", str(_count("objects"))], ["Moved", str(counts["moved"]), "Props, items, room parts and pieces (amber in the list)"],
+				["Copies", str(counts["copies"]), "Added copies (green in the list)"], ["Removed", str(counts["removed"]), "Taken out of the level (red in the list)"],
+				["Markers moved", str(nm), "Script markers moved from where the game's scripts have them"]],
+				"text": "Click a prop, or a part of a room (a barrier, a rock, a wall), in the view, on the map or in the list to move, turn or scale it. Changes to props and parts show in the game in a New Game: a saved game keeps where things were."}
+				] + ([{"name": "Put Back", "buttons": [["Put Back Everything...", _on_props_menu.bind(3), "Everything in this level as the game has it"]]}] if any else [])}, self)
+			_level_inspected = true
 		return
+	_level_inspected = false
 	if not editor.also.is_empty():
 		_inspect_selection()
 		return
@@ -1105,6 +1216,9 @@ func _inspect_prop(id: String) -> void:
 	var m := editor.move_of(id)
 	var lv := level
 	var back_button := ["Put Back", func() -> void: editor.put_back(id), "Where the game has it (Ctrl+Z undoes it)"]
+	var removed := editor.is_removed(id)
+	var remove_button := ["Bring Back" if removed else "Remove from Level", func() -> void:
+		editor.remove_selection(not removed), "Put it back in the level" if removed else "Take it out of the game's level, with its collision (Delete; Ctrl+Z brings it back). It shows in red in the list"]
 	var set_value := func(index: int, t: String) -> void:
 		t = t.strip_edges().trim_suffix("°").trim_suffix("m").strip_edges()
 		if not t.is_valid_float() or editor.selected != id:
@@ -1130,26 +1244,27 @@ func _inspect_prop(id: String) -> void:
 	if PropEditor.is_copy(id):
 		var src := PropEditor.copy_of(id)
 		var sp := editor.entry(src)
-		rows[1] = ["Number", id, "Copy k of object n: C<n>-<k> (dcotemod model move)"]
+		rows[1] = ["Number", id, "Copy k of object n, C<n>-<k>, or of item n.i, C<n>.<i>-<k> (dcotemod model move)"]
 		rows[2] = ["Parts", str(sp.get("shapes", 0))]
 		rows[3] = ["Copy of (m)", "%.1f, %.1f, %.1f" % [sp.get("mid", Vector3.ZERO).x, sp.get("mid", Vector3.ZERO).y, sp.get("mid", Vector3.ZERO).z], "Where the game has the object it copies; the move is from there"]
 		rows[4] = ["Size (m)", "%.1f, %.1f, %.1f" % [sp.get("size", Vector3.ZERO).x, sp.get("size", Vector3.ZERO).y, sp.get("size", Vector3.ZERO).z]]
+		rows.insert(0, ["Name", _prop_label(id), "Type a name for the copy and press Enter (kept in the project). Empty: the original's name and its number", func(t: String) -> void: editor.set_custom_name(id, t)])
 		Global.inspect_info({"title": _prop_label(id), "sections": [{"name": "Copy", "rows": rows,
-			"text": "A second copy of Object %s, added to the end of the level's object list in its copy in the mods folder. It draws the same meshes in another place. Experimental: the game's collision and scripts don't know it, so you walk through it and nothing moves it." % src},
+			"text": "A copy of %s, added to the end of the level's object list in its copy in the mods folder. It draws the same meshes in another place. Experimental: the game's collision and scripts don't know it, so you walk through it and nothing moves it. Start a New Game to see it." % _prop_label(src)},
 			{"name": "Links", "buttons": [
 				["Delete This Copy", func() -> void: editor.delete_copy(id), "Remove it from the level (Ctrl+Z brings it back)"],
-				["Object %s" % src, func() -> void:
+				[_prop_label(src), func() -> void:
 					editor.select(src)
-					frame_selected(), "Pick the object it copies"],
-				["Object %s in Models" % src, func() -> void:
+					frame_selected(), "Pick what it copies"],
+				["Object %s in Models" % src.get_slice(".", 0), func() -> void:
 					Global.main_screen_requested.emit("Models")
-					get_tree().call_group("models_screen", "show_object", lv, src, "Object %s" % src),
+					get_tree().call_group("models_screen", "show_object", lv, src.get_slice(".", 0), "Object %s" % src.get_slice(".", 0)),
 					"The whole object in 3D, with its textures and export"]]}]}, self)
 		return
 	if room:
 		Global.inspect_info({"title": _prop_label(id), "sections": [{"name": "Room Part" if id.contains(".") else "Room", "rows": rows,
-			"text": "A connected piece of the level's scenery. Type a value and press Enter, or drag the handles in the view. Moves are saved at once, in copies of the level's NifExport files in the game's mods folder. Its baked lighting and its collision move with it (see Collision in the docs)."},
-			{"name": "Links", "buttons": ([back_button] if editor.is_moved(id) else []) + [
+			"text": ("Removed from the level: the game draws it shrunk to nothing, and its collision goes with it. " if removed else "") + "A connected piece of the level's scenery. Type a value and press Enter, or drag the handles in the view. Moves are saved at once, in copies of the level's NifExport files in the game's mods folder. Its baked lighting and its collision move with it (see Collision in the docs). Start a New Game to see it."},
+			{"name": "Links", "buttons": ([back_button] if editor.is_moved(id) else []) + [remove_button] + [
 				["Textures of the Level Geometry", func() -> void:
 					Global.main_screen_requested.emit("Textures")
 					get_tree().call_group("textures_screen", "show_file", "Backgrounds\\%s\\NifExport.pc.naf" % lv, 0, ""),
@@ -1165,8 +1280,8 @@ func _inspect_prop(id: String) -> void:
 			get_tree().call_group("script_editor", "find_in_files", gname),
 			"Every script line that names it (opening, locking or hiding it)"])
 	Global.inspect_info({"title": _prop_label(id), "sections": [{"name": "Prop", "rows": rows,
-		"text": "Type a value and press Enter, or drag the handles in the view. Moves are saved at once, in the level's copy in the game's mods folder (start a New Game to see them)."},
-		{"name": "Links", "buttons": ([back_button] if editor.is_moved(id) else []) + links + [
+		"text": ("Removed from the level: the game draws it shrunk to nothing, and its collision goes with it. " if removed else "") + "Type a value and press Enter, or drag the handles in the view. Moves are saved at once, in the level's copy in the game's mods folder. Start a New Game to see them: a saved game keeps where things were."},
+		{"name": "Links", "buttons": ([back_button] if editor.is_moved(id) else []) + [remove_button, ["Duplicate  (Ctrl+D)", func() -> void: editor.duplicate_selected(), "A copy of it 1 m to the side, to move anywhere (experimental)"]] + links + [
 			["Object %s in Models" % g, func() -> void:
 				Global.main_screen_requested.emit("Models")
 				get_tree().call_group("models_screen", "show_object", lv, g, "Object %s" % g),
@@ -1190,6 +1305,8 @@ func _inspect_selection() -> void:
 		"text": "They move, turn and scale together: drag the handles on %s, or type a value in the bar under the view and the others change by as much. Ctrl or Shift click in the view or the list adds or takes out one." % _prop_label(editor.selected)},
 		{"name": "Links", "buttons": [
 			["Put Back All %d" % ids.size(), editor.put_back_selection, "Where the game has them, as one step (Ctrl+Z undoes it). %d of them are moved" % moved],
+			["Remove All %d from Level" % ids.size(), editor.remove_selection.bind(true), "Take them out of the game's level (copies are deleted). Ctrl+Z brings them back"],
+			["Bring Back All %d" % ids.size(), editor.remove_selection.bind(false), "Put removed ones back in the level"],
 			["Frame Them", frame_selected, "Show them all in the view"]]}]}, self)
 
 
@@ -1298,6 +1415,20 @@ func _on_loaded(scene: Node3D, state: GLTFState, err: int) -> void:
 	_fill_tree()
 	var rooms := _group_node("rooms")
 	camera.frame(_bounds(rooms if rooms else scene))
+	_restore_camera()
+	if Global.cmd_arg("bookmark-test") != "":   # --bookmark-test=1: keep a bookmark, look elsewhere, go back (testing)
+		var before: Array = camera.view_state()
+		var key := KEY_9
+		for ctrl in [true, false]:
+			if not ctrl:
+				camera.set_view_state([0.0, 0.0, 0.0, 0.0, 0.0, before[5], before[6]])
+				print("test bookmark moved away: ", camera.view_state() != before)
+			var e := InputEventKey.new()
+			e.keycode = key
+			e.pressed = true
+			e.ctrl_pressed = ctrl
+			_on_viewport_input(e)
+		print("test bookmark back: ", camera.view_state() == before, " ", _bookmark(9) != null)
 	_set_loaded(true)
 	editor.setup(_group_node("objects"), level, _group_node("rooms"))
 	map.visible = _map_button.button_pressed
@@ -1314,6 +1445,38 @@ func _on_loaded(scene: Node3D, state: GLTFState, err: int) -> void:
 	var room := Global.cmd_arg("room")
 	if room != "":
 		_select_by_name(room)
+
+
+## Editor Settings > Levels: what a level shows when it opens.
+func _view_defaults() -> void:
+	for v: Array in preload("res://src/UI/Dialogs/EditorSettings.gd").LEVEL_VIEW:
+		if _show.has(v[0]):
+			_show[v[0]] = Global.get_flag("levels_" + v[0], v[3])
+	camera.look_speed = Global.get_number("levels_mouse_look", 1.0)
+
+
+## Where you last looked from in this level (Editor Settings > Remember Where You Were), and the fly speed.
+func _restore_camera() -> void:
+	var speed := Global.get_number("levels_fly_speed", 0.0)
+	if speed > 0:
+		camera.fly_speed = speed
+		camera.speed_changed.emit(speed)
+	_kept_camera = []
+	if Global.get_flag("levels_remember_camera", true) and Global.cmd_arg("prop") == "" and Global.cmd_arg("room") == "":
+		var st = Global.get_kept("camera", level.to_upper(), null)
+		if st is Array and (st as Array).size() >= 7:
+			camera.set_view_state(st)
+			_kept_camera = st
+
+
+## Every couple of seconds: keeps where the camera is, when it moved.
+func _keep_camera() -> void:
+	if _scene == null or level == "" or not is_visible_in_tree() or not Global.get_flag("levels_remember_camera", true):
+		return
+	var st: Array = camera.view_state()
+	if st != _kept_camera:
+		_kept_camera = st
+		Global.set_kept("camera", level.to_upper(), st)
 
 
 func _set_loaded(loaded: bool) -> void:
@@ -1483,16 +1646,34 @@ func _fill_tree() -> void:
 			continue
 		var gi := content.create_item(root)
 		_check_item(gi, group.capitalize(), g, FOLDER_ICON)
+		# copies are listed right under what they copy
+		var copies := {}
+		if group == "objects":
+			for child in g.get_children():
+				if child.has_meta("copy"):
+					var src := PropEditor.copy_of(String(child.get_meta("prop_id")))
+					if not copies.has(src):
+						copies[src] = []
+					copies[src].append(child)
+		var add_copies := func(parent: TreeItem, src: String) -> void:
+			for c: Node3D in copies.get(src, []):
+				var cl := _label(c)
+				if filter == "" or cl.to_lower().contains(filter):
+					_check_item(content.create_item(parent), cl, c, OBJECT_ICON)
 		for child in g.get_children():
 			var node := child as Node3D
-			var children := node.get_children().filter(func(c: Node) -> bool: return c is Node3D)
+			if node.has_meta("copy"):
+				continue
+			var children := node.get_children().filter(func(c: Node) -> bool: return c is Node3D and not c.has_meta("copy"))
 			var label := _label(node)
 			var moved_only := _moved_only != null and _moved_only.button_pressed
-			if group == "objects" and moved_only and not editor.group_touched(String(node.get_meta("prop_id", ""))):
+			var gid := String(node.get_meta("prop_id", ""))
+			var has_copies := copies.keys().any(func(k: String) -> bool: return k == gid or k.begins_with(gid + "."))
+			if group == "objects" and moved_only and not editor.group_touched(gid) and not has_copies:
 				continue
 			if group == "rooms" and moved_only and not editor.group_touched(String(node.get_meta("prop_id", "-"))):
 				continue
-			if group == "markers" and moved_only:
+			if group == "markers" and moved_only and not node.find_children("*", "Node3D", true, false).any(func(c: Node) -> bool: return c.has_meta("marker") and ((c.get_meta("marker") as Dictionary).get("yours", false))):
 				continue
 			if group == "rooms":
 				# a room's parts sit under its pivot ("Pivot R3"), one pivot each
@@ -1506,24 +1687,31 @@ func _fill_tree() -> void:
 					var cl := _label(c)
 					if filter != "" and not cl.to_lower().contains(filter) and not label.to_lower().contains(filter):
 						continue
-					if moved_only and not editor.is_moved(String(c.get_meta("prop_id", ""))):
+					var cid := String(c.get_meta("prop_id", ""))
+					if moved_only and not editor.is_moved(cid) and not copies.has(cid) \
+							and not (c.has_meta("marker") and (c.get_meta("marker") as Dictionary).get("yours", false)):
 						continue
 					any = true
 					_check_item(content.create_item(oi), cl, c, OBJECT_ICON)
+					add_copies.call(oi, cid)
 				oi.collapsed = filter == "" and not moved_only
-				if not any:
+				if not any and not has_copies:
 					oi.free()
+				elif group == "objects":
+					add_copies.call(gi, gid)
 			else:
 				if filter != "" and not label.to_lower().contains(filter):
 					continue
 				_check_item(content.create_item(gi), label, node, ROOM_ICON)
+				if group == "objects":
+					add_copies.call(gi, gid)
 	_filling = false
 	_mark_tree()
 	if editor and editor.selected != "":
 		_tree_follow.call_deferred(editor.selected)   # a list made again picks the selection again
 
 
-## Moved props in amber, with their move in the tooltip.
+## Moved props and script markers in amber, copies in green, removed things in red, with what changed in the tooltip.
 func _mark_tree() -> void:
 	if editor == null:
 		return
@@ -1533,12 +1721,24 @@ func _mark_tree() -> void:
 		if node is Node3D and (node as Node3D).has_meta("prop_id"):
 			var id := String(node.get_meta("prop_id"))
 			var moved := editor.is_moved(id) or (not id.contains(".") and editor.group_touched(id))
-			Global.mark_changed(it, moved)
+			var state := "new" if PropEditor.is_copy(id) else "removed" if editor.is_removed(id) else "changed" if moved else ""
+			Global.mark_state(it, state)
+			if state == "new" and it.get_text(0) != _label(node):
+				it.set_text(0, _label(node))   # renamed
 			var tip := "Double-click to frame it. Click it in the view to move it"
-			if editor.is_moved(id):
+			if state == "removed":
+				tip = "Removed from the level (Bring Back in the Inspector or the Props menu)\n" + tip
+			elif state == "new":
+				tip = "A copy you added (rename it in the Inspector)\n" + tip
+			if editor.is_moved(id) and state != "removed":
 				var m := editor.move_of(id)
 				tip = "Moved %.2f, %.2f, %.2f m, turned %d°, tilted %d°, rolled %d°, scale %.2f\n" % [m[0], m[1], m[2], int(m[3]), int(m[5]), int(m[6]), m[4]] + tip
 			it.set_tooltip_text(0, tip)
+		elif node is Node3D and (node as Node3D).has_meta("marker"):
+			var p: Dictionary = node.get_meta("marker")
+			Global.mark_state(it, "changed" if p.has("orig") else "new" if p.get("yours", false) else "")
+			if p.has("orig"):
+				it.set_tooltip_text(0, "Moved from where the game's script has it (Put Back in the Inspector)")
 		it = it.get_next_in_tree()
 	if map:
 		map.queue_redraw()
@@ -1548,6 +1748,8 @@ func _mark_tree() -> void:
 func _label(node: Node) -> String:
 	if node.has_meta("label"):
 		return String(node.get_meta("label"))
+	if node.has_meta("copy") and editor:
+		return editor.label(String(node.get_meta("prop_id")))
 	var n := String(node.name)
 	# props and items: the game's name when it has one (dcotemod level names)
 	if n.begins_with("Item "):
@@ -1736,13 +1938,81 @@ func _on_viewport_input(event: InputEvent) -> void:
 	if event is InputEventKey and (event as InputEventKey).pressed and (event as InputEventKey).keycode == KEY_F:
 		frame_selected()
 		viewport_container.accept_event()
+		return
+	if event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo:
+		var k := event as InputEventKey
+		if k.keycode >= KEY_1 and k.keycode <= KEY_9 and not k.alt_pressed and not k.shift_pressed:
+			if k.ctrl_pressed:
+				bookmark_view(k.keycode - KEY_0)
+			else:
+				go_to_bookmark(k.keycode - KEY_0)
+			viewport_container.accept_event()
+
+
+# ---- camera bookmarks -------------------------------------------------------------------------------
+
+func _bookmark(n: int) -> Variant:
+	return Global.get_kept("bookmarks", "%s/%d" % [level.to_upper(), n], null) if level != "" else null
+
+
+## Keeps where the camera is as bookmark n (1 to 9) of this level.
+func bookmark_view(n: int) -> void:
+	if _scene == null:
+		return
+	Global.set_kept("bookmarks", "%s/%d" % [level.to_upper(), n], camera.view_state())
+	Global.log_message("Bookmark %d kept for %s: press %d in the view to come back here." % [n, level, n])
+
+
+## Moves the camera to bookmark n of this level, if there is one.
+func go_to_bookmark(n: int) -> void:
+	var st = _bookmark(n)
+	if st is Array and (st as Array).size() >= 7:
+		camera.set_view_state(st)
+		_update_overlay()
+	elif _scene != null:
+		Global.log_message("No bookmark %d in %s yet: Ctrl+%d keeps the view as one." % [n, level, n])
+
+
+func _sync_bookmarks_menu() -> void:
+	_bookmarks_menu.clear()
+	var any := false
+	for n in range(1, 10):
+		if _bookmark(n) != null:
+			any = true
+			_bookmarks_menu.add_item("Go to Bookmark %d  (%d)" % [n, n], n)
+	if not any:
+		_bookmarks_menu.add_item("No bookmarks yet", 0)
+		_bookmarks_menu.set_item_disabled(0, true)
+	_bookmarks_menu.add_separator()
+	var free := 0
+	for n in range(1, 10):
+		if _bookmark(n) == null:
+			free = n
+			break
+	_bookmarks_menu.add_item("Keep This View as a Bookmark  (Ctrl+1..9)", 100)
+	_bookmarks_menu.set_item_disabled(_bookmarks_menu.get_item_index(100), free == 0 or _scene == null)
+	_bookmarks_menu.set_item_metadata(_bookmarks_menu.get_item_index(100), free)
+	if any:
+		_bookmarks_menu.add_item("Forget All Bookmarks of This Level", 101)
+
+
+func _on_bookmarks_menu(id: int) -> void:
+	if id >= 1 and id <= 9:
+		go_to_bookmark(id)
+	elif id == 100:
+		bookmark_view(int(_bookmarks_menu.get_item_metadata(_bookmarks_menu.get_item_index(100))))
+	elif id == 101:
+		for n in range(1, 10):
+			if _bookmark(n) != null:
+				Global.config.erase_section_key("bookmarks", "%s/%d" % [level.to_upper(), n])
+		Global.config.save(Global.SETTINGS_PATH)
 
 
 func _update_overlay() -> void:
 	if _scene == null:
 		overlay.text = "Pick a level on the left.\nThe first time, it is converted from the game's files (a few seconds)."
 		return
-	overlay.text = "Right mouse: look, W A S D Q E: fly (Shift faster), wheel: speed %.1f m/s\nMiddle mouse: orbit, Shift + middle: pan, wheel: zoom, F: frame selection\nLeft click: pick a prop. Q W E R: select, move, turn, scale. Ctrl+Z: undo" % camera.fly_speed
+	overlay.text = "Right mouse: look, W A S D Q E: fly (Shift faster), wheel: speed %.1f m/s\nMiddle mouse: orbit, Shift + middle: pan, wheel: zoom, F: frame selection, Ctrl+1..9 / 1..9: bookmark / go back\nLeft click: pick a prop. Q W E R: select, move, turn, scale. Ctrl+Z: undo" % camera.fly_speed
 
 
 func _exit_tree() -> void:

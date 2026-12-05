@@ -9,7 +9,8 @@
 ## (R3.12, a connected piece of the scenery such as a road barrier or a rock), and the level file has a node per part
 ## ("Part R3.12", which Godot names Part R3_12).
 ## Moves are in the game's units: metres along its X, Y and Z (Z up), degrees about the vertical (turn), a scale,
-## and degrees about the game's X (tilt) and Y (roll): [x, y, z, turn, scale, tilt, roll].
+## and degrees about the game's X (tilt) and Y (roll), and 1 when it is removed from the level:
+## [x, y, z, turn, scale, tilt, roll, removed].
 extends Node
 
 signal selection_changed(id: String)
@@ -18,10 +19,11 @@ signal moves_written   ## the moves are in the level's copy (after the last "mod
 signal built
 
 const Gizmo := preload("res://src/UI/MainScreens/LevelViewer/Gizmo.gd")
-const NO_MOVE := [0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0]
-const SNAP_MOVE := 0.1
-const SNAP_TURN := 15.0
-const SNAP_SCALE := 0.1
+const NO_MOVE := [0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0]
+# snap steps: Editor Settings > Levels
+static func _snap_move() -> float: return maxf(Global.get_number("snap_move", 0.1), 0.001)
+static func _snap_turn() -> float: return maxf(Global.get_number("snap_turn", 15.0), 0.1)
+static func _snap_scale() -> float: return maxf(Global.get_number("snap_scale", 0.1), 0.001)
 
 var viewer: Node             # the Levels viewer
 var camera: Camera3D
@@ -326,7 +328,8 @@ func _build_rooms(rooms: Node3D) -> void:
 ## HOUSE CLIFFROAD 01".
 func label(id: String) -> String:
 	if is_copy(id):
-		return "Copy %s of Object %s" % [id.get_slice("-", 1), id.substr(1).get_slice("-", 0)]
+		var own := custom_name(id)
+		return own if own != "" else "%s (%s)" % [label(copy_of(id)), id.get_slice("-", 1)]
 	if id.contains("/"):
 		return "Piece %s of Item %s" % [id.get_slice("/", 1), id.get_slice("/", 0)]
 	if is_room(id):
@@ -379,27 +382,30 @@ func _make_copy(id: String) -> Node3D:
 	for c in n.find_children("*", "", true, false):
 		if c.has_meta("prop_id"):
 			c.remove_meta("prop_id")   # its items are moved with the copy, not on their own
-	n.name = "Copy " + id.substr(1)
+	n.name = "Copy " + id.substr(1).replace(".", "-")
 	n.set_meta("prop_id", id)
-	n.set_meta("label", label(id))
+	n.set_meta("copy", true)
 	_objects.add_child(n)
 	pivots[id] = n
-	base[id] = base[copy_of(id)]
+	var e := entry(copy_of(id))
+	# an item's pivot sits in its prop's: a copy sits in the level, at the item's middle
+	base[id] = Transform3D(Basis(), to_godot(e["mid"])) if copy_of(id).contains(".") and not e.is_empty() else base[copy_of(id)]
+	n.visible = true
 	_place(id, move_of(id))
 	return n
 
 
-## Duplicate (Ctrl+D): a copy of the picked prop (of the whole object when an item is picked), 1 m to the side
-## of where it is now, picked so it can be moved at once. Rooms and pieces can't be copied (their shapes are part
-## of the level file's own tables). Returns the copy's id, or "".
+## Duplicate (Ctrl+D): a copy of the picked prop or item, 1 m to the side of where it is now, picked so it can be
+## moved at once. Rooms and pieces can't be copied (their shapes are part of the level file's own tables). Returns
+## the copy's id, or "".
 func duplicate_selected() -> String:
 	if selected == "":
 		Global.log_message("Pick a prop to duplicate first.")
 		return ""
 	if is_room(selected) or selected.contains("/"):
-		Global.log_message("Rooms, room parts and pieces can't be duplicated: only whole objects (see Duplicating in the docs).", Global.LogKind.ERROR)
+		Global.log_message("Rooms, room parts and pieces can't be duplicated: only props and their items (see Duplicating in the docs).", Global.LogKind.ERROR)
 		return ""
-	var src := copy_of(selected.get_slice(".", 0))
+	var src := copy_of(selected)
 	var k := 1
 	while level_moves().has("C%s-%d" % [src, k]):
 		k += 1
@@ -444,10 +450,7 @@ func _write_copy(id: String, m: Array) -> void:
 	if not moves.has(level):
 		moves[level] = {}
 	moves[level][id] = full(m)
-	var set := "%.4f,%.4f,%.4f,%.3f,%.4f" % full(m).slice(0, 5)
-	if not is_zero_approx(m[5]) or not is_zero_approx(m[6]):
-		set += ",%.3f,%.3f" % [m[5], m[6]]
-	_run(PackedStringArray(["model", "move", level, id, "--set", set]), func(code: int, _out: String) -> void:
+	_run(PackedStringArray(["model", "move", level, id, "--set", set_text(m)]), func(code: int, _out: String) -> void:
 		if code != 0:
 			Global.log_error("Saving %s failed. See the Output panel." % id)
 		get_tree().call_group("home_screen", "refresh"))
@@ -490,16 +493,66 @@ func move_of(id: String) -> Array:
 	var m = level_moves().get(id)
 	if m is Array and m.size() >= 4:
 		return [float(m[0]), float(m[1]), float(m[2]), float(m[3]), float(m[4]) if m.size() >= 5 else 1.0,
-			float(m[5]) if m.size() >= 7 else 0.0, float(m[6]) if m.size() >= 7 else 0.0]
+			float(m[5]) if m.size() >= 7 else 0.0, float(m[6]) if m.size() >= 7 else 0.0, float(m[7]) if m.size() >= 8 else 0.0]
 	return NO_MOVE.duplicate()
 
 
 ## A move with any missing values filled in (older callers pass [x, y, z, turn] or five values).
 static func full(m: Array) -> Array:
 	var r := NO_MOVE.duplicate()
-	for i in mini(m.size(), 7):
+	for i in mini(m.size(), 8):
 		r[i] = float(m[i])
 	return r
+
+
+## What dcotemod model move --set takes for a move.
+static func set_text(m: Array) -> String:
+	m = full(m)
+	var set := "%.4f,%.4f,%.4f,%.3f,%.4f" % m.slice(0, 5)
+	if not is_zero_approx(m[5]) or not is_zero_approx(m[6]) or m[7] != 0.0:
+		set += ",%.3f,%.3f" % [m[5], m[6]]
+	if m[7] != 0.0:
+		set += ",1"
+	return set
+
+
+func is_removed(id: String) -> bool:
+	return move_of(id)[7] != 0.0
+
+
+## Takes the selected props, items, parts or pieces out of the level (shrunk to nothing where they are, with their
+## collision), or brings them back: one step to undo. Copies are deleted instead.
+func remove_selection(on := true) -> void:
+	var changes := []
+	for id: String in selection():
+		if is_copy(id):
+			if on:
+				delete_copy(id)
+			continue
+		var m := move_of(id)
+		m[7] = 1.0 if on else 0.0
+		changes.append([id, m])
+	if not changes.is_empty():
+		set_moves(changes)
+
+
+## A copy's own name (the Inspector's Name), kept in the project, or "".
+func custom_name(id: String) -> String:
+	return String(Global.project.get_value("names", level + "/" + id, "")) if Global.has_project and Global.project.has_section_key("names", level + "/" + id) else ""
+
+
+func set_custom_name(id: String, text: String) -> void:
+	if not Global.has_project:
+		Global.log_message("Names are kept in the project: open one first.")
+		return
+	text = text.strip_edges()
+	if text == "":
+		if Global.project.has_section_key("names", level + "/" + id):
+			Global.project.erase_section_key("names", level + "/" + id)
+	else:
+		Global.project.set_value("names", level + "/" + id, text)
+	Global.save_project()
+	moves_changed.emit()
 
 
 ## The turn of a move in the view: tilt about the game's X, roll about its Y, then the turn about the vertical.
@@ -520,7 +573,17 @@ func _place(id: String, m: Array) -> void:
 	if node == null:
 		return
 	var t: Transform3D = base[id]
-	node.transform = Transform3D(basis_of(full(m)), t.origin + to_godot(Vector3(m[0], m[1], m[2])))
+	m = full(m)
+	node.transform = Transform3D(basis_of(m), t.origin + to_godot(Vector3(m[0], m[1], m[2])))
+	# a removed thing is out of the game's level: hidden here too (its row in the list stays, in red)
+	if m[7] != 0.0:
+		node.visible = false
+	elif node.has_meta("removed_hidden"):
+		node.visible = true
+	if m[7] != 0.0:
+		node.set_meta("removed_hidden", true)
+	elif node.has_meta("removed_hidden"):
+		node.remove_meta("removed_hidden")
 
 
 func apply_all() -> void:
@@ -532,7 +595,7 @@ func apply_all() -> void:
 static func _same(a: Array, b: Array) -> bool:
 	a = full(a)
 	b = full(b)
-	for i in 7:
+	for i in 8:
 		if not is_equal_approx(snappedf(a[i], 0.0001), snappedf(b[i], 0.0001)):
 			return false
 	return true
@@ -564,10 +627,7 @@ func set_move(id: String, m: Array, record := true) -> void:
 	if _same(m, NO_MOVE) and not is_copy(id):
 		args.append("--reset")
 	else:
-		var set := "%.4f,%.4f,%.4f,%.3f,%.4f" % m.slice(0, 5)
-		if not is_zero_approx(m[5]) or not is_zero_approx(m[6]):
-			set += ",%.3f,%.3f" % [m[5], m[6]]
-		args += PackedStringArray(["--set", set])
+		args += PackedStringArray(["--set", set_text(m)])
 	_run(args, func(code: int, _out: String) -> void:
 		if code != 0:
 			Global.log_error("Saving the move of %s failed. See the Output panel." % id)
@@ -904,6 +964,9 @@ func handle_input(event: InputEvent) -> bool:
 		if k.ctrl_pressed and k.keycode == KEY_D:
 			duplicate_selected()
 			return true
+		if k.keycode == KEY_DELETE and selected != "" and marker == null:
+			remove_selection()   # copies are deleted; the game's own things are removed (Ctrl+Z brings them back)
+			return true
 		if k.ctrl_pressed or k.alt_pressed or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
 			return false   # W A S D Q E fly while the right button is held
 		var modes := {KEY_Q: Gizmo.Mode.SELECT, KEY_W: Gizmo.Mode.MOVE, KEY_E: Gizmo.Mode.ROTATE, KEY_R: Gizmo.Mode.SCALE}
@@ -964,13 +1027,13 @@ func _drag_to(at: Vector2, snapping: bool) -> void:
 		Gizmo.Handle.X, Gizmo.Handle.Y, Gizmo.Handle.Z:
 			var axis: Vector3 = Gizmo.AXES[_drag["handle"]]
 			var t := _axis_param(o, axis, from, dir) - float(_drag["t0"])
-			world = axis * (snappedf(t, SNAP_MOVE) if snapping else t)
+			world = axis * (snappedf(t, _snap_move()) if snapping else t)
 		Gizmo.Handle.PLANE:
 			var hit = Plane(Vector3.UP, o.y).intersects_ray(from, dir)
 			if hit != null:
 				world = (hit as Vector3) - (_drag["hit0"] as Vector3)
 				if snapping:
-					world = world.snapped(Vector3.ONE * SNAP_MOVE)
+					world = world.snapped(Vector3.ONE * _snap_move())
 		Gizmo.Handle.RING, Gizmo.Handle.RING_X, Gizmo.Handle.RING_Z:
 			# the angle the mouse went round the ring's axis: the turn (vertical), the tilt (the game's X) or the
 			# roll (the game's Y, which is the view's -Z)
@@ -978,7 +1041,7 @@ func _drag_to(at: Vector2, snapping: bool) -> void:
 			var hit = Plane(axis, axis.dot(o)).intersects_ray(from, dir)
 			if hit != null:
 				var d := rad_to_deg(((_drag["hit0"] as Vector3) - o).signed_angle_to((hit as Vector3) - o, axis))
-				d = snappedf(d, SNAP_TURN) if snapping else d
+				d = snappedf(d, _snap_turn()) if snapping else d
 				match int(_drag["handle"]):
 					Gizmo.Handle.RING: m[3] = float(m[3]) + d
 					Gizmo.Handle.RING_X: m[5] = float(m[5]) + d
@@ -986,7 +1049,7 @@ func _drag_to(at: Vector2, snapping: bool) -> void:
 		Gizmo.Handle.UNIFORM:
 			var k := at.distance_to(camera.unproject_position(o)) / float(_drag["d0"])
 			var s := clampf(float(m[4]) * k, 0.05, 20.0)
-			m[4] = snappedf(s, SNAP_SCALE) if snapping else s
+			m[4] = snappedf(s, _snap_scale()) if snapping else s
 	if _drag.has("marker"):
 		(_drag["marker"] as Node3D).global_position = o + world
 		_drag["to"] = o + world

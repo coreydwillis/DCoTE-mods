@@ -318,6 +318,8 @@ func _on_selected() -> void:
 	if it:
 		selected = it.get_metadata(0)
 		Global.select("sound", selected)
+		if Global.get_flag("sound_autoplay", false) and selected != "":   # Editor Settings > Play When Selected
+			Global.play_sound(selected)
 
 
 func _on_activated() -> void:

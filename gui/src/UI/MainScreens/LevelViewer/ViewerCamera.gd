@@ -6,6 +6,7 @@ extends Camera3D
 signal speed_changed(speed: float)
 
 var fly_speed := 8.0
+var look_speed := 1.0   # Editor Settings > Mouse Look Speed
 var orbit_distance := 10.0
 var _looking := false
 var _orbiting := false
@@ -37,6 +38,23 @@ func frame(box: AABB) -> void:
 	far = maxf(1000.0, orbit_distance * 8.0)
 
 
+## Where the camera is, to keep between runs: [x, y, z, yaw, pitch, fly speed, orbit distance].
+func view_state() -> Array:
+	var p := global_position
+	return [snappedf(p.x, 0.01), snappedf(p.y, 0.01), snappedf(p.z, 0.01), snappedf(_yaw, 0.001), snappedf(_pitch, 0.001),
+		snappedf(fly_speed, 0.01), snappedf(orbit_distance, 0.01)]
+
+
+func set_view_state(st: Array) -> void:
+	global_position = Vector3(st[0], st[1], st[2])
+	_yaw = st[3]
+	_pitch = st[4]
+	global_transform.basis = Basis.from_euler(Vector3(_pitch, _yaw, 0))
+	fly_speed = st[5]
+	orbit_distance = st[6]
+	speed_changed.emit(fly_speed)
+
+
 func handle_input(event: InputEvent) -> bool:
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
@@ -64,8 +82,8 @@ func handle_input(event: InputEvent) -> bool:
 	elif event is InputEventMouseMotion:
 		var mm := event as InputEventMouseMotion
 		if _looking:
-			_yaw -= mm.relative.x * 0.004
-			_pitch = clampf(_pitch - mm.relative.y * 0.004, -1.55, 1.55)
+			_yaw -= mm.relative.x * 0.004 * look_speed
+			_pitch = clampf(_pitch - mm.relative.y * 0.004 * look_speed, -1.55, 1.55)
 			global_transform.basis = Basis.from_euler(Vector3(_pitch, _yaw, 0))
 			return true
 		if _orbiting:

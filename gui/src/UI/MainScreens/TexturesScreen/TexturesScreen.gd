@@ -657,7 +657,7 @@ func _update_side() -> void:
 			"A %s in %s. Opens it in the Models screen" % ["character" if u[0] == "character" else "prop", u[1]]])
 	var actions := [["View Large", _view_large, "Open the texture in its own window (resizable)"]]
 	if not font:
-		actions.append(["Replace...", _pick_replacement, "Pick a picture (PNG, JPG, TGA, BMP or WebP). It is resized to this texture's size and saved in its format, in the game's mods folder; the game's own file is not changed"])
+		actions.append(["Replace...", _pick_replacement, "Pick a picture (PNG, JPG, TGA, BMP or WebP). It is saved in this texture's format, in the game's mods folder; the game's own file is not changed. " + ("It keeps its own size (rounded to a power of 2), so a larger picture gives a sharper texture" if Global.get_setting("texture_size", "keep") == "picture" else "It is resized to this texture's size (Editor Settings > Scripts and Media can keep a larger picture's size instead)")])
 	if e["replaced"]:
 		actions.append(["Restore Original", _restore, "Remove your replacement, so the game uses its own texture again"])
 	if _rel.get_extension().to_lower() != "bmp":
@@ -697,7 +697,7 @@ func _replace_with(path: String) -> void:
 	DirAccess.make_dir_recursive_absolute(tmp.get_base_dir())
 	img.save_png(tmp)
 	var e: Dictionary = _entries[_selected]
-	var args := PackedStringArray(["texture", "replace", _rel, str(e["id"]), tmp])
+	var args := PackedStringArray(["texture", "replace", _rel, str(e["id"]), tmp, "--size", Global.get_setting("texture_size", "keep")])
 	if Global.has_project:
 		args += PackedStringArray(["--work", Global.work_dir()])
 	_run(args, _after_change.bind(e["id"]))

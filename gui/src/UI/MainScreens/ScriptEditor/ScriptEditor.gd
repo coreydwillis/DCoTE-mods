@@ -88,6 +88,9 @@ func _on_function_activated(_i: int) -> void:
 func _on_settings_changed(key: String) -> void:
 	if key == "dcotemod":
 		_load_functions()
+	elif key.begins_with("script_"):
+		for rel in docs:
+			apply_editor_settings(docs[rel]["editor"])
 
 
 static func _shortcut(action: String) -> Shortcut:
@@ -225,7 +228,23 @@ func _new_editor() -> CodeEdit:
 	ed.add_comment_delimiter("//", "", true)
 	ed.add_string_delimiter("\"", "\"")
 	ed.syntax_highlighter = _highlighter()
+	apply_editor_settings(ed)
 	return ed
+
+
+## Editor Settings > Scripts: font size, indent, minimap, wrapping, brackets, whitespace.
+static func apply_editor_settings(ed: CodeEdit) -> void:
+	var size := int(Global.get_number("script_font_size", 0))
+	if size > 0:
+		ed.add_theme_font_size_override("font_size", size)
+	else:
+		ed.remove_theme_font_size_override("font_size")
+	ed.indent_size = clampi(int(Global.get_number("script_indent", 4)), 1, 8)
+	ed.minimap_draw = Global.get_flag("script_minimap", true)
+	ed.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY if Global.get_flag("script_wrap", false) else TextEdit.LINE_WRAPPING_NONE
+	ed.auto_brace_completion_enabled = Global.get_flag("script_braces", true)
+	ed.draw_tabs = Global.get_flag("script_whitespace", false)
+	ed.draw_spaces = ed.draw_tabs
 
 
 ## Colours close to Godot's default script theme.

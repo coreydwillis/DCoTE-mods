@@ -5,10 +5,14 @@
 //   dcotemod model move <LEVEL> <n>[.k] --set X,Y,Z,DEG[,F[,TILT,ROLL]]  the whole move at once, replacing an earlier
 //                                                               one; TILT and ROLL turn it about the game's X and Y
 //   dcotemod model move <LEVEL> <n> --reset | --all             put it (or every prop) back
+//   dcotemod model move <LEVEL> <id> --remove | --restore       take it out of the level (shrunk to nothing where it
+//                                                               is, with its collision), or bring it back
 //   dcotemod model move <LEVEL> C<n>-<k> --set ...              copy k of prop n (k = 1, 2, ...): a second copy of the
 //                                                               whole prop, placed by its move from where prop n is in
 //                                                               the game (a zero move keeps it, on top of prop n);
 //                                                               --reset deletes the copy (experimental, see Apply)
+//   dcotemod model move <LEVEL> C<n>.<i>-<k> --set ...          copy k of item i of prop n: the prop's record again,
+//                                                               with everything but the item shrunk to nothing
 //   dcotemod model moves [--json]                               the props moved so far
 //   dcotemod model places <LEVEL> [--pieces] [--rooms]          where each prop and item is: n[.k], middle X,Y,Z and
 //                                                               size W,D,H in metres (the game's own place, before any
@@ -21,7 +25,7 @@
 // the level's .xbd goes to <game>\mods\Resources\Xbox, the same file text edits write, so both are applied together
 // (GameText.Apply calls Apply here). The game's own files are not changed. Moves are listed in
 // <game>\mods\.dcotemod-moves.json in game units (centimetres), degrees and a scale ([x, y, z, turn],
-// [x, y, z, turn, scale] or [x, y, z, turn, scale, tilt, roll]). A moved item turns and scales about the middle of the box its parts fit in, the "middle"
+// [x, y, z, turn, scale], [x, y, z, turn, scale, tilt, roll], or with an eighth value 1 when it is removed). A moved item turns and scales about the middle of the box its parts fit in, the "middle"
 // that places gives; a moved item of a moved prop moves with the prop.
 using System;
 using System.Collections.Generic;
@@ -46,9 +50,12 @@ namespace DCoTEMods
             public Vector3 By; public float Turn;
             public float Scale;   // 0 for none (1)
             public float Tilt, Roll;   // degrees about the game's X and Y, before the turn
+            public bool Removed;       // taken out of the level: shrunk to nothing about its middle (Turn)
             public float Size => Scale == 0 ? 1 : Scale;
-            public bool None => By == Vector3.Zero && Turn == 0 && (Scale == 0 || Scale == 1) && Tilt == 0 && Roll == 0;
-            public JsonArray Json(float unit) => Tilt != 0 || Roll != 0
+            public bool None => By == Vector3.Zero && Turn == 0 && (Scale == 0 || Scale == 1) && Tilt == 0 && Roll == 0 && !Removed;
+            public JsonArray Json(float unit) => Removed
+                ? new JsonArray(By.X / unit, By.Y / unit, By.Z / unit, Turn, Size, Tilt, Roll, 1)
+                : Tilt != 0 || Roll != 0
                 ? new JsonArray(By.X / unit, By.Y / unit, By.Z / unit, Turn, Size, Tilt, Roll)
                 : Scale == 0 || Scale == 1
                 ? new JsonArray(By.X / unit, By.Y / unit, By.Z / unit, Turn)
@@ -90,10 +97,11 @@ namespace DCoTEMods
                 // "n" moves prop n as a whole; "n.k" moves one item of it, node k (dcotemod model places); "Rr" a whole
                 // room and "Rr.k" one part of it (dcotemod model places --rooms)
                 string id = opts.Arg(2, "prop number");
-                if (IsCopy(id, out int copyOf, out _))
+                if (IsCopy(id, out int copyOf, out int copyItem, out _))
                 {
                     var props = XbdLevel.ParseObjects(Chunk(File.ReadAllBytes(file), "DYNL").ToArray(), level);
-                    if (!Exists(props, copyOf.ToString())) throw new ToolException($"{level} has no prop {copyOf} to copy (dcotemod model places {level})");
+                    string what = copyItem < 0 ? copyOf.ToString() : $"{copyOf}.{copyItem}";
+                    if (!Exists(props, what)) throw new ToolException($"{level} has no prop or item {what} to copy (dcotemod model places {level})");
                 }
                 else if (PropPieces.IsPiece(id))
                 {
@@ -116,10 +124,11 @@ namespace DCoTEMods
                     if (opts.Get("set") is string set)
                     {
                         var p = set.Split(',');
-                        if (p.Length < 4 || p.Length > 7 || p.Length == 6 || !p.All(v => float.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out _)))
-                            throw new ToolException("--set takes X,Y,Z,TURN, X,Y,Z,TURN,SCALE or X,Y,Z,TURN,SCALE,TILT,ROLL (metres, degrees, times), such as 0,0,1.5,90,1");
+                        if (p.Length < 4 || p.Length > 8 || p.Length == 6 || !p.All(v => float.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out _)))
+                            throw new ToolException("--set takes X,Y,Z,TURN, X,Y,Z,TURN,SCALE or X,Y,Z,TURN,SCALE,TILT,ROLL[,REMOVED] (metres, degrees, times, 1 for removed), such as 0,0,1.5,90,1");
                         m = new Move { By = new Vector3(F(p[0]), F(p[1]), F(p[2])) * Metre, Turn = ((F(p[3]) % 360) + 360) % 360,
-                                       Scale = p.Length >= 5 ? F(p[4]) : 0, Tilt = p.Length == 7 ? Deg(F(p[5])) : 0, Roll = p.Length == 7 ? Deg(F(p[6])) : 0 };
+                                       Scale = p.Length >= 5 ? F(p[4]) : 0, Tilt = p.Length >= 7 ? Deg(F(p[5])) : 0, Roll = p.Length >= 7 ? Deg(F(p[6])) : 0,
+                                       Removed = p.Length == 8 && F(p[7]) != 0 };
                     }
                     if (opts.Get("by") is string by)
                     {
@@ -132,6 +141,8 @@ namespace DCoTEMods
                         m.Turn = ((m.Turn + F(t)) % 360 + 360) % 360;
                     if (opts.Get("scale") is string sc)
                         m.Scale = m.Size * F(sc);
+                    if (opts.Flag("remove")) m.Removed = true;
+                    if (opts.Flag("restore")) m.Removed = false;
                     if (m.Scale is < 0.01f and not 0 or > 100f) throw new ToolException("the scale is between 0.01 and 100");
                     if (m.None && !IsCopy(id, out _, out _)) mine.Remove(id); else mine[id] = m;   // a copy stays, even unmoved
                 }
@@ -389,14 +400,19 @@ namespace DCoTEMods
             return d;
         }
 
-        /// <summary>"C4-2": copy 2 of prop 4.</summary>
-        public static bool IsCopy(string id, out int of, out int k)
+        /// <summary>"C4-2": copy 2 of prop 4; "C4.62-1": copy 1 of item 62 of prop 4.</summary>
+        public static bool IsCopy(string id, out int of, out int k) => IsCopy(id, out of, out _, out k);
+
+        public static bool IsCopy(string id, out int of, out int item, out int k)
         {
-            of = k = -1;
+            of = item = k = -1;
             if (id.Length < 4 || (id[0] != 'C' && id[0] != 'c')) return false;
             var p = id.Substring(1).Split('-');
-            return p.Length == 2 && int.TryParse(p[0], NumberStyles.None, CultureInfo.InvariantCulture, out of)
-                && int.TryParse(p[1], NumberStyles.None, CultureInfo.InvariantCulture, out k) && k > 0;
+            if (p.Length != 2) return false;
+            var q = p[0].Split('.');
+            if (q.Length > 2 || !int.TryParse(q[0], NumberStyles.None, CultureInfo.InvariantCulture, out of)) return false;
+            if (q.Length == 2 && !int.TryParse(q[1], NumberStyles.None, CultureInfo.InvariantCulture, out item)) return false;
+            return int.TryParse(p[1], NumberStyles.None, CultureInfo.InvariantCulture, out k) && k > 0;
         }
 
         /// <summary>Copies of props, added at the end of the DYNL chunk (at: where its data starts in d): each is the
@@ -410,18 +426,29 @@ namespace DCoTEMods
             int added = 0;
             foreach (var (key, m) in copies)
             {
-                IsCopy(key, out int of, out _);
+                IsCopy(key, out int of, out int itemIndex, out _);
                 var o = props.FirstOrDefault(x => x.Index == of);
                 var root = o?.Nodes.FirstOrDefault(n => n.Parent < 0) ?? o?.Nodes.FirstOrDefault();
                 if (o == null || root == null || o.EndAt <= o.StartAt) continue;
+                var item = itemIndex < 0 ? null : Items(o).FirstOrDefault(n => n.Index == itemIndex);
+                if (itemIndex >= 0 && item == null) continue;
                 byte[] rec = orig.AsSpan(o.StartAt, o.EndAt - o.StartAt).ToArray();
-                var t = Turn(Pivot(o, root), m);
+                // a copy of one item: the rest of the prop's record shrunk to nothing about the item's middle
+                var keep = item == null ? null : Subtree(o, item).Select(n => n.Index).ToHashSet();
+                var pivot = item == null ? Pivot(o, root) : ItemPivot(o, item, Subtree(o, item));
+                var t = Turn(pivot, m);
+                var gone = Turn(pivot, new Move { Removed = true });
+                var world = o.Nodes.ToDictionary(n => n.Index, n => n.World * (keep == null || keep.Contains(n.Index) ? t : gone * t));
                 foreach (var n in o.Nodes)
                 {
                     if (n.LocalAt < 0) continue;
-                    var w = n.World * t;
+                    var w = world[n.Index];
                     int rel = n.LocalAt - o.StartAt;
-                    if (n.Parent < 0) Put(rec, rel, w);   // the top node: its local matrix is its place in the level
+                    // each local matrix from its parent's new place, so the copy is the same whichever the game reads
+                    var local = w;
+                    if (n.Parent >= 0 && world.TryGetValue(n.Parent, out var pw) && Matrix4x4.Invert(pw, out var inv)) local = w * inv;
+                    else if (n.Parent >= 0) local = n.Local;
+                    Put(rec, rel, local);
                     Put(rec, rel + 64, w);
                 }
                 extra.AddRange(rec);
@@ -438,9 +465,12 @@ namespace DCoTEMods
             return r;
         }
 
+        /// <summary>The scale of a removed thing: too small to see or touch, but a matrix the game can still invert.</summary>
+        internal const float Gone = 0.001f;
+
         // row vectors: scaled and turned about the pivot (Z up), then along By
         internal static Matrix4x4 Turn(Vector3 pivot, Move m) =>
-            Matrix4x4.CreateTranslation(-pivot) * Matrix4x4.CreateScale(m.Size) * Matrix4x4.CreateRotationX(m.Tilt * MathF.PI / 180f)
+            Matrix4x4.CreateTranslation(-pivot) * Matrix4x4.CreateScale(m.Removed ? Gone : m.Size) * Matrix4x4.CreateRotationX(m.Tilt * MathF.PI / 180f)
             * Matrix4x4.CreateRotationY(m.Roll * MathF.PI / 180f) * Matrix4x4.CreateRotationZ(m.Turn * MathF.PI / 180f)
             * Matrix4x4.CreateTranslation(pivot + m.By);
 
@@ -501,7 +531,8 @@ namespace DCoTEMods
                                 if (kv.Value is JsonArray a && a.Count >= 4)
                                     m[kv.Key] = new Move { By = new Vector3(a[0].GetValue<float>(), a[1].GetValue<float>(), a[2].GetValue<float>()), Turn = a[3].GetValue<float>(),
                                                            Scale = a.Count >= 5 ? a[4].GetValue<float>() : 0,
-                                                           Tilt = a.Count >= 7 ? a[5].GetValue<float>() : 0, Roll = a.Count >= 7 ? a[6].GetValue<float>() : 0 };
+                                                           Tilt = a.Count >= 7 ? a[5].GetValue<float>() : 0, Roll = a.Count >= 7 ? a[6].GetValue<float>() : 0,
+                                                           Removed = a.Count >= 8 && a[7].GetValue<float>() != 0 };
                         r[lv.Key] = m;
                     }
             }

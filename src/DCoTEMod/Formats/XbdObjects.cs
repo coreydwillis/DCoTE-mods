@@ -94,6 +94,9 @@ namespace DCoTEMods.Formats
         /// <summary>The copy the game reads: a texture replacement in the mods folder has the same layout.</summary>
         internal static string ModCopy(string game, string file)
         {
+            // while a texture of it is larger, the copy laid out as the game's file (Textures.BasePath)
+            string bas = DCoTEMods.Textures.BasePath(game, Path.GetRelativePath(game, file));
+            if (File.Exists(bas)) return bas;
             string mod = Path.Combine(Game.ModsDir(game), Path.GetRelativePath(game, file));
             return File.Exists(mod) ? mod : file;
         }
