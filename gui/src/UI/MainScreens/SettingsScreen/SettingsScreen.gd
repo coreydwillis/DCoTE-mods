@@ -272,7 +272,7 @@ func _inspect() -> void:
 		["Changed", "Yes" if changed else "No"], ["File", current], ["Path", path]], "buttons": buttons}]
 	if it.get_text(3) != "":
 		sections.append({"name": "About", "text": it.get_text(3)})
-	Global.inspect_info({"title": it.get_text(0), "sections": sections})
+	Global.inspect_info({"title": it.get_text(0), "sections": sections}, self)
 
 
 func _reset_selected() -> void:

@@ -28,7 +28,7 @@ namespace DCoTEMods
 
         public static int Run(Options opts)
         {
-            string sub = opts.Arg(0, "texture command (list, info, export, replace, restore, users, changed)");
+            string sub = opts.Arg(0, "texture command (list, info, export, replace, restore, users, index, changed)");
             string game = Game.Locate(opts);
             switch (sub)
             {
@@ -41,10 +41,11 @@ namespace DCoTEMods
                 case "replace": return Replace(game, opts);
                 case "restore": return Restore(game, opts);
                 case "users": return Users(game, Rel(opts.Arg(1, "file")));
+                case "index": return Index(game);
                 case "changed":
                     foreach (var e in Changed(game)) Console.WriteLine(e);
                     return 0;
-                default: throw new ToolException($"unknown texture command '{sub}' (list, info, export, replace, restore, users, changed)");
+                default: throw new ToolException($"unknown texture command '{sub}' (list, info, export, replace, restore, users, index, changed)");
             }
         }
 
@@ -142,6 +143,34 @@ namespace DCoTEMods
         /// <summary>texture users FILE: for each texture, who uses it: "index TAB character|object TAB level TAB label".
         /// A level's own file is read from that level; the geometry file from its level's objects; common.pc.xbd from
         /// every level (slower).</summary>
+        /// <summary>dcotemod texture index: who uses every texture of every level, in one pass, for the
+        /// Textures screen's filters: file, index in it, character or object, level, label (c0 Name, o3).</summary>
+        private static int Index(string game)
+        {
+            var geometry = NafLevel.List(game).ToList();
+            foreach (string l in XbdLevel.List(game).ToList())
+            {
+                string real = XbdLevel.Find(game, l);
+                if (real == null) continue;
+                XbdLevel x;
+                try { x = XbdLevel.Load(game, real); }
+                catch (ToolException) { continue; }
+                string bg = geometry.FirstOrDefault(g => string.Equals(g, real, StringComparison.OrdinalIgnoreCase));
+                foreach (var u in x.Uses())
+                {
+                    string file = u.File switch
+                    {
+                        "level" => Path.Combine("Resources", "Xbox", real + ".pc.xbd"),
+                        "common" => Path.Combine("Resources", "Xbox", "common.pc.xbd"),
+                        _ => bg == null ? null : Path.Combine("Backgrounds", bg, NafLevel.ResourceFile),
+                    };
+                    if (file != null)
+                        Console.WriteLine($"{file}	{u.Index}	{u.Kind}	{real}	{u.Label}");
+                }
+            }
+            return 0;
+        }
+
         private static int Users(string game, string rel)
         {
             string name = Path.GetFileName(rel).ToLowerInvariant();

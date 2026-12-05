@@ -534,7 +534,7 @@ func _inspect(verts: int, tris: int, meshes: int, textures: int) -> void:
 	if not character:
 		sections.append(_placement_section())
 	sections.append({"name": "Links", "buttons": buttons})
-	Global.inspect_info({"title": _object_label, "sections": sections})
+	Global.inspect_info({"title": _object_label, "sections": sections}, self)
 
 
 ## Moving the open prop: nudges along each axis (Z is up), a quarter turn, and back to where the game has it. The

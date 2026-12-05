@@ -565,8 +565,27 @@ func open_script(rel: String, line := 0) -> void:
 	script_open_requested.emit(rel.replace("\\", "/"), line)
 
 
+## The main screen shown (Main.show_main_screen), and what each screen last showed in the Inspector, so
+## switching tabs brings back that tab's own selection: the Inspector always shows what is in front.
+var current_screen := ""
+var _by_screen := {}
+
+
 func select(kind: String, rel: String) -> void:
+	_by_screen[current_screen] = ["sel", kind, rel]
 	selection_changed.emit(kind, rel)
+
+
+## Shows the current screen's last selection in the Inspector, or nothing.
+func replay_selection() -> void:
+	var s: Array = _by_screen.get(current_screen, [])
+	if s.is_empty():
+		selection_changed.emit("", "")
+	elif s[0] == "sel":
+		selection_changed.emit(s[1], s[2])
+	else:
+		inspected = s[1]
+		selection_changed.emit("info", str(inspected.get("title", "")))
 
 
 ## What the Inspector shows for kind "info": any screen's selection (a model, a difficulty value, a texture).
@@ -575,7 +594,11 @@ func select(kind: String, rel: String) -> void:
 var inspected := {}
 
 
-func inspect_info(info: Dictionary) -> void:
+## from: the screen sending it. A screen that is not in front is remembered for when it is, not shown.
+func inspect_info(info: Dictionary, from: Node = null) -> void:
+	_by_screen[String(from.name) if from != null else current_screen] = ["info", info]
+	if from != null and not from.is_visible_in_tree():
+		return
 	inspected = info
 	selection_changed.emit("info", str(info.get("title", "")))
 

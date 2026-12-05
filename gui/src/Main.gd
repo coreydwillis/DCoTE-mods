@@ -92,6 +92,8 @@ func show_main_screen(screen_name: String) -> void:
 	for c in main_screen.get_children():
 		c.visible = c == target
 	top_menu.set_main_screen(screen_name)
+	Global.current_screen = screen_name
+	Global.replay_selection()
 
 
 func _update_title() -> void:

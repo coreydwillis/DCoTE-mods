@@ -190,7 +190,7 @@ func _inspect() -> void:
 		buttons.append(["Reset to the Game's Value", _reset_selected, "Put the game's value back in the script"])
 	Global.inspect_info({"title": str(row["label"]), "sections": [
 		{"name": "Difficulty Value", "rows": rows, "buttons": buttons},
-		{"name": "About", "text": str(row["description"])}]})
+		{"name": "About", "text": str(row["description"])}]}, self)
 
 
 func _reset_selected() -> void:

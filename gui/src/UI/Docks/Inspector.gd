@@ -114,6 +114,21 @@ func _show_info() -> void:
 	var info := Global.inspected
 	title.text = str(info.get("title", "Inspector"))
 	icon.texture = info.get("icon", null)
+	if info.get("preview", null) is Texture2D:
+		# a picture (a texture): fitted, double-click runs preview_action (view it large)
+		var pic := TextureRect.new()
+		pic.texture = info["preview"]
+		pic.custom_minimum_size = Vector2(0, 220 * Global.ui_scale())
+		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		pic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		var act: Variant = info.get("preview_action", null)
+		if act is Callable:
+			pic.tooltip_text = "Double-click to view it large"
+			pic.gui_input.connect(func(ev: InputEvent) -> void:
+				if ev is InputEventMouseButton and ev.double_click and ev.button_index == MOUSE_BUTTON_LEFT:
+					(act as Callable).call())
+		content.add_child(pic)
 	for sec: Dictionary in info.get("sections", []):
 		if str(sec.get("name", "")) != "":
 			_category(str(sec["name"]))

@@ -4,15 +4,20 @@
 ## converted once into the app's cache folder; they are the game's art, so they stay on this PC.
 extends HSplitContainer
 
-const KIND_NAMES := {"level": "Levels", "objects": "Level objects", "common": "Shared objects", "menu": "Menus", "font": "Fonts (view only)"}
+const GROUP_NAMES := {"common": "Shared", "menu": "Menus", "font": "Fonts (view only)"}
+const PART_NAMES := {"objects": "Characters and props", "level": "Scenery"}
 const THUMB := 80
+const CHANGED_COLOR := Color("ffd07b")   # what you changed, as on the Sounds screen
+enum Show { ALL, CHARACTERS, PROPS, UNUSED }
 
 var _loaded := false
 var _containers: Array = []      # [kind, rel]
 var _rel := ""                   # the file shown
 var _entries: Array = []         # [{id, w, h, format, mips, size, replaced}]
 var _selected := -1              # index into _entries
-var _users := {}                 # texture id -> [[kind, level, label], ...] (dcotemod texture users)
+var _users := {}                 # texture id -> [[kind, level, label], ...] for the open file
+var _changed := {}               # file -> number of its textures you replaced (dcotemod texture changed)
+var _index := {}                 # file -> {texture id -> [[kind, level, label], ...]} (dcotemod texture index)
 var _shown: Array[int] = []      # grid row -> index into _entries (the filter hides some)
 
 var filter_edit: LineEdit
@@ -20,13 +25,9 @@ var files: Tree
 var title_label: Label
 var grid: ItemList
 var preview: TextureRect
-var info_label: Label
-var replace_button: Button
-var restore_button: Button
-var export_button: Button
 var status_label: Label
 var show_option: OptionButton
-var used_list: ItemList
+var character_option: OptionButton
 var user_chip: Button
 var _user_filter := ""          # only textures a model whose name has this uses (set by the Models screen)
 var _big: Window
@@ -37,13 +38,8 @@ func _ready() -> void:
 	add_to_group("textures_screen")
 	split_offset = 0
 	var left := VBoxContainer.new()
-	left.custom_minimum_size.x = 170
+	left.custom_minimum_size.x = 190
 	add_child(left)
-	filter_edit = LineEdit.new()
-	filter_edit.placeholder_text = "Filter Files"
-	filter_edit.clear_button_enabled = true
-	filter_edit.text_changed.connect(func(_t: String) -> void: _fill_files())
-	left.add_child(filter_edit)
 	files = Tree.new()
 	files.hide_root = true
 	files.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -56,68 +52,54 @@ func _ready() -> void:
 	var middle := VBoxContainer.new()
 	middle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right.add_child(middle)
-	title_label = Label.new()
-	title_label.text = "Pick a file on the left."
-	title_label.clip_text = true
-	title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var head := HBoxContainer.new()
 	middle.add_child(head)
-	head.add_child(title_label)
+	filter_edit = LineEdit.new()
+	filter_edit.placeholder_text = "Search names, numbers and files, e.g. Cultist or 106"
+	filter_edit.clear_button_enabled = true
+	filter_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	filter_edit.custom_minimum_size.x = 200 * Global.ui_scale()
+	filter_edit.text_changed.connect(func(_t: String) -> void: _refilter())
+	head.add_child(filter_edit)
 	show_option = OptionButton.new()
-	for t in ["All textures", "Characters", "Props", "Not used by a model"]:
+	for t in ["All Textures", "Characters", "Props", "Not Used by a Model"]:
 		show_option.add_item(t)
-	show_option.tooltip_text = "Show only the textures characters or props use (level object files), as the Models screen reads them"
-	show_option.item_selected.connect(func(_i: int) -> void: _fill_grid())
+	show_option.tooltip_text = "Only the textures characters or props use, as the Models screen reads them. The list on the left keeps only the files that have some"
+	show_option.item_selected.connect(func(_i: int) -> void: _refilter())
 	head.add_child(show_option)
+	character_option = OptionButton.new()
+	character_option.tooltip_text = "Only one character's textures, in every level"
+	character_option.add_item("All Characters")
+	character_option.set_item_metadata(0, "")
+	character_option.item_selected.connect(func(_i: int) -> void: _refilter())
+	head.add_child(character_option)
 	user_chip = Button.new()
 	user_chip.visible = false
 	user_chip.tooltip_text = "Showing only this model's textures. Click to show them all"
 	user_chip.pressed.connect(func() -> void: _set_user_filter(""))
 	head.add_child(user_chip)
+	title_label = Label.new()
+	title_label.text = "Pick a file on the left."
+	title_label.clip_text = true
+	title_label.theme_type_variation = &"DimLabel"
+	middle.add_child(title_label)
 	grid = ItemList.new()
 	grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	grid.max_columns = 0
 	grid.same_column_width = true
 	grid.icon_mode = ItemList.ICON_MODE_TOP
 	grid.fixed_icon_size = Vector2i(THUMB, THUMB)
-	grid.fixed_column_width = THUMB + 24
+	grid.fixed_column_width = THUMB + 70
+	grid.max_text_lines = 2
+	grid.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	grid.item_selected.connect(_on_texture_selected)
 	middle.add_child(grid)
 	status_label = Label.new()
 	status_label.theme_type_variation = &"DimLabel"
 	middle.add_child(status_label)
 
-	var side := VBoxContainer.new()
-	side.custom_minimum_size.x = 250
-	side.size_flags_horizontal = Control.SIZE_FILL
-	right.add_child(side)
+	# the selected texture's preview, details and actions go to the Inspector (_update_side)
 	preview = TextureRect.new()
-	preview.custom_minimum_size = Vector2(240, 240)
-	preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	preview.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	preview.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	preview.mouse_filter = Control.MOUSE_FILTER_STOP
-	preview.tooltip_text = "Double-click to view it large"
-	preview.gui_input.connect(func(ev: InputEvent) -> void:
-		if ev is InputEventMouseButton and ev.double_click and ev.button_index == MOUSE_BUTTON_LEFT:
-			_view_large())
-	side.add_child(preview)
-	_button(side, "View Large", "Open the texture in its own window, at full size or fitted (resizable)", _view_large)
-	info_label = Label.new()
-	info_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	side.add_child(info_label)
-	var used_title := Label.new()
-	used_title.text = "Used by (double-click to open in Models)"
-	used_title.theme_type_variation = &"DimLabel"
-	side.add_child(used_title)
-	used_list = ItemList.new()
-	used_list.custom_minimum_size.y = 110
-	used_list.item_activated.connect(_open_user)
-	side.add_child(used_list)
-	replace_button = _button(side, "Replace...", "Pick a picture (PNG, JPG, TGA, BMP or WebP). It is resized to this texture's size and saved in its format, in the game's mods folder; the game's own file is not changed", _pick_replacement)
-	restore_button = _button(side, "Restore Original", "Remove your replacement, so the game uses its own texture again", _restore)
-	export_button = _button(side, "Export PNG...", "Save this texture as a PNG file, for editing", _export)
 	_update_side()
 
 	_file_dialog = FileDialog.new()
@@ -169,7 +151,47 @@ func _on_list(code: int, out: String) -> void:
 		var parts := l.strip_edges().split("\t")
 		if parts.size() == 2:
 			_containers.append([parts[0], parts[1]])
+	title_label.text = "Reading which models use each texture..."
+	_run(PackedStringArray(["texture", "index"]), _on_index)
+
+
+func _on_index(code: int, out: String) -> void:
+	_index.clear()
+	if code == 0:
+		for l in out.split("\n", false):
+			var p := l.strip_edges().split("\t")
+			if p.size() < 5:
+				continue
+			var file := p[0]
+			if not _index.has(file):
+				_index[file] = {}
+			var id := int(p[1])
+			if not _index[file].has(id):
+				_index[file][id] = []
+			var x := [p[2], p[3], p[4]]
+			if not _index[file][id].has(x):   # the same model can name a texture more than once
+				_index[file][id].append(x)
+	_fill_characters()
+	_run(PackedStringArray(["texture", "changed"]), _on_changed)
+
+
+func _on_changed(code: int, out: String) -> void:
+	_parse_changed(code, out)
 	title_label.text = "Pick a file on the left."
+	_after_lists()
+
+
+func _parse_changed(code: int, out: String) -> void:
+	_changed.clear()
+	if code == 0:
+		for l in out.split("
+", false):
+			var file := l.strip_edges().get_slice("|", 0)
+			if file != "":
+				_changed[file] = _changed.get(file, 0) + 1
+
+
+func _after_lists() -> void:
 	_fill_files()
 	var wanted := Global.cmd_arg("texture-file")   # --texture-file=<rel>: open one (testing)
 	if wanted != "":
@@ -185,32 +207,155 @@ static func _label(kind: String, rel: String) -> String:
 	return rel.trim_prefix(parts[0] + "\\")
 
 
+## The level a level file belongs to (01_HOUSE), or "" for menus, fonts and shared files.
+static func _level_of(kind: String, rel: String) -> String:
+	return _label(kind, rel).to_upper() if kind == "level" or kind == "objects" else ""
+
+
+## A character's name without its variant ("c0 Cultist Variant #1" -> "Cultist").
+static func _base_name(label: String) -> String:
+	var n := label.substr(label.find(" ") + 1) if label.find(" ") > 0 else label
+	for cut in [" Variant", " #", " - "]:
+		var k := n.find(cut)
+		if k > 0:
+			n = n.left(k)
+	return n.strip_edges()
+
+
+## Fills the Character filter: every character name in the index, with how many textures it has.
+func _fill_characters() -> void:
+	var keep := String(character_option.get_item_metadata(character_option.selected))
+	var counts := {}
+	for file in _index:
+		for id in _index[file]:
+			var seen := {}
+			for x in _index[file][id]:
+				if x[0] == "character":
+					var n := _base_name(String(x[2]))
+					if not seen.has(n):
+						seen[n] = true
+						counts[n] = counts.get(n, 0) + 1
+	var names := counts.keys()
+	names.sort_custom(func(a: String, b: String) -> bool: return a.naturalnocasecmp_to(b) < 0)
+	character_option.clear()
+	character_option.add_item("All Characters")
+	character_option.set_item_metadata(0, "")
+	for n in names:
+		character_option.add_item("%s (%d)" % [n, counts[n]])
+		character_option.set_item_metadata(character_option.item_count - 1, n)
+		if n == keep:
+			character_option.select(character_option.item_count - 1)
+
+
+func _character() -> String:
+	return String(character_option.get_item_metadata(character_option.selected)) if character_option.selected >= 0 else ""
+
+
+## Whether any filter that needs to know the users is on.
+func _narrowed() -> bool:
+	return show_option.selected in [Show.CHARACTERS, Show.PROPS] or _character() != "" or _user_filter != ""
+
+
+func _refilter() -> void:
+	_fill_files()
+	_fill_grid()
+
+
+## Whether a texture with these users passes the filters. name is its friendly name, label its file's.
+func _passes(u: Array, id: int, name: String, file_label: String) -> bool:
+	if _user_filter != "" and not u.any(func(x: Array) -> bool: return _is_user(String(x[2]))):
+		return false
+	var ch := _character()
+	if ch != "" and not u.any(func(x: Array) -> bool: return x[0] == "character" and _base_name(String(x[2])) == ch):
+		return false
+	match show_option.selected:
+		Show.CHARACTERS:
+			if not u.any(func(x: Array) -> bool: return x[0] == "character"): return false
+		Show.PROPS:
+			if not u.any(func(x: Array) -> bool: return x[0] == "object"): return false
+		Show.UNUSED:
+			if not u.is_empty(): return false
+	var f := filter_edit.text.strip_edges()
+	if f != "" and not (file_label.containsn(f) or name.containsn(f) or str(id) == f):
+		return false
+	return true
+
+
+## How many textures of a file pass the filters: -1 when that can't be told without reading the file (it
+## is then listed), 0 hides it.
+func _count(kind: String, rel: String) -> int:
+	var f := filter_edit.text.strip_edges()
+	var label := _label(kind, rel)
+	var users: Dictionary = _index.get(rel, {})
+	if users.is_empty() or show_option.selected == Show.UNUSED:
+		if _narrowed():
+			return 0
+		return -1 if f == "" or label.containsn(f) or _level_of(kind, rel).containsn(f) else 0
+	if not _narrowed() and (f == "" or label.containsn(f)):
+		return -1
+	var n := 0
+	for id in users:
+		if _passes(users[id], id, _name_in(users, id), label):
+			n += 1
+	return n
+
+
 func _fill_files() -> void:
 	files.clear()
 	var root := files.create_item()
-	var groups := {}
-	var f := filter_edit.text.strip_edges()
+	var groups := {}    # group key -> TreeItem
+	var totals := {}    # group key -> matching count (-1: not known)
+	var first: TreeItem = null
 	for c in _containers:
-		var label := _label(c[0], c[1])
-		if f != "" and not label.containsn(f):
+		var n := _count(c[0], c[1])
+		if n == 0:
 			continue
-		if not groups.has(c[0]):
+		var level := _level_of(c[0], c[1])
+		var key: String = level if level != "" else String(c[0])
+		if not groups.has(key):
 			var g := files.create_item(root)
-			g.set_text(0, KIND_NAMES.get(c[0], c[0]))
-			g.set_selectable(0, false)
-			g.collapsed = f == "" and c[0] in ["menu", "font"]
-			groups[c[0]] = g
-		var it := files.create_item(groups[c[0]])
-		it.set_text(0, label)
+			g.set_text(0, level.capitalize() if level != "" else GROUP_NAMES.get(c[0], c[0]))
+			g.set_tooltip_text(0, level if level != "" else "")
+			g.set_metadata(0, null)
+			g.collapsed = level == "" and c[0] in ["menu", "font"] and filter_edit.text.strip_edges() == ""
+			groups[key] = g
+			totals[key] = 0
+		var it := files.create_item(groups[key])
+		var text: String = PART_NAMES.get(c[0], _label(c[0], c[1])) if level != "" else _label(c[0], c[1])
+		it.set_text(0, text + (" (%d)" % n if n > 0 else ""))
 		it.set_tooltip_text(0, c[1])
 		it.set_metadata(0, c[1])
+		totals[key] = -1 if n < 0 or totals[key] < 0 else totals[key] + n
+		if _changed.has(c[1]):
+			it.set_custom_color(0, CHANGED_COLOR)
+			it.set_tooltip_text(0, "%s
+%d texture(s) replaced by you" % [c[1], _changed[c[1]]])
+			groups[key].set_custom_color(0, CHANGED_COLOR)
 		if c[1] == _rel:
 			it.select(0)
+		if first == null:
+			first = it
+	for key in groups:
+		if totals[key] > 0:
+			var g: TreeItem = groups[key]
+			g.set_text(0, "%s (%d)" % [g.get_text(0), totals[key]])
+	# the open file was filtered away: open the first one left
+	if _rel != "" and files.get_selected() == null and first != null and _narrowed():
+		first.select(0)
 
 
 func _on_file_selected() -> void:
 	var it := files.get_selected()
-	if it != null and it.get_metadata(0) != null:
+	if it == null:
+		return
+	if it.get_metadata(0) == null:
+		# a level or group: open its first file
+		var child := it.get_first_child()
+		if child != null:
+			it.collapsed = false
+			child.select(0)
+		return
+	if String(it.get_metadata(0)) != _rel:
 		_open(String(it.get_metadata(0)))
 
 
@@ -247,7 +392,12 @@ func _open(rel: String) -> void:
 	_selected = -1
 	grid.clear()
 	_update_side()
-	title_label.text = rel
+	var kind := ""
+	for c in _containers:
+		if c[1] == rel:
+			kind = c[0]
+	var level := _level_of(kind, rel)
+	title_label.text = ("%s, %s   (%s)" % [level.capitalize(), PART_NAMES.get(kind, ""), rel]) if level != "" else rel
 	_users.clear()
 	status_label.text = "Reading..."
 	_run(PackedStringArray(["texture", "info", rel]), _on_info)
@@ -272,37 +422,42 @@ func _on_info(code: int, out: String) -> void:
 		_read_users()
 
 
-## Who uses each texture (level object files and level geometry), then fill the grid.
+## Who uses each texture, from the index, then fill the grid.
 func _read_users() -> void:
-	var low := _rel.to_lower()
-	if not _users.is_empty() or not (low.ends_with(".pc.xbd") or low.ends_with(".pc.naf")):
-		_fill_grid()
-		return
-	if low.ends_with("common.pc.xbd"):
-		status_label.text = "Finding what uses these textures (reads every level)..."
-	_run(PackedStringArray(["texture", "users", _rel]), func(code: int, out: String) -> void:
-		if code == 0:
-			for l in out.split("\n", false):
-				var p := l.strip_edges().split("\t")
-				if p.size() >= 4:
-					var id := int(p[0])
-					if not _users.has(id):
-						_users[id] = []
-					var x := [p[1], p[2], p[3]]
-					if not _users[id].has(x):   # the same model can name a texture more than once
-						_users[id].append(x)
-		_fill_grid())
+	_users = _index.get(_rel, {})
+	_fill_grid()
 
 
 func _wanted(e: Dictionary) -> bool:
-	var u: Array = _users.get(e["id"], [])
-	if _user_filter != "" and not u.any(func(x: Array) -> bool: return _is_user(String(x[2]))):
-		return false
-	match show_option.selected:
-		1: return u.any(func(x: Array) -> bool: return x[0] == "character")
-		2: return u.any(func(x: Array) -> bool: return x[0] == "object")
-		3: return u.is_empty()
-	return true
+	var kind := ""
+	for c in _containers:
+		if c[1] == _rel:
+			kind = c[0]
+	return _passes(_users.get(e["id"], []), e["id"], _name(e["id"]), _label(kind, _rel) + " " + _level_of(kind, _rel))
+
+
+## A texture's friendly name, from who uses it: the characters ("Cultist Variant #1"), or else a prop and
+## who it goes with ("Object 3, with Shot Cultist"); "" when no model uses it.
+func _name(id: int) -> String:
+	return _name_in(_users, id)
+
+
+func _name_in(users: Dictionary, id: int) -> String:
+	var u: Array = users.get(id, [])
+	var chars := PackedStringArray()
+	for x in u:
+		if x[0] == "character":
+			var n := String(x[2])
+			n = n.substr(n.find(" ") + 1) if n.find(" ") > 0 else n
+			if not chars.has(n):
+				chars.append(n)
+	if not chars.is_empty():
+		return chars[0] + (" and %d more" % (chars.size() - 1) if chars.size() > 1 else "")
+	for x in u:
+		if x[0] == "object":
+			var w := _with(users, x, id)
+			return "Object %s%s" % [String(x[2]).trim_prefix("o"), ", with " + w if w != "" else ""]
+	return ""
 
 
 ## Converts textures of the open file into the preview cache: ids, or all of them if empty.
@@ -336,8 +491,11 @@ func _fill_grid() -> void:
 			if s < 1.0:
 				t.resize(maxi(1, int(t.get_width() * s)), maxi(1, int(t.get_height() * s)), Image.INTERPOLATE_BILINEAR)
 			tex = ImageTexture.create_from_image(t)
-		var i := grid.add_item("%s%d  %dx%d" % ["* " if e["replaced"] else "", e["id"], e["w"], e["h"]], tex)
-		grid.set_item_tooltip(i, "Texture %d: %dx%d %s%s%s" % [e["id"], e["w"], e["h"], e["format"], "\nReplaced by you" if e["replaced"] else "", _users_text(e["id"], 6)])
+		var name := _name(e["id"])
+		var i := grid.add_item("%s%s\n#%d  %dx%d" % ["* " if e["replaced"] else "", name if name != "" else "Texture %d" % e["id"], e["id"], e["w"], e["h"]], tex)
+		if e["replaced"]:
+			grid.set_item_custom_fg_color(i, CHANGED_COLOR)
+		grid.set_item_tooltip(i, "%sTexture %d: %dx%d %s%s%s" % [name + "\n" if name != "" else "", e["id"], e["w"], e["h"], e["format"], "\nReplaced by you" if e["replaced"] else "", _users_text(e["id"], 6)])
 	var n := _entries.filter(func(e: Dictionary) -> bool: return e["replaced"]).size()
 	status_label.text = "%d texture(s)%s%s. * = replaced by you." % [_entries.size(), (", %d shown" % _shown.size()) if _shown.size() != _entries.size() else "", (", %d replaced" % n) if n > 0 else ""]
 	var pick := Global.cmd_arg("texture-pick")   # --texture-pick=<id> (testing)
@@ -369,8 +527,12 @@ func _user_label(x: Array, id: int) -> String:
 
 ## For a prop: who it goes with, from the texture's other users or the link that led here, or "".
 func _user_with(x: Array, id: int) -> String:
+	return _with(_users, x, id)
+
+
+func _with(users: Dictionary, x: Array, id: int) -> String:
 	var with := PackedStringArray()
-	for y in _users.get(id, []):
+	for y in users.get(id, []):
 		if y[0] == "character" and y[1] == x[1]:
 			var n := String(y[2])
 			n = n.substr(n.find(" ") + 1) if n.find(" ") > 0 else n
@@ -391,11 +553,7 @@ func _users_text(id: int, most: int) -> String:
 	return "\nUsed by: " + ", ".join(names) + (" and %d more" % (u.size() - most) if u.size() > most else "")
 
 
-func _open_user(i: int) -> void:
-	var m: Variant = used_list.get_item_metadata(i)
-	if not m is Array:
-		return
-	var x: Array = m
+func _open_user(x: Array) -> void:
 	var id: String = x[2].get_slice(" ", 0)
 	var title := ""
 	if x[0] != "character" and _selected >= 0:
@@ -444,28 +602,41 @@ func _on_texture_selected(row: int) -> void:
 	_update_side()
 
 
+## Shows the selected texture in the Inspector: picture, details, who uses it (each opens in Models) and
+## the actions. With none selected, the open file.
 func _update_side() -> void:
 	var has := _selected >= 0 and _selected < _entries.size()
-	var font := _rel.begins_with("Fonts")
-	replace_button.disabled = not has or font
-	restore_button.disabled = not has or not _entries[_selected]["replaced"]
-	export_button.disabled = not has or _rel.get_extension().to_lower() == "bmp"
-	used_list.clear()
 	if not has:
 		preview.texture = null
-		info_label.text = ""
+		if _rel != "":
+			Global.inspect_info({"title": title_label.text.get_slice("   (", 0), "sections": [{"name": "File", "rows": [
+				["Path", _rel], ["Textures", str(_entries.size())],
+				["Replaced", str(_entries.filter(func(e: Dictionary) -> bool: return e["replaced"]).size())]],
+				"text": "Pick a texture to see it here."}]}, self)
 		return
-	for x in _users.get(_entries[_selected]["id"], []):
-		var i := used_list.add_item("%s  %s" % [x[1], _user_label(x, _entries[_selected]["id"])])
-		used_list.set_item_metadata(i, x)
-		used_list.set_item_tooltip(i, "A %s in %s. Double-click to open it in the Models screen" % ["character" if x[0] == "character" else "prop", x[1]])
-	if used_list.item_count == 0:
-		used_list.add_item("(no model found using it)")
-		used_list.set_item_disabled(0, true)
+	var font := _rel.begins_with("Fonts")
 	var e: Dictionary = _entries[_selected]
-	info_label.text = "Texture %d of %s\n%d x %d, %s, %d mip level(s)%s%s" % [e["id"], _rel.get_file(), e["w"], e["h"],
-		e["format"], e["mips"], "\nReplaced by you (in the mods folder)" if e["replaced"] else "",
-		"\nFonts can't be replaced here: each goes with a table of letter positions." if font else ""]
+	var name := _name(e["id"])
+	var users := []
+	for x in _users.get(e["id"], []):
+		var u: Array = x
+		users.append(["%s  %s" % [u[1], _user_label(u, e["id"])], func() -> void: _open_user(u),
+			"A %s in %s. Opens it in the Models screen" % ["character" if u[0] == "character" else "prop", u[1]]])
+	var actions := [["View Large", _view_large, "Open the texture in its own window (resizable)"]]
+	if not font:
+		actions.append(["Replace...", _pick_replacement, "Pick a picture (PNG, JPG, TGA, BMP or WebP). It is resized to this texture's size and saved in its format, in the game's mods folder; the game's own file is not changed"])
+	if e["replaced"]:
+		actions.append(["Restore Original", _restore, "Remove your replacement, so the game uses its own texture again"])
+	if _rel.get_extension().to_lower() != "bmp":
+		actions.append(["Export PNG...", _export, "Save this texture as a PNG file, for editing"])
+	var sections := [{"name": "Texture", "rows": [["File", _rel.get_file(), _rel], ["Number", str(e["id"])],
+		["Size", "%d x %d" % [e["w"], e["h"]]], ["Format", "%s, %d mip level(s)" % [e["format"], e["mips"]]],
+		["Status", "Replaced by you" if e["replaced"] else "Original"]],
+		"text": "Fonts can't be replaced here: each goes with a table of letter positions." if font else ""}]
+	sections.append({"name": "Used by", "buttons": users, "text": "" if not users.is_empty() else "No model uses it: level art, menus or effects."})
+	sections.append({"name": "Actions", "buttons": actions})
+	Global.inspect_info({"title": name if name != "" else "Texture %d" % e["id"], "preview": preview.texture,
+		"preview_action": _view_large, "sections": sections}, self)
 
 
 func _pick_replacement() -> void:
@@ -513,6 +684,9 @@ func _after_change(code: int, _out: String, id: int) -> void:
 	Global.textures_changed.emit(_rel)
 	# the preview cache holds what the game reads: convert this texture again, then reread the list
 	_convert(PackedStringArray([str(id)]), func() -> void: _run(PackedStringArray(["texture", "info", _rel]), _on_info))
+	_run(PackedStringArray(["texture", "changed"]), func(c: int, o: String) -> void:
+		_parse_changed(c, o)
+		_fill_files())
 
 
 func _export() -> void:
