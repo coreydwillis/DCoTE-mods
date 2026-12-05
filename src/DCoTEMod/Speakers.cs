@@ -31,7 +31,8 @@ namespace DCoTEMods
         public static string FullName(string name)
         {
             if (string.IsNullOrEmpty(name) || name.Contains(' ')) return name;
-            if (name.Equals("Waits", StringComparison.OrdinalIgnoreCase)) return "Ramona Waites";   // the scripts' spelling
+            // the scripts call Thomas Waites (the man in the Waites house) "waits"; Ramona is "Ramona"
+            if (name.Equals("Waits", StringComparison.OrdinalIgnoreCase) || name.Equals("Waites", StringComparison.OrdinalIgnoreCase)) return "Thomas Waites";
             var hits = FullNames.Where(f => f.Split(' ').Any(w => w.Equals(name, StringComparison.OrdinalIgnoreCase))).ToList();
             return hits.Count == 1 ? hits[0] : name;
         }   // a character name seen in a script, not a line
