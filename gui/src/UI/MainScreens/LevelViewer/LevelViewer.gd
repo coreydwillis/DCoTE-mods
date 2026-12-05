@@ -43,6 +43,7 @@ var _pending_export := ""
 
 
 func _ready() -> void:
+	add_to_group("levels_screen")
 	Global.textures_changed.connect(func(rel: String) -> void:
 		# the level geometry, its objects or the shared objects: convert the level again (now if it is open)
 		var parts := rel.replace("\\", "/").split("/")

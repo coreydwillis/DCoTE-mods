@@ -18,6 +18,7 @@
 [ext_resource type="Script" path="res://src/UI/MainScreens/ModelsScreen/ModelsScreen.gd" id="16"]
 [ext_resource type="Script" path="res://src/UI/MainScreens/HomeScreen/HomeScreen.gd" id="17"]
 [ext_resource type="Script" path="res://src/UI/MainScreens/CharactersScreen/CharactersScreen.gd" id="18"]
+[ext_resource type="Script" path="res://src/UI/MainScreens/PlacementScreen/PlacementScreen.gd" id="19"]
 
 [node name="Main" type="Control"]
 layout_mode = 3
@@ -100,6 +101,13 @@ visible = false
 layout_mode = 2
 size_flags_vertical = 3
 script = ExtResource("18")
+
+[node name="Placement" type="VBoxContainer" parent="Background/MenuAndUI/UI/Docks/CenterAndRight/MainScreen"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 3
+script = ExtResource("19")
 
 [node name="Scripts" parent="Background/MenuAndUI/UI/Docks/CenterAndRight/MainScreen" instance=ExtResource("5")]
 unique_name_in_owner = true

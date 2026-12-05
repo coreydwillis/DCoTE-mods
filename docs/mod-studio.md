@@ -33,7 +33,7 @@ Godot's own (see [Look and feel](#look-and-feel)).
 | Where | Godot editor | DCoTE Mod Studio |
 |---|---|---|
 | Title bar, left | Scene / Project / Debug / Editor / Help menus | **Project** (settings, extract, build, install, restore, export mod pack), **Editor**, **Help** |
-| Title bar, middle | 2D / 3D / Script / Game / AssetLib | **Home** (Ctrl+F1), **Characters** (Ctrl+F2), **Settings** (Ctrl+F3), **Difficulty** (Ctrl+F4), **Sounds** (Ctrl+F5), **Textures** (Ctrl+F6), **Models** (Ctrl+F7), **Levels** (Ctrl+F8), **Scripts** (Ctrl+F9) |
+| Title bar, middle | 2D / 3D / Script / Game / AssetLib | **Home** (Ctrl+F1), **Characters** (Ctrl+F2), **Settings** (Ctrl+F3), **Difficulty** (Ctrl+F4), **Sounds** (Ctrl+F5), **Textures** (Ctrl+F6), **Models** (Ctrl+F7), **Levels** (Ctrl+F8), **Placement** (Ctrl+F9), **Scripts** (Ctrl+F10) |
 | Title bar, right | Run (F5), Stop (F8), Build (Alt+B, C#) | **Build** (Alt+B) rebuilds changed scripts. **Run** (F5) builds, installs and starts the game. **Stop** (F8) |
 | Upper left dock | Scene | **Mod**: game folder, backup state, changed scripts, and the workflow buttons |
 | Lower left dock | FileSystem | **FileSystem**: the extracted scripts and the game's sounds; (*) marks changed scripts |
@@ -52,6 +52,7 @@ Godot's own (see [Look and feel](#look-and-feel)).
 | **Textures** | The game's textures, grouped as level textures, level objects, shared objects, menus and fonts. Pick a file to see its textures as thumbnails, and one to see it larger with its size and format. **Replace...** takes any common picture (`.png`, `.jpg`, `.webp`, `.tga`, ...), scales it to the original's size and encodes it in the original's format; **Restore Original** puts the game's texture back; **Export PNG...** saves it. Replaced textures are marked with `*`. The game's files are not changed: the edited copy goes in `<game>\mods`, which needs the HD Patch (or DCoTEHook) to take effect. Fonts are view only, and mod packs can't carry textures yet. See [commands.md](commands.md#textures) |
 | **Home** | The start page: the project, the game folder, what has changed, and a link to each tab |
 | **Characters** | Pick a character to see everything about it: its model turning in 3D, every level and variant it appears in, its textures (double-click to replace one in Textures), its voice lines in the order the game plays them (double-click to play) and the scripts that name it (double-click to open). The Inspector links to Models, Sounds and Textures, and the Models screen links back |
+| **Placement** | A level's props on a map seen from above, with where each sits and how big it is. Pick one in the list or on the map, set how far to move it (metres, Z up) and turn it, and press Apply: the moved copy of the level goes to the game's mods folder (`dcotemod model move`). Moved props show in amber with a line from where the game has them; Put Back undoes one, Put Back All the whole level. A prop is often a group (all the doors of a floor), and the whole group moves |
 | **Models** | The objects in each level's archive (props, doors, machinery, creatures), one at a time in 3D, with the same camera controls as Levels. View only; **Export glTF...** saves the object as a `.glb`. A skinned body shows up misshapen, because the bones are not read yet |
 
 ### Projects

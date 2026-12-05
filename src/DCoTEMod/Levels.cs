@@ -44,6 +44,7 @@ namespace DCoTEMods
                 case "export": return ModelExport(opts);
                 case "move": return PropMoves.Run(opts, false);
                 case "moves": return PropMoves.Run(opts, true);
+                case "places": return PropMoves.Places(opts);
                 default: throw new ToolException($"unknown model command '{sub}' (list, export)");
             }
         }

@@ -109,6 +109,14 @@ toggle_mode = true
 text = "Levels"
 icon = ExtResource("4")
 
+[node name="Placement" type="Button" parent="HBox/MainScreens"]
+layout_mode = 2
+tooltip_text = "Move and turn the props of a level, on a map seen from above"
+theme_type_variation = &"MainScreenButton"
+toggle_mode = true
+text = "Placement"
+icon = ExtResource("4")
+
 [node name="Scripts" type="Button" parent="HBox/MainScreens"]
 layout_mode = 2
 tooltip_text = "Script editor for the level scripts"

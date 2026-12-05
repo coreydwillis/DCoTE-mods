@@ -119,6 +119,7 @@ holds the game's art: keep it on your own PC and don't share it.
 | `dcotemod model move <level> <n> --by X,Y,Z [--turn DEG]` | Moves prop n by X,Y,Z metres (Z up) and turns it about its middle, adding to earlier moves; written to the level's copy in the mods folder |
 | `dcotemod model move <level> <n> --reset` / `--all` | Puts one prop, or every prop of the level, back |
 | `dcotemod model moves [--json]` | Lists the moved props |
+| `dcotemod model places <LEVEL>` | Where each prop of a level is: its number, middle X,Y,Z and size W,D,H in metres (as the game has it, before moves) |
 
 Objects with a skinned body (characters and creatures) export with that body misshapen at the origin, because the
 bones are not read yet; their rigid parts come out where they belong.

@@ -3,6 +3,8 @@
 //                                                               its own place, adding to any earlier move
 //   dcotemod model move <LEVEL> <n> --reset | --all             put it (or every prop) back
 //   dcotemod model moves [--json]                               the props moved so far
+//   dcotemod model places <LEVEL>                               where each prop is: n, middle X,Y,Z and size W,D,H in
+//                                                               metres (the game's own place, before any move)
 // A prop is placed by the matrices of its nodes in DYNL (see docs/formats/levels-and-objects.md): the moved copy of
 // the level's .xbd goes to <game>\mods\Resources\Xbox, the same file text edits write, so both are applied together
 // (GameText.Apply calls Apply here). The game's own files are not changed. Moves are listed in
@@ -84,6 +86,27 @@ namespace DCoTEMods
             Console.WriteLine(moves.ContainsKey(level) ? $"{level}: {moves[level].Count} prop(s) moved." : $"{level}: no props moved.");
             if (!Game.HasModsHook(game))
                 Console.WriteLine("Note: neither the HD Patch nor DCoTEHook is installed, so the game won't read the mods folder yet.");
+            return 0;
+        }
+
+        /// <summary>dcotemod model places LEVEL: each prop's number, middle and size in metres, as the game places it.</summary>
+        public static int Places(Options opts)
+        {
+            string game = Game.Locate(opts);
+            string level = opts.Arg(1, "level").ToUpperInvariant();
+            string file = Path.Combine(game, "Resources", "Xbox", level + ".xbd");
+            if (!File.Exists(file)) throw new ToolException($"no level {level} (dcotemod model list)");
+            var props = XbdLevel.ParseObjects(Chunk(File.ReadAllBytes(file), "DYNL").ToArray(), level);
+            foreach (var o in props)
+            {
+                var root = o.Nodes.FirstOrDefault(n => n.Parent < 0) ?? o.Nodes.FirstOrDefault();
+                if (root == null) continue;
+                var pts = o.Shapes.Select(sh => Vector3.Transform(new Vector3(sh.Center[0], sh.Center[1], sh.Center[2]), o.NodeFor(sh)?.World ?? root.World)).ToList();
+                var mid = Pivot(o, root);
+                var size = pts.Count > 1 ? pts.Aggregate(Vector3.Max) - pts.Aggregate(Vector3.Min) : Vector3.Zero;
+                Console.WriteLine(string.Format(CultureInfo.InvariantCulture, "{0}	{1:0.###},{2:0.###},{3:0.###}	{4:0.##},{5:0.##},{6:0.##}	{7}",
+                    o.Index, mid.X / Metre, mid.Y / Metre, mid.Z / Metre, size.X / Metre, size.Y / Metre, size.Z / Metre, o.Shapes.Count));
+            }
             return 0;
         }
 

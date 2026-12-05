@@ -9,6 +9,7 @@ const CARDS := [
 	["Textures", "Browse the pictures of each level, export them and replace them."],
 	["Models", "View each object of a level in 3D and export it."],
 	["Levels", "Walk through whole levels in 3D with their objects."],
+	["Placement", "Move and turn the props of a level, on a map seen from above."],
 	["Scripts", "Edit the level scripts: the most powerful, and the most involved, tab."],
 ]
 
