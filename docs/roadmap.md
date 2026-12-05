@@ -106,7 +106,7 @@ The level geometry itself (rooms, walls, floors) is in `Backgrounds\<LEVEL>\NifE
 | Feature | Status | Feasibility | Next step |
 |---|---|---|---|
 | Animations (play them in the Models screen, export them) | ❓ | Hard: `RESL` must be decoded | Find the per-bone key layout in `RESL` |
-| Moving props in a level | 🧪 | Built: `dcotemod model move`, and the Levels screen's handles (move, turn, scale) | Look in game: does it draw, in which rooms, and does its collision follow |
+| Moving props in a level | 🧪 | Built: `dcotemod model move`, and the Levels screen's handles (move, turn, scale) | Look in game: does it draw, in which rooms, and does its collision follow (dcotemod moves the collision triangles on it) |
 | Rebuilding a level's baked lighting after moving props | 🛠 | Possible in stages: the lighting is plain data that can be rewritten in place, but the game ships no light positions | A contact shadow under a moved prop first, then lights fitted from the existing bake |
 | Markers for where scripts place things | 🧪 | Built: the Levels screen reads `MakePoint` positions from the level's scripts | Check in game that a marker stands where the character appears |
 | Moving doors, triggers, spawn points | 🧪 | Doors and other named objects are props or items (their `DOBS` node is known), so they move like any prop; spawn and sound points move by dragging their script markers, which rewrites the `MakePoint` | Check in game that a moved door still opens where it is drawn |
@@ -140,7 +140,7 @@ float matrix that the reader already finds. Changing those 64 bytes keeps the fi
 
 - whether the game also keeps the prop's position somewhere else (`DOBS` names many of the same objects, and has
   data after its name table that is not decoded);
-- whether a moved prop's collision moves with it (see hit boxes below);
+- whether the collision dcotemod moves along with a prop is enough in game (see hit boxes below);
 - which room a prop belongs to for drawing: a prop moved into another room may not be drawn there (the rooms and
   their visibility are in `NifExport.naf` and `PVS.txt`).
 
@@ -197,8 +197,9 @@ not decoded, are not shown.
 ### Hit boxes and collision
 
 **Level collision is `PHYS`, now read and written** (see [levels-and-objects.md](formats/levels-and-objects.md#collision-phys)):
-the level's triangles, each with a surface type, under a tree of boxes. A moved prop or room part keeps colliding where
-the game had it until its triangles are moved too (Collision > Save as OBJ, move them in Blender, Import). The named
+the level's triangles, each with a surface type, under a tree of boxes. A moved prop or room part takes the collision
+triangles on it along (those whose corners lie on its drawn corners); others can be moved with Collision > Save as OBJ,
+Blender and Import. The named
 trigger volumes are in `DOBS`. Characters have 24-byte records per bone in
 `CHAR` (a node id and five floats) that look like hit capsules or ragdoll sizes; these are read but not used.
 Changing a value there keeps the size, so it could be tried once a record is understood: making a bone's capsule

@@ -262,6 +262,8 @@ namespace DCoTEMods
                     var mine = PropMoves.Load(game).TryGetValue(level, out var m) ? m : null;
                     foreach (string note in RoomParts.Write(game, level, mine).Concat(PropPieces.Write(game, level, mine)))
                         log("  note: " + note);
+                    string xbd = Path.Combine(game, "Resources", "Xbox", level + ".xbd");
+                    if (File.Exists(xbd)) PropMoves.Write(game, xbd);   // with its collision following the moves
                 }
                 // changed collision: kept as the packs' changes, never the game's collision; the level's copy is
                 // written again with its text, moves and collision

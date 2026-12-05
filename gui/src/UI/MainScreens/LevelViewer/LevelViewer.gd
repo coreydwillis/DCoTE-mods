@@ -129,7 +129,7 @@ func _ready() -> void:
 	popup.add_check_item("Animated Objects (rest pose)", ViewMenu.ANIMATED)
 	popup.add_check_item("Script Markers", ViewMenu.MARKERS)
 	popup.add_check_item("Collision", ViewMenu.COLLISION)
-	popup.set_item_tooltip(popup.get_item_index(ViewMenu.COLLISION), "The level's collision (what the player and characters walk on and bump into), as green lines along its triangles. Where there are none, nothing stops you. Read from the level's PHYS chunk, with your imported collision if you have some; moving a room part doesn't move its collision")
+	popup.set_item_tooltip(popup.get_item_index(ViewMenu.COLLISION), "The level's collision (what the player and characters walk on and bump into), as green lines along its triangles. Where there are none, nothing stops you. Read from the level's PHYS chunk, with your imported collision if you have some. Moved props and room parts take their collision with them")
 	popup.set_item_tooltip(popup.get_item_index(ViewMenu.MARKERS), "Where the level's scripts put the player and characters, play sounds and look: every MakePoint in the project's scripts of this level")
 	popup.set_item_tooltip(popup.get_item_index(ViewMenu.ANIMATED), "Skinned props (ropes, arms, creatures) the game poses by animation. Without it they show in their rest pose, which looks scrambled")
 	popup.add_separator()
@@ -630,6 +630,10 @@ func _setup_editing() -> void:
 	editor.marker_pick = _pick_marker
 	editor.marker_moved = _on_marker_moved
 	editor.moves_changed.connect(_on_moves_changed)
+	editor.moves_written.connect(func() -> void:   # the collision follows moved things: read it again
+		_collision_level = ""
+		if _show["collision"]:
+			_build_collision())
 	editor.built.connect(func() -> void:
 		_fill_tree()
 		if _pending_pick != "":
@@ -1144,7 +1148,7 @@ func _inspect_prop(id: String) -> void:
 		return
 	if room:
 		Global.inspect_info({"title": _prop_label(id), "sections": [{"name": "Room Part" if id.contains(".") else "Room", "rows": rows,
-			"text": "A connected piece of the level's scenery. Type a value and press Enter, or drag the handles in the view. Moves are saved at once, in copies of the level's NifExport files in the game's mods folder. Its baked lighting moves with it; its collision stays where it was (see Collision in the docs)."},
+			"text": "A connected piece of the level's scenery. Type a value and press Enter, or drag the handles in the view. Moves are saved at once, in copies of the level's NifExport files in the game's mods folder. Its baked lighting and its collision move with it (see Collision in the docs)."},
 			{"name": "Links", "buttons": ([back_button] if editor.is_moved(id) else []) + [
 				["Textures of the Level Geometry", func() -> void:
 					Global.main_screen_requested.emit("Textures")

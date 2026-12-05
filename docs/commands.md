@@ -119,6 +119,10 @@ holds the game's art: keep it on your own PC and don't share it.
 | `dcotemod level collision <LEVEL> --obj <file> [--game-only]` | The collision triangles as a Wavefront OBJ, in metres, Z up, one material per surface (`surface_19`). Yours when you imported some, unless `--game-only`. `--obj -` prints it |
 | `dcotemod level collision <LEVEL> --import <file>` | Your collision for the level from an OBJ (edited in Blender, say), written into the level's copy in the mods folder with its moved props and text. Moving corners keeps the game's tree; adding or removing triangles builds a new one (experimental) |
 | `dcotemod level collision <LEVEL> --reset` | The game's own collision again |
+
+Without collision of your own, a level's collision follows its moved props, items, pieces and room parts: the
+triangles whose corners lie on a moved thing's drawn corners move with it. `dcotemod level collision <LEVEL>` says how
+many moved, and with what; `--obj` writes it as it is then. Importing your own collision turns this off.
 | `dcotemod level names <LEVEL>` | The game's names for the level's doors, pickups and other dynamic objects (the `DOBS` chunk): the prop or item id, the kind and the name, tab separated |
 | `dcotemod model list [<archive>] [--all]` | Lists the object archives (`Resources\Xbox\*.xbd`), or the objects in one; a character line ends with its class and variant, which `CreateModel` asks for. `common` is the archive every level shares (weapons, the player's arm); `--all` lists it too |
 | `dcotemod model export <archive> <n,n\|all> [--out F] [--no-textures] [--scale S]` | Writes some or all of an archive's objects to a `.glb` |

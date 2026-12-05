@@ -14,6 +14,7 @@ extends Node
 
 signal selection_changed(id: String)
 signal moves_changed
+signal moves_written   ## the moves are in the level's copy (after the last "model move" run in a row)
 signal built
 
 const Gizmo := preload("res://src/UI/MainScreens/LevelViewer/Gizmo.gd")
@@ -130,6 +131,9 @@ func _next() -> void:
 	var started := Global.run(job[0], func(code: int, out: String) -> void:
 		_queue.pop_front()
 		(job[1] as Callable).call(code, out)
+		var args: PackedStringArray = job[0]
+		if args.size() > 1 and args[0] == "model" and args[1] == "move" and not _queue.any(func(j: Array) -> bool: return (j[0] as PackedStringArray).slice(0, 2) == PackedStringArray(["model", "move"])):
+			moves_written.emit()
 		_next(), true)
 	if not started:
 		get_tree().create_timer(0.2).timeout.connect(_next, CONNECT_ONE_SHOT)

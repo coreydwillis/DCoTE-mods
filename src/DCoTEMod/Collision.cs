@@ -471,6 +471,94 @@ namespace DCoTEMods
             return $"{gone.Count} triangle(s) removed, {e.Added.Count} added; a new tree built";
         }
 
+        // ---- following moved props and room parts (CollisionFollow.cs) ----------------------------------------
+
+        /// <summary>Moves the triangles that lie on moved things with them. The tree is kept and its boxes fitted
+        /// again; a corner shared with a triangle that stays (or goes with another thing) is copied. Returns what it
+        /// did, or "unchanged".</summary>
+        public string Follow(List<CollisionBody> bodies)
+        {
+            if (bodies.Count == 0) return "unchanged";
+            var order = bodies.OrderBy(b => b.Volume).ToList();
+            var mine = Leaves().SelectMany(l => l.Tris).ToList();
+            var owner = new CollisionBody[mine.Count];
+            int moved = 0;
+            for (int i = 0; i < mine.Count; i++)
+            {
+                var v = Corners(mine[i]);
+                foreach (var b in order)
+                    if (b.Holds(v[0]) && b.Holds(v[1]) && b.Holds(v[2])) { owner[i] = b; moved++; break; }
+            }
+            if (moved == 0) return "unchanged";
+            // who uses each corner: one body (it moves in place), or several or none (Shared: copied for a body)
+            var shared = new CollisionBody();
+            var user = new Dictionary<(int, int), CollisionBody>();
+            for (int i = 0; i < mine.Count; i++)
+            {
+                var t = mine[i];
+                var o = owner[i] ?? shared;
+                foreach (int k in new[] { t.A, t.B, t.C })
+                    user[(t.Block, k)] = user.TryGetValue((t.Block, k), out var u) && u != o ? shared : o;
+            }
+            var copies = new Dictionary<(int, int, CollisionBody), int>();
+            var grow = new int[Blocks.Count];
+            for (int i = 0; i < mine.Count; i++)
+            {
+                if (owner[i] == null) continue;
+                var t = mine[i];
+                foreach (int k in new[] { t.A, t.B, t.C })
+                    if (user[(t.Block, k)] != owner[i] && copies.TryAdd((t.Block, k, owner[i]), -1)) grow[t.Block]++;
+            }
+            string things = string.Join(", ", owner.Where(o => o != null).GroupBy(o => o.Id).OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => $"{g.Key}: {g.Count()}"));
+            if (Enumerable.Range(0, Blocks.Count).Any(b => Blocks[b].Count + grow[b] > 65535))
+            {
+                // no room for the copies in a block: a new tree over everything
+                var pts = Vertices.ToList();
+                var start = new List<int>();
+                int total = 0;
+                foreach (var b in Blocks) { start.Add(total); total += b.Count; }
+                var tris = new List<(int, int, int, byte)>();
+                for (int i = 0; i < mine.Count; i++)
+                {
+                    var t = mine[i];
+                    int s = start[t.Block];
+                    if (owner[i] == null) { tris.Add((s + t.A, s + t.B, s + t.C, t.Surface)); continue; }
+                    foreach (var c in Corners(t)) pts.Add(Vector3.Transform(c, owner[i].Move));
+                    tris.Add((pts.Count - 3, pts.Count - 2, pts.Count - 1, t.Surface));
+                }
+                Rebuild(pts, tris);
+                return $"{moved} triangle(s) moved ({things}); a new tree built";
+            }
+            foreach (var key in copies.Keys.ToList())
+            {
+                var block = Blocks[key.Item1];
+                copies[key] = block.Count;
+                block.Add(Vector3.Transform(block[key.Item2], key.Item3.Move));   // a shared corner is never moved in place
+            }
+            foreach (var ((blk, k), u) in user)
+                if (u != shared) Blocks[blk][k] = Vector3.Transform(Blocks[blk][k], u.Move);
+            for (int i = 0; i < mine.Count; i++)
+            {
+                if (owner[i] == null) continue;
+                var t = mine[i];
+                int Map(int k) => copies.TryGetValue((t.Block, k, owner[i]), out int at) ? at : k;
+                t.A = Map(t.A); t.B = Map(t.B); t.C = Map(t.C);
+                SetCorners(t);
+            }
+            Refit(Root);
+            return $"{moved} triangle(s) moved ({things})";
+        }
+
+        /// <summary>The level's moved things, when it has moves and no collision of your own (which turns following
+        /// off: it already says where everything collides).</summary>
+        private static List<CollisionBody> Moved(string game, string level)
+        {
+            if (File.Exists(EditFile(game, level)) || File.Exists(PackEditFile(game, level))) return null;
+            if (!PropMoves.Load(game).TryGetValue(level, out var moves) || moves.Count == 0) return null;
+            var b = CollisionFollow.Bodies(game, level, moves);
+            return b.Count > 0 ? b : null;
+        }
+
         // ---- the level archive -------------------------------------------------------------------------------
 
         private const string Folder = ".dcotemod-collision";
@@ -535,12 +623,13 @@ namespace DCoTEMods
         {
             string level = Path.GetFileNameWithoutExtension(file).ToUpperInvariant();
             string edit = EditFile(game, level), packEdit = PackEditFile(game, level);
-            if (!File.Exists(edit) && !File.Exists(packEdit)) return null;
+            var bodies = File.Exists(edit) || File.Exists(packEdit) ? null : Moved(game, level);
+            if (!File.Exists(edit) && !File.Exists(packEdit) && bodies == null) return null;
             int at = ChunkAt(data, "PHYS");
             if (at < 0) return null;
             int size = BitConverter.ToInt32(data, at - 4);
             var c = Read(data.AsSpan(at, size).ToArray());
-            string what = File.Exists(edit) ? c.Import(File.ReadAllText(edit)) : c.Apply(LoadEdit(packEdit));
+            string what = File.Exists(edit) ? c.Import(File.ReadAllText(edit)) : File.Exists(packEdit) ? c.Apply(LoadEdit(packEdit)) : c.Follow(bodies);
             if (what == "unchanged") return null;
             byte[] phys = c.Write();
             var r = new byte[data.Length - size + phys.Length];
@@ -587,6 +676,7 @@ namespace DCoTEMods
             string edit = EditFile(game, level);
             if (!gameOnly && File.Exists(edit)) c.Import(File.ReadAllText(edit));
             else if (!gameOnly && File.Exists(PackEditFile(game, level))) c.Apply(LoadEdit(PackEditFile(game, level)));
+            else if (!gameOnly && Moved(game, level) is List<CollisionBody> b) c.Follow(b);   // following moved things
             return c;
         }
 
@@ -665,6 +755,8 @@ namespace DCoTEMods
             Console.WriteLine($"  physics object shapes after the tree: {col.Tail.Length} bytes (kept as they are)");
             if (Edited(game).Contains(level))
                 Console.WriteLine("  you have edited this level's collision (dcotemod level collision " + level + " --reset to undo); --game-only shows the game's");
+            else if (!opts.Flag("game-only") && Moved(game, level) is List<CollisionBody> bodies)
+                Console.WriteLine($"  following your moved props and room parts: {Of(game, level).Follow(bodies)}; --game-only shows the game's");
             return 0;
         }
     }

@@ -239,6 +239,12 @@ the two corner bytes of the triangles that use them, which `--import` does. It k
 are the same; otherwise it builds a new one (halves along the longest side until 20 triangles or fewer, a new block when
 one is full). A new tree has no tags under the top; whether the game needs them is not known yet.
 
+Nothing in `PHYS` says which prop or room part a triangle belongs to. To move collision with a moved thing, dcotemod
+takes the triangles whose three corners are each within 30 cm of one of the thing's drawn vertices (and inside its box,
+grown by 10 cm, when the thing is at most 5 m across), the smallest thing first. Their corners move as the thing does,
+in place when no other triangle uses them, else as new vertices in the same block; the tree is kept and refitted, so the
+triangle order stays the game's.
+
 ### Resources: `<LEVEL>.pc.xbd`
 
 A sequence of entries with no header:

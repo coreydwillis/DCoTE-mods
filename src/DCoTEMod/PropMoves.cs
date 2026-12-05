@@ -234,7 +234,7 @@ namespace DCoTEMods
         }
 
         /// <summary>Where an item turns and scales about: the middle of the box its parts fit in.</summary>
-        private static Vector3 ItemPivot(XbdObject o, XbdNode item, List<XbdNode> nodes)
+        internal static Vector3 ItemPivot(XbdObject o, XbdNode item, List<XbdNode> nodes)
         {
             var c = ShapeCorners(o, nodes);
             return c.Count == 0 ? item.World.Translation : (c.Aggregate(Vector3.Min) + c.Aggregate(Vector3.Max)) / 2;
@@ -446,7 +446,7 @@ namespace DCoTEMods
 
         /// <summary>Where a prop turns about: the middle of its parts (each shape's centre, placed by its node), as
         /// a prop's root node is often at the level's origin.</summary>
-        private static Vector3 Pivot(XbdObject o, XbdNode root)
+        internal static Vector3 Pivot(XbdObject o, XbdNode root)
         {
             var pts = o.Shapes.Select(s => Vector3.Transform(new Vector3(s.Center[0], s.Center[1], s.Center[2]), o.NodeFor(s)?.World ?? root.World)).ToList();
             if (pts.Count == 0) return root.World.Translation;

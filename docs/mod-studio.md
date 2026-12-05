@@ -126,8 +126,15 @@ The **Collision** menu changes it:
   new one, which is experimental until checked in game.
 - **Use the Game's Collision** drops yours.
 
-Collision doesn't follow a moved prop or room part: save the OBJ, move the matching triangles in Blender, and import
-it. Export Mod Pack carries your collision as which of the game's triangles go and the ones you added, never the
+**Collision follows moved props, items, pieces and room parts.** The game's collision doesn't say which thing a
+triangle belongs to, so dcotemod works it out: a triangle goes with a moved thing when every corner is within 30 cm of
+one of the thing's drawn corners (and, for a thing up to 5 m across, inside its box). It is moved the same way, and
+View > Collision shows it in its new place once the move is saved. A collision triangle far from anything drawn (an
+invisible wall, a simplified floor) is not picked up: move it yourself with the OBJ. Once you import your own
+collision, it is used as it is and following stops, since it already says where everything collides; Use the Game's
+Collision turns following back on. Copies of props have no collision of their own.
+
+Export Mod Pack carries your collision as which of the game's triangles go and the ones you added, never the
 game's own. `dcotemod level collision` does the same from the command line. See
 [levels-and-objects.md](formats/levels-and-objects.md#collision-phys).
 
