@@ -120,7 +120,43 @@ namespace DCoTEMods
             if (added.Count > 0)
             {
                 if (addTo == null)
-                    Console.WriteLine($"{added.Count} new script(s) are in no bundle yet (use --add-to <bundle>, e.g. --add-to 08_boat): " + string.Join(", ", added));
+                {
+                    // each new script goes into the bundle that has the most scripts in its own folder (or the
+                    // nearest folder above it), so scripts the Mod Studio adds to a level are built with that level
+                    var lost = new List<string>();
+                    foreach (string a in added)
+                    {
+                        var (t, rel) = w.Locate(a);
+                        string dir = (Path.GetDirectoryName(Path.ChangeExtension(rel, ".bin")) ?? "").Replace('/', '\\');
+                        string best = null, bestLst = null;
+                        int bestScore = 0;
+                        foreach (string lst in Directory.GetFiles(w.Lists, "*.lst"))
+                        {
+                            string bundle = Path.GetFileNameWithoutExtension(lst);
+                            if (!string.Equals(w.TreeOfBundle(bundle).Src, t.Src, StringComparison.OrdinalIgnoreCase)) continue;
+                            foreach (string line in File.ReadLines(lst))
+                            {
+                                string ld = (Path.GetDirectoryName(line) ?? "").Replace('/', '\\');
+                                int score = 0;
+                                var x = dir.Split('\\');
+                                var y = ld.Split('\\');
+                                while (score < x.Length && score < y.Length && string.Equals(x[score], y[score], StringComparison.OrdinalIgnoreCase) && x[score] != "") score++;
+                                if (score > bestScore) { bestScore = score; best = bundle; bestLst = lst; }
+                            }
+                        }
+                        if (best == null) { lost.Add(a); continue; }
+                        var lines = File.ReadAllLines(bestLst).ToList();
+                        string bin = Path.ChangeExtension(rel, ".bin");
+                        if (!lines.Any(l => string.Equals(l, bin, StringComparison.OrdinalIgnoreCase)))
+                        {
+                            lines.Add(bin);
+                            File.WriteAllLines(bestLst, lines);
+                            Console.WriteLine($"New script {a} goes into bundle {best}.");
+                        }
+                    }
+                    if (lost.Count > 0)
+                        Console.WriteLine($"{lost.Count} new script(s) are in no bundle yet (use --add-to <bundle>, e.g. --add-to 08_boat): " + string.Join(", ", lost));
+                }
                 else
                 {
                     string lst = Path.Combine(w.Lists, addTo + ".lst");
@@ -131,7 +167,7 @@ namespace DCoTEMods
                     foreach (string a in added)
                     {
                         var (t, rel) = w.Locate(a);
-                        if (t != tree)
+                        if (!string.Equals(t.Src, tree.Src, StringComparison.OrdinalIgnoreCase))
                             throw new ToolException($"{a} is not in the source tree of bundle {addTo} ({tree.Src})");
                         string bin = Path.ChangeExtension(rel, ".bin");
                         if (!lines.Any(l => string.Equals(l, bin, StringComparison.OrdinalIgnoreCase)))

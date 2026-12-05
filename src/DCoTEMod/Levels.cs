@@ -174,7 +174,8 @@ namespace DCoTEMods
             {
                 var parts = c.Detailed.ToList();
                 int tris = parts.Sum(s => s.Triangles().Count());
-                yield return $"c{c.Index,-3} {c.Name}  {c.Nodes.Count} bones  {parts.Count} parts  {tris} triangles";
+                // class and variant: what a script's CreateModel("Name", class, variant) asks for
+                yield return $"c{c.Index,-3} {c.Name}  {c.Nodes.Count} bones  {parts.Count} parts  {tris} triangles  class {c.Class} variant {c.Variant}";
             }
             foreach (var w in x.Warnings) yield return "Note: " + w;
         }
