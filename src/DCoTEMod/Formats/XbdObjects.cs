@@ -394,15 +394,14 @@ namespace DCoTEMods.Formats
         }
 
         // Shapes name their vertex buffer by a virtual id that the files don't resolve directly. Static shapes of one
-        // vertex format share a pooled buffer; skinned shapes each have their own, in the same order as their ids.
-        // A candidate is right when the decoded vertices reach exactly the shape's bounding radius.
+        // vertex format share pooled buffers (see MapStatic); skinned shapes each have their own, in the same order as
+        // their ids.
         private void MapBuffers()
         {
             var shapes = Objects.SelectMany(o => o.Shapes).ToList();
             var all = shapes.Concat(Characters.SelectMany(o => o.Shapes)).ToList();
-            // the objects' static shapes, then the characters' rigid parts, each grouped by vertex format
-            MapStatic(shapes.Where(s => s.Kind != "skinned"));
-            MapStatic(Characters.SelectMany(o => o.Shapes).Where(s => s.Kind != "skinned"));
+            // the static shapes of characters (their rigid parts) and objects share each vertex format's pools
+            MapStatic(all.Where(s => s.Kind != "skinned"));
             // skinned meshes (the characters' first, then the objects') each have a buffer of their own, stored in the
             // order of their ids; a buffer can hold a few more vertices than its mesh uses
             var used = new HashSet<XbdBuffer>(all.Where(s => s.Buffer >= 0).Select(s => Buffers[s.Buffer]));
@@ -426,20 +425,122 @@ namespace DCoTEMods.Formats
 
         private void MapStatic(IEnumerable<XbdShape> statics)
         {
-            foreach (var group in statics.GroupBy(s => s.VertexFormat))
+                        foreach (var group in statics.GroupBy(s => s.VertexFormat))
             {
                 int stride = PackedStride(group.Key);
-                int need = group.Max(s => s.FirstVertex + s.VertexCount);
-                var best = Buffers.Where(b => b.Stride == stride && b.Count >= need)
-                    .OrderByDescending(b => group.Count(s => Fits(s, b, stride)))
-                    .ThenBy(b => b.Count).FirstOrDefault();
-                if (best == null)
+                var candidates = Buffers.Where(b => b.Stride == stride).ToList();
+                if (candidates.Count == 0)
                 {
                     Warnings.Add($"no vertex buffer for {group.Count()} shapes of vertex format 0x{group.Key:x}");
                     continue;
                 }
-                foreach (var s in group) { s.Buffer = Buffers.IndexOf(best); s.Stride = stride; }
+                foreach (var s in group) s.Stride = stride;
+                // The game fills a format's pooled buffers like a first-fit allocator, in the order of the shapes'
+                // virtual buffer ids: a new shape goes where the last one in a buffer ended, and when a buffer is full
+                // the next shape starts at 0 in a new one (10_AIR_FILLED_TUNNELS_PT2: 40000 vertices, then 28040 more;
+                // 08_BOAT: four buffers). Shapes that share another's vertices repeat its range. Replaying that order
+                // splits the shapes into one run per buffer; which buffer each run is the files don't say (not their
+                // order), so each run takes the buffer of its exact size where its triangles are tightest. Drawn from the wrong buffer,
+                // a shape's triangles fly apart across the level.
+                var runs = new List<List<XbdShape>>();
+                var fill = new List<int>();
+                var runOf = new Dictionary<(int, int), int>();
+                var loose = new List<XbdShape>();
+                foreach (var s in group.OrderBy(s => s.VirtualBuffer))
+                {
+                    if (!runOf.TryGetValue((s.FirstVertex, s.VertexCount), out int k))
+                    {
+                        k = fill.IndexOf(s.FirstVertex);
+                        // a new buffer starts at 0 once the last one is mostly full (a shape at 0 before that
+                        // shares the first shape's vertices)
+                        if (k < 0 && s.FirstVertex == 0 && runs.Count < candidates.Count
+                            && (fill.Count == 0 || fill[^1] > candidates.Max(b => b.Count) / 2))
+                        {
+                            runs.Add(new List<XbdShape>());
+                            fill.Add(0);
+                            k = runs.Count - 1;
+                        }
+                        if (k < 0) { loose.Add(s); continue; }
+                        fill[k] += s.VertexCount;
+                        runOf[(s.FirstVertex, s.VertexCount)] = k;
+                    }
+                    runs[k].Add(s);
+                }
+                var costs = new List<(double Cost, int Run, XbdBuffer Buffer)>();
+                for (int k = 0; k < runs.Count; k++)
+                {
+                    int end = runs[k].Max(s => s.FirstVertex + s.VertexCount);
+                    var sample = runs[k].Where(s => s.VertexCount >= 8).Take(64).ToList();
+                    if (sample.Count == 0) sample = runs[k].Take(64).ToList();
+                    foreach (var b in candidates.Where(b => b.Count >= end))
+                        costs.Add((sample.Average(s => MeanEdge(s, b)) + (b.Count == fill[k] ? 0 : 1), k, b));   // a run fills its buffer exactly
+                }
+                // every run its own buffer, the pairing with the smallest total cost (a handful of runs: all are tried)
+                var bufferOf = new XbdBuffer[runs.Count];
+                var trial = new XbdBuffer[runs.Count];
+                var taken = new HashSet<XbdBuffer>();
+                double bestCost = double.MaxValue;
+                int bestPlaced = -1;
+                void Pair(int k, double cost, int placed)
+                {
+                    if (k == runs.Count)
+                    {
+                        if (placed > bestPlaced || (placed == bestPlaced && cost < bestCost))
+                        {
+                            bestPlaced = placed;
+                            bestCost = cost;
+                            trial.CopyTo(bufferOf, 0);
+                        }
+                        return;
+                    }
+                    foreach (var c in costs.Where(c => c.Run == k && !taken.Contains(c.Buffer)))
+                    {
+                        taken.Add(c.Buffer);
+                        trial[k] = c.Buffer;
+                        Pair(k + 1, cost + c.Cost * runs[k].Count, placed + runs[k].Count);
+                        taken.Remove(c.Buffer);
+                    }
+                    trial[k] = null;
+                    Pair(k + 1, cost, placed);
+                }
+                if (runs.Count <= 8)
+                    Pair(0, 0, 0);
+                taken = new HashSet<XbdBuffer>(bufferOf.Where(b => b != null));
+                int dropped = 0;
+                for (int k = 0; k < runs.Count; k++)
+                    foreach (var s in runs[k])
+                        if (bufferOf[k] != null) s.Buffer = Buffers.IndexOf(bufferOf[k]);
+                        else { s.Buffer = -1; dropped++; }
+                // shapes that fit no run (part of another shape's range): the buffer whose vertices fit them and make
+                // the tightest triangles
+                var mine = taken.Count > 0 ? taken.ToList() : candidates;
+                foreach (var s in loose)
+                {
+                    var pick = mine.Where(b => Fits(s, b, stride)).OrderBy(b => MeanEdge(s, b)).FirstOrDefault();
+                    if (pick != null) s.Buffer = Buffers.IndexOf(pick);
+                    else { s.Buffer = -1; dropped++; }
+                }
+                if (dropped > 0)
+                    Warnings.Add($"{dropped} shape(s) of vertex format 0x{group.Key:x} left out: no vertex buffer matches them");
             }
+        }
+
+        /// <summary>The mean edge length of the shape's triangles drawn from buffer b, in units of its radius: small
+        /// for the right vertices, near 1 or more for vertices of some other shape.</summary>
+        private double MeanEdge(XbdShape s, XbdBuffer b)
+        {
+            double sum = 0; int n = 0;
+            foreach (var (i0, i1, i2) in s.Triangles())
+                foreach (var (p, q) in new[] { (i0, i1), (i1, i2), (i0, i2) })
+                {
+                    if (p >= s.VertexCount || q >= s.VertexCount) continue;
+                    int op = b.Offset + (s.FirstVertex + p) * s.Stride, oq = b.Offset + (s.FirstVertex + q) * s.Stride;
+                    double dx = BitConverter.ToInt16(Resources, op) - BitConverter.ToInt16(Resources, oq);
+                    double dy = BitConverter.ToInt16(Resources, op + 2) - BitConverter.ToInt16(Resources, oq + 2);
+                    double dz = BitConverter.ToInt16(Resources, op + 4) - BitConverter.ToInt16(Resources, oq + 4);
+                    sum += Math.Sqrt(dx * dx + dy * dy + dz * dz) / 32767; n++;
+                }
+            return n == 0 ? 9 : sum / n;
         }
 
         private bool Fits(XbdShape s, XbdBuffer b, int stride)

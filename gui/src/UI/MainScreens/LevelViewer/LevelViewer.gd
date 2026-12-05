@@ -20,7 +20,7 @@ const TOOLS := [
 
 enum ViewMenu { TEXTURES, LIGHTING, LIGHTMAPS, ROOMS, OBJECTS, WIREFRAME, FRAME, ISOLATE, HELPERS, ANIMATED, MARKERS }
 
-const CACHE_FOLDER := "viewer/v7"   # bump when dcotemod converts levels differently
+const CACHE_FOLDER := "viewer/v9"   # bump when dcotemod converts levels differently
 const ROOM_ICON := preload("res://assets/graphics/icons/godot/3D.svg")
 const OBJECT_ICON := preload("res://assets/graphics/icons/godot/Tools.svg")
 const FOLDER_ICON := preload("res://assets/graphics/icons/godot/Folder.svg")
