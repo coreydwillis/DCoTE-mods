@@ -10,17 +10,21 @@
   Build only dcotemod.exe, even if Godot is installed.
 .PARAMETER FrameworkDependent
   Build a small exe that needs the .NET 9 runtime installed instead.
+.PARAMETER Out
+  The folder to build into instead of .\dist (for a release built while the Studio runs from dist).
 #>
 param(
     [switch]$FrameworkDependent,
     [switch]$NoGui,
     # Godot 4.7 editor used to export the GUI; skipped if not found.
-    [string]$Godot = $env:GODOT
+    [string]$Godot = $env:GODOT,
+    # Build here instead of .\dist.
+    [string]$Out
 )
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 $proj = Join-Path $root 'src\DCoTEMod\DCoTEMod.csproj'
-$dist = Join-Path $root 'dist'
+$dist = if ($Out) { [IO.Path]::GetFullPath($Out) } else { Join-Path $root 'dist' }
 
 if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) {
     throw 'The .NET 9 SDK is needed: https://dotnet.microsoft.com/download'
