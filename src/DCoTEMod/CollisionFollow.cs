@@ -77,6 +77,40 @@ namespace DCoTEMods
             return r.Where(b => b.Points.Count > 0 && !b.Move.IsIdentity).ToList();
         }
 
+        /// <summary>Everything the level draws, unmoved, as bodies: each room part, and each prop's item (or loose shape)
+        /// per node. Collision on none of them is loose (CollisionPieces.cs).</summary>
+        public static List<CollisionBody> AllBodies(string game, string level)
+        {
+            var r = new List<CollisionBody>();
+            string folder = RoomParts.Folder(game, level);
+            if (folder != null)
+            {
+                var lvl = NafLevel.Load(folder, true);
+                byte[] orig = lvl.Original;
+                foreach (var p in RoomParts.Find(lvl))
+                {
+                    var b = new CollisionBody { Id = p.Id, Move = Matrix4x4.Identity };
+                    foreach (var (vb, i) in p.Vertices) b.Add(RoomParts.Position(lvl, orig, lvl.Rooms[p.Room], vb, i));
+                    r.Add(b);
+                }
+            }
+            var x = XbdLevel.Load(game, level, true);
+            foreach (var o in x.Objects)
+            {
+                var byNode = new Dictionary<int, CollisionBody>();
+                foreach (var s in o.Shapes)
+                {
+                    var node = o.NodeFor(s);
+                    if (node == null || s.Buffer < 0) continue;
+                    if (!byNode.TryGetValue(node.Index, out var b))
+                        byNode[node.Index] = b = new CollisionBody { Id = $"{o.Index}:{node.Index}", Move = Matrix4x4.Identity };
+                    for (int i = 0; i < s.VertexCount; i++) b.Add(Vector3.Transform(PropPieces.Local(x, s, i), node.World));
+                }
+                r.AddRange(byNode.Values);
+            }
+            return r.Where(b => b.Points.Count > 0).ToList();
+        }
+
         private static IEnumerable<CollisionBody> RoomBodies(string game, string level, Dictionary<string, PropMoves.Move> moves)
         {
             string folder = RoomParts.Folder(game, level);

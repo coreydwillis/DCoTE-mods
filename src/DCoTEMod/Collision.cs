@@ -7,9 +7,11 @@
 //                                                          own, not your edited collision
 //   dcotemod level collision <LEVEL> --import F.obj        your collision for the level: written into the level's
 //                                                          copy in the mods folder (with its moved props and text)
-//   dcotemod level collision <LEVEL> --reset               the game's own collision again (and no added shapes)
+//   dcotemod level collision <LEVEL> --reset               the game's own collision again (no added shapes, no moved pieces)
 //   dcotemod level collision <LEVEL> --shapes | --shape-add | --shape-set | --shape-remove
 //                                                          boxes, cylinders, ramps and panels you add (CollisionShapes.cs)
+//   dcotemod level collision <LEVEL> --pieces | --piece-set | --piece-remove | --piece-reset
+//                                                          the loose pieces of the game's collision (CollisionPieces.cs)
 //   dcotemod level collision <LEVEL> --check               reads and writes the chunk back, which must give the same bytes
 // Layout (docs/formats/levels-and-objects.md, "Collision"): a header, the vertices in blocks of up to 65535 (a
 // triangle's corners are u16 indices into one block), the level's box, then a binary tree of boxes whose leaves hold
@@ -434,7 +436,7 @@ namespace DCoTEMods
         // ---- as a mod pack carries it: the game's triangles that go, and new ones --------------------------------
 
         // a triangle by where its corners are (to a tenth of a millimetre, in its own turning order) and its surface
-        private static string Key(Vector3 a, Vector3 b, Vector3 c, byte surface)
+        internal static string Key(Vector3 a, Vector3 b, Vector3 c, byte surface)
         {
             static string Q(Vector3 v) => $"{Math.Round(v.X * 100)},{Math.Round(v.Y * 100)},{Math.Round(v.Z * 100)}";
             var q = new[] { Q(a), Q(b), Q(c) };
@@ -442,7 +444,7 @@ namespace DCoTEMods
             return $"{q[first]};{q[(first + 1) % 3]};{q[(first + 2) % 3]};{surface}";
         }
 
-        private List<(Vector3 A, Vector3 B, Vector3 C, byte Surface)> Triangles() =>
+        internal List<(Vector3 A, Vector3 B, Vector3 C, byte Surface)> Triangles() =>
             Leaves().SelectMany(l => l.Tris).Select(t => { var v = Corners(t); return (v[0], v[1], v[2], t.Surface); }).ToList();
 
         /// <summary>What changed from the game's collision (game) to this one, by where triangles are: the game's
@@ -708,7 +710,7 @@ namespace DCoTEMods
         {
             string d = Path.Combine(Game.ModsDir(game), Folder);
             return Directory.Exists(d)
-                ? Directory.GetFiles(d).Where(f => f.EndsWith(".obj", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".json", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".shapes", StringComparison.OrdinalIgnoreCase))
+                ? Directory.GetFiles(d).Where(f => f.EndsWith(".obj", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".json", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".shapes", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".pieces", StringComparison.OrdinalIgnoreCase))
                     .Select(f => Path.GetFileNameWithoutExtension(f).ToUpperInvariant()).Distinct().OrderBy(l => l, StringComparer.Ordinal)
                 : Enumerable.Empty<string>();
         }
@@ -759,12 +761,14 @@ namespace DCoTEMods
             string edit = EditFile(game, level), packEdit = PackEditFile(game, level);
             var bodies = File.Exists(edit) || File.Exists(packEdit) ? null : Moved(game, level);
             var shapes = CollisionShapes.Load(game, level);
-            if (!File.Exists(edit) && !File.Exists(packEdit) && bodies == null && shapes.Count == 0) return null;
+            var pieces = CollisionPieces.Load(game, level);
+            if (!File.Exists(edit) && !File.Exists(packEdit) && bodies == null && shapes.Count == 0 && pieces.Count == 0) return null;
             int at = ChunkAt(data, "PHYS");
             if (at < 0) return null;
             int size = BitConverter.ToInt32(data, at - 4);
             var c = Read(data.AsSpan(at, size).ToArray());
             string what = File.Exists(edit) ? c.Import(File.ReadAllText(edit)) : File.Exists(packEdit) ? c.Apply(LoadEdit(packEdit)) : bodies != null ? c.Follow(bodies) : "unchanged";
+            if (pieces.Count > 0 && CollisionPieces.Apply(c, Read(GamePhys(game, level)), pieces) != "unchanged") what = "pieces moved";
             if (shapes.Count > 0 && c.AddShapes(shapes) != "unchanged") what = "shapes added";
             if (what == "unchanged") return null;
             byte[] phys = c.Write();
@@ -813,6 +817,7 @@ namespace DCoTEMods
             if (!gameOnly && File.Exists(edit)) c.Import(File.ReadAllText(edit));
             else if (!gameOnly && File.Exists(PackEditFile(game, level))) c.Apply(LoadEdit(PackEditFile(game, level)));
             else if (!gameOnly && Moved(game, level) is List<CollisionBody> b) c.Follow(b);   // following moved things
+            if (!gameOnly) CollisionPieces.Apply(c, Read(GamePhys(game, level)), CollisionPieces.Load(game, level));   // loose pieces moved or taken out
             if (!gameOnly) c.AddShapes(CollisionShapes.Load(game, level));   // the shapes you added
             return c;
         }
@@ -839,12 +844,14 @@ namespace DCoTEMods
                 if (File.Exists(edit)) File.Delete(edit);
                 if (File.Exists(PackEditFile(game, level))) File.Delete(PackEditFile(game, level));
                 if (File.Exists(CollisionShapes.File_(game, level))) File.Delete(CollisionShapes.File_(game, level));
+                if (File.Exists(CollisionPieces.File_(game, level))) File.Delete(CollisionPieces.File_(game, level));
                 if (!Edited(game).Any()) ClearEdits(game);
                 PropMoves.Write(game, file);
                 Console.WriteLine($"{level}: the game's own collision again");
                 return 0;
             }
             if (CollisionShapes.Run(opts, game, level, file)) return 0;
+            if (CollisionPieces.Run(opts, game, level, file, () => Read(GamePhys(game, level)))) return 0;
             if (opts.Get("import") is string import)
             {
                 if (!File.Exists(import)) throw new ToolException("no file " + import);
