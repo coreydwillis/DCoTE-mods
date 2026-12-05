@@ -35,7 +35,7 @@ var _next_text: Label
 var _next_button: Button
 var _stats: HFlowContainer
 var _status: HFlowContainer
-var _areas: HBoxContainer
+var _areas: GridContainer
 var _project_tools: HFlowContainer
 var _project_tools_box: VBoxContainer
 var _recent_box: VBoxContainer
@@ -119,6 +119,7 @@ func _ready() -> void:
 			["Restore Originals", "Remove your installed script bundles, so the game uses its own scripts again", Workflow.restore],
 			["Verify Tool Chain", "Round-trip test on the game's scripts in a temporary folder (under a minute)", Workflow.verify]]:
 		var b := _button(t[0])
+		b.custom_minimum_size.x = 180
 		b.tooltip_text = t[1]
 		b.pressed.connect(t[2])
 		_project_tools.add_child(b)
@@ -126,6 +127,7 @@ func _ready() -> void:
 	for t: Array in [["Open Project Folder", func() -> void: Global.open_folder(Global.work_dir())],
 			["Open Game Folder", func() -> void: Global.open_folder(Global.game_dir())]]:
 		var b := _button(t[0])
+		b.custom_minimum_size.x = 180
 		b.pressed.connect(t[1])
 		_project_tools.add_child(b)
 	_project_tools_box = _section("Project", _project_tools)
@@ -141,10 +143,20 @@ func _ready() -> void:
 	_column.add_child(_recent_box)
 
 	# ---- the areas and their screens
-	_areas = HBoxContainer.new()
-	_areas.add_theme_constant_override("separation", 12)
+	# one grid, an area per column and a screen per row, so every tile has the same size and the rows line up
+	_areas = GridContainer.new()
+	_areas.columns = AREAS.size()
+	_areas.add_theme_constant_override("h_separation", 12)
+	_areas.add_theme_constant_override("v_separation", 10)
 	for a: Array in AREAS:
-		_areas.add_child(_area_card(a))
+		_areas.add_child(_area_head(a))
+	var rows := 0
+	for a: Array in AREAS:
+		rows = maxi(rows, (a[2] as Array).size())
+	for i in rows:
+		for a: Array in AREAS:
+			var screens: Array = a[2]
+			_areas.add_child(_screen_tile(screens[i]) if i < screens.size() else Control.new())
 	_column.add_child(_section("Explore", _areas))
 
 	# ---- links
@@ -173,6 +185,8 @@ func _ready() -> void:
 	visibility_changed.connect(func() -> void: if visible: _refresh())
 	_refresh()
 	_on_resized.call_deferred()
+	if Global.cmd_arg("scroll") != "":   # --scroll=PX: start scrolled down (testing)
+		get_tree().create_timer(1.0).timeout.connect(func() -> void: scroll_vertical = int(Global.cmd_arg("scroll")))
 
 
 # ---- building blocks ---------------------------------------------------------------------------
@@ -258,33 +272,35 @@ func _clickable(content: Control, action: Callable, tip := "", tint := Color(0, 
 	return p
 
 
-## One area of the top bar: its name, then a row for each of its screens.
-func _area_card(a: Array) -> PanelContainer:
-	var p := PanelContainer.new()
-	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	p.add_theme_stylebox_override("panel", _style(Color(1, 1, 1, 0.03), 10, Color(1, 1, 1, 0.08), 12))
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 4)
-	p.add_child(col)
+## The heading of an area of the top bar (World, Media, Logic) over its column of screens.
+func _area_head(a: Array) -> HBoxContainer:
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 8)
+	head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var ic := TextureRect.new()
 	ic.texture = load(a[1])
 	ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 	ic.modulate = ACCENT
 	head.add_child(ic)
 	head.add_child(_label(a[0], 16, Color.WHITE))
-	col.add_child(head)
-	for sc: Array in a[2]:
-		var row := VBoxContainer.new()
-		row.add_theme_constant_override("separation", 0)
-		row.add_child(_label(sc[0], 14, Color(1, 1, 1, 0.92)))
-		var d := _label(sc[1], 12, Color(1, 1, 1, 0.55))
-		d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		d.custom_minimum_size.x = 160
-		row.add_child(d)
-		col.add_child(_clickable(row, Global.main_screen_requested.emit.bind(sc[0]), "Open " + sc[0], Color(0, 0, 0, 0), 8, 8))
-	return p
+	return head
+
+
+## A screen's tile: its name and what it is for, all tiles the same size (two lines of text kept for each).
+func _screen_tile(sc: Array) -> PanelContainer:
+	var row := VBoxContainer.new()
+	row.add_theme_constant_override("separation", 2)
+	row.add_child(_label(sc[0], 15, Color(1, 1, 1, 0.92)))
+	var d := _label(sc[1], 12, Color(1, 1, 1, 0.55))
+	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	d.custom_minimum_size.x = 160
+	d.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	row.add_child(d)
+	var t := _clickable(row, Global.main_screen_requested.emit.bind(sc[0]), "Open " + sc[0], Color(0, 0, 0, 0), 10, 12)
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	t.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	t.custom_minimum_size.y = 84
+	return t
 
 
 func _stat(count: int, what: String, tab: String, tip: String) -> PanelContainer:

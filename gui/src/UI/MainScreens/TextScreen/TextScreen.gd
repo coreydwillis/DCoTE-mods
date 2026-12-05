@@ -310,8 +310,7 @@ func _fill() -> void:
 		it.set_custom_color(3, DIM_COLOR)
 		it.set_text(4, "Changed" if l["changed"] else "")
 		if l["changed"]:
-			for c in list.columns:
-				it.set_custom_color(c, CHANGED_COLOR)
+			Global.mark_changed(it)
 		it.set_metadata(0, id)
 		if id == selected:
 			sel_item = it

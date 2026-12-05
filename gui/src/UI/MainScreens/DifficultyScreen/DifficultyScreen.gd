@@ -152,11 +152,7 @@ func _fill() -> void:
 
 
 func _mark(it: TreeItem, changed: bool) -> void:
-	for c in [0, 1]:
-		if changed:
-			it.set_custom_color(c, CHANGED_COLOR)
-		else:
-			it.clear_custom_color(c)
+	Global.mark_changed(it, changed)
 
 
 func _on_item_edited() -> void:

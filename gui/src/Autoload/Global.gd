@@ -102,6 +102,26 @@ func _ready() -> void:
 ## Interface scales offered in Editor > Interface Scale, besides Auto.
 const UI_SCALES := [0.75, 1.0, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0]
 const BASE_WINDOW := Vector2i(1440, 900)
+## What you changed looks the same on every screen: amber text on a faint amber band.
+const CHANGED_FG := Color("ffd07b")
+const CHANGED_BG := Color(1.0, 0.82, 0.48, 0.13)
+
+
+## Marks a list row as changed by you (or clears the mark): the band behind every column and amber text.
+func mark_changed(it: TreeItem, on := true) -> void:
+	for c in it.get_tree().columns:
+		if on:
+			it.set_custom_bg_color(c, CHANGED_BG)
+			it.set_custom_color(c, CHANGED_FG)
+		else:
+			it.clear_custom_bg_color(c)
+			it.clear_custom_color(c)
+
+
+## The same for an ItemList item (the Textures grid, the Settings files).
+func mark_changed_item(list: ItemList, i: int, on := true) -> void:
+	list.set_item_custom_bg_color(i, CHANGED_BG if on else Color(0, 0, 0, 0))
+	list.set_item_custom_fg_color(i, CHANGED_FG if on else Color(0, 0, 0, 0))
 
 ## The scale in use: --scale=<factor> on the command line, else the "ui_scale" setting, else auto_ui_scale().
 func ui_scale() -> float:

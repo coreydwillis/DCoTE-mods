@@ -1356,10 +1356,7 @@ func _mark_tree() -> void:
 		if node is Node3D and (node as Node3D).has_meta("prop_id"):
 			var id := String(node.get_meta("prop_id"))
 			var moved := editor.is_moved(id) or (not id.contains(".") and editor.group_touched(id))
-			if moved:
-				it.set_custom_color(0, CHANGED_COLOR)
-			else:
-				it.clear_custom_color(0)
+			Global.mark_changed(it, moved)
 			var tip := "Double-click to frame it. Click it in the view to move it"
 			if editor.is_moved(id):
 				var m := editor.move_of(id)

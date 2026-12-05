@@ -68,7 +68,7 @@ func _ready() -> void:
 	xml_list.item_selected.connect(_on_xml_selected)
 	filter_edit.text_changed.connect(func(_t: String) -> void: %FilterTimer.start())
 	%FilterTimer.timeout.connect(_fill)
-	changed_only.toggled.connect(func(_on: bool) -> void: _fill())
+	changed_only.toggled.connect(func(_on: bool) -> void: _fill_list())
 	tree.item_edited.connect(_on_item_edited)
 	tree.item_selected.connect(_inspect)
 	%ResetValue.pressed.connect(_reset_selected)
@@ -163,16 +163,26 @@ func _fill_list() -> void:
 	xml_list.clear()
 	var names := values.keys()
 	names.sort_custom(func(a: String, b: String) -> bool: return _rank(a) < _rank(b) or (_rank(a) == _rank(b) and a.naturalcasecmp_to(b) < 0))
+	# Changed Only: only the files with changes, and the first of them when the open one has none
+	if changed_only.button_pressed and edits.get(keep, {}).is_empty():
+		for x: String in names:
+			if not edits.get(x, {}).is_empty():
+				keep = x
+				break
 	for x: String in names:
 		var n: int = edits.get(x, {}).size()
+		if changed_only.button_pressed and n == 0:
+			continue
 		var i := xml_list.add_item(x + ("  (%d)" % n if n > 0 else ""), XML_ICON)
 		xml_list.set_item_metadata(i, x)
 		xml_list.set_item_tooltip(i, ABOUT.get(x, x) + "\n%d values" % values[x].size())
 		if n > 0:
-			xml_list.set_item_custom_fg_color(i, CHANGED_COLOR)
+			Global.mark_changed_item(xml_list, i)
 		if x == keep or (keep == "" and i == 0):
 			xml_list.select(i)
 			current = x
+	if xml_list.item_count == 0:
+		status_label.text = "No settings changed yet."
 	_fill()
 
 
@@ -230,12 +240,7 @@ func _fill() -> void:
 
 
 func _mark(it: TreeItem, changed: bool) -> void:
-	if changed:
-		it.set_custom_color(0, CHANGED_COLOR)
-		it.set_custom_color(1, CHANGED_COLOR)
-	else:
-		it.clear_custom_color(0)
-		it.clear_custom_color(1)
+	Global.mark_changed(it, changed)
 
 
 func _on_item_edited() -> void:
@@ -303,10 +308,7 @@ func _refresh_list_counts() -> void:
 		var x: String = xml_list.get_item_metadata(i)
 		var n: int = edits.get(x, {}).size()
 		xml_list.set_item_text(i, x + ("  (%d)" % n if n > 0 else ""))
-		if n > 0:
-			xml_list.set_item_custom_fg_color(i, CHANGED_COLOR)
-		else:
-			xml_list.set_item_custom_fg_color(i, Color(0, 0, 0, 0))
+		Global.mark_changed_item(xml_list, i, n > 0)
 
 
 func _update_status() -> void:

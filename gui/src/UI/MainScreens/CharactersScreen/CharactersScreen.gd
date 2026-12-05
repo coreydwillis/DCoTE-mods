@@ -318,7 +318,7 @@ func _fill_voice(name: String) -> void:
 		voice_list.set_item_metadata(i, r[1])
 		voice_list.set_item_tooltip(i, r[1])
 		if Global.is_sound_replaced(r[1]):
-			voice_list.set_item_custom_fg_color(i, CHANGED_COLOR)
+			Global.mark_changed_item(voice_list, i)
 	tabs.set_tab_title(1, "Voice Lines (%d)" % rows.size())
 
 
@@ -340,7 +340,7 @@ func _fill_scripts(name: String) -> void:
 			script_list.set_item_metadata(i, [rel, line])
 			script_list.set_item_tooltip(i, "%s\nFirst at line %d. Double-click to open it there" % [rel, line])
 			if Global.modified.has(rel):
-				script_list.set_item_custom_fg_color(i, CHANGED_COLOR)
+				Global.mark_changed_item(script_list, i)
 			hits += 1
 	else:
 		script_list.add_item("Extract the scripts to see which ones name this character.")
@@ -372,7 +372,7 @@ func _fill_textures() -> void:
 		tex_list.set_item_metadata(i, e)
 		tex_list.set_item_tooltip(i, "%s #%d (%s)" % [e[0], e[1], e[3]])
 		if _replaced.has("%s|%d" % [e[0], e[1]]):
-			tex_list.set_item_custom_fg_color(i, CHANGED_COLOR)
+			Global.mark_changed_item(tex_list, i)
 		if not by_file.has(e[0]):
 			by_file[e[0]] = []
 		by_file[e[0]].append(e[1])

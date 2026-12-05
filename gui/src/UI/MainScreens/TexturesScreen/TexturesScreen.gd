@@ -27,6 +27,7 @@ var grid: ItemList
 var preview: TextureRect
 var status_label: Label
 var show_option: OptionButton
+var changed_only: CheckBox
 var character_option: OptionButton
 var user_chip: Button
 var _user_filter := ""          # only textures a model whose name has this uses (set by the Models screen)
@@ -75,6 +76,11 @@ func _ready() -> void:
 	character_option.item_selected.connect(func(_i: int) -> void: _refilter())
 	_narrow(character_option)
 	head.add_child(character_option)
+	changed_only = CheckBox.new()
+	changed_only.text = "Changed Only"
+	changed_only.tooltip_text = "Only the files with textures you replaced, and in them only those textures"
+	changed_only.toggled.connect(func(_on: bool) -> void: _refilter())
+	head.add_child(changed_only)
 	user_chip = Button.new()
 	user_chip.visible = false
 	user_chip.tooltip_text = "Showing only this model's textures. Click to show them all"
@@ -302,6 +308,8 @@ func _passes(u: Array, id: int, name: String, file_label: String) -> bool:
 ## How many textures of a file pass the filters: -1 when that can't be told without reading the file (it
 ## is then listed), 0 hides it.
 func _count(kind: String, rel: String) -> int:
+	if changed_only.button_pressed:
+		return _changed.get(rel, 0)
 	var f := filter_edit.text.strip_edges()
 	var label := _label(kind, rel)
 	var users: Dictionary = _index.get(rel, {})
@@ -335,7 +343,7 @@ func _fill_files() -> void:
 			g.set_text(0, level.capitalize() if level != "" else GROUP_NAMES.get(c[0], c[0]))
 			g.set_tooltip_text(0, level if level != "" else "")
 			g.set_metadata(0, null)
-			g.collapsed = level == "" and c[0] in ["menu", "font"] and filter_edit.text.strip_edges() == ""
+			g.collapsed = level == "" and c[0] in ["menu", "font"] and filter_edit.text.strip_edges() == "" and not changed_only.button_pressed
 			groups[key] = g
 			totals[key] = 0
 		var it := files.create_item(groups[key])
@@ -345,10 +353,10 @@ func _fill_files() -> void:
 		it.set_metadata(0, c[1])
 		totals[key] = -1 if n < 0 or totals[key] < 0 else totals[key] + n
 		if _changed.has(c[1]):
-			it.set_custom_color(0, CHANGED_COLOR)
+			Global.mark_changed(it)
 			it.set_tooltip_text(0, "%s
 %d texture(s) replaced by you" % [c[1], _changed[c[1]]])
-			groups[key].set_custom_color(0, CHANGED_COLOR)
+			Global.mark_changed(groups[key])
 		if c[1] == _rel:
 			it.select(0)
 		if first == null:
@@ -447,6 +455,8 @@ func _read_users() -> void:
 
 
 func _wanted(e: Dictionary) -> bool:
+	if changed_only.button_pressed and not e["replaced"]:
+		return false
 	var kind := ""
 	for c in _containers:
 		if c[1] == _rel:
@@ -515,7 +525,7 @@ func _fill_grid() -> void:
 		var name := _name(e["id"])
 		var i := grid.add_item("%s%s\n#%d  %dx%d" % ["* " if e["replaced"] else "", name if name != "" else "Texture %d" % e["id"], e["id"], e["w"], e["h"]], tex)
 		if e["replaced"]:
-			grid.set_item_custom_fg_color(i, CHANGED_COLOR)
+			Global.mark_changed_item(grid, i)
 		grid.set_item_tooltip(i, "%sTexture %d: %dx%d %s%s%s" % [name + "\n" if name != "" else "", e["id"], e["w"], e["h"], e["format"], "\nReplaced by you" if e["replaced"] else "", _users_text(e["id"], 6)])
 	var n := _entries.filter(func(e: Dictionary) -> bool: return e["replaced"]).size()
 	status_label.text = "%d texture(s)%s%s. * = replaced by you." % [_entries.size(), (", %d shown" % _shown.size()) if _shown.size() != _entries.size() else "", (", %d replaced" % n) if n > 0 else ""]

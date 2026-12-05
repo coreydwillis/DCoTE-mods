@@ -96,7 +96,7 @@ func _fill() -> void:
 		it.set_metadata(0, ["script", rel])
 		if mark != "":
 			it.set_text(0, it.get_text(0) + ("  (new)" if mark == "new" else "  (*)"))
-			it.set_custom_color(0, CHANGED_COLOR)
+			Global.mark_changed(it)
 		n += 1
 	if n == 0 and Global.is_extracted():
 		_note(scripts_root, "No matching scripts")
@@ -113,7 +113,7 @@ func _fill() -> void:
 		it.set_metadata(0, ["sound", rel])
 		if is_replaced:
 			it.set_text(0, it.get_text(0) + "  (replaced)")
-			it.set_custom_color(0, CHANGED_COLOR)
+			Global.mark_changed(it)
 		n += 1
 	if n == 0 and not sounds.is_empty():
 		_note(sounds_root, "No matching sounds")

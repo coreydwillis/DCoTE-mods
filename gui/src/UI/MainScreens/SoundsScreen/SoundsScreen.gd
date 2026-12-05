@@ -46,7 +46,16 @@ func _ready() -> void:
 	category.item_selected.connect(func(_i: int) -> void: _load())
 	filter_edit.text_changed.connect(func(_t: String) -> void: %FilterTimer.start())
 	%FilterTimer.timeout.connect(_fill)
-	replaced_only.toggled.connect(func(_on: bool) -> void: _fill())
+	replaced_only.toggled.connect(func(on: bool) -> void:
+		# the replaced sounds may all be in another category: show that one
+		var cat: String = CATEGORIES[category.selected]
+		if on and not replaced.is_empty() and not replaced.keys().any(func(r: String) -> bool: return r.begins_with(cat + "/")):
+			var other := CATEGORIES.find(String(replaced.keys()[0]).get_slice("/", 0))
+			if other >= 0:
+				category.select(other)
+				_load()
+				return
+		_fill())
 	list.item_selected.connect(_on_selected)
 	list.item_activated.connect(_on_activated)
 	list.column_titles_visible = true
@@ -290,8 +299,7 @@ func _fill() -> void:
 			it.set_custom_color(dc, DIM_COLOR)
 		it.set_text(dc + 1, "Replaced" if is_replaced else "")
 		if is_replaced:
-			for c in list.columns:
-				it.set_custom_color(c, CHANGED_COLOR)
+			Global.mark_changed(it)
 		it.set_metadata(0, rel)
 		if rel == selected:
 			sel_item = it
