@@ -47,6 +47,9 @@ var map: Control
 var _tool_buttons := {}
 var _snap_button: Button
 var _map_button: Button
+var _map_menu: PopupMenu
+## The map's sizes: its width as a share of the view's, in percent, with their names.
+const MAP_SIZES := [[18, "Small"], [28, "Medium"], [40, "Large"], [55, "Extra Large"]]
 var _dup_button: Button
 var _remove_button: Button
 var _moved_only: CheckBox
@@ -153,6 +156,13 @@ func _ready() -> void:
 	_bookmarks_menu.id_pressed.connect(_on_bookmarks_menu)
 	popup.add_child(_bookmarks_menu)
 	popup.add_submenu_node_item("Bookmarks", _bookmarks_menu)
+	# the map: shown or not, its corner and its size (the strip on the map does the same)
+	_map_menu = PopupMenu.new()
+	_map_menu.name = "MapMenu"
+	_map_menu.id_pressed.connect(_on_map_menu)
+	popup.add_child(_map_menu)
+	popup.add_submenu_node_item("Map", _map_menu)
+	popup.about_to_popup.connect(_sync_map_menu)
 	popup.about_to_popup.connect(_sync_bookmarks_menu)
 	popup.id_pressed.connect(_on_view_menu)
 	_view_defaults()
@@ -760,7 +770,7 @@ func _setup_editing() -> void:
 	_map_button.text = "Map"
 	_map_button.toggle_mode = true
 	_map_button.button_pressed = Global.get_flag("levels_map", true)
-	_map_button.tooltip_text = "Show the level from above in the corner of the view"
+	_map_button.tooltip_text = "Show the level from above in a corner of the view. Hover the map to move it to another corner or change its size (or View > Map)"
 	_map_button.toggled.connect(func(on: bool) -> void: map.visible = on and _scene != null)
 	bar.add_child(_map_button)
 	bar.move_child(_map_button, isolate_button.get_index() + 1)
@@ -827,6 +837,16 @@ func _setup_editing() -> void:
 	map.visible = false
 	viewport_container.add_child(map)
 	viewport_container.resized.connect(_place_map)
+	overlay.resized.connect(_place_map)   # the help text above a top left map
+	map.corner_requested.connect(func(c: int) -> void: Global.set_setting("levels_map_corner", str(c)))
+	map.size_requested.connect(func(step: int) -> void:
+		var si := clampi(_map_size_index() + step, 0, MAP_SIZES.size() - 1)
+		Global.set_setting("levels_map_size", str(MAP_SIZES[si][0])))
+	map.hide_requested.connect(func() -> void: _map_button.button_pressed = false)
+	# Editor Settings, the View menu and the map's own strip all change these: placed again at once
+	Global.settings_changed.connect(func(key: String) -> void:
+		if key in ["levels_map_corner", "levels_map_size"]:
+			_place_map())
 
 	# the list: only what is moved
 	_moved_only = CheckBox.new()
@@ -1127,12 +1147,35 @@ func _test_drag(what: String) -> void:
 	print("test drag %s: %s" % [what, str(editor.move_of(editor.selected))])
 
 
+func _map_corner() -> int:
+	return clampi(int(Global.get_number("levels_map_corner", 3)), 0, 3)
+
+
+func _map_size_index() -> int:
+	var want := Global.get_number("levels_map_size", 28)
+	var best := 1
+	for i in MAP_SIZES.size():
+		if absf(MAP_SIZES[i][0] - want) < absf(MAP_SIZES[best][0] - want):
+			best = i
+	return best
+
+
+## The map in its corner of the view (Editor Settings > Levels > Map, View > Map, or the strip on the map), its
+## width a share of the view's. Under the help text when it is in the top left.
 func _place_map() -> void:
 	if map == null:
 		return
-	var w := clampf(viewport_container.size.x * 0.28, 180, 340)
-	map.size = Vector2(w, w * 0.75)
-	map.position = viewport_container.size - map.size - Vector2(10, 10)
+	var view := viewport_container.size
+	var w := clampf(view.x * MAP_SIZES[_map_size_index()][0] / 100.0, 160, maxf(view.x - 20, 160))
+	var h := minf(w * 0.75, maxf(view.y - 20, 120))
+	map.size = Vector2(w, h)
+	var corner := _map_corner()
+	var top := 10.0
+	if corner == 0 and overlay.visible:
+		top = minf(overlay.get_rect().end.y + 8, maxf(view.y - h - 10, 10))
+	map.position = Vector2(10 if corner % 2 == 0 else view.x - w - 10, top if corner < 2 else view.y - h - 10)
+	var i := _map_size_index()
+	map.set_corner(corner, i > 0, i < MAP_SIZES.size() - 1)
 
 
 func set_tool(mode: int) -> void:
@@ -1520,6 +1563,15 @@ func _on_loaded(scene: Node3D, state: GLTFState, err: int) -> void:
 	editor.setup(_group_node("objects"), level, _group_node("rooms"))
 	map.visible = _map_button.button_pressed
 	_place_map()
+	if Global.cmd_arg("map-test") != "":   # --map-test=1: the View > Map menu, and its corner and size items (testing)
+		_sync_map_menu()
+		var items := []
+		for i in _map_menu.item_count:
+			items.append("%s%s" % ["[x] " if _map_menu.is_item_checked(i) else "", _map_menu.get_item_text(i)])
+		print("test map menu: ", items)
+		_on_map_menu(11)
+		_on_map_menu(22)
+		print("test map: corner ", _map_corner(), " size ", Global.get_number("levels_map_size", 0), " at ", map.position, " ", map.size, " view ", viewport_container.size)
 	status_label.text = "%s: %d rooms, %d objects, %s triangles. Click a prop to move it." % [level, _count("rooms"), _count("objects"), _tri_text()]
 	_build_markers()
 	if _collision:
@@ -2060,6 +2112,29 @@ func go_to_bookmark(n: int) -> void:
 		_update_overlay()
 	elif _scene != null:
 		Global.log_message("No bookmark %d in %s yet: Ctrl+%d keeps the view as one." % [n, level, n])
+
+
+func _sync_map_menu() -> void:
+	_map_menu.clear()
+	_map_menu.add_check_item("Show Map", 0)
+	_map_menu.set_item_checked(0, _map_button != null and _map_button.button_pressed)
+	_map_menu.add_separator("Corner")
+	for c in 4:
+		_map_menu.add_radio_check_item("%s  %s" % [LevelMap.ARROWS[c], LevelMap.CORNERS[c]], 10 + c)
+		_map_menu.set_item_checked(_map_menu.get_item_index(10 + c), c == _map_corner())
+	_map_menu.add_separator("Size")
+	for i in MAP_SIZES.size():
+		_map_menu.add_radio_check_item("%s  (%d%% of the view)" % [MAP_SIZES[i][1], MAP_SIZES[i][0]], 20 + i)
+		_map_menu.set_item_checked(_map_menu.get_item_index(20 + i), i == _map_size_index())
+
+
+func _on_map_menu(id: int) -> void:
+	if id == 0:
+		_map_button.button_pressed = not _map_button.button_pressed
+	elif id >= 10 and id < 14:
+		Global.set_setting("levels_map_corner", str(id - 10))
+	elif id >= 20 and id < 20 + MAP_SIZES.size():
+		Global.set_setting("levels_map_size", str(MAP_SIZES[id - 20][0]))
 
 
 func _sync_bookmarks_menu() -> void:

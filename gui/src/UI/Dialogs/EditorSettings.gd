@@ -15,7 +15,7 @@ const LEVEL_VIEW := [
 	["markers", "Script Markers", "Where the level's scripts put the player and characters, play sounds and look", true],
 	["collision", "Collision", "The level's collision as green lines (it takes a moment to read)", false],
 	["wireframe", "Wireframe", "Draw every triangle's edges", false],
-	["map", "Map", "The level from above, in the corner of the view", true],
+	["map", "Map", "The level from above, in a corner of the view (where and how large: Map, below)", true],
 ]
 
 var _rows := {}   # key -> the control showing it
@@ -137,6 +137,11 @@ func _levels() -> GridContainer:
 	_heading(g, "Shown When a Level Opens")
 	for v: Array in LEVEL_VIEW:
 		_check(g, "levels_" + v[0], v[1], v[2], v[3])
+	_heading(g, "Map")
+	_choice(g, "levels_map_corner", "Corner", "Which corner of the view the map sits in (hover the map, or View > Map, to change it there)",
+		[["0", "↖  Top Left"], ["1", "↗  Top Right"], ["2", "↙  Bottom Left"], ["3", "↘  Bottom Right"]], "3")
+	_choice(g, "levels_map_size", "Size", "How wide the map is, as a share of the view (the map's − and + change it there)",
+		[["18", "Small (18% of the view)"], ["28", "Medium (28%)"], ["40", "Large (40%)"], ["55", "Extra Large (55%)"]], "28")
 	_heading(g, "Camera")
 	_check(g, "levels_remember_camera", "Remember Where You Were", "Open each level where you last looked from, instead of an overview", true)
 	_number(g, "levels_fly_speed", "Fly Speed", "The speed of W A S D flying when a level opens (0: fitted to the level's size). The mouse wheel still changes it while you look around", 0, 100, 0.5, 0, " m/s")
