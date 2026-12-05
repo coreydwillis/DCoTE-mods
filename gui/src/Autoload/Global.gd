@@ -473,6 +473,12 @@ func installed_changes() -> Dictionary:
 		if t is Dictionary:
 			for k in t:
 				out["text"].append("%s: %s" % [k, t[k]])
+	# A text archive in the mods folder that the list does not know (edited by hand, or the list lost) still counts.
+	if out["text"].is_empty():
+		for f in _files_under(mods, ""):
+			var low: String = f.to_lower()
+			if low.ends_with(".xbd") and not low.ends_with(".pc.xbd") and not low.begins_with("modpacks/"):
+				out["text"].append("%s: edited text archive" % f)
 	return out
 
 

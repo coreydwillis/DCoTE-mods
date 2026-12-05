@@ -58,7 +58,7 @@
 | 🧪 | Moving and turning props: `dcotemod model move <LEVEL> <n> --by X,Y,Z --turn DEG` (metres, Z up) and the Placement buttons in the Models screen's Inspector. Every node matrix of the prop is changed in a copy of the level's `.xbd` in the mods folder (the same copy text edits use; both are applied together). Checked by reading the copy back: the prop moves and turns about its middle. Not yet seen in the game |
 | ✅ | Links between screens: a character to its voice lines, its textures and the same character in other levels; a sound's speaker to their model; a texture to the models that use it |
 | ✅ | Textures: view every texture of a `.pc.xbd`, `.pc.naf` or `.bmp`, see which models use it, replace it or restore it, written to the mods folder |
-| 🧪 | Replaced menu pictures (such as `MainMenu\SEPIA_OVERLAY.tga`) in the game. The game loads these through `d3dx9_28.dll`, which the mods-folder hook did not cover; HD Patch PR #9 adds it. Needs the new `CoCHD_Setup.exe` installed and a check in game |
+| ✅ | The main menu background and the other screens (inventory, journal, item icons, font, blood on the screen) are textures in `common.pc.xbd`; the Textures screen names them and lists them under Show: Menus and Screens. The loose `MainMenu` files are not read by the game |
 | 🧪 | Replaced level textures in the game |
 | ❓ | New areas. These need geometry (`.naf`), navigation (`.AI*`) and packed data (`.xbd`); a long way off |
 

@@ -8,7 +8,7 @@ const GROUP_NAMES := {"common": "Shared", "menu": "Menus", "font": "Fonts (view 
 const PART_NAMES := {"objects": "Characters and props", "level": "Scenery"}
 const THUMB := 80
 const CHANGED_COLOR := Color("ffd07b")   # what you changed, as on the Sounds screen
-enum Show { ALL, CHARACTERS, PROPS, UNUSED }
+enum Show { ALL, CHARACTERS, PROPS, UNUSED, SCREENS }
 
 var _loaded := false
 var _containers: Array = []      # [kind, rel]
@@ -62,9 +62,9 @@ func _ready() -> void:
 	filter_edit.text_changed.connect(func(_t: String) -> void: _refilter())
 	head.add_child(filter_edit)
 	show_option = OptionButton.new()
-	for t in ["All Textures", "Characters", "Props", "Not Used by a Model"]:
+	for t in ["All Textures", "Characters", "Props", "Not Used by a Model", "Menus and Screens"]:
 		show_option.add_item(t)
-	show_option.tooltip_text = "Only the textures characters or props use, as the Models screen reads them. The list on the left keeps only the files that have some"
+	show_option.tooltip_text = "Only the textures characters or props use, as the Models screen reads them, or the menus and screens (the main menu background, the inventory, the font). The list on the left keeps only the files that have some"
 	show_option.item_selected.connect(func(_i: int) -> void: _refilter())
 	head.add_child(show_option)
 	character_option = OptionButton.new()
@@ -253,7 +253,7 @@ func _character() -> String:
 
 ## Whether any filter that needs to know the users is on.
 func _narrowed() -> bool:
-	return show_option.selected in [Show.CHARACTERS, Show.PROPS] or _character() != "" or _user_filter != ""
+	return show_option.selected in [Show.CHARACTERS, Show.PROPS, Show.SCREENS] or _character() != "" or _user_filter != ""
 
 
 func _refilter() -> void:
@@ -275,6 +275,8 @@ func _passes(u: Array, id: int, name: String, file_label: String) -> bool:
 			if not u.any(func(x: Array) -> bool: return x[0] == "object"): return false
 		Show.UNUSED:
 			if not u.is_empty(): return false
+		Show.SCREENS:
+			if not u.any(func(x: Array) -> bool: return x[0] == "screen"): return false
 	var f := filter_edit.text.strip_edges()
 	if f != "" and not (file_label.containsn(f) or name.containsn(f) or str(id) == f):
 		return false
@@ -444,6 +446,9 @@ func _name(id: int) -> String:
 
 func _name_in(users: Dictionary, id: int) -> String:
 	var u: Array = users.get(id, [])
+	for x in u:
+		if x[0] == "screen":
+			return String(x[2])
 	var chars := PackedStringArray()
 	for x in u:
 		if x[0] == "character":
@@ -620,6 +625,8 @@ func _update_side() -> void:
 	var users := []
 	for x in _users.get(e["id"], []):
 		var u: Array = x
+		if u[0] == "screen":
+			continue   # its name is the title; there is no model to open
 		users.append(["%s  %s" % [u[1], _user_label(u, e["id"])], func() -> void: _open_user(u),
 			"A %s in %s. Opens it in the Models screen" % ["character" if u[0] == "character" else "prop", u[1]]])
 	var actions := [["View Large", _view_large, "Open the texture in its own window (resizable)"]]

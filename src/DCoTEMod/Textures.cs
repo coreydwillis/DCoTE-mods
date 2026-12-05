@@ -145,6 +145,14 @@ namespace DCoTEMods
         /// every level (slower).</summary>
         /// <summary>dcotemod texture index: who uses every texture of every level, in one pass, for the
         /// Textures screen's filters: file, index in it, character or object, level, label (c0 Name, o3).</summary>
+        /// <summary>Textures of common.pc.xbd that are screens or HUD rather than models.</summary>
+        private static readonly (int Id, string Label)[] CommonScreens =
+        {
+            (54, "Main menu background"), (41, "Inventory and journal"), (40, "Inventory item icons"),
+            (45, "Subtitle and menu font"), (42, "Blood on the screen"), (55, "Dirt on the screen"),
+            (0, "Player's hands"), (1, "Player's hands (bumps)"),
+        };
+
         private static int Index(string game)
         {
             var geometry = NafLevel.List(game).ToList();
@@ -168,6 +176,9 @@ namespace DCoTEMods
                         Console.WriteLine($"{file}	{u.Index}	{u.Kind}	{real}	{u.Label}");
                 }
             }
+            // The screens and HUD drawn from common.pc.xbd (found by looking at them): the main menu among them.
+            foreach (var (id, label) in CommonScreens)
+                Console.WriteLine($"{Path.Combine("Resources", "Xbox", "common.pc.xbd")}	{id}	screen	common	{label}");
             return 0;
         }
 

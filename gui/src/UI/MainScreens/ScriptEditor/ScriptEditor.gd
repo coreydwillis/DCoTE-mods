@@ -39,6 +39,7 @@ func _ready() -> void:
 	Global.script_open_requested.connect(open_script)
 	Global.script_status_changed.connect(_update_status)
 	Global.script_status_changed.connect(_open_changed)
+	Global.script_status_changed.connect(_fill_list)
 	Global.project_changed.connect(func() -> void: _opened_changed = false)
 	script_list.item_selected.connect(func(i: int) -> void: _show(script_list.get_item_metadata(i)))
 	script_list.item_clicked.connect(_on_list_clicked)
@@ -262,6 +263,12 @@ func _fill_list() -> void:
 		var i := script_list.add_item(name, SCRIPT_ICON)
 		script_list.set_item_metadata(i, rel)
 		script_list.set_item_tooltip(i, rel)
+		var mark: String = Global.modified.get(rel, "")
+		if mark != "":
+			script_list.set_item_custom_fg_color(i, Color("ffd07b"))
+			script_list.set_item_tooltip(i, rel + ("
+Changed since extracting" if mark == "modified" else "
+New script"))
 		if rel == current:
 			script_list.select(i)
 
