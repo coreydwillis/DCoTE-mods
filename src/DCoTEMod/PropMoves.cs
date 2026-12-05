@@ -2,7 +2,8 @@
 //   dcotemod model move <LEVEL> <n>[.k] --by X,Y,Z [--turn DEG] [--scale F]   move prop n (or its item k) by X,Y,Z
 //                                                               metres (Z is up), turn it about its own middle and
 //                                                               scale it, adding to any earlier move
-//   dcotemod model move <LEVEL> <n>[.k] --set X,Y,Z,DEG[,F]     the whole move at once, replacing an earlier one
+//   dcotemod model move <LEVEL> <n>[.k] --set X,Y,Z,DEG[,F[,TILT,ROLL]]  the whole move at once, replacing an earlier
+//                                                               one; TILT and ROLL turn it about the game's X and Y
 //   dcotemod model move <LEVEL> <n> --reset | --all             put it (or every prop) back
 //   dcotemod model moves [--json]                               the props moved so far
 //   dcotemod model places <LEVEL>                               where each prop and item is: n[.k], middle X,Y,Z and
@@ -11,8 +12,8 @@
 // A prop is placed by the matrices of its nodes in DYNL (see docs/formats/levels-and-objects.md): the moved copy of
 // the level's .xbd goes to <game>\mods\Resources\Xbox, the same file text edits write, so both are applied together
 // (GameText.Apply calls Apply here). The game's own files are not changed. Moves are listed in
-// <game>\mods\.dcotemod-moves.json in game units (centimetres), degrees and a scale ([x, y, z, turn] or
-// [x, y, z, turn, scale]). A moved item turns and scales about the middle of the box its parts fit in, the "middle"
+// <game>\mods\.dcotemod-moves.json in game units (centimetres), degrees and a scale ([x, y, z, turn],
+// [x, y, z, turn, scale] or [x, y, z, turn, scale, tilt, roll]). A moved item turns and scales about the middle of the box its parts fit in, the "middle"
 // that places gives; a moved item of a moved prop moves with the prop.
 using System;
 using System.Collections.Generic;
@@ -36,9 +37,12 @@ namespace DCoTEMods
         {
             public Vector3 By; public float Turn;
             public float Scale;   // 0 for none (1)
+            public float Tilt, Roll;   // degrees about the game's X and Y, before the turn
             public float Size => Scale == 0 ? 1 : Scale;
-            public bool None => By == Vector3.Zero && Turn == 0 && (Scale == 0 || Scale == 1);
-            public JsonArray Json(float unit) => Scale == 0 || Scale == 1
+            public bool None => By == Vector3.Zero && Turn == 0 && (Scale == 0 || Scale == 1) && Tilt == 0 && Roll == 0;
+            public JsonArray Json(float unit) => Tilt != 0 || Roll != 0
+                ? new JsonArray(By.X / unit, By.Y / unit, By.Z / unit, Turn, Size, Tilt, Roll)
+                : Scale == 0 || Scale == 1
                 ? new JsonArray(By.X / unit, By.Y / unit, By.Z / unit, Turn)
                 : new JsonArray(By.X / unit, By.Y / unit, By.Z / unit, Turn, Scale);
         }
@@ -86,10 +90,10 @@ namespace DCoTEMods
                     if (opts.Get("set") is string set)
                     {
                         var p = set.Split(',');
-                        if (p.Length < 4 || p.Length > 5 || !p.All(v => float.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out _)))
-                            throw new ToolException("--set takes X,Y,Z,TURN or X,Y,Z,TURN,SCALE (metres, degrees, times), such as 0,0,1.5,90,1");
+                        if (p.Length < 4 || p.Length > 7 || p.Length == 6 || !p.All(v => float.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out _)))
+                            throw new ToolException("--set takes X,Y,Z,TURN, X,Y,Z,TURN,SCALE or X,Y,Z,TURN,SCALE,TILT,ROLL (metres, degrees, times), such as 0,0,1.5,90,1");
                         m = new Move { By = new Vector3(F(p[0]), F(p[1]), F(p[2])) * Metre, Turn = ((F(p[3]) % 360) + 360) % 360,
-                                       Scale = p.Length == 5 ? F(p[4]) : 0 };
+                                       Scale = p.Length >= 5 ? F(p[4]) : 0, Tilt = p.Length == 7 ? Deg(F(p[5])) : 0, Roll = p.Length == 7 ? Deg(F(p[6])) : 0 };
                     }
                     if (opts.Get("by") is string by)
                     {
@@ -146,6 +150,38 @@ namespace DCoTEMods
             }
             return 0;
         }
+
+        /// <summary>dcotemod model tree LEVEL n[.k]: the nodes of a prop (or of one item), indented under their parents,
+        /// with what each draws: its shapes, their meshes and triangles, and the middle of its parts in metres.</summary>
+        public static int Tree(Options opts)
+        {
+            string game = Game.Locate(opts);
+            string level = opts.Arg(1, "level").ToUpperInvariant();
+            string file = Path.Combine(game, "Resources", "Xbox", level + ".xbd");
+            if (!File.Exists(file)) throw new ToolException($"no level {level} (dcotemod model list)");
+            string id = opts.Arg(2, "prop number");
+            var props = XbdLevel.ParseObjects(Chunk(File.ReadAllBytes(file), "DYNL").ToArray(), level);
+            var p = id.Split('.');
+            var o = int.TryParse(p[0], out int oi) ? props.FirstOrDefault(x => x.Index == oi) : null;
+            if (o == null) throw new ToolException($"{level} has no prop {p[0]}");
+            var top = p.Length > 1 && int.TryParse(p[1], out int k) ? o.Nodes.FirstOrDefault(n => n.Index == k) : o.Nodes.FirstOrDefault(n => n.Parent < 0);
+            if (top == null) throw new ToolException($"prop {p[0]} has no node {id}");
+            var items = Items(o).Select(n => n.Index).ToHashSet();
+            var depth = new Dictionary<int, int> { [top.Index] = 0 };
+            foreach (var n in Subtree(o, top))
+            {
+                int d = n == top ? 0 : depth[n.Parent] + 1;
+                depth[n.Index] = d;
+                var shapes = o.Shapes.Where(sh => o.NodeFor(sh) == n).ToList();
+                string draws = shapes.Count == 0 ? "" : string.Format(CultureInfo.InvariantCulture, "  {0} shape(s), mesh {1}, {2} triangles, at {3}",
+                    shapes.Count, string.Join(",", shapes.Select(sh => sh.Mesh).Distinct()), shapes.Sum(sh => sh.Triangles().Count()),
+                    Fmt(ShapeMiddles(o, new List<XbdNode> { n }).Aggregate(Vector3.Zero, (a, b) => a + b) / Math.Max(1, shapes.Count) / Metre));
+                Console.WriteLine($"{new string(' ', 2 * d)}node {n.Index} (type {n.Type}, id {n.Id}){(items.Contains(n.Index) ? "  [item]" : "")}{draws}");
+            }
+            return 0;
+        }
+
+        private static string Fmt(Vector3 v) => string.Format(CultureInfo.InvariantCulture, "{0:0.##},{1:0.##},{2:0.##}", v.X, v.Y, v.Z);
 
         private static void Line(string id, Vector3 mid, Vector3 size, int shapes, string meshes) =>
             Console.WriteLine(string.Format(CultureInfo.InvariantCulture, "{0}\t{1:0.####},{2:0.####},{3:0.####}\t{4:0.##},{5:0.##},{6:0.##}\t{7}\t{8}",
@@ -248,6 +284,9 @@ namespace DCoTEMods
 
         private static float F(string s) => float.Parse(s, NumberStyles.Float, CultureInfo.InvariantCulture);
 
+        /// <summary>An angle as -180 to 180 for a tilt or roll, 0 to 360 kept for the turn by the caller.</summary>
+        private static float Deg(float d) { d = ((d % 360) + 360) % 360; return d > 180 ? d - 360 : d; }
+
         /// <summary>Writes the level's copy in the mods folder from the game's own: text edits, then moves; or removes
         /// it when it has neither.</summary>
         public static void Write(string game, string file)
@@ -307,7 +346,8 @@ namespace DCoTEMods
 
         // row vectors: scaled and turned about the pivot (Z up), then along By
         private static Matrix4x4 Turn(Vector3 pivot, Move m) =>
-            Matrix4x4.CreateTranslation(-pivot) * Matrix4x4.CreateScale(m.Size) * Matrix4x4.CreateRotationZ(m.Turn * MathF.PI / 180f)
+            Matrix4x4.CreateTranslation(-pivot) * Matrix4x4.CreateScale(m.Size) * Matrix4x4.CreateRotationX(m.Tilt * MathF.PI / 180f)
+            * Matrix4x4.CreateRotationY(m.Roll * MathF.PI / 180f) * Matrix4x4.CreateRotationZ(m.Turn * MathF.PI / 180f)
             * Matrix4x4.CreateTranslation(pivot + m.By);
 
         /// <summary>Where a prop turns about: the middle of its parts (each shape's centre, placed by its node), as
@@ -366,7 +406,8 @@ namespace DCoTEMods
                             foreach (var kv in props)
                                 if (kv.Value is JsonArray a && a.Count >= 4)
                                     m[kv.Key] = new Move { By = new Vector3(a[0].GetValue<float>(), a[1].GetValue<float>(), a[2].GetValue<float>()), Turn = a[3].GetValue<float>(),
-                                                           Scale = a.Count >= 5 ? a[4].GetValue<float>() : 0 };
+                                                           Scale = a.Count >= 5 ? a[4].GetValue<float>() : 0,
+                                                           Tilt = a.Count >= 7 ? a[5].GetValue<float>() : 0, Roll = a.Count >= 7 ? a[6].GetValue<float>() : 0 };
                         r[lv.Key] = m;
                     }
             }

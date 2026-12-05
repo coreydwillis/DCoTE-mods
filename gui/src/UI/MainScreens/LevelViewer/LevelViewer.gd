@@ -14,7 +14,7 @@ const CHANGED_COLOR := Color("ffd07b")
 const TOOLS := [
 	[Gizmo.Mode.SELECT, "res://assets/graphics/icons/ToolSelect.svg", "Select (Q): click a prop to pick it"],
 	[Gizmo.Mode.MOVE, "res://assets/graphics/icons/ToolMove.svg", "Move (W): drag an arrow to move along it, the square to slide over the floor. Hold Ctrl to snap to 10 cm"],
-	[Gizmo.Mode.ROTATE, "res://assets/graphics/icons/ToolRotate.svg", "Turn (E): drag the ring to turn about the vertical. Hold Ctrl to snap to 15 degrees"],
+	[Gizmo.Mode.ROTATE, "res://assets/graphics/icons/ToolRotate.svg", "Turn (E): the green ring turns about the vertical, the red one tilts about X, the blue one rolls about Y. Hold Ctrl to snap to 15 degrees"],
 	[Gizmo.Mode.SCALE, "res://assets/graphics/icons/ToolScale.svg", "Scale (R): drag a cube, away from the middle to grow. Hold Ctrl to snap to 0.1"],
 ]
 
@@ -46,10 +46,16 @@ var _tool_buttons := {}
 var _snap_button: Button
 var _map_button: Button
 var _moved_only: CheckBox
-var _edit_bar: HBoxContainer
+var _edit_bar: HFlowContainer   # wraps onto a second row when the view is narrow
 var _edit_name: Label
 var _spins := {}
 var _setting_spins := false
+var _undo_button: Button
+var _redo_button: Button
+var _triggers := {}          # script key -> what starts it (ScriptMarkers.triggers)
+var _pending_point := {}     # show_point waiting for a level: {folder, pos (cm), tried: [level names]}
+const SPIN_KEYS := ["x", "y", "z", "turn", "tilt", "roll", "scale"]
+const MOVE_INDEX := {"x": 0, "y": 1, "z": 2, "turn": 3, "scale": 4, "tilt": 5, "roll": 6}
 
 @onready var level_list: ItemList = %LevelList
 @onready var filter_edit: LineEdit = %ContentFilter
@@ -132,7 +138,36 @@ func _ready() -> void:
 func _build_markers() -> void:
 	if _scene == null or not Global.has_project:
 		return
-	var points := ScriptMarkers.scan(Global.work_dir(), level)
+	# the changed scripts of this level are compared with the game's own text (dcotemod originals), so the points
+	# you added show as yours
+	if not Global.script_status_known:   # the list of changed scripts comes from a check at startup
+		var lv := level
+		await Global.script_status_changed
+		if lv != level or _scene == null:
+			return
+	var work := Global.work_dir()
+	var folders := ScriptMarkers.folders_for(work, level)
+	var touched := false
+	for rel: String in Global.modified:
+		for f: String in folders:
+			if rel.begins_with(f + "/"):
+				touched = true
+	if touched:
+		var out := work.path_join(".dcotemod/originals")
+		var lv := level
+		editor._run(PackedStringArray(["originals", "--out", out]) + Global.work_args(), func(_code: int, _o: String) -> void:
+			if lv == level and _scene != null:
+				_make_markers(ScriptMarkers.scan(work, level, Global.modified, out)))
+	else:
+		_make_markers(ScriptMarkers.scan(work, level))
+
+
+func _make_markers(points: Array) -> void:
+	_check_pending_point.call_deferred()
+	_triggers = ScriptMarkers.triggers_cached(Global.work_dir(), level)
+	var old := _group_node("markers")
+	if old:
+		old.free()
 	var rooms := _group_node("rooms")
 	var area := _bounds(rooms if rooms else _scene).grow(10.0)
 	var top := Node3D.new()
@@ -174,6 +209,15 @@ func _build_markers() -> void:
 				frame_selected()
 				break
 			it = it.get_next_in_tree()
+		var mv := Global.cmd_arg("marker-move")   # --marker-move=X,Y,Z: move that marker by metres (testing)
+		if mv != "":
+			var d := mv.split(",")
+			var from := m.global_position
+			var to := from + PropEditor.to_godot(Vector3(float(d[0]), float(d[1]), float(d[2])))
+			m.global_position = to
+			editor.record_marker(m, from)
+			_on_marker_moved(m, from, to)
+			print("test marker move: ", (m.get_meta("marker") as Dictionary)["pos"], " ", (m.get_meta("marker") as Dictionary)["sources"], " from ", from, " to ", to)
 
 
 func _marker(p: Dictionary, at: Vector3) -> MeshInstance3D:
@@ -186,7 +230,7 @@ func _marker(p: Dictionary, at: Vector3) -> MeshInstance3D:
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var mi := MeshInstance3D.new()
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var person := kind in ["player", "character"]
+	var person := kind in ["player", "character", "new"]
 	if person:
 		var c := CapsuleMesh.new()
 		c.radius = 0.3
@@ -200,25 +244,124 @@ func _marker(p: Dictionary, at: Vector3) -> MeshInstance3D:
 		mi.mesh = sp
 		mi.position = at
 	mi.material_override = mat
-	var who: String = p["who"]
-	var src: Array = p["sources"][0]
-	var label := "%s: %s" % [p["func"] if p["func"] != "" else "MakePoint", who if who != "" else String(src[0]).get_file()]
-	mi.set_meta("label", label)
+	mi.set_meta("label", marker_label(p))
 	mi.set_meta("marker", p)
 	mi.set_meta("point", at)
+	mi.set_meta("offset", mi.position - at)
 	mi.set_meta("radius", 0.45 if person else 0.3)
-	if person or kind == "stored":
-		var l := Label3D.new()
-		l.text = who if who != "" else ScriptMarkers.KINDS[kind][0]
-		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		l.pixel_size = 0.004
-		l.font_size = 40
-		l.outline_size = 10
-		l.modulate = col
-		l.position = Vector3(0, 1.25, 0) if person else Vector3(0, 0.45, 0)
-		l.visibility_range_end = 35.0
-		mi.add_child(l)
+	# every marker says what it is ("Spawn: Police3", "Player teleport", "Sound: ..."); the minor kinds only up close
+	var l := Label3D.new()
+	l.text = marker_label(p)
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.pixel_size = 0.004
+	l.font_size = 36 if person else 30
+	l.outline_size = 10
+	l.modulate = col.lightened(0.25)
+	l.no_depth_test = false
+	l.position = Vector3(0, 1.25, 0) if person else Vector3(0, 0.4, 0)
+	l.visibility_range_end = 45.0 if person or kind in ["sound", "stored"] else 22.0
+	mi.add_child(l)
 	return mi
+
+
+## A marker's name: its tag and who or what ("Spawn: Police3", "New spawn: Guard", "Sound: door_creak").
+static func marker_label(p: Dictionary) -> String:
+	var who: String = p["who"]
+	var t: String = p["tag"]
+	var s := "%s: %s" % [t, who] if who != "" and who != "Player" else t
+	if p.get("yours", false) and p["kind"] != "new":
+		s += " (yours)"
+	return s
+
+
+# ---- showing a point from a script (Links.open_point) -------------------------------------------------
+
+## Opens the level of a script folder ("01_house", "02_streets_one") with the marker at pos (centimetres) picked.
+## A level in parts (_PT1, _PT2) is tried part by part until one has the point inside its rooms.
+func show_point(folder: String, pos_cm: Vector3) -> void:
+	_pending_point = {"folder": folder.to_lower(), "pos": pos_cm, "tried": []}
+	if level_list.item_count == 0:
+		if not _levels_loaded:
+			load_levels()
+		return   # _on_levels goes on
+	_next_point_level()
+
+
+func _point_levels(folder: String) -> Array:
+	var r := []
+	for i in level_list.item_count:
+		var n := level_list.get_item_text(i)
+		var l := n.to_lower()
+		if l == folder or l.begins_with(folder + "_pt") or (folder.substr(0, 2).is_valid_int() and l.substr(0, 3) == folder.substr(0, 3)):
+			r.append(n)
+	return r
+
+
+func _next_point_level() -> void:
+	if _pending_point.is_empty():
+		return
+	var tried: Array = _pending_point["tried"]
+	var all := _point_levels(_pending_point["folder"])
+	if _scene and level in all and not level in tried:
+		tried.append(level)
+		if _try_point():
+			return
+	for n: String in all:
+		if not n in tried:
+			if Global.is_busy() or _load_thread != null:
+				get_tree().create_timer(0.3).timeout.connect(_next_point_level, CONNECT_ONE_SHOT)
+				return
+			tried.append(n)
+			open_level(n)
+			return
+	status_label.text = "The point %s is not inside any part of %s." % [str(_pending_point["pos"] / 100.0), _pending_point["folder"]]
+	_pending_point = {}
+
+
+func _check_pending_point() -> void:
+	if not _pending_point.is_empty() and not _try_point():
+		_next_point_level()
+
+
+## The point is in the open level: picks the marker there (or frames the spot) and returns true.
+func _try_point() -> bool:
+	var at := PropEditor.to_godot(_pending_point["pos"] / 100.0)
+	var rooms := _group_node("rooms")
+	if _scene == null or not _bounds(rooms if rooms else _scene).grow(5.0).has_point(at):
+		return false
+	_pending_point = {}
+	var best: Node3D = null
+	var top := _group_node("markers")
+	if top:
+		var best_d := 0.6
+		for m in top.find_children("*", "MeshInstance3D", true, false):
+			var d := ((m as Node3D).get_meta("point", Vector3.INF) as Vector3).distance_to(at)
+			if d < best_d:
+				best_d = d
+				best = m
+	if best:
+		select_marker_node(best)
+	else:
+		camera.frame(AABB(at - Vector3.ONE * 2, Vector3.ONE * 4))
+	return true
+
+
+## Picks a marker as if clicked: the list, the Inspector and the move handles.
+func select_marker_node(m: Node3D) -> void:
+	editor.select("")
+	var it := content.get_root()
+	while it:
+		if it.get_metadata(0) == m:
+			var pa := it.get_parent()
+			while pa:
+				pa.collapsed = false
+				pa = pa.get_parent()
+			it.select(0)
+			content.scroll_to_item(it)
+			break
+		it = it.get_next_in_tree()
+	editor.select_marker(m)
+	camera.frame(_bounds(m).grow(3.0))
 
 
 ## Picks the marker the mouse ray passes nearest, within its size; false if there is none.
@@ -255,6 +398,7 @@ func _pick_marker(at: Vector2) -> bool:
 			content.scroll_to_item(it)
 			break
 		it = it.get_next_in_tree()
+	editor.select_marker(best)
 	return true
 
 
@@ -262,19 +406,80 @@ func _inspect_marker(node: Node3D) -> void:
 	var p: Dictionary = node.get_meta("marker")
 	var kind: String = p["kind"]
 	var pos: Vector3 = p["pos"]
+	var n := (p["sources"] as Array).size()
+	var set_axis := func(axis: int, t: String) -> void:
+		if not t.strip_edges().is_valid_float():
+			return
+		var cm: Vector3 = (node.get_meta("marker") as Dictionary)["pos"]
+		cm[axis] = float(t) * 100.0
+		var at := PropEditor.to_godot(cm / 100.0) + (node.get_meta("offset", Vector3.ZERO) as Vector3)
+		var from := node.global_position
+		node.global_position = at
+		editor.record_marker(node, from)
+		_on_marker_moved(node, from, at)
 	var rows := [["Kind", ScriptMarkers.KINDS[kind][0], ScriptMarkers.KINDS[kind][2]],
-		["Used by", p["func"] if p["func"] != "" else "(not used near it)"],
+		["Used by", p["func"] if p["func"] != "" else "(not used)"],
 		["Who / what", p["who"] if p["who"] != "" else "-"],
-		["Point (m)", "%.2f, %.2f, %.2f" % [pos.x / 100, pos.y / 100, pos.z / 100], "The game's X, Y and Z (up)"],
-		["In the script", "MakePoint(%sF, %sF, %sF)" % [str(pos.x), str(pos.y), str(pos.z)], "Centimetres, as the script has it"]]
+		["X (m)", "%.2f" % (pos.x / 100), "The game's X. Type a value to move the point: every script line below is rewritten", set_axis.bind(0)],
+		["Y (m)", "%.2f" % (pos.y / 100), "The game's Y", set_axis.bind(1)],
+		["Z (m)", "%.2f" % (pos.z / 100), "Up", set_axis.bind(2)],
+		["In the script", "MakePoint(%sF, %sF, %sF)" % [ScriptMarkers._num(pos.x), ScriptMarkers._num(pos.y), ScriptMarkers._num(pos.z)], "Centimetres, as the script has it"]]
+	if p.get("yours", false):
+		rows.append(["Yours", "Not in the game's own scripts", "Added or changed in this project"])
+	# what makes the scripts with this point run
+	var runs := []
+	var seen := {}
+	for s: Array in p["sources"]:
+		for e: Dictionary in _triggers.get(ScriptMarkers.script_key(s[0]), []):
+			var text := ScriptMarkers.trigger_text(e)
+			if seen.has(text):
+				continue
+			seen[text] = true
+			var rel: String = e["from"]
+			var line: int = e["line"]
+			runs.append([text, func() -> void: Global.open_script(rel, line), "Open %s at line %d" % [rel, line]])
 	var buttons := []
 	for s: Array in (p["sources"] as Array).slice(0, 12):
 		var rel: String = s[0]
 		var line: int = s[1]
 		buttons.append(["%s, line %d" % [rel.get_file(), line], func() -> void: Global.open_script(rel, line), rel])
-	Global.inspect_info({"title": _label(node), "sections": [{"name": "Script Marker", "rows": rows,
-		"text": "Where this level's scripts use this point. Change the numbers in the script to move it; the marker follows when the level is opened again."},
-		{"name": "Scripts (%d)" % (p["sources"] as Array).size(), "buttons": buttons}]}, self)
+	var move_text := "Drag it with the move handles (W) or type X, Y and Z above: the MakePoint on %s rewritten, and the scripts saved. Build to try it in the game." % ("its script line is" if n == 1 else "all %d script lines is" % n)
+	var sections := [{"name": "Script Marker", "rows": rows, "text": ScriptMarkers.CONTEXT.get(kind, "")},
+		{"name": "Moving It", "text": move_text},
+		{"name": "What Runs It", "text": ScriptMarkers.TRIGGER_NOTE if not runs.is_empty() else "Nothing in this level's scripts starts the script with this point: it may run when the level loads, or be started by the game itself.", "buttons": runs.slice(0, 10)},
+		{"name": "Scripts (%d)" % n, "buttons": buttons}]
+	Global.inspect_info({"title": _label(node), "sections": sections}, self)
+
+
+## A marker was dragged or typed to a new place: rewrites the MakePoint of each script line that has it (through
+## the Scripts screen, so an open script updates too), then updates the marker.
+func _on_marker_moved(node: Node3D, _from: Vector3, to: Vector3) -> void:
+	if not is_instance_valid(node):
+		return
+	var p: Dictionary = node.get_meta("marker")
+	var at := to - (node.get_meta("offset", Vector3.ZERO) as Vector3)
+	var cm := PropEditor.to_game(at) * 100.0
+	cm = Vector3(snappedf(cm.x, 0.01), snappedf(cm.y, 0.01), snappedf(cm.z, 0.01))
+	var se := get_tree().get_first_node_in_group("script_editor")
+	var errors := []
+	for s: Array in p["sources"]:
+		var e: String = se.set_point(s[0], s[1], cm) if se else ScriptMarkers.set_point(Global.work_dir().path_join(s[0]), s[1], cm)
+		if e != "":
+			errors.append(e)
+	if not errors.is_empty():
+		Global.log_error("Moving the point: " + "; ".join(errors))
+	p["pos"] = cm
+	if not p.get("yours", false):
+		p["yours"] = true
+		node.set_meta("label", marker_label(p))
+		for l in node.get_children():
+			if l is Label3D:
+				(l as Label3D).text = marker_label(p)
+	node.set_meta("point", at)
+	Global.refresh_script_status()
+	Global.log_message("Moved the point to %s, %s, %s cm in %d script line(s). Build to try it." % [ScriptMarkers._num(cm.x), ScriptMarkers._num(cm.y), ScriptMarkers._num(cm.z), (p["sources"] as Array).size()])
+	_inspect_marker(node)
+	_mark_tree()
 
 
 # ---- moving props ------------------------------------------------------------------------------------
@@ -285,6 +490,7 @@ func _setup_editing() -> void:
 	add_child(editor)
 	editor.selection_changed.connect(_on_prop_selected)
 	editor.marker_pick = _pick_marker
+	editor.marker_moved = _on_marker_moved
 	editor.moves_changed.connect(_on_moves_changed)
 	editor.built.connect(func() -> void:
 		_fill_tree()
@@ -327,9 +533,13 @@ func _setup_editing() -> void:
 	_snap_button.toggled.connect(func(on: bool) -> void: editor.snap = on)
 	bar.add_child(_snap_button)
 	bar.move_child(_snap_button, i)
+	_undo_button = _tool_button(bar, "res://assets/graphics/icons/Undo.svg", "Undo (Ctrl+Z)", editor.undo)
+	bar.move_child(_undo_button, i + 1)
+	_redo_button = _tool_button(bar, "res://assets/graphics/icons/Redo.svg", "Redo (Ctrl+Shift+Z or Ctrl+Y)", editor.redo)
+	bar.move_child(_redo_button, i + 2)
 	var sep := VSeparator.new()
 	bar.add_child(sep)
-	bar.move_child(sep, i + 1)
+	bar.move_child(sep, i + 3)
 	_map_button = Button.new()
 	_map_button.text = "Map"
 	_map_button.toggle_mode = true
@@ -374,8 +584,9 @@ func _setup_editing() -> void:
 	fbox.move_child(frow, at)
 
 	# the numbers of the picked prop, under the view
-	_edit_bar = HBoxContainer.new()
-	_edit_bar.add_theme_constant_override("separation", 6)
+	_edit_bar = HFlowContainer.new()
+	_edit_bar.add_theme_constant_override("h_separation", 10)
+	_edit_bar.add_theme_constant_override("v_separation", 4)
 	_edit_bar.visible = false
 	var right := viewport_container.get_parent()
 	right.add_child(_edit_bar)
@@ -385,11 +596,15 @@ func _setup_editing() -> void:
 	_edit_bar.add_child(_edit_name)
 	for f: Array in [["x", "X", 0.01, " m", "Moved along the game's X (east)"], ["y", "Y", 0.01, " m", "Moved along the game's Y (north)"],
 			["z", "Z", 0.01, " m", "Moved up (+) or down (-)"], ["turn", "Turn", 1.0, "°", "Turned about the vertical, anticlockwise seen from above"],
+			["tilt", "Tilt", 1.0, "°", "Tipped about the game's X axis (the red ring)"], ["roll", "Roll", 1.0, "°", "Tipped about the game's Y axis (the blue ring)"],
 			["scale", "Scale", 0.01, "×", "1 is the game's own size. The game may not scale what it uses to collide"]]:
+		var pair := HBoxContainer.new()   # a label and its box stay together when the bar wraps
+		pair.add_theme_constant_override("separation", 4)
+		_edit_bar.add_child(pair)
 		var l := Label.new()
 		l.text = f[1]
 		l.modulate = Color(1, 1, 1, 0.65)
-		_edit_bar.add_child(l)
+		pair.add_child(l)
 		var sp := SpinBox.new()
 		sp.step = f[2]
 		sp.allow_greater = true
@@ -398,16 +613,32 @@ func _setup_editing() -> void:
 		sp.max_value = 100000 if f[0] != "scale" else 20
 		sp.suffix = f[3]
 		sp.tooltip_text = f[4]
-		sp.custom_minimum_size.x = 96
+		sp.custom_minimum_size.x = 78
+		if f[0] in ["tilt", "roll"]:
+			sp.min_value = -180
+			sp.max_value = 180
 		sp.select_all_on_focus = true
 		sp.value_changed.connect(func(_v: float) -> void: _on_spin_changed())
-		_edit_bar.add_child(sp)
+		pair.add_child(sp)
 		_spins[f[0]] = sp
 	var back := Button.new()
 	back.text = "Put Back"
 	back.tooltip_text = "Where the game has it"
 	back.pressed.connect(func() -> void: if editor.selected != "": editor.put_back(editor.selected))
 	_edit_bar.add_child(back)
+
+
+func _tool_button(bar: Node, icon_path: String, tip: String, action: Callable) -> Button:
+	var b := Button.new()
+	if ResourceLoader.exists(icon_path):
+		b.icon = load(icon_path)
+	b.theme_type_variation = &"FlatButton"
+	b.focus_mode = Control.FOCUS_NONE
+	b.tooltip_text = tip
+	b.disabled = true
+	b.pressed.connect(action)
+	bar.add_child(b)
+	return b
 
 
 func _on_props_menu(id: int) -> void:
@@ -476,6 +707,17 @@ func set_tool(mode: int) -> void:
 func _process(_delta: float) -> void:
 	if editor and editor.gizmo.visible and is_visible_in_tree():
 		editor.refresh_gizmo()   # the handles keep their size on screen as the camera moves
+	if _undo_button and editor:
+		if _undo_button.disabled != editor.undo_text().is_empty():
+			_undo_button.disabled = editor.undo_text().is_empty()
+		if _redo_button.disabled != editor.redo_text().is_empty():
+			_redo_button.disabled = editor.redo_text().is_empty()
+		var ut := "Undo %s (Ctrl+Z)" % editor.undo_text() if not editor.undo_text().is_empty() else "Nothing to undo"
+		if _undo_button.tooltip_text != ut:
+			_undo_button.tooltip_text = ut
+		var rt := "Redo %s (Ctrl+Shift+Z)" % editor.redo_text() if not editor.redo_text().is_empty() else "Nothing to redo"
+		if _redo_button.tooltip_text != rt:
+			_redo_button.tooltip_text = rt
 
 
 ## Opens a level with one of its props picked (from the Models screen and other screens).
@@ -519,17 +761,18 @@ func _on_prop_selected(id: String) -> void:
 func show_move(id: String, m: Array) -> void:
 	_edit_name.text = _prop_label(id)
 	_setting_spins = true
-	for i in 5:
-		(_spins[["x", "y", "z", "turn", "scale"][i]] as SpinBox).set_value_no_signal(m[i])
+	m = PropEditor.full(m)
+	for k: String in SPIN_KEYS:
+		(_spins[k] as SpinBox).set_value_no_signal(m[MOVE_INDEX[k]])
 	_setting_spins = false
 
 
 func _on_spin_changed() -> void:
 	if _setting_spins or editor.selected == "":
 		return
-	var m := []
-	for k: String in ["x", "y", "z", "turn", "scale"]:
-		m.append((_spins[k] as SpinBox).value)
+	var m := PropEditor.NO_MOVE.duplicate()
+	for k: String in SPIN_KEYS:
+		m[MOVE_INDEX[k]] = (_spins[k] as SpinBox).value
 	editor.set_move(editor.selected, m)
 
 
@@ -554,17 +797,29 @@ func _inspect_prop(id: String) -> void:
 	var p := editor.entry(id)
 	var m := editor.move_of(id)
 	var lv := level
+	var set_value := func(index: int, t: String) -> void:
+		t = t.strip_edges().trim_suffix("°").trim_suffix("m").strip_edges()
+		if not t.is_valid_float() or editor.selected != id:
+			return
+		var nm := editor.move_of(id)
+		nm[index] = float(t)
+		editor.set_move(id, nm)
 	var rows := [["Level", level], ["Number", id, "Object, or object.node for one item (dcotemod model move)"],
 		["Parts", str(p.get("shapes", 0))],
 		["Middle (m)", "%.1f, %.1f, %.1f" % [p.get("mid", Vector3.ZERO).x, p.get("mid", Vector3.ZERO).y, p.get("mid", Vector3.ZERO).z], "Where the game has it (X, Y, Z up)"],
 		["Size (m)", "%.1f, %.1f, %.1f" % [p.get("size", Vector3.ZERO).x, p.get("size", Vector3.ZERO).y, p.get("size", Vector3.ZERO).z]],
-		["Moved by", "%.2f, %.2f, %.2f m" % [m[0], m[1], m[2]] if editor.is_moved(id) else "Not moved"],
-		["Turned", "%d°" % int(m[3])], ["Scale", "%.2f" % m[4]]]
+		["Move X (m)", "%.2f" % m[0], "Moved along the game's X", set_value.bind(0)],
+		["Move Y (m)", "%.2f" % m[1], "Moved along the game's Y", set_value.bind(1)],
+		["Move Z (m)", "%.2f" % m[2], "Moved up (+) or down (-)", set_value.bind(2)],
+		["Turn (°)", "%.1f" % m[3], "About the vertical (the green ring)", set_value.bind(3)],
+		["Tilt (°)", "%.1f" % m[5], "About the game's X (the red ring)", set_value.bind(5)],
+		["Roll (°)", "%.1f" % m[6], "About the game's Y (the blue ring)", set_value.bind(6)],
+		["Scale", "%.2f" % m[4], "1 is the game's own size", set_value.bind(4)]]
 	if not id.contains("."):
 		rows.insert(2, ["Items", str(editor.groups.get(id, 0)), "Moving the object moves all of them"])
 	var g := id.get_slice(".", 0)
 	Global.inspect_info({"title": _prop_label(id), "sections": [{"name": "Prop", "rows": rows,
-		"text": "Moves are saved at once, in the level's copy in the game's mods folder (start a New Game to see them). Whether the game moves what the prop collides with is not known yet."},
+		"text": "Type a value and press Enter, or drag the handles in the view. Moves are saved at once, in the level's copy in the game's mods folder (start a New Game to see them)."},
 		{"name": "Links", "buttons": [
 			["Object %s in Models" % g, func() -> void:
 				Global.main_screen_requested.emit("Models")
@@ -606,6 +861,9 @@ func _on_levels(code: int, out: String) -> void:
 		level_list.set_item_tooltip(i, l.strip_edges())
 	status_label.text = "%d levels. Pick one to view it." % level_list.item_count
 	var wanted := Global.cmd_arg("level")
+	if not _pending_point.is_empty():
+		_next_point_level()
+		return
 	if Global.cmd_arg("prop") != "":   # --prop=<n[.k]> (testing)
 		_pending_pick = Global.cmd_arg("prop")
 	if _pending_open != "":
@@ -900,7 +1158,7 @@ func _mark_tree() -> void:
 			var tip := "Double-click to frame it. Click it in the view to move it"
 			if editor.is_moved(id):
 				var m := editor.move_of(id)
-				tip = "Moved %.2f, %.2f, %.2f m, turned %d°, scale %.2f\n" % [m[0], m[1], m[2], int(m[3]), m[4]] + tip
+				tip = "Moved %.2f, %.2f, %.2f m, turned %d°, tilted %d°, rolled %d°, scale %.2f\n" % [m[0], m[1], m[2], int(m[3]), int(m[5]), int(m[6]), m[4]] + tip
 			it.set_tooltip_text(0, tip)
 		it = it.get_next_in_tree()
 	if map:
@@ -952,6 +1210,8 @@ func _on_item_selected() -> void:
 	if not _filling and editor:
 		editor.select(String(node.get_meta("prop_id", "")) if node.has_meta("prop_id") else "")
 	if node.has_meta("marker"):
+		if not _filling and editor:
+			editor.select_marker(node)
 		_inspect_marker(node)
 	if isolate_button.button_pressed:
 		_isolate(node)

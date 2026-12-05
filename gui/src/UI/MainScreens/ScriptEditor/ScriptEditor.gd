@@ -17,6 +17,7 @@ var order: PackedStringArray = []
 var current := ""
 var functions: PackedStringArray = []
 var _search_thread: Thread
+var context: HBoxContainer   # the links of the caret's line (ScriptContext)
 var _search_cancel := false
 
 @onready var script_list: ItemList = %ScriptList
@@ -34,7 +35,14 @@ var _search_cancel := false
 
 
 func _ready() -> void:
+	add_to_group("script_editor")
 	_setup_menus()
+	context = preload("res://src/UI/MainScreens/ScriptEditor/ScriptContext.gd").new()
+	context.editor = self
+	context.visible = false
+	var bar := file_status.get_parent()
+	bar.get_parent().add_child(context)
+	bar.get_parent().move_child(context, bar.get_index())
 	Global.save_all_scripts = save_all
 	Global.script_open_requested.connect(open_script)
 	Global.script_status_changed.connect(_update_status)
@@ -193,6 +201,7 @@ func _load(rel: String) -> bool:
 	editors.add_child(ed)
 	ed.text_changed.connect(_on_text_changed.bind(rel))
 	ed.caret_changed.connect(_update_caret)
+	ed.caret_changed.connect(func() -> void: context.queue_refresh())
 	ed.code_completion_requested.connect(_on_completion.bind(ed))
 	docs[rel] = {"editor": ed, "crlf": text.contains("\r\n"), "dirty": false}
 	order.append(rel)
@@ -246,6 +255,7 @@ func _show(rel: String) -> void:
 	_fill_list()
 	_update_status()
 	_update_caret()
+	context.queue_refresh()
 	Global.select("script", rel, self)
 
 
@@ -332,6 +342,28 @@ func save_script(rel: String) -> bool:
 
 
 ## Saves every open script; false if any could not be saved.
+## Sets the point of the MakePoint on a script line (centimetres), for a marker moved in the Levels viewer. An open
+## script is changed in its editor (and saved, unless it had unsaved changes of yours); a closed one on disk.
+## Returns an error, or "".
+func set_point(rel: String, line: int, pos: Vector3) -> String:
+	rel = rel.replace("\\", "/")
+	if not docs.has(rel):
+		return preload("res://src/UI/MainScreens/LevelViewer/ScriptMarkers.gd").set_point(Global.work_dir().path_join(rel), line, pos)
+	var ed: CodeEdit = docs[rel]["editor"]
+	if line < 1 or line > ed.get_line_count():
+		return "%s has no line %d" % [rel.get_file(), line]
+	var text := ed.get_line(line - 1)
+	var Markers := preload("res://src/UI/MainScreens/LevelViewer/ScriptMarkers.gd")
+	var m: RegExMatch = Markers._rx_make.search(text)
+	if m == null:
+		return "line %d of %s has no MakePoint any more" % [line, rel.get_file()]
+	var was_dirty: bool = docs[rel]["dirty"]
+	ed.set_line(line - 1, text.substr(0, m.get_start()) + Markers.made_point(m, pos) + text.substr(m.get_end()))
+	if not was_dirty:
+		save_script(rel)
+	return ""
+
+
 func save_all() -> bool:
 	var ok := true
 	for rel in order:

@@ -1,15 +1,19 @@
 ## The handles drawn over the selected prop, like the Godot editor's: arrows to move along X, Y (up) and Z and a
-## square to slide it over the floor, a ring to turn it about the vertical, cubes to scale it. They keep the same
+## square to slide it over the floor, three rings to turn it (green about the vertical, red and blue to tip it over),
+## cubes to scale it. They keep the same
 ## size on screen and draw over everything. Picking a handle is done in screen space (pick); PropEditor drags it.
 ## Also draws the orange box around the selection.
 extends Node3D
 
 enum Mode { SELECT, MOVE, ROTATE, SCALE }
-enum Handle { NONE, X, Y, Z, PLANE, RING, UNIFORM }
+enum Handle { NONE, X, Y, Z, PLANE, RING, UNIFORM, RING_X, RING_Z }
 
 const AXES := {Handle.X: Vector3.RIGHT, Handle.Y: Vector3.UP, Handle.Z: Vector3.BACK}
+## The axis each ring turns about.
+const RING_AXES := {Handle.RING: Vector3.UP, Handle.RING_X: Vector3.RIGHT, Handle.RING_Z: Vector3.BACK}
 const COLORS := {Handle.X: Color(0.96, 0.25, 0.32), Handle.Y: Color(0.53, 0.84, 0.01), Handle.Z: Color(0.16, 0.55, 0.96),
-	Handle.PLANE: Color(0.95, 0.8, 0.3), Handle.RING: Color(0.53, 0.84, 0.01), Handle.UNIFORM: Color(0.9, 0.9, 0.9)}
+	Handle.PLANE: Color(0.95, 0.8, 0.3), Handle.RING: Color(0.53, 0.84, 0.01), Handle.UNIFORM: Color(0.9, 0.9, 0.9),
+	Handle.RING_X: Color(0.96, 0.25, 0.32), Handle.RING_Z: Color(0.16, 0.55, 0.96)}
 const HOVER := Color(1, 0.9, 0.35)
 const PIXELS := 95.0   # the length of an arrow on screen
 
@@ -19,6 +23,7 @@ var active := Handle.NONE   # the one being dragged
 var length := 1.0           # an arrow's length in the level, for PIXELS on screen
 var box := AABB()           # the selection, in the level
 var show_handles := true
+var move_only := false     # a script marker: it can only be moved, whatever the tool
 
 var _mesh := ImmediateMesh.new()
 var _box_mesh := ImmediateMesh.new()
@@ -67,7 +72,7 @@ func _draw_handles() -> void:
 		return
 	_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
 	var L := length
-	match mode:
+	match Mode.MOVE if move_only else mode:
 		Mode.MOVE:
 			for h: Handle in [Handle.X, Handle.Y, Handle.Z]:
 				var a: Vector3 = AXES[h]
@@ -78,7 +83,8 @@ func _draw_handles() -> void:
 			var q := [Vector3(0.22, 0, 0.22), Vector3(0.42, 0, 0.22), Vector3(0.42, 0, 0.42), Vector3(0.22, 0, 0.42)]
 			_quad(q[0] * L, q[1] * L, q[2] * L, q[3] * L, Color(c, 0.75))
 		Mode.ROTATE:
-			_ring(L, L * 0.035, _color(Handle.RING))
+			for h: Handle in [Handle.RING_X, Handle.RING_Z, Handle.RING]:
+				_ring(L * (0.9 if h == Handle.RING_X else 0.95 if h == Handle.RING_Z else 1.0), L * 0.03, _color(h), RING_AXES[h])
 		Mode.SCALE:
 			for h: Handle in [Handle.X, Handle.Y, Handle.Z]:
 				var a: Vector3 = AXES[h]
@@ -122,7 +128,7 @@ func pick(camera: Camera3D, at: Vector2) -> Handle:
 		return Handle.NONE
 	# the nearest handle within 9 pixels (a lambda can't change the locals here, so a list of candidates)
 	var lines := []   # [handle, points in the level]
-	match mode:
+	match Mode.MOVE if move_only else mode:
 		Mode.MOVE:
 			var sq := [Vector3(0.22, 0, 0.22), Vector3(0.42, 0, 0.22), Vector3(0.42, 0, 0.42), Vector3(0.22, 0, 0.42)]
 			var poly := PackedVector2Array()
@@ -133,11 +139,14 @@ func pick(camera: Camera3D, at: Vector2) -> Handle:
 			for h: Handle in [Handle.X, Handle.Y, Handle.Z]:
 				lines.append([h, [o + AXES[h] * L * 0.12, o + AXES[h] * L * 1.08]])
 		Mode.ROTATE:
-			var pts := []
-			for i in 65:
-				var a := TAU * i / 64.0
-				pts.append(o + Vector3(cos(a), 0, sin(a)) * L)
-			lines.append([Handle.RING, pts])
+			for h: Handle in [Handle.RING, Handle.RING_X, Handle.RING_Z]:
+				var r := L * (0.9 if h == Handle.RING_X else 0.95 if h == Handle.RING_Z else 1.0)
+				var f := _ring_frame(RING_AXES[h])
+				var pts := []
+				for i in 65:
+					var a := TAU * i / 64.0
+					pts.append(o + (f[0] * cos(a) + f[1] * sin(a)) * r)
+				lines.append([h, pts])
 		Mode.SCALE:
 			if at.distance_to(camera.unproject_position(o)) < 12:
 				return Handle.UNIFORM
@@ -208,13 +217,23 @@ func _cube(c: Vector3, h: float, col: Color) -> void:
 		_quad(v[f[0]], v[f[1]], v[f[2]], v[f[3]], col)
 
 
-## A flat band round the vertical, with a short upright band so it shows from the side too.
-func _ring(r: float, w: float, col: Color) -> void:
+## Two directions across a ring round the axis.
+static func _ring_frame(axis: Vector3) -> Array:
+	if axis == Vector3.UP:
+		return [Vector3.RIGHT, Vector3.BACK]
+	if axis == Vector3.RIGHT:
+		return [Vector3.UP, Vector3.BACK]
+	return [Vector3.RIGHT, Vector3.UP]
+
+
+## A flat band round the axis, with a short band across it so it shows edge on too.
+func _ring(r: float, w: float, col: Color, axis := Vector3.UP) -> void:
+	var f := _ring_frame(axis)
 	var n := 64
 	for i in n:
 		var a0 := TAU * i / n
 		var a1 := TAU * (i + 1) / n
-		var d0 := Vector3(cos(a0), 0, sin(a0))
-		var d1 := Vector3(cos(a1), 0, sin(a1))
+		var d0: Vector3 = f[0] * cos(a0) + f[1] * sin(a0)
+		var d1: Vector3 = f[0] * cos(a1) + f[1] * sin(a1)
 		_quad(d0 * (r - w), d1 * (r - w), d1 * (r + w), d0 * (r + w), col)
-		_quad(d0 * r + Vector3.UP * w, d1 * r + Vector3.UP * w, d1 * r - Vector3.UP * w, d0 * r - Vector3.UP * w, Color(col, 0.6))
+		_quad(d0 * r + axis * w, d1 * r + axis * w, d1 * r - axis * w, d0 * r - axis * w, Color(col, 0.6))

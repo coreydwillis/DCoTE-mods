@@ -3,7 +3,8 @@
 ## it, with the meshes each item draws; here every group and item gets a pivot node at its middle, and its meshes go
 ## under it, so a move is just the pivot's transform. Each change is saved at once with dcotemod model move --set,
 ## which writes the moved copy of the level into the game's mods folder (the game's own files are not changed).
-## Moves are in the game's units: metres along its X, Y and Z (Z up), degrees about the vertical, and a scale.
+## Moves are in the game's units: metres along its X, Y and Z (Z up), degrees about the vertical (turn), a scale,
+## and degrees about the game's X (tilt) and Y (roll): [x, y, z, turn, scale, tilt, roll].
 extends Node
 
 signal selection_changed(id: String)
@@ -11,7 +12,7 @@ signal moves_changed
 signal built
 
 const Gizmo := preload("res://src/UI/MainScreens/LevelViewer/Gizmo.gd")
-const NO_MOVE := [0.0, 0.0, 0.0, 0.0, 1.0]
+const NO_MOVE := [0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0]
 const SNAP_MOVE := 0.1
 const SNAP_TURN := 15.0
 const SNAP_SCALE := 0.1
@@ -28,6 +29,8 @@ var selected := ""
 var snap := false
 var gizmo: Node3D
 var marker_pick := Callable()   # (at: Vector2) -> bool: a click on a script marker, which the viewer handles
+var marker: Node3D = null       # the script marker being moved, instead of a prop (select_marker)
+var marker_moved := Callable()  # (node, from, to: Vector3 in the view) -> void: writes the point into the scripts
 
 var _queue := []
 var _undo := []              # [id, the move before]
@@ -208,8 +211,23 @@ func group_touched(group: String) -> bool:
 func move_of(id: String) -> Array:
 	var m = level_moves().get(id)
 	if m is Array and m.size() >= 4:
-		return [float(m[0]), float(m[1]), float(m[2]), float(m[3]), float(m[4]) if m.size() >= 5 else 1.0]
+		return [float(m[0]), float(m[1]), float(m[2]), float(m[3]), float(m[4]) if m.size() >= 5 else 1.0,
+			float(m[5]) if m.size() >= 7 else 0.0, float(m[6]) if m.size() >= 7 else 0.0]
 	return NO_MOVE.duplicate()
+
+
+## A move with any missing values filled in (older callers pass [x, y, z, turn] or five values).
+static func full(m: Array) -> Array:
+	var r := NO_MOVE.duplicate()
+	for i in mini(m.size(), 7):
+		r[i] = float(m[i])
+	return r
+
+
+## The turn of a move in the view: tilt about the game's X, roll about its Y, then the turn about the vertical.
+static func basis_of(m: Array) -> Basis:
+	var r := Basis(Vector3.UP, deg_to_rad(m[3])) * Basis(Vector3.FORWARD, deg_to_rad(m[6])) * Basis(Vector3.RIGHT, deg_to_rad(m[5]))
+	return r * Basis.from_scale(Vector3.ONE * maxf(m[4], 0.01))
 
 
 func entry(id: String) -> Dictionary:
@@ -224,8 +242,7 @@ func _place(id: String, m: Array) -> void:
 	if node == null:
 		return
 	var t: Transform3D = base[id]
-	var b := Basis(Vector3.UP, deg_to_rad(m[3])).scaled(Vector3.ONE * maxf(m[4], 0.01))
-	node.transform = Transform3D(b, t.origin + to_godot(Vector3(m[0], m[1], m[2])))
+	node.transform = Transform3D(basis_of(full(m)), t.origin + to_godot(Vector3(m[0], m[1], m[2])))
 
 
 func apply_all() -> void:
@@ -235,7 +252,9 @@ func apply_all() -> void:
 
 
 static func _same(a: Array, b: Array) -> bool:
-	for i in 5:
+	a = full(a)
+	b = full(b)
+	for i in 7:
 		if not is_equal_approx(snappedf(a[i], 0.0001), snappedf(b[i], 0.0001)):
 			return false
 	return true
@@ -244,6 +263,7 @@ static func _same(a: Array, b: Array) -> bool:
 ## Sets a prop's whole move and saves it (dcotemod model move --set, or --reset for none).
 func set_move(id: String, m: Array, record := true) -> void:
 	var old := move_of(id)
+	m = full(m)
 	if _same(old, m):
 		_place(id, m)
 		return
@@ -252,6 +272,8 @@ func set_move(id: String, m: Array, record := true) -> void:
 		_redo.clear()
 	m = m.duplicate()
 	m[3] = fposmod(m[3], 360.0)
+	m[5] = wrapf(m[5], -180.0, 180.0)
+	m[6] = wrapf(m[6], -180.0, 180.0)
 	if not moves.has(level):
 		moves[level] = {}
 	if _same(m, NO_MOVE):
@@ -264,7 +286,10 @@ func set_move(id: String, m: Array, record := true) -> void:
 	if _same(m, NO_MOVE):
 		args.append("--reset")
 	else:
-		args += PackedStringArray(["--set", "%.4f,%.4f,%.4f,%.3f,%.4f" % m])
+		var set := "%.4f,%.4f,%.4f,%.3f,%.4f" % m.slice(0, 5)
+		if not is_zero_approx(m[5]) or not is_zero_approx(m[6]):
+			set += ",%.3f,%.3f" % [m[5], m[6]]
+		args += PackedStringArray(["--set", set])
 	_run(args, func(code: int, _out: String) -> void:
 		if code != 0:
 			Global.log_error("Saving the move of %s failed. See the Output panel." % id)
@@ -294,6 +319,9 @@ func undo() -> void:
 	if _undo.is_empty():
 		return
 	var u: Array = _undo.pop_back()
+	if String(u[0]) == "@marker":
+		_marker_back(u, _redo)
+		return
 	_redo.append([u[0], move_of(u[0])])
 	set_move(u[0], u[1], false)
 	select(u[0])
@@ -303,9 +331,50 @@ func redo() -> void:
 	if _redo.is_empty():
 		return
 	var r: Array = _redo.pop_back()
+	if String(r[0]) == "@marker":
+		_marker_back(r, _undo)
+		return
 	_undo.append([r[0], move_of(r[0])])
 	set_move(r[0], r[1], false)
 	select(r[0])
+
+
+## What the next undo or redo would change, for the toolbar's tooltips; "" when there is nothing.
+func undo_text() -> String:
+	return _entry_text(_undo)
+
+
+func redo_text() -> String:
+	return _entry_text(_redo)
+
+
+func _entry_text(list: Array) -> String:
+	if list.is_empty():
+		return ""
+	var e: Array = list[-1]
+	if String(e[0]) == "@marker":
+		return "the script marker's move"
+	return "the move of %s" % (("Item " if String(e[0]).contains(".") else "Object ") + String(e[0]))
+
+
+## Records a marker move made outside a drag (typed in the Inspector), for undo.
+func record_marker(node: Node3D, from: Vector3) -> void:
+	_undo.append(["@marker", node, from])
+	_redo.clear()
+
+
+## Undo or redo of a marker move: puts it back where it was (rewriting the scripts again), and records the way
+## back on the other list.
+func _marker_back(entry: Array, other: Array) -> void:
+	var node: Node3D = entry[1]
+	if not is_instance_valid(node):
+		return
+	var now := node.global_position
+	other.append(["@marker", node, now])
+	node.global_position = entry[2]
+	if marker_moved.is_valid():
+		marker_moved.call(node, now, entry[2])
+	select_marker(node)
 
 
 # ---- selection and picking --------------------------------------------------------------------------
@@ -314,13 +383,31 @@ func select(id: String) -> void:
 	if id != "" and not pivots.has(id):
 		id = ""
 	selected = id
+	marker = null
 	_update_gizmo()
 	selection_changed.emit(id)
 
 
+## Selects a script marker to move with the handles (move only). null: none.
+func select_marker(node: Node3D) -> void:
+	if selected != "":
+		selected = ""
+		selection_changed.emit("")
+	marker = node
+	_update_gizmo()
+
+
+## What the handles move: the selected prop's pivot, or a script marker.
+func _target() -> Node3D:
+	if marker != null and is_instance_valid(marker):
+		return marker
+	return pivots.get(selected)
+
+
 func _update_gizmo() -> void:
-	var node: Node3D = pivots.get(selected)
+	var node := _target()
 	gizmo.visible = node != null and node.is_visible_in_tree()
+	gizmo.move_only = marker != null
 	if not gizmo.visible:
 		return
 	gizmo.global_position = node.global_position
@@ -387,7 +474,7 @@ func handle_input(event: InputEvent) -> bool:
 	var mb := event as InputEventMouseButton
 	if mb and mb.button_index == MOUSE_BUTTON_LEFT:
 		if mb.pressed:
-			var h: int = gizmo.pick(camera, mb.position) if selected != "" else Gizmo.Handle.NONE
+			var h: int = gizmo.pick(camera, mb.position) if _target() != null else Gizmo.Handle.NONE
 			if h != Gizmo.Handle.NONE:
 				_start_drag(h, mb.position)
 			else:
@@ -407,7 +494,7 @@ func handle_input(event: InputEvent) -> bool:
 		if not _drag.is_empty():
 			_drag_to(mm.position, mm.ctrl_pressed != snap)
 			return true
-		if mm.button_mask == 0 and selected != "":
+		if mm.button_mask == 0 and _target() != null:
 			var h: int = gizmo.pick(camera, mm.position)
 			if h != gizmo.hover:
 				gizmo.hover = h
@@ -416,7 +503,10 @@ func handle_input(event: InputEvent) -> bool:
 	var k := event as InputEventKey
 	if k and k.pressed and not k.echo:
 		if k.keycode == KEY_ESCAPE and not _drag.is_empty():
-			_place(_drag["id"], _drag["m0"])
+			if _drag.has("marker"):
+				(_drag["marker"] as Node3D).global_position = _drag["o"]
+			else:
+				_place(_drag["id"], _drag["m0"])
 			_drag.clear()
 			gizmo.active = Gizmo.Handle.NONE
 			_update_gizmo()
@@ -440,17 +530,24 @@ func handle_input(event: InputEvent) -> bool:
 
 
 func _start_drag(h: int, at: Vector2) -> void:
-	var node: Node3D = pivots[selected]
-	_drag = {"id": selected, "handle": h, "m0": move_of(selected), "o": node.global_position, "at": at,
-		"parent": (node.get_parent() as Node3D).global_transform.basis.inverse()}
+	var node := _target()
+	if marker != null:
+		_drag = {"marker": marker, "id": "", "handle": h, "o": node.global_position, "at": at}
+	else:
+		_drag = {"id": selected, "handle": h, "m0": move_of(selected), "o": node.global_position, "at": at,
+			"parent": (node.get_parent() as Node3D).global_transform.basis.inverse()}
 	var from := camera.project_ray_origin(at)
 	var dir := camera.project_ray_normal(at)
 	match h:
 		Gizmo.Handle.X, Gizmo.Handle.Y, Gizmo.Handle.Z:
 			_drag["t0"] = _axis_param(_drag["o"], Gizmo.AXES[h], from, dir)
-		Gizmo.Handle.PLANE, Gizmo.Handle.RING:
+		Gizmo.Handle.PLANE:
 			var hit = Plane(Vector3.UP, (_drag["o"] as Vector3).y).intersects_ray(from, dir)
 			_drag["hit0"] = hit if hit != null else _drag["o"]
+		Gizmo.Handle.RING, Gizmo.Handle.RING_X, Gizmo.Handle.RING_Z:
+			var axis: Vector3 = Gizmo.RING_AXES[h]
+			var hit = Plane(axis, axis.dot(_drag["o"])).intersects_ray(from, dir)
+			_drag["hit0"] = hit if hit != null else (_drag["o"] as Vector3) + Gizmo._ring_frame(axis)[0]
 		Gizmo.Handle.UNIFORM:
 			_drag["d0"] = maxf(at.distance_to(camera.unproject_position(_drag["o"])), 6.0)
 	gizmo.active = h
@@ -469,7 +566,7 @@ static func _axis_param(o: Vector3, axis: Vector3, from: Vector3, dir: Vector3) 
 
 func _drag_to(at: Vector2, snapping: bool) -> void:
 	var id: String = _drag["id"]
-	var m: Array = (_drag["m0"] as Array).duplicate()
+	var m: Array = (_drag["m0"] as Array).duplicate() if _drag.has("m0") else NO_MOVE.duplicate()
 	var o: Vector3 = _drag["o"]
 	var from := camera.project_ray_origin(at)
 	var dir := camera.project_ray_normal(at)
@@ -485,17 +582,27 @@ func _drag_to(at: Vector2, snapping: bool) -> void:
 				world = (hit as Vector3) - (_drag["hit0"] as Vector3)
 				if snapping:
 					world = world.snapped(Vector3.ONE * SNAP_MOVE)
-		Gizmo.Handle.RING:
-			var hit = Plane(Vector3.UP, o.y).intersects_ray(from, dir)
+		Gizmo.Handle.RING, Gizmo.Handle.RING_X, Gizmo.Handle.RING_Z:
+			# the angle the mouse went round the ring's axis: the turn (vertical), the tilt (the game's X) or the
+			# roll (the game's Y, which is the view's -Z)
+			var axis: Vector3 = Gizmo.RING_AXES[_drag["handle"]]
+			var hit = Plane(axis, axis.dot(o)).intersects_ray(from, dir)
 			if hit != null:
-				var a0 := _angle((_drag["hit0"] as Vector3) - o)
-				var a1 := _angle((hit as Vector3) - o)
-				var d := rad_to_deg(angle_difference(a0, a1))
-				m[3] = float(m[3]) + (snappedf(d, SNAP_TURN) if snapping else d)
+				var d := rad_to_deg(((_drag["hit0"] as Vector3) - o).signed_angle_to((hit as Vector3) - o, axis))
+				d = snappedf(d, SNAP_TURN) if snapping else d
+				match int(_drag["handle"]):
+					Gizmo.Handle.RING: m[3] = float(m[3]) + d
+					Gizmo.Handle.RING_X: m[5] = float(m[5]) + d
+					Gizmo.Handle.RING_Z: m[6] = float(m[6]) - d
 		Gizmo.Handle.UNIFORM:
 			var k := at.distance_to(camera.unproject_position(o)) / float(_drag["d0"])
 			var s := clampf(float(m[4]) * k, 0.05, 20.0)
 			m[4] = snappedf(s, SNAP_SCALE) if snapping else s
+	if _drag.has("marker"):
+		(_drag["marker"] as Node3D).global_position = o + world
+		_drag["to"] = o + world
+		_update_gizmo()
+		return
 	if world != Vector3.ZERO:
 		# the move is in the prop's parent's frame: a moved item of a turned group moves with the group
 		var local: Vector3 = (_drag["parent"] as Basis) * world
@@ -514,6 +621,18 @@ static func _angle(v: Vector3) -> float:
 
 
 func _end_drag() -> void:
+	if _drag.has("marker"):
+		var node: Node3D = _drag["marker"]
+		var from: Vector3 = _drag["o"]
+		var to: Vector3 = _drag.get("to", from)
+		_drag.clear()
+		gizmo.active = Gizmo.Handle.NONE
+		if not to.is_equal_approx(from) and marker_moved.is_valid():
+			_undo.append(["@marker", node, from])
+			_redo.clear()
+			marker_moved.call(node, from, to)
+		_update_gizmo()
+		return
 	var id: String = _drag["id"]
 	var m: Array = _drag.get("m", _drag["m0"])
 	var m0: Array = _drag["m0"]

@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using DCoTEMods.Packs;
 
 namespace DCoTEMods
 {
@@ -299,6 +300,36 @@ namespace DCoTEMods
                 Console.WriteLine($"  new       {a}  [{string.Join(", ", w.BundlesContaining(a))}]");
             if (changed.Count + added.Count == 0)
                 Console.WriteLine("No changes.");
+            return 0;
+        }
+
+        /// <summary>dcotemod originals --out DIR [--work W]: the game's own text of each script you changed, written
+        /// to DIR at the same path (src\...), so a tool can compare it with yours. New scripts are listed as "new".
+        /// The originals come from the mod packs' cache of the game's scripts (unpacked the first time).</summary>
+        public static int Originals(Options opts)
+        {
+            var w = Workspace.From(opts);
+            string game = DCoTEMods.Game.Locate(opts);
+            string outDir = Path.GetFullPath(opts.Get("out") ?? throw new ToolException("--out is required"));
+            var changed = w.ChangedSources(out var added);
+            foreach (string a in added)
+                Console.WriteLine("new\t" + a);
+            if (changed.Count == 0)
+                return 0;
+            var builder = new ScriptBuilder(game, new ModLibrary(game).CacheDir, Console.WriteLine);
+            var ansi = System.Text.Encoding.GetEncoding(1252);
+            foreach (string c in changed)
+            {
+                var (tree, rel) = w.Locate(c);
+                if (tree.Bundle != null)
+                    continue;   // a bundle's own copy: compared with nothing
+                if (!builder.Sources(rel.Replace(Path.DirectorySeparatorChar, '/')).TryGetValue("", out string original))
+                    continue;
+                string dest = Path.Combine(outDir, c);
+                Directory.CreateDirectory(Path.GetDirectoryName(dest));
+                File.WriteAllText(dest, original, ansi);
+                Console.WriteLine("changed\t" + c);
+            }
             return 0;
         }
 

@@ -32,6 +32,7 @@ namespace DCoTEMods
                     case "install": return Commands.Install(opts);
                     case "restore": return Commands.Restore(opts);
                     case "status": return Commands.Status(opts);
+                    case "originals": return Commands.Originals(opts);
                     case "verify": return Commands.Verify(opts);
                     case "unbatch": return Commands.Unbatch(opts);
                     case "batch": return Commands.Batch(opts);
@@ -94,6 +95,7 @@ Workflow (game = the folder that holds Engine\ and Scripts\; found automatically
   dcotemod restore [--game G]                remove them again
   dcotemod run     [--game G]                start the game the way the HD Patch launcher does
   dcotemod status  [--work W]                list the scripts you changed
+  dcotemod originals --out DIR [--work W]  write the game's own text of each script you changed to DIR
   dcotemod safety  [--work W] [--levels L,M] [--skip a.hfs,b.hfs] [--dry-run]
                                              add checks so scripts skip steps on characters who are dead or
                                              gone (and end loops waiting on them) instead of crashing

@@ -11,6 +11,9 @@ const RELOAD_ICON := preload("res://assets/graphics/icons/godot/Reload.svg")
 const SEARCH_ICON := preload("res://assets/graphics/icons/godot/Search.svg")
 const FOLDER_ICON := preload("res://assets/graphics/icons/godot/FolderBrowse.svg")
 const EDIT_ICON := preload("res://assets/graphics/icons/godot/Edit.svg")
+const Links := preload("res://src/Classes/Links.gd")
+const Markers := preload("res://src/UI/MainScreens/LevelViewer/ScriptMarkers.gd")
+const Ctx := preload("res://src/UI/MainScreens/ScriptEditor/ScriptContext.gd")
 
 var kind := ""
 var rel := ""
@@ -23,6 +26,11 @@ var _play_button: Button
 
 func _ready() -> void:
 	add_to_group("inspector")
+	# The dock keeps the width you give it: what it shows is clipped or wrapped to fit, never widening it, and a long
+	# list scrolls. (A ScrollContainer that does not scroll sideways takes its content's width as its own minimum.)
+	var scroll := content.get_parent() as ScrollContainer
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	content.custom_minimum_size.x = 0
 	Global.selection_changed.connect(inspect)
 	Global.script_status_changed.connect(_refresh_if.bind("script"))
 	Global.sounds_changed.connect(_refresh_if.bind("sound"))
@@ -76,7 +84,8 @@ func _category(text: String) -> void:
 	content.add_child(p)
 
 
-func _property(label: String, value: String, tooltip := "") -> void:
+## A name / value row. With on_set, the value can be typed in: Enter or leaving the box calls on_set(text).
+func _property(label: String, value: String, tooltip := "", on_set := Callable()) -> void:
 	var row := HBoxContainer.new()
 	var l := Label.new()
 	l.text = label
@@ -89,9 +98,21 @@ func _property(label: String, value: String, tooltip := "") -> void:
 	row.add_child(l)
 	var v := LineEdit.new()
 	v.text = value
-	v.editable = false
-	v.tooltip_text = value
+	v.editable = on_set.is_valid()
+	v.tooltip_text = (tooltip + "\n" if on_set.is_valid() and tooltip != "" else "") + ("Type a value and press Enter" if on_set.is_valid() else value)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.custom_minimum_size.x = 40
+	if on_set.is_valid():
+		v.select_all_on_focus = true
+		var last := [value]
+		var commit := func(t: String) -> void:
+			if t != last[0]:
+				last[0] = t
+				on_set.call(t)
+		v.text_submitted.connect(func(t: String) -> void:
+			commit.call(t)
+			v.release_focus())
+		v.focus_exited.connect(func() -> void: commit.call(v.text))
 	row.add_child(v)
 	content.add_child(row)
 
@@ -102,6 +123,11 @@ func _button(text: String, tex: Texture2D, tooltip: String, action: Callable, di
 	b.icon = tex
 	b.tooltip_text = tooltip
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.clip_text = true
+	b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	b.custom_minimum_size.x = 0
+	if tooltip == "":
+		b.tooltip_text = text
 	b.disabled = disabled
 	b.pressed.connect(action)
 	content.add_child(b)
@@ -135,7 +161,7 @@ func _show_info() -> void:
 		if str(sec.get("text", "")) != "":
 			_wrapped("", str(sec["text"]), true)
 		for r: Array in sec.get("rows", []):
-			_property(str(r[0]), str(r[1]), str(r[2]) if r.size() > 2 else "")
+			_property(str(r[0]), str(r[1]), str(r[2]) if r.size() > 2 else "", r[3] if r.size() > 3 and r[3] is Callable else Callable())
 		for b: Array in sec.get("buttons", []):
 			_button(str(b[0]), null, str(b[2]) if b.size() > 2 else "", b[1])
 
@@ -162,6 +188,49 @@ func _show_script() -> void:
 	_category("Actions")
 	_button("Open in Script Editor", EDIT_ICON, "Double-clicking it in the FileSystem dock does the same", Global.open_script.bind(rel))
 	_button("Show in File Manager", FOLDER_ICON, path, Global.show_in_file_manager.bind(path))
+	_script_links(rel, text)
+
+
+## What a script links to: what runs it, the points it uses (each opens its level), its sounds, characters,
+## scripts and text lines.
+func _script_links(script_rel: String, text: String) -> void:
+	var folder := Markers.level_folder_of(script_rel)
+	if folder != "":
+		var runs: Array = Markers.triggers_cached(Global.work_dir(), folder).get(Markers.script_key(script_rel), [])
+		_category("What Runs It")
+		if runs.is_empty():
+			_wrapped("", "Nothing in %s's scripts starts it: it may run when the level loads, or be started by the game itself." % folder, true)
+		for e: Dictionary in runs.slice(0, 12):
+			_button(Markers.trigger_text(e), null, "Open %s at line %d" % [e["from"], e["line"]], Global.open_script.bind(e["from"], e["line"]))
+	var links := Ctx.links_of(text)
+	var pts := Markers.points_of(text.split("\n"), script_rel)
+	if not pts.is_empty():
+		_category("Points (%d)" % pts.size())
+		_wrapped("", "Each opens %s in Levels with its marker picked, where it can be dragged." % (folder if folder != "" else "the level"), true)
+		for p: Dictionary in pts.slice(0, 40):
+			var label := "Line %d: %s%s" % [p["line"], p["tag"], (": " + p["who"]) if p["who"] != "" and p["who"] != "Player" else ""]
+			_button(label, null, "%s, %s, %s cm" % [p["pos"].x, p["pos"].y, p["pos"].z], Links.open_point.bind(script_rel, p["pos"]))
+	if not links["sounds"].is_empty():
+		_category("Sounds (%d)" % links["sounds"].size())
+		var seen := {}
+		for s: Array in links["sounds"]:
+			if seen.has(s[0]):
+				continue
+			seen[s[0]] = true
+			var desc := Global.sound_description(s[0])
+			_button("%s%s" % [String(s[0]).get_file(), ("  " + desc) if desc != "" else ""], SOUND_ICON, "Line %d. Click to show it in Sounds" % s[1], Links.open_sound.bind(s[0]))
+	if not links["characters"].is_empty():
+		_category("Characters")
+		for c: String in links["characters"]:
+			_button(c, null, "The Characters screen", Links.open_character.bind(c))
+	if not links["scripts"].is_empty():
+		_category("Scripts It Starts or Answers With")
+		for s: String in links["scripts"]:
+			_button(s.get_file(), SCRIPT_ICON, s, func() -> void: Links.open_script_ref(s))
+	if not links["texts"].is_empty():
+		_category("Text Lines")
+		for id: int in links["texts"]:
+			_button("Text %d" % id, null, "Line %d of the script. Opens it in Text" % links["texts"][id], Links.open_text.bind(id))
 
 
 # ---- sounds -------------------------------------------------------------------------------------
