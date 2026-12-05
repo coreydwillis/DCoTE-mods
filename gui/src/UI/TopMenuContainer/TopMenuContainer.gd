@@ -1,5 +1,5 @@
 ## The title bar, laid out like the Godot editor's: menus on the left, Home and the three areas (World, Media,
-## Game) in the middle, the run bar on the right. Under it, the screens of the open area as sub-tabs.
+## Logic) in the middle, the run bar on the right. Under it, the screens of the open area as sub-tabs.
 extends PanelContainer
 
 signal main_screen_selected(screen_name: String)
@@ -18,11 +18,11 @@ enum HelpMenu { DOCS, SCRIPTING_DOCS, ISSUES, ABOUT, GETTING_STARTED }
 ## The three areas of the app and their screens, in sub-tab order.
 const AREAS := [
 	["World", preload("res://assets/graphics/icons/World.svg"), "The levels in 3D with their props, every model, and the characters", ["Levels", "Models", "Characters"]],
-	["Media", preload("res://assets/graphics/icons/Media.svg"), "The game's pictures and sounds", ["Textures", "Sounds"]],
-	["Game", preload("res://assets/graphics/icons/Game.svg"), "How the game plays: the level scripts, the game's settings and the difficulty", ["Scripts", "Settings", "Difficulty"]],
+	["Media", preload("res://assets/graphics/icons/Media.svg"), "The game's pictures, sounds and text", ["Textures", "Sounds", "Text"]],
+	["Logic", preload("res://assets/graphics/icons/Logic.svg"), "How the game plays: the level scripts, the game's settings and the difficulty", ["Scripts", "Settings", "Difficulty"]],
 ]
 ## Ctrl+F1, F2, ... open these screens.
-const SHORTCUT_ORDER := ["Home", "Levels", "Models", "Characters", "Textures", "Sounds", "Scripts", "Settings", "Difficulty"]
+const SHORTCUT_ORDER := ["Home", "Levels", "Models", "Characters", "Textures", "Sounds", "Text", "Scripts", "Settings", "Difficulty"]
 const ACCENT := Color("57a0ff")
 
 var _home: Button

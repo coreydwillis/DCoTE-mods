@@ -34,10 +34,10 @@ var script_list: ItemList
 
 func _ready() -> void:
 	add_to_group("characters_screen")
-	var sc := Global.ui_scale()
+	var sc := 1.0   # sizes are in the window's own units: the window scales them (content_scale_factor)
 	# ---- left: the characters
 	var left := VBoxContainer.new()
-	left.custom_minimum_size.x = 150 * sc
+	left.custom_minimum_size.x = 210 * sc
 	add_child(left)
 	filter_edit = LineEdit.new()
 	filter_edit.placeholder_text = "Filter characters"
@@ -98,7 +98,7 @@ func _ready() -> void:
 	variants.set_column_custom_minimum_width(0, int(130 * sc))
 	variants.set_column_clip_content(0, true)
 	variants.set_column_custom_minimum_width(2, int(90 * sc))
-	variants.custom_minimum_size.x = 170 * sc
+	variants.custom_minimum_size.x = 330 * sc
 	variants.item_selected.connect(_on_variant_selected)
 	variants.item_activated.connect(func() -> void: _open_in_models())
 	top.add_child(variants)

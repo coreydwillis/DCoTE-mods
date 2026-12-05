@@ -32,6 +32,7 @@ const UNKNOWN := "?"   # voice lines with no known speaker
 
 
 func _ready() -> void:
+	add_to_group("sounds_screen")
 	for c in CATEGORIES:
 		category.add_item(c)
 	sort_by_order = Global.cmd_arg("sound-sort") == "order"   # --sound-sort=order (testing)

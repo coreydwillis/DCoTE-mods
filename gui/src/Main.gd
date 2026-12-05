@@ -9,6 +9,7 @@ var _quitting := false
 var _quit_dialog: ConfirmationDialog
 var _leave_dialog: ConfirmationDialog
 var _leave_next := Callable()
+var _base_min_size := Vector2i.ZERO
 
 @onready var top_menu := %TopMenuContainer
 @onready var ui_split: VSplitContainer = %UI
@@ -24,10 +25,12 @@ const FILE_SCREENS := ["Scripts", "Sounds"]
 
 
 func _ready() -> void:
+	preload("res://src/Classes/UiStyle.gd").apply()
 	get_tree().auto_accept_quit = false
 	var area := DisplayServer.screen_get_usable_rect(DisplayServer.window_get_current_screen()).size
 	var min_size := Vector2(1000, 600) * Global.ui_scale()
 	get_window().min_size = Vector2i(mini(int(min_size.x), area.x), mini(int(min_size.y), area.y))
+	_base_min_size = get_window().min_size
 	Global.confirm = _confirm
 	Global.leave_project = _leave_project
 	var dialog := preload("res://src/UI/ProjectManager/NewProjectDialog.gd").new()
@@ -75,6 +78,16 @@ func show_main_screen(screen_name: String) -> void:
 	right_docks.visible = screen_name != "Home"
 	Global.current_screen = screen_name
 	Global.replay_selection()
+	_fit_min_width.call_deferred()
+
+
+## Keeps the window at least as wide as the open screen needs, so a narrow window can't push the screen's edges
+## out of sight (as far as the screen it is on allows).
+func _fit_min_width() -> void:
+	var w := get_window()
+	var need := int(ceilf(($Background as Control).get_combined_minimum_size().x * w.content_scale_factor))
+	var area := DisplayServer.screen_get_usable_rect(w.current_screen).size
+	w.min_size = Vector2i(clampi(need, _base_min_size.x, maxi(area.x, _base_min_size.x)), _base_min_size.y)
 
 
 func _update_title() -> void:
@@ -170,6 +183,25 @@ func _quit() -> void:
 
 # ---- command line (testing aid; see docs/mod-studio.md) -----------------------------------------
 
+## --layout-check=1: prints how wide each screen needs the window to be, and the controls that ask for the most,
+## so a screen that pushes the window's edges off can be found.
+func _layout_check() -> void:
+	var cur: String = Global.current_screen
+	for c: Control in main_screen.get_children():
+		show_main_screen(String(c.name))
+		await get_tree().process_frame
+		var need: float = ($Background as Control).get_combined_minimum_size().x
+		print("LAYOUT %s needs %d (window %d)" % [c.name, need, get_viewport_rect().size.x])
+		var wide := []
+		for n in c.find_children("*", "Control", true, false):
+			var k := n as Control
+			if k.is_visible_in_tree() and not (k.get_parent() is ScrollContainer) and k.get_combined_minimum_size().x > 260:
+				wide.append([k.get_combined_minimum_size().x, String(c.get_path_to(k)), k.get_class()])
+		wide.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+		for w in wide.slice(0, 6):
+			print("   %d %s (%s)" % w)
+	show_main_screen(cur)
+
 func _cmdline_actions() -> void:
 	var open := Global.cmd_arg("open")
 	if open != "":
@@ -242,7 +274,15 @@ func _cmdline_actions() -> void:
 				d.popup_new()
 			else:
 				d.popup_centered()
+	var ws := Global.cmd_arg("window-size")   # --window-size=1100x800: a smaller window, to check nothing is cut off
+	if ws.contains("x"):
+		get_window().mode = Window.MODE_WINDOWED
+		get_window().size = Vector2i(int(ws.get_slice("x", 0)), int(ws.get_slice("x", 1)))
+		_fit_min_width()
 	var shot := Global.cmd_arg("screenshot")
+	if Global.cmd_arg("layout-check") != "":
+		await get_tree().create_timer(float(Global.cmd_arg("wait", "4")) - 0.5).timeout
+		_layout_check()
 	if shot != "":
 		await get_tree().create_timer(float(Global.cmd_arg("wait", "4"))).timeout
 		OS.low_processor_usage_mode = false  # an idle window does not redraw otherwise

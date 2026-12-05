@@ -58,7 +58,7 @@ func _refresh() -> void:
 			title.text = "Inspector"
 			icon.texture = null
 			var l := Label.new()
-			l.text = "Select a script or a sound in the FileSystem dock to see its properties here."
+			l.text = "Select something on this screen to see its properties here."
 			l.theme_type_variation = &"DimLabel"
 			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			content.add_child(l)
@@ -118,7 +118,7 @@ func _show_info() -> void:
 		# a picture (a texture): fitted, double-click runs preview_action (view it large)
 		var pic := TextureRect.new()
 		pic.texture = info["preview"]
-		pic.custom_minimum_size = Vector2(0, 220 * Global.ui_scale())
+		pic.custom_minimum_size = Vector2(0, 220)
 		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		pic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -282,20 +282,12 @@ func _show_sound_description() -> void:
 	if info.has("description"):
 		_wrapped("Description", info["description"])
 	if info.has("text"):
-		var sl := Label.new()
-		sl.text = "Subtitle (editable)"
-		sl.theme_type_variation = &"DimLabel"
-		content.add_child(sl)
-		var sub := TextEdit.new()
-		sub.text = String(info["text"])
-		sub.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
-		sub.scroll_fit_content_height = true
-		sub.custom_minimum_size.y = 48
-		sub.tooltip_text = "The words the game shows. Changing them writes an edited copy of the text archives to the mods folder"
-		content.add_child(sub)
-		var sound_rel := rel
-		_button("Save Subtitle", EDIT_ICON, "Change this line's subtitle (dcotemod text set)",
-			func() -> void: Workflow.set_subtitle(sound_rel, sub.text), Global.is_busy())
+		_wrapped("Subtitle", String(info["text"]))
+		var line_id := int(rel.get_file().get_basename())
+		_button("Edit Subtitle", EDIT_ICON, "Edit this line's subtitle on the Text screen (Media > Text)",
+			func() -> void:
+				Global.main_screen_requested.emit("Text")
+				get_tree().call_group("text_screen", "select_line", line_id))
 	elif rel.begins_with("Voice/"):
 		_wrapped("Subtitle", "No subtitle in the game's text tables.", true)
 	if info.has("speaker"):

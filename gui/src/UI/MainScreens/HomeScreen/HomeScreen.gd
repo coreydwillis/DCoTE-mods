@@ -17,8 +17,9 @@ const AREAS := [
 		["Characters", "A character's model, levels, textures, voice lines and scripts."]]],
 	["Media", "res://assets/graphics/icons/Media.svg", [
 		["Textures", "Replace the pictures of characters, props, scenery and the menus."],
-		["Sounds", "Play and replace any sound or voice line, and edit subtitles."]]],
-	["Game", "res://assets/graphics/icons/Game.svg", [
+		["Sounds", "Play and replace any sound or voice line."],
+		["Text", "Edit the subtitles, descriptions and other words the game shows."]]],
+	["Logic", "res://assets/graphics/icons/Logic.svg", [
 		["Scripts", "Edit the level scripts: what happens, when, and to whom."],
 		["Settings", "Weapons, ammo, AI and the player: the values the game reads at start."],
 		["Difficulty", "Damage, enemy toughness and senses, with presets."]]],
@@ -426,7 +427,7 @@ func _refresh() -> void:
 	_stats.add_child(_stat(settings_n, "settings changed", "Settings", "Settings screen edits (weapons, AI, player). They go into the game through a mod pack"))
 	_stats.add_child(_stat(sounds, "sounds replaced", "Sounds", "Replaced sounds in the game"))
 	_stats.add_child(_stat(textures, "texture files", "Textures", "Pictures replaced in the game's mods folder"))
-	_stats.add_child(_stat(text, "text lines", "Sounds", "Subtitles and other lines you changed"))
+	_stats.add_child(_stat(text, "text lines", "Text", "Subtitles and other lines you changed"))
 	_stats.add_child(_stat(moves, "props moved", "Levels", "Props you moved, turned or scaled in the Levels viewer"))
 	var total := scripts + sounds + textures + text + moves + settings_n
 

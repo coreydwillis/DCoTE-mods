@@ -17,14 +17,15 @@
 [ext_resource type="Script" path="res://src/UI/MainScreens/ModelsScreen/ModelsScreen.gd" id="16"]
 [ext_resource type="Script" path="res://src/UI/MainScreens/HomeScreen/HomeScreen.gd" id="17"]
 [ext_resource type="Script" path="res://src/UI/MainScreens/CharactersScreen/CharactersScreen.gd" id="18"]
+[ext_resource type="Script" path="res://src/UI/MainScreens/TextScreen/TextScreen.gd" id="19"]
 
 [node name="Main" type="Control"]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
+grow_horizontal = 1
+grow_vertical = 1
 script = ExtResource("1")
 
 [node name="Background" type="PanelContainer" parent="."]
@@ -32,8 +33,8 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
+grow_horizontal = 1
+grow_vertical = 1
 theme_type_variation = &"EditorBackground"
 
 [node name="MenuAndUI" type="VBoxContainer" parent="Background"]
@@ -123,6 +124,13 @@ visible = false
 layout_mode = 2
 size_flags_vertical = 3
 script = ExtResource("15")
+
+[node name="Text" type="VBoxContainer" parent="Background/MenuAndUI/UI/Docks/CenterAndRight/MainScreen"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 3
+script = ExtResource("19")
 
 [node name="Models" type="HSplitContainer" parent="Background/MenuAndUI/UI/Docks/CenterAndRight/MainScreen"]
 unique_name_in_owner = true

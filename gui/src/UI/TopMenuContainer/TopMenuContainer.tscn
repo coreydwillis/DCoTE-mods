@@ -12,6 +12,7 @@
 [ext_resource type="Texture2D" path="res://assets/graphics/icons/Texture.svg" id="10"]
 [ext_resource type="Texture2D" path="res://assets/graphics/icons/Home.svg" id="90"]
 [ext_resource type="Texture2D" path="res://assets/graphics/icons/Model.svg" id="11"]
+[ext_resource type="Texture2D" path="res://assets/graphics/icons/Text.svg" id="12"]
 
 [node name="TopMenuContainer" type="PanelContainer"]
 theme_type_variation = &"EditorBackground"
@@ -84,6 +85,14 @@ theme_type_variation = &"MainScreenButton"
 toggle_mode = true
 text = "Sounds"
 icon = ExtResource("3")
+
+[node name="Text" type="Button" parent="HBox/MainScreens"]
+layout_mode = 2
+tooltip_text = "Edit the subtitles, descriptions and other text the game shows"
+theme_type_variation = &"MainScreenButton"
+toggle_mode = true
+text = "Text"
+icon = ExtResource("12")
 
 [node name="Textures" type="Button" parent="HBox/MainScreens"]
 layout_mode = 2

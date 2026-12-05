@@ -58,7 +58,7 @@ func _ready() -> void:
 	filter_edit.placeholder_text = "Search names, numbers and files, e.g. Cultist or 106"
 	filter_edit.clear_button_enabled = true
 	filter_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	filter_edit.custom_minimum_size.x = 200 * Global.ui_scale()
+	filter_edit.custom_minimum_size.x = 160   # the window scales it (content_scale_factor)
 	filter_edit.text_changed.connect(func(_t: String) -> void: _refilter())
 	head.add_child(filter_edit)
 	show_option = OptionButton.new()
@@ -66,17 +66,24 @@ func _ready() -> void:
 		show_option.add_item(t)
 	show_option.tooltip_text = "Only the textures characters or props use, as the Models screen reads them, or the menus and screens (the main menu background, the inventory, the font). The list on the left keeps only the files that have some"
 	show_option.item_selected.connect(func(_i: int) -> void: _refilter())
+	_narrow(show_option)
 	head.add_child(show_option)
 	character_option = OptionButton.new()
 	character_option.tooltip_text = "Only one character's textures, in every level"
 	character_option.add_item("All Characters")
 	character_option.set_item_metadata(0, "")
 	character_option.item_selected.connect(func(_i: int) -> void: _refilter())
+	_narrow(character_option)
 	head.add_child(character_option)
 	user_chip = Button.new()
 	user_chip.visible = false
 	user_chip.tooltip_text = "Showing only this model's textures. Click to show them all"
 	user_chip.pressed.connect(func() -> void: _set_user_filter(""))
+	user_chip.clip_text = true
+	user_chip.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	user_chip.custom_minimum_size.x = 120
+	user_chip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	user_chip.size_flags_stretch_ratio = 0.6
 	head.add_child(user_chip)
 	title_label = Label.new()
 	title_label.text = "Pick a file on the left."
@@ -114,6 +121,15 @@ func _ready() -> void:
 			_loaded = false
 			if is_visible_in_tree():
 				_load_list())
+
+
+## A drop-down that may shrink to fit the window, cutting its text short, instead of widening the row.
+static func _narrow(o: OptionButton) -> void:
+	o.fit_to_longest_item = false
+	o.clip_text = true
+	o.custom_minimum_size.x = 130
+	o.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	o.size_flags_stretch_ratio = 0.5
 
 
 func _button(parent: Control, text: String, tooltip: String, action: Callable) -> Button:

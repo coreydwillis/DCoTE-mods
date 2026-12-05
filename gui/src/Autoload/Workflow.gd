@@ -3,6 +3,8 @@
 extends Node
 
 ## Emitted when the game is started or stopped from the app.
+## A line of the game's text was saved: its id, its text now, and whether it differs from the game's.
+signal game_text_changed(id: int, text: String, changed: bool)
 signal game_running_changed(running: bool)
 
 var game_running := false
@@ -234,19 +236,54 @@ func set_subtitle(rel: String, text: String, as_note := false) -> void:
 	var id := rel.get_file().get_basename()
 	if not id.is_valid_int():
 		return
+	set_text(int(id), text, func() -> void:
+		if as_note:
+			Global.set_sound_note(rel, text.strip_edges()))
+
+
+## Changes any line of the game's text (dcotemod text set), then emits game_text_changed and updates the voice
+## line's subtitle in the sound index. Setting the game's own text again counts as a reset.
+func set_text(id: int, text: String, on_done := Callable()) -> void:
 	text = text.strip_edges()
-	var args := PackedStringArray(["text", "set", str(int(id)), text]) + Global.game_args()
+	var args := PackedStringArray(["text", "set", str(id), text]) + Global.game_args()
+	if Global.has_project:
+		args += PackedStringArray(["--work", Global.work_dir()])
+	Global.run(args, func(code: int, out: String) -> void:
+		if code != 0:
+			return
+		_text_saved(id, text, not out.contains("is the game's text again"))
+		if on_done.is_valid():
+			on_done.call()
+		Global.log_message("Text line %d changed. It is in the mods folder; the game shows it once installed." % id, Global.LogKind.SUCCESS))
+
+
+## Puts the game's own text back for a line (dcotemod text reset). original: that text, for the sound index.
+func reset_text(id: int, original: String) -> void:
+	var args := PackedStringArray(["text", "reset", str(id)]) + Global.game_args()
 	if Global.has_project:
 		args += PackedStringArray(["--work", Global.work_dir()])
 	Global.run(args, func(code: int, _out: String) -> void:
 		if code != 0:
 			return
-		if Global.sound_info.has(rel):
-			Global.sound_info[rel]["text"] = text
-		if as_note:
-			Global.set_sound_note(rel, text)
+		_text_saved(id, original, false)
+		Global.log_message("Text line %d is the game's text again." % id, Global.LogKind.SUCCESS))
+
+
+func _text_saved(id: int, text: String, changed: bool) -> void:
+	var rel := voice_of(id)
+	if rel != "":
+		Global.sound_info[rel]["text"] = text
 		Global.sound_info_changed.emit()
-		Global.log_message("Subtitle of %s changed. It is in the mods folder; the game shows it once installed." % rel.get_file(), Global.LogKind.SUCCESS))
+	game_text_changed.emit(id, text, changed)
+
+
+## The voice line recorded for a text id (Voice/<folder>/<id as 6 digits>.ogg, relative to Pc Sound), or "".
+func voice_of(id: int) -> String:
+	var name := "%06d.ogg" % id
+	for rel: String in Global.sound_info:
+		if rel.begins_with("Voice/") and rel.ends_with(name):
+			return rel
+	return ""
 
 
 ## After a voice line is replaced: offer to change its subtitle to the new words.
