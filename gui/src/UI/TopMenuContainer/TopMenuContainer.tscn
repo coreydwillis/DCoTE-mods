@@ -10,6 +10,7 @@
 [ext_resource type="Texture2D" path="res://assets/graphics/icons/godot/Tools.svg" id="8"]
 [ext_resource type="Texture2D" path="res://assets/graphics/icons/Difficulty.svg" id="9"]
 [ext_resource type="Texture2D" path="res://assets/graphics/icons/Texture.svg" id="10"]
+[ext_resource type="Texture2D" path="res://assets/graphics/icons/godot/Info.svg" id="90"]
 [ext_resource type="Texture2D" path="res://assets/graphics/icons/Model.svg" id="11"]
 
 [node name="TopMenuContainer" type="PanelContainer"]
@@ -44,21 +45,13 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 2
 
-[node name="Scripts" type="Button" parent="HBox/MainScreens"]
+[node name="Home" type="Button" parent="HBox/MainScreens"]
 layout_mode = 2
-tooltip_text = "Script editor for the level scripts"
+tooltip_text = "Start page: the project, its changes, and links to the other tabs"
 theme_type_variation = &"MainScreenButton"
 toggle_mode = true
-text = "Scripts"
-icon = ExtResource("2")
-
-[node name="Sounds" type="Button" parent="HBox/MainScreens"]
-layout_mode = 2
-tooltip_text = "Browse, play and replace sounds"
-theme_type_variation = &"MainScreenButton"
-toggle_mode = true
-text = "Sounds"
-icon = ExtResource("3")
+text = "Home"
+icon = ExtResource("90")
 
 [node name="Settings" type="Button" parent="HBox/MainScreens"]
 layout_mode = 2
@@ -76,13 +69,13 @@ toggle_mode = true
 text = "Difficulty"
 icon = ExtResource("9")
 
-[node name="Levels" type="Button" parent="HBox/MainScreens"]
+[node name="Sounds" type="Button" parent="HBox/MainScreens"]
 layout_mode = 2
-tooltip_text = "View the levels and their objects in 3D, and export them to glTF"
+tooltip_text = "Browse, play and replace sounds"
 theme_type_variation = &"MainScreenButton"
 toggle_mode = true
-text = "Levels"
-icon = ExtResource("4")
+text = "Sounds"
+icon = ExtResource("3")
 
 [node name="Textures" type="Button" parent="HBox/MainScreens"]
 layout_mode = 2
@@ -99,6 +92,22 @@ theme_type_variation = &"MainScreenButton"
 toggle_mode = true
 text = "Models"
 icon = ExtResource("11")
+
+[node name="Levels" type="Button" parent="HBox/MainScreens"]
+layout_mode = 2
+tooltip_text = "View the levels and their objects in 3D, and export them to glTF"
+theme_type_variation = &"MainScreenButton"
+toggle_mode = true
+text = "Levels"
+icon = ExtResource("4")
+
+[node name="Scripts" type="Button" parent="HBox/MainScreens"]
+layout_mode = 2
+tooltip_text = "Script editor for the level scripts"
+theme_type_variation = &"MainScreenButton"
+toggle_mode = true
+text = "Scripts"
+icon = ExtResource("2")
 
 [node name="Right" type="HBoxContainer" parent="HBox"]
 layout_mode = 2

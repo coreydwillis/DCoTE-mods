@@ -41,7 +41,7 @@ func _ready() -> void:
 	Global.main_screen_requested.connect(show_main_screen)
 	bottom_panel.collapsed_changed.connect(_on_bottom_collapsed)
 	Global.settings_changed.connect(func(_k: String) -> void: _update_title())
-	show_main_screen(Global.cmd_arg("section", "Scripts"))
+	show_main_screen(Global.cmd_arg("section", "Home"))
 	_update_title()
 	Global.log_message("DCoTE Mod Studio %s, Godot %s, interface scale %d%% (screen %d dpi)" % [
 		ProjectSettings.get_setting("application/config/version"), Engine.get_version_info()["string"],

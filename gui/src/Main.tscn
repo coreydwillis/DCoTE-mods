@@ -16,6 +16,7 @@
 [ext_resource type="PackedScene" path="res://src/UI/MainScreens/DifficultyScreen/DifficultyScreen.tscn" id="14"]
 [ext_resource type="Script" path="res://src/UI/MainScreens/TexturesScreen/TexturesScreen.gd" id="15"]
 [ext_resource type="Script" path="res://src/UI/MainScreens/ModelsScreen/ModelsScreen.gd" id="16"]
+[ext_resource type="Script" path="res://src/UI/MainScreens/HomeScreen/HomeScreen.gd" id="17"]
 
 [node name="Main" type="Control"]
 layout_mode = 3
@@ -88,8 +89,13 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"DockPanel"
 
+[node name="Home" type="ScrollContainer" parent="Background/MenuAndUI/UI/Docks/CenterAndRight/MainScreen"]
+layout_mode = 2
+script = ExtResource("17")
+
 [node name="Scripts" parent="Background/MenuAndUI/UI/Docks/CenterAndRight/MainScreen" instance=ExtResource("5")]
 unique_name_in_owner = true
+visible = false
 layout_mode = 2
 
 [node name="Sounds" parent="Background/MenuAndUI/UI/Docks/CenterAndRight/MainScreen" instance=ExtResource("6")]

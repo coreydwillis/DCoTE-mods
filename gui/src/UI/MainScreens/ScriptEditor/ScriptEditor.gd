@@ -38,6 +38,8 @@ func _ready() -> void:
 	Global.save_all_scripts = save_all
 	Global.script_open_requested.connect(open_script)
 	Global.script_status_changed.connect(_update_status)
+	Global.script_status_changed.connect(_open_changed)
+	Global.project_changed.connect(func() -> void: _opened_changed = false)
 	script_list.item_selected.connect(func(i: int) -> void: _show(script_list.get_item_metadata(i)))
 	script_list.item_clicked.connect(_on_list_clicked)
 	script_filter.text_changed.connect(func(_t: String) -> void: _fill_list())
@@ -159,6 +161,24 @@ func open_script(rel: String, line := 0) -> void:
 	_editor().grab_focus.call_deferred()
 
 
+var _opened_changed := false
+
+
+## Once per project, after the first status check: opens the scripts changed since extracting, so the work
+## in progress is there when the Scripts tab is shown.
+func _open_changed() -> void:
+	if _opened_changed or not Global.script_status_known:
+		return
+	_opened_changed = true
+	var rels := Global.modified.keys()
+	rels.sort()
+	for rel: String in rels:
+		if not docs.has(rel):
+			_load(rel)
+	if current == "" and rels.size() > 0 and docs.has(rels[0]):
+		_show(rels[0])
+
+
 func _load(rel: String) -> bool:
 	var path := Global.work_dir().path_join(rel)
 	if not FileAccess.file_exists(path):
@@ -225,7 +245,7 @@ func _show(rel: String) -> void:
 	_fill_list()
 	_update_status()
 	_update_caret()
-	Global.select("script", rel)
+	Global.select("script", rel, self)
 
 
 func _editor() -> CodeEdit:

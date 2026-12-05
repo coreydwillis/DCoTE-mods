@@ -578,8 +578,10 @@ func drop_below(m: PopupMenu, under: Control) -> void:
 		m.position.y = int((under.get_screen_transform() * Vector2(0, under.size.y)).y))
 
 
-func select(kind: String, rel: String) -> void:
-	_by_screen[current_screen] = ["sel", kind, rel]
+func select(kind: String, rel: String, from: Node = null) -> void:
+	_by_screen[String(from.name) if from != null else current_screen] = ["sel", kind, rel]
+	if from != null and not from.is_visible_in_tree():
+		return
 	selection_changed.emit(kind, rel)
 
 
