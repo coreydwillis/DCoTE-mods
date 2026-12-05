@@ -243,8 +243,12 @@ namespace DCoTEMods
         // text block is kept as it is.
         private static byte[] RewriteTable(byte[] c, Dictionary<int, string> edits)
         {
+            // the layout LanguageTable.Parse reads; the older one left in a few unused level files (02_STREETS_ONE,
+            // 05_STREETS_THREE, 06_REFINERY_EXPLOSION, 07_ESOTERIC_ORDER) is left as it is
             if (c.Length < 10 || BitConverter.ToUInt32(c, 0) != 2 || BitConverter.ToUInt16(c, 4) == 0) return null;
-            int p = 6 + 4 + BitConverter.ToInt32(c, 6);
+            int nameLen = BitConverter.ToInt32(c, 6);
+            if (nameLen <= 0 || nameLen > 32 || 10 + nameLen + 6 > c.Length) return null;
+            int p = 10 + nameLen;
             int count = BitConverter.ToInt32(c, p);
             int records = p + 6, textBase = records + 8 * count;
             if (count <= 0 || textBase > c.Length) return null;

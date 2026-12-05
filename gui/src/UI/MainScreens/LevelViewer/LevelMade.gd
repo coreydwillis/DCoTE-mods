@@ -156,8 +156,9 @@ static func build(work: String, s: Dictionary, rels: Array, at: Vector3) -> Dict
 			start.append("Point ptStart;")
 			start.append("ptStart = %s;" % point(at))
 			start.append("TeleportToPosition(ptStart);")
-			# as the game does it: a model made once under its own name (or the level's own model of the same kind,
-			# when the level's main script makes it: s["reuse"] = "1"), a character name no other script uses
+			# as the game does it: a model made under its own name (CreateModel, then AddCharacter), and a character
+			# name no other script uses. Spawns made before kept "reuse" (the level's model, no CreateModel): written
+			# again they get their own (unique_names)
 			var model_name := String(s.get("model_name", safe(shown, "Visitor") + "Model"))
 			main.append("Character cNew;")
 			if s.get("reuse", "0") != "1":
@@ -395,12 +396,9 @@ static func unique_names(work: String, level: String, folder: String, s: Diction
 		n += 1
 		name = "%s%d" % [base, n]
 	s["name"] = name
-	var model: Array = s.get("model", ["", "0", "1"])
-	var key := "%d/%d" % [int(model[1]), maxi(int(model[2]) - 1, 0)]
-	if used["main_models"].has(key):
-		s["model_name"] = used["main_models"][key]
-		s["reuse"] = "1"
-		return
+	# always a model of its own: the level's own model of the same kind may only be made on some paths through its
+	# main script (01_HOUSE makes its cultists' models in one branch), and AddCharacter with a model not made yet
+	# crashes the game as the level loads
 	var mname := safe(name, "Visitor") + "Model"
 	var mbase := mname
 	n = 1

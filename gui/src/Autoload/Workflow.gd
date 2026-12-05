@@ -419,6 +419,9 @@ func reset_text(id: int, original: String) -> void:
 func _text_failed(id: int, out: String) -> void:
 	var lines := out.strip_edges().split("\n", false)
 	var why := lines[lines.size() - 1] if not lines.is_empty() else "dcotemod stopped with an error."
+	for l in lines:   # the tool's own message, not the last line of a stack trace
+		if l.strip_edges().begins_with("ERROR:"):
+			why = l.strip_edges().trim_prefix("ERROR:").strip_edges()
 	if game_running:
 		why += "\nThe game is running and may be holding the file: close it and save again."
 	Global.alert("Text line %d was not saved.\n%s" % [id, why], "Text Not Saved")

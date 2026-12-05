@@ -73,6 +73,13 @@ namespace DCoTEMods
                 Console.Error.WriteLine("The game folder is probably under Program Files: run the command from an administrator terminal.");
                 return 3;
             }
+            catch (Exception ex)
+            {
+                // a bug: where it happened for a report, and what went wrong as the last line (the Studio shows it)
+                Console.Error.WriteLine(ex.ToString());
+                Console.Error.WriteLine($"ERROR: dcotemod failed ({ex.GetType().Name}: {ex.Message}). This is a bug: the lines above say where.");
+                return 4;
+            }
         }
 
         internal static string Version =>
