@@ -96,6 +96,8 @@ func _menu_item(m: PopupMenu, text: String, id: int, action := "") -> void:
 
 
 func _setup_menus() -> void:
+	for m: PopupMenu in [%File, %Edit, %Search, get_node("%Go To")]:
+		Global.drop_below(m, m.get_parent() as Control)
 	var f: PopupMenu = %File
 	_menu_item(f, "Save", FileMenu.SAVE, "save_script")
 	_menu_item(f, "Save All", FileMenu.SAVE_ALL, "save_all_scripts")

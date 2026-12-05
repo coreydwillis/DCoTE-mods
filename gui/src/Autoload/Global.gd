@@ -571,6 +571,13 @@ var current_screen := ""
 var _by_screen := {}
 
 
+## Opens a menu's popup just under the control it drops from (a MenuBar or MenuButton). Godot places it at
+## the foot of the bar's own row, which with the app's UI scale covers part of the menu names.
+func drop_below(m: PopupMenu, under: Control) -> void:
+	m.about_to_popup.connect(func() -> void:
+		m.position.y = int((under.get_screen_transform() * Vector2(0, under.size.y)).y))
+
+
 func select(kind: String, rel: String) -> void:
 	_by_screen[current_screen] = ["sel", kind, rel]
 	selection_changed.emit(kind, rel)

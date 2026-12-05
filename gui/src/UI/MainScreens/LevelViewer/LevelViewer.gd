@@ -71,6 +71,7 @@ func _ready() -> void:
 	camera.speed_changed.connect(func(_s: float) -> void: _update_overlay())
 	content.set_column_expand(0, true)
 	var popup := view_menu.get_popup()
+	Global.drop_below(popup, view_menu)
 	popup.add_check_item("Textures", ViewMenu.TEXTURES)
 	popup.add_check_item("Baked Lighting", ViewMenu.LIGHTING)
 	popup.add_check_item("Lightmaps", ViewMenu.LIGHTMAPS)
