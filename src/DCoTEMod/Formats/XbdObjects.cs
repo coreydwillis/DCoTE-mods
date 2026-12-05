@@ -22,6 +22,7 @@ namespace DCoTEMods.Formats
         public string Kind; // normal, alpha, skinned
         public byte Flags;
         public float[] Center = new float[4]; // vertices are Center.xyz + raw / 32767 * Center.w
+        public int CenterAt;                  // where Center is in the DYNL chunk (PropPieces rewrites it)
         public int TextureSet, VertexCount, VertexFormat, VirtualBuffer, FirstVertex, Mesh;
         public bool Strip;
         public ushort[] Indices;
@@ -104,8 +105,17 @@ namespace DCoTEMods.Formats
             var x = new XbdLevel { Name = name };
             string xbd = Path.Combine(dir, name + ".xbd");
             x.ReadChunks(File.ReadAllBytes(unmoved ? xbd : ModCopy(game, xbd)));   // with moved props, unless unmoved
-            x.Resources = File.ReadAllBytes(ModCopy(game, Path.Combine(dir, name + ".pc.xbd")));
+            string res = Path.Combine(dir, name + ".pc.xbd"), resCopy = ModCopy(game, res);
+            x.Resources = File.ReadAllBytes(resCopy);
             x.ReadResources(x.Resources, x.Textures, x.Buffers);
+            if (unmoved && resCopy != res)
+            {
+                // the mods folder's copy keeps its replaced textures, with the game's own vertices (PropPieces)
+                byte[] own = File.ReadAllBytes(res);
+                if (own.Length == x.Resources.Length)
+                    foreach (var b in x.Buffers)
+                        Array.Copy(own, b.Offset, x.Resources, b.Offset, b.Count * b.Stride);
+            }
             // textures shared by all levels: object texture ids below 20000
             string common = Path.Combine(dir, "common.pc.xbd");
             if (File.Exists(common))
@@ -342,7 +352,7 @@ namespace DCoTEMods.Formats
         private static XbdShape Shape(NafLevel.Reader r, string kind)
         {
             r.Sync();
-            var s = new XbdShape { Kind = kind, Flags = r.U8() };
+            var s = new XbdShape { Kind = kind, Flags = r.U8(), CenterAt = r.Pos };
             for (int k = 0; k < 4; k++) s.Center[k] = r.F32();
             r.U16();
             s.TextureSet = r.U16();

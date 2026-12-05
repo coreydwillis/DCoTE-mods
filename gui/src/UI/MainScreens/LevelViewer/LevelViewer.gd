@@ -20,7 +20,7 @@ const TOOLS := [
 
 enum ViewMenu { TEXTURES, LIGHTING, LIGHTMAPS, ROOMS, OBJECTS, WIREFRAME, FRAME, ISOLATE, HELPERS, ANIMATED, MARKERS }
 
-const CACHE_FOLDER := "viewer/v9"   # bump when dcotemod converts levels differently
+const CACHE_FOLDER := "viewer/v11"   # bump when dcotemod converts levels differently
 const ROOM_ICON := preload("res://assets/graphics/icons/godot/3D.svg")
 const OBJECT_ICON := preload("res://assets/graphics/icons/godot/Tools.svg")
 const FOLDER_ICON := preload("res://assets/graphics/icons/godot/Folder.svg")
@@ -784,7 +784,7 @@ func _on_moves_changed() -> void:
 
 
 func _prop_label(id: String) -> String:
-	return ("Item " + id) if id.contains(".") else ("Object " + id)
+	return editor.label(id)
 
 
 func _inspect_prop(id: String) -> void:
@@ -792,7 +792,7 @@ func _inspect_prop(id: String) -> void:
 		if level != "" and _scene:
 			Global.inspect_info({"title": level, "sections": [{"name": "Level", "rows": [["Rooms", str(_count("rooms"))],
 				["Objects", str(_count("objects"))], ["Props moved", str(editor.level_moves().size())]],
-				"text": "Click a prop in the view, on the map or in the list to move, turn or scale it. The rooms are the level's fixed scenery."}]}, self)
+				"text": "Click a prop, or a part of a room (a barrier, a rock, a wall), in the view, on the map or in the list to move, turn or scale it."}]}, self)
 		return
 	var p := editor.entry(id)
 	var m := editor.move_of(id)
@@ -804,8 +804,9 @@ func _inspect_prop(id: String) -> void:
 		var nm := editor.move_of(id)
 		nm[index] = float(t)
 		editor.set_move(id, nm)
-	var rows := [["Level", level], ["Number", id, "Object, or object.node for one item (dcotemod model move)"],
-		["Parts", str(p.get("shapes", 0))],
+	var room := PropEditor.is_room(id)
+	var rows := [["Level", level], ["Number", id, "Room R<n> or room part R<n>.<k> (dcotemod model move)" if room else "Object, or object.node for one item (dcotemod model move)"],
+		["Triangles" if room else "Parts", str(p.get("shapes", 0))],
 		["Middle (m)", "%.1f, %.1f, %.1f" % [p.get("mid", Vector3.ZERO).x, p.get("mid", Vector3.ZERO).y, p.get("mid", Vector3.ZERO).z], "Where the game has it (X, Y, Z up)"],
 		["Size (m)", "%.1f, %.1f, %.1f" % [p.get("size", Vector3.ZERO).x, p.get("size", Vector3.ZERO).y, p.get("size", Vector3.ZERO).z]],
 		["Move X (m)", "%.2f" % m[0], "Moved along the game's X", set_value.bind(0)],
@@ -816,8 +817,17 @@ func _inspect_prop(id: String) -> void:
 		["Roll (°)", "%.1f" % m[6], "About the game's Y (the blue ring)", set_value.bind(6)],
 		["Scale", "%.2f" % m[4], "1 is the game's own size", set_value.bind(4)]]
 	if not id.contains("."):
-		rows.insert(2, ["Items", str(editor.groups.get(id, 0)), "Moving the object moves all of them"])
+		rows.insert(2, ["Parts" if room else "Items", str(editor.groups.get(id, 0)), "Moving the room moves all of them" if room else "Moving the object moves all of them"])
 	var g := id.get_slice(".", 0)
+	if room:
+		Global.inspect_info({"title": _prop_label(id), "sections": [{"name": "Room Part" if id.contains(".") else "Room", "rows": rows,
+			"text": "A connected piece of the level's scenery. Type a value and press Enter, or drag the handles in the view. Moves are saved at once, in copies of the level's NifExport files in the game's mods folder. Its baked lighting moves with it; its collision stays where it was (see Collision in the docs)."},
+			{"name": "Links", "buttons": [
+				["Textures of the Level Geometry", func() -> void:
+					Global.main_screen_requested.emit("Textures")
+					get_tree().call_group("textures_screen", "show_file", "Backgrounds\\%s\\NifExport.pc.naf" % lv, 0, ""),
+					"The textures of this level's rooms"]]}]}, self)
+		return
 	Global.inspect_info({"title": _prop_label(id), "sections": [{"name": "Prop", "rows": rows,
 		"text": "Type a value and press Enter, or drag the handles in the view. Moves are saved at once, in the level's copy in the game's mods folder (start a New Game to see them)."},
 		{"name": "Links", "buttons": [
@@ -890,7 +900,7 @@ func open_level(name: String, reconvert := false) -> void:
 	if reconvert or not FileAccess.file_exists(path):
 		status_label.text = "Converting %s..." % name
 		DirAccess.make_dir_recursive_absolute(path.get_base_dir())
-		Global.run(PackedStringArray(["level", "export", name, "--unmoved", "--out", path]) + Global.game_args(),
+		Global.run(PackedStringArray(["level", "export", name, "--unmoved", "--parts", "--out", path]) + Global.game_args(),
 			func(code: int, _out: String) -> void:
 				if code == 0:
 					_load(path)
@@ -937,7 +947,7 @@ func _on_loaded(scene: Node3D, state: GLTFState, err: int) -> void:
 	var rooms := _group_node("rooms")
 	camera.frame(_bounds(rooms if rooms else scene))
 	_set_loaded(true)
-	editor.setup(_group_node("objects"), level)
+	editor.setup(_group_node("objects"), level, _group_node("rooms"))
 	map.visible = _map_button.button_pressed
 	_place_map()
 	status_label.text = "%s: %d rooms, %d objects, %s triangles. Click a prop to move it." % [level, _count("rooms"), _count("objects"), _tri_text()]
@@ -1116,11 +1126,17 @@ func _fill_tree() -> void:
 			var moved_only := _moved_only != null and _moved_only.button_pressed
 			if group == "objects" and moved_only and not editor.group_touched(String(node.get_meta("prop_id", ""))):
 				continue
-			if group in ["rooms", "markers"] and moved_only:
+			if group == "rooms" and moved_only and not editor.group_touched(String(node.get_meta("prop_id", "-"))):
 				continue
-			if group in ["objects", "markers"] and not children.is_empty():
+			if group == "markers" and moved_only:
+				continue
+			if group == "rooms":
+				# a room's parts sit under its pivot ("Pivot R3"), one pivot each
+				var pivot := node.get_node_or_null("Pivot " + String(node.get_meta("prop_id", "-")))
+				children = pivot.get_children().filter(func(c: Node) -> bool: return c is Node3D) if pivot else []
+			if group in ["objects", "markers", "rooms"] and not children.is_empty():
 				var oi := content.create_item(gi)
-				_check_item(oi, label + "  (%d)" % children.size(), node, OBJECT_ICON)
+				_check_item(oi, label + "  (%d)" % children.size(), node, ROOM_ICON if group == "rooms" else OBJECT_ICON)
 				var any := filter == "" or label.to_lower().contains(filter)
 				for c in children:
 					var cl := _label(c)

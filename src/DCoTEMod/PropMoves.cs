@@ -6,9 +6,13 @@
 //                                                               one; TILT and ROLL turn it about the game's X and Y
 //   dcotemod model move <LEVEL> <n> --reset | --all             put it (or every prop) back
 //   dcotemod model moves [--json]                               the props moved so far
-//   dcotemod model places <LEVEL>                               where each prop and item is: n[.k], middle X,Y,Z and
+//   dcotemod model places <LEVEL> [--pieces] [--rooms]          where each prop and item is: n[.k], middle X,Y,Z and
 //                                                               size W,D,H in metres (the game's own place, before any
-//                                                               move), its parts, and the meshes it draws
+//                                                               move), its parts, and the meshes it draws; with
+//                                                               --rooms also each room (Rr) and room part (Rr.k), with
+//                                                               its triangle count (see RoomParts.cs); with --pieces
+//                                                               the pieces of items that draw several separate
+//                                                               things, n.k/p (see PropPieces.cs)
 // A prop is placed by the matrices of its nodes in DYNL (see docs/formats/levels-and-objects.md): the moved copy of
 // the level's .xbd goes to <game>\mods\Resources\Xbox, the same file text edits write, so both are applied together
 // (GameText.Apply calls Apply here). The game's own files are not changed. Moves are listed in
@@ -79,10 +83,23 @@ namespace DCoTEMods
             if (opts.Flag("all")) mine.Clear();
             else
             {
-                // "n" moves prop n as a whole; "n.k" moves one item of it, node k (dcotemod model places)
+                // "n" moves prop n as a whole; "n.k" moves one item of it, node k (dcotemod model places); "Rr" a whole
+                // room and "Rr.k" one part of it (dcotemod model places --rooms)
                 string id = opts.Arg(2, "prop number");
-                var props = XbdLevel.ParseObjects(Chunk(File.ReadAllBytes(file), "DYNL").ToArray(), level);
-                if (!Exists(props, id)) throw new ToolException($"{level} has no prop or item {id} (dcotemod model places {level})");
+                if (PropPieces.IsPiece(id))
+                {
+                    if (!PropPieces.Exists(game, level, id)) throw new ToolException($"{level} has no piece {id} (dcotemod model places {level} --pieces)");
+                }
+                else if (RoomParts.Parse(id, out int room, out int part))
+                {
+                    id = part < 0 ? $"R{room}" : $"R{room}.{part}";
+                    if (!RoomParts.Exists(game, level, id)) throw new ToolException($"{level} has no room or room part {id} (dcotemod model places {level} --rooms)");
+                }
+                else
+                {
+                    var props = XbdLevel.ParseObjects(Chunk(File.ReadAllBytes(file), "DYNL").ToArray(), level);
+                    if (!Exists(props, id)) throw new ToolException($"{level} has no prop or item {id} (dcotemod model places {level})");
+                }
                 if (opts.Flag("reset")) mine.Remove(id);
                 else
                 {
@@ -113,7 +130,10 @@ namespace DCoTEMods
             if (mine.Count == 0) moves.Remove(level);
             Save(game, moves);
             Write(game, file);
-            Console.WriteLine(moves.ContainsKey(level) ? $"{level}: {moves[level].Count} prop(s) moved." : $"{level}: no props moved.");
+            moves.TryGetValue(level, out var now);
+            foreach (string note in RoomParts.Write(game, level, now).Concat(PropPieces.Write(game, level, now)))
+                Console.WriteLine("Note: " + note);
+            Console.WriteLine(moves.ContainsKey(level) ? $"{level}: {moves[level].Count} prop(s) or part(s) moved." : $"{level}: no props moved.");
             if (!Game.HasModsHook(game))
                 Console.WriteLine("Note: neither the HD Patch nor DCoTEHook is installed, so the game won't read the mods folder yet.");
             return 0;
@@ -148,6 +168,16 @@ namespace DCoTEMods
                     Line($"{o.Index}.{item.Index}", (lo + hi) / 2, hi - lo, parts, string.Join(",", Meshes(o, nodes)));
                 }
             }
+            if (opts.Flag("pieces"))
+            {
+                // the items made of several separate things: 4.62/0, 4.62/1, ...
+                var x = XbdLevel.Load(game, level, true);
+                foreach (var (item, pieces) in PropPieces.All(x))
+                    foreach (var pc in pieces)
+                        Line(pc.Id, pc.Middle, pc.Max - pc.Min, pc.TriangleCount, "");
+            }
+            if (opts.Flag("rooms"))
+                RoomParts.Places(game, level, Line);   // the rooms and their parts: R3, R3.0, R3.1, ...
             return 0;
         }
 
@@ -305,7 +335,7 @@ namespace DCoTEMods
         public static byte[] Apply(string game, string file, byte[] data)
         {
             string level = Path.GetFileNameWithoutExtension(file).ToUpperInvariant();
-            if (!Load(game).TryGetValue(level, out var mine) || mine.Count == 0) return null;
+            if (!Load(game).TryGetValue(level, out var mine) || !mine.Keys.Any(k => !RoomParts.Parse(k, out _, out _))) return null;
             var props = XbdLevel.ParseObjects(Chunk(File.ReadAllBytes(file), "DYNL").ToArray(), level);
             byte[] d = (byte[])data.Clone();
             int at = ChunkAt(d, "DYNL");
@@ -341,11 +371,13 @@ namespace DCoTEMods
                     Put(d, at + n.LocalAt + 64, world[n.Index]);
                 }
             }
+            if (mine.Keys.Any(PropPieces.IsPiece))
+                PropPieces.Centers(XbdLevel.Load(game, level, true), mine, d, at);   // moved pieces: their shapes' new middles
             return d;
         }
 
         // row vectors: scaled and turned about the pivot (Z up), then along By
-        private static Matrix4x4 Turn(Vector3 pivot, Move m) =>
+        internal static Matrix4x4 Turn(Vector3 pivot, Move m) =>
             Matrix4x4.CreateTranslation(-pivot) * Matrix4x4.CreateScale(m.Size) * Matrix4x4.CreateRotationX(m.Tilt * MathF.PI / 180f)
             * Matrix4x4.CreateRotationY(m.Roll * MathF.PI / 180f) * Matrix4x4.CreateRotationZ(m.Turn * MathF.PI / 180f)
             * Matrix4x4.CreateTranslation(pivot + m.By);

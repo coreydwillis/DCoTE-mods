@@ -30,7 +30,8 @@ namespace DCoTEMods.Formats
     internal sealed class NafTriShape
     {
         public byte Flags;
-        public float[] Center = new float[4];
+        public float[] Center = new float[4];   // bounding sphere: middle and radius, in game units
+        public int CenterAt;                     // where Center is in NifExport.naf (RoomMoves rewrites it)
         public int Room, TextureSet, VertexCount, VertexBuffer, FirstVertex;
         public bool Strip;
         public ushort[] Indices;
@@ -72,6 +73,9 @@ namespace DCoTEMods.Formats
         /// <summary>Texture index to (offset, size) of its DDS data in Resources.</summary>
         public readonly Dictionary<int, (int Offset, int Size)> Textures = new Dictionary<int, (int, int)>();
         public byte[] Resources;
+        /// <summary>The game's own NifExport.pc.naf: the vertices before any room part was moved (RoomParts finds the
+        /// parts in it). The same array as Resources when the mods folder has no copy.</summary>
+        public byte[] Original;
 
         public const string SceneFile = "NifExport.naf", ResourceFile = "NifExport.pc.naf";
 
@@ -97,13 +101,25 @@ namespace DCoTEMods.Formats
             return Path.Combine(BackgroundsDir(game), match);
         }
 
-        public static NafLevel Load(string folder)
+        /// <param name="unmoved">the room parts where the game has them, not where dcotemod model move put them (the
+        /// mods folder's replaced textures are kept)</param>
+        public static NafLevel Load(string folder, bool unmoved = false)
         {
             var level = new NafLevel { Folder = folder, Name = Path.GetFileName(folder.TrimEnd('\\', '/')) };
             level.ReadScene(File.ReadAllBytes(Path.Combine(folder, SceneFile)));
             string game = Path.GetDirectoryName(Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder))));
-            level.Resources = File.ReadAllBytes(XbdLevel.ModCopy(game, Path.Combine(folder, ResourceFile)));
+            string own = Path.Combine(folder, ResourceFile), copy = XbdLevel.ModCopy(game, own);
+            level.Resources = File.ReadAllBytes(copy);
+            level.Original = copy == own ? level.Resources : File.ReadAllBytes(own);
+            if (level.Original.Length != level.Resources.Length)
+                level.Resources = level.Original;   // a copy from elsewhere, laid out differently: not used
             level.ReadResources();
+            if (unmoved && level.Original != level.Resources)
+            {
+                level.Resources = (byte[])level.Resources.Clone();
+                foreach (var vb in level.VertexBuffers)
+                    Array.Copy(level.Original, vb.Offset, level.Resources, vb.Offset, vb.Count * vb.Stride);
+            }
             level.ReadBanks(Path.Combine(folder, "banks.inf"));
             level.ReadRoomNames(Path.Combine(folder, "rooms.txt"));
             foreach (var s in level.Shapes)
@@ -160,7 +176,7 @@ namespace DCoTEMods.Formats
             for (int i = 0; i < shapes; i++)
             {
                 r.Sync();
-                var s = new NafTriShape { Flags = r.U8() };
+                var s = new NafTriShape { Flags = r.U8(), CenterAt = r.Pos };
                 for (int k = 0; k < 4; k++) s.Center[k] = r.F32();
                 s.Room = r.U16();
                 s.TextureSet = r.U16();

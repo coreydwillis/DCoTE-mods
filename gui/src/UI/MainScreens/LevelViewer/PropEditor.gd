@@ -3,6 +3,11 @@
 ## it, with the meshes each item draws; here every group and item gets a pivot node at its middle, and its meshes go
 ## under it, so a move is just the pivot's transform. Each change is saved at once with dcotemod model move --set,
 ## which writes the moved copy of the level into the game's mods folder (the game's own files are not changed).
+## An item that draws several separate things with one mesh (the light pools of a car's lamps) is split again into
+## pieces, 4.62/0, 4.62/1, with a pivot each under the item's (dcotemod model places --pieces; "Piece 4.62/1" nodes
+## in the level file). Rooms are split the same way: dcotemod model places --rooms lists each room (R3) and its parts
+## (R3.12, a connected piece of the scenery such as a road barrier or a rock), and the level file has a node per part
+## ("Part R3.12", which Godot names Part R3_12).
 ## Moves are in the game's units: metres along its X, Y and Z (Z up), degrees about the vertical (turn), a scale,
 ## and degrees about the game's X (tilt) and Y (roll): [x, y, z, turn, scale, tilt, roll].
 extends Node
@@ -41,6 +46,10 @@ var _pressed := false
 var _faces := {}             # Mesh -> PackedVector3Array, for picking
 var _rx_object := RegEx.create_from_string("^Object (\\d+)$")
 var _rx_mesh := RegEx.create_from_string("^Object \\d+ mesh (\\d+)")
+var _rx_part := RegEx.create_from_string("^Part (R\\d+)[._](\\d+)$")
+var _rx_piece := RegEx.create_from_string("^Piece (\\d+)[._](\\d+)[/_](\\d+)$")
+var pieced := {}             # item id (4.62) -> true when it is split into pieces (4.62/0, 4.62/1, ...)
+var room_names := {}         # room id (R3) -> the room's name
 
 
 func _init(v: Node, cam: Camera3D, world: Node3D) -> void:
@@ -85,10 +94,12 @@ func _next() -> void:
 # ---- setting up a level ---------------------------------------------------------------------------
 
 ## Called when the viewer has loaded a level: reads where its props are and what is moved, then makes the pivots.
-func setup(objects: Node3D, lvl: String) -> void:
+func setup(objects: Node3D, lvl: String, rooms: Node3D = null) -> void:
 	level = lvl.to_upper()
 	props.clear()
 	groups.clear()
+	room_names.clear()
+	pieced.clear()
 	pivots.clear()
 	base.clear()
 	_faces.clear()
@@ -97,7 +108,7 @@ func setup(objects: Node3D, lvl: String) -> void:
 	select("")
 	if objects == null:
 		return
-	_run(PackedStringArray(["model", "places", level]), func(code: int, out: String) -> void:
+	_run(PackedStringArray(["model", "places", level, "--pieces", "--rooms"]), func(code: int, out: String) -> void:
 		if level != lvl.to_upper() or not is_instance_valid(objects):
 			return
 		_parse(out if code == 0 else "")
@@ -105,6 +116,8 @@ func setup(objects: Node3D, lvl: String) -> void:
 			if not is_instance_valid(objects):
 				return
 			_build(objects)
+			if rooms != null and is_instance_valid(rooms):
+				_build_rooms(rooms)
 			apply_all()
 			built.emit()
 			moves_changed.emit()))
@@ -131,7 +144,9 @@ func _parse(out: String) -> void:
 		var e := {"id": id, "group": id.get_slice(".", 0), "is_group": not id.contains("."),
 			"mid": _vec(p[1]), "size": _vec(p[2]), "shapes": int(p[3]), "meshes": meshes}
 		props.append(e)
-		if e["is_group"]:
+		if id.contains("/"):
+			pieced[id.get_slice("/", 0)] = true
+		elif e["is_group"]:
 			groups[id] = groups.get(id, 0)
 		else:
 			groups[e["group"]] = groups.get(e["group"], 0) + 1
@@ -149,7 +164,7 @@ func _build(objects: Node3D) -> void:
 	var entry := {}
 	for p: Dictionary in props:
 		entry[p["id"]] = p
-		if not p["is_group"]:
+		if not p["is_group"] and not String(p["id"]).contains("/"):
 			if not items_of.has(p["group"]):
 				items_of[p["group"]] = []
 			items_of[p["group"]].append(p)
@@ -159,10 +174,14 @@ func _build(objects: Node3D) -> void:
 			continue
 		var gid := om.get_string(1)
 		var meshes := {}
+		var pieces := {}
 		for c in o.get_children():
 			var mm := _rx_mesh.search(String(c.name))
 			if mm and c is Node3D:
 				meshes[int(mm.get_string(1))] = c
+			var pm := _rx_piece.search(String(c.name))
+			if pm and c is Node3D:
+				pieces["%s.%s/%s" % [pm.get_string(1), pm.get_string(2), pm.get_string(3)]] = c
 		var g := Node3D.new()
 		objects.add_child(g)
 		var gp: Dictionary = entry.get(gid, {})
@@ -180,6 +199,20 @@ func _build(objects: Node3D) -> void:
 					meshes.erase(m)
 			pivots[it["id"]] = n
 			base[it["id"]] = n.transform
+		# the pieces of a split item, each with a pivot under the item's
+		for pid: String in pieces:
+			var item: Node3D = pivots.get(pid.get_slice("/", 0))
+			if item == null or not entry.has(pid):
+				(pieces[pid] as Node3D).reparent(g, true)
+				continue
+			var pn := Node3D.new()
+			pn.name = "Piece " + pid.replace(".", "-").replace("/", "-")
+			item.add_child(pn)
+			pn.global_position = item.global_position + to_godot(entry[pid]["mid"]) - to_godot(entry[pid.get_slice("/", 0)]["mid"])
+			pn.set_meta("prop_id", pid)
+			(pieces[pid] as Node3D).reparent(pn, true)
+			pivots[pid] = pn
+			base[pid] = pn.transform
 		for rest: Node3D in meshes.values():
 			rest.reparent(g, true)
 		pivots[gid] = g
@@ -188,6 +221,60 @@ func _build(objects: Node3D) -> void:
 		o.name = "_old"
 		g.name = keep
 		o.free()
+
+
+## Each room with parts ("Part R3.12" nodes under the room's node) gets a pivot at its middle, with a pivot per part
+## at the part's middle holding its mesh, like a prop and its items.
+func _build_rooms(rooms: Node3D) -> void:
+	var entry := {}
+	for p: Dictionary in props:
+		entry[p["id"]] = p
+	for room in rooms.get_children():
+		var parts := []
+		var rid := ""
+		for c in room.get_children():
+			var m := _rx_part.search(String(c.name))
+			if m and c is Node3D:
+				rid = m.get_string(1)
+				parts.append([rid + "." + m.get_string(2), c])
+		if parts.is_empty() or not entry.has(rid):
+			continue
+		room_names[rid] = String(room.name)
+		room.set_meta("prop_id", rid)
+		var g := Node3D.new()
+		g.name = "Pivot " + rid
+		room.add_child(g)
+		g.position = to_godot(entry[rid]["mid"])
+		g.set_meta("prop_id", rid)
+		for pc: Array in parts:
+			var pid: String = pc[0]
+			var n := Node3D.new()
+			n.name = "Item " + pid.replace(".", "-")
+			g.add_child(n)
+			n.position = (to_godot(entry[pid]["mid"]) if entry.has(pid) else g.position) - g.position
+			n.set_meta("prop_id", pid)
+			n.set_meta("label", "Part " + pid.get_slice(".", 1))
+			(pc[1] as Node3D).reparent(n, true)
+			pivots[pid] = n
+			base[pid] = n.transform
+		pivots[rid] = g
+		base[rid] = g.transform
+
+
+## What to call a prop, item, room or room part: "Object 4", "Item 4.62", "Room HOUSE CLIFFROAD 01", "Part 3 of
+## HOUSE CLIFFROAD 01".
+func label(id: String) -> String:
+	if id.contains("/"):
+		return "Piece %s of Item %s" % [id.get_slice("/", 1), id.get_slice("/", 0)]
+	if is_room(id):
+		var rid := id.get_slice(".", 0)
+		var nm := String(room_names.get(rid, rid)).trim_prefix("NDLRM_").replace("_", " ")
+		return ("Part %s of %s" % [id.get_slice(".", 1), nm]) if id.contains(".") else ("Room " + nm)
+	return ("Item " + id) if id.contains(".") else ("Object " + id)
+
+
+static func is_room(id: String) -> bool:
+	return id.begins_with("R")
 
 
 # ---- moves ------------------------------------------------------------------------------------------
@@ -354,7 +441,7 @@ func _entry_text(list: Array) -> String:
 	var e: Array = list[-1]
 	if String(e[0]) == "@marker":
 		return "the script marker's move"
-	return "the move of %s" % (("Item " if String(e[0]).contains(".") else "Object ") + String(e[0]))
+	return "the move of %s" % label(String(e[0]))
 
 
 ## Records a marker move made outside a drag (typed in the Inspector), for undo.
@@ -429,6 +516,8 @@ func pick(at: Vector2) -> String:
 	for id: String in pivots:
 		if not id.contains(".") and groups.get(id, 0) > 0:
 			continue   # a group's items are picked one by one; the list picks the group
+		if pieced.has(id):
+			continue   # the same for an item split into pieces
 		var node: Node3D = pivots[id]
 		if not node.is_visible_in_tree():
 			continue

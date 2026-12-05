@@ -311,7 +311,15 @@ namespace DCoTEMods
                             File.Delete(pic);
                 }
                 bool rest = list.Any(e => e.StartsWith(rel + "|", StringComparison.OrdinalIgnoreCase));
-                if (!rest || IsTga(rel)) { if (File.Exists(mod)) File.Delete(mod); continue; }
+                if (!rest || IsTga(rel))
+                {
+                    if (File.Exists(mod)) File.Delete(mod);
+                    // a level's NifExport copy may also hold moved room parts: written again without the textures
+                    if (Path.GetFileName(rel).Equals(NafLevel.ResourceFile, StringComparison.OrdinalIgnoreCase)
+                        && PropMoves.Load(game).TryGetValue(Path.GetFileName(Path.GetDirectoryName(rel)), out var moved))
+                        RoomParts.Write(game, Path.GetFileName(Path.GetDirectoryName(rel)), moved);
+                    continue;
+                }
                 // put the game's bytes back for these textures only
                 byte[] original = File.ReadAllBytes(Path.Combine(game, rel));
                 byte[] current = File.ReadAllBytes(mod);

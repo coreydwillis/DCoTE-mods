@@ -2,6 +2,8 @@
 //   dcotemod level list                                        levels with geometry
 //   dcotemod level info <LEVEL>                                rooms, shapes, textures
 //   dcotemod level export <LEVEL> [--out F.glb] [--rooms 0,3] [--no-objects] [--no-textures] [--scale S]
+//                            [--unmoved] [--parts]   --unmoved: props and room parts where the game has them;
+//                                                    --parts: a node per room part ("Part R3.12", see RoomParts.cs)
 //   dcotemod level textures <LEVEL> --out DIR                  every texture as PNG
 //   dcotemod model list [<LEVEL>]                              archives, or the objects and characters in one
 //   dcotemod model export <LEVEL> <n,cN|all> [--out F.glb] [--no-textures] [--scale S]   (cN: character N)
@@ -66,7 +68,7 @@ namespace DCoTEMods
         private static int Info(Options opts)
         {
             string game = Game.Locate(opts);
-            var level = NafLevel.Load(NafLevel.Find(game, opts.Arg(1, "level name")));
+            var level = NafLevel.Load(NafLevel.Find(game, opts.Arg(1, "level name")), opts.Flag("unmoved"));
             Console.WriteLine($"{level.Name}: format {level.Version}, {level.Rooms.Count} rooms, {level.Shapes.Count} shapes, " +
                               $"{level.VertexBuffers.Sum(v => v.Count)} vertices, {level.Textures.Count} textures");
             foreach (var room in level.Rooms)
@@ -81,7 +83,7 @@ namespace DCoTEMods
         private static int Textures(Options opts)
         {
             string game = Game.Locate(opts);
-            var level = NafLevel.Load(NafLevel.Find(game, opts.Arg(1, "level name")));
+            var level = NafLevel.Load(NafLevel.Find(game, opts.Arg(1, "level name")), opts.Flag("unmoved"));
             string outDir = opts.Get("out") ?? throw new ToolException("pass --out <folder>");
             Directory.CreateDirectory(outDir);
             Parallel.ForEach(level.Textures.Keys, i =>
@@ -113,7 +115,7 @@ namespace DCoTEMods
         {
             string game = Game.Locate(opts);
             var watch = Stopwatch.StartNew();
-            var level = NafLevel.Load(NafLevel.Find(game, opts.Arg(1, "level name")));
+            var level = NafLevel.Load(NafLevel.Find(game, opts.Arg(1, "level name")), opts.Flag("unmoved"));
             HashSet<int> rooms = null;
             if (opts.Get("rooms") is string list)
                 rooms = new HashSet<int>(list.Split(',').Select(r => int.TryParse(r.Trim(), out int n) ? n : -1).Where(n => n >= 0));
@@ -126,9 +128,9 @@ namespace DCoTEMods
                 foreach (var w in objects.Warnings) Console.WriteLine("Note: " + w);
             }
             var ex = new GltfExporter(Scale(opts), !opts.Flag("no-textures"));
-            ex.AddLevel(level, rooms);
+            ex.AddLevel(level, rooms, opts.Flag("parts") ? RoomParts.Find(level) : null);
             if (objects != null)
-                ex.AddObjects(objects, null);
+                ex.AddObjects(objects, null, opts.Flag("parts") ? PropPieces.All(objects) : null);
             Write(opts.Get("out") ?? level.Name + ".glb", ex.Finish(level.Name, "level"), watch);
             return 0;
         }
@@ -317,7 +319,9 @@ namespace DCoTEMods
 
         // --- level geometry ------------------------------------------------------------------------------------
 
-        public void AddLevel(NafLevel level, HashSet<int> onlyRooms)
+        /// <param name="parts">with these (RoomParts.Find), each room is a node per part, "Part R3.12", that one can
+        /// pick and move on its own</param>
+        public void AddLevel(NafLevel level, HashSet<int> onlyRooms, List<RoomPart> parts = null)
         {
             var shapes = level.Shapes.Where(s => onlyRooms == null || onlyRooms.Contains(s.Room)).ToList();
             Decode("level", shapes.SelectMany(s =>
@@ -331,6 +335,38 @@ namespace DCoTEMods
             {
                 if (onlyRooms != null && !onlyRooms.Contains(room.Index))
                     continue;
+                if (parts != null)
+                {
+                    int node = -1;
+                    foreach (var part in parts.Where(p => p.Room == room.Index))
+                    {
+                        var pp = new JsonArray();
+                        foreach (var group in part.Triangles.Keys.Select(si => (si, s: level.Shapes[si]))
+                                     .GroupBy(t => Material("level", level.TextureSets[t.s.TextureSet], t.s.TextureSet, t.s.Flags)))
+                        {
+                            var b = new MeshData();
+                            foreach (var (si, s) in group) AddLevelShape(b, level, room, s, part.Triangles[si]);
+                            var p = b.Primitive(g);
+                            if (p == null) continue;
+                            p["material"] = group.Key;
+                            pp.Add(p);
+                        }
+                        if (pp.Count == 0) continue;
+                        if (node < 0)
+                            node = g.Node(new JsonObject
+                            {
+                                ["name"] = room.Name,
+                                ["extras"] = new JsonObject { ["dcote"] = new JsonObject { ["room"] = room.Index } },
+                            }, parent);
+                        g.Node(new JsonObject
+                        {
+                            ["name"] = "Part " + part.Id,
+                            ["mesh"] = g.Mesh("Part " + part.Id, pp),
+                            ["extras"] = new JsonObject { ["dcote"] = new JsonObject { ["room"] = room.Index, ["part"] = part.Index } },
+                        }, node);
+                    }
+                    continue;
+                }
                 var prims = new JsonArray();
                 foreach (var group in shapes.Where(s => s.Room == room.Index)
                              .GroupBy(s => Material("level", level.TextureSets[s.TextureSet], s.TextureSet, s.Flags)))
@@ -353,12 +389,15 @@ namespace DCoTEMods
             }
         }
 
-        private void AddLevelShape(MeshData b, NafLevel level, NafRoom room, NafTriShape s)
+        /// <param name="only">just these triangles (a room part's), with only the vertices they use</param>
+        private void AddLevelShape(MeshData b, NafLevel level, NafRoom room, NafTriShape s, List<(int, int, int)> only = null)
         {
             var vb = level.VertexBuffers[s.VertexBuffer];
             byte[] d = level.Resources;
             int first = b.Count;
-            for (int i = 0; i < s.VertexCount; i++)
+            var used = only == null ? null : only.SelectMany(t => new[] { t.Item1, t.Item2, t.Item3 }).Distinct().OrderBy(i => i).ToList();
+            var at = used?.Select((v, k) => (v, k)).ToDictionary(x => x.v, x => x.k);
+            foreach (int i in used ?? Enumerable.Range(0, s.VertexCount))
             {
                 int o = vb.Offset + (s.FirstVertex + i) * vb.Stride;
                 var p = new Vector3(room.Origin[0], room.Origin[1], room.Origin[2]) + Raw(d, o) * room.Scale;
@@ -372,6 +411,12 @@ namespace DCoTEMods
                 else
                     b.Uv2(0, 0);
             }
+            if (only != null)
+            {
+                foreach (var (x, y, z) in only)
+                    b.Triangle(first + at[x], first + at[y], first + at[z]);
+                return;
+            }
             foreach (var (x, y, z) in s.Triangles())
                 if (x < s.VertexCount && y < s.VertexCount && z < s.VertexCount)
                     b.Triangle(first + x, first + y, first + z);
@@ -383,15 +428,17 @@ namespace DCoTEMods
 
         // --- objects ---------------------------------------------------------------------------------------------
 
-        public void AddObjects(XbdLevel x, HashSet<int> only) =>
-            AddObjects(x, x.Objects.Where(o => only == null || only.Contains(o.Index)).ToList(), false);
+        /// <param name="pieces">with these (PropPieces.All), the items made of several separate things are a node per
+        /// piece, "Piece 4.62/1", that one can pick and move on its own</param>
+        public void AddObjects(XbdLevel x, HashSet<int> only, Dictionary<string, List<PropPiece>> pieces = null) =>
+            AddObjects(x, x.Objects.Where(o => only == null || only.Contains(o.Index)).ToList(), false, pieces);
 
         /// <summary>Characters in their bind pose: the most detailed meshes and the rigid parts, without the
         /// skeleton.</summary>
         public void AddCharacters(XbdLevel x, HashSet<int> only) =>
             AddObjects(x, x.Characters.Where(o => only == null || only.Contains(o.Index)).ToList(), true);
 
-        private void AddObjects(XbdLevel x, List<XbdObject> objects, bool characters)
+        private void AddObjects(XbdLevel x, List<XbdObject> objects, bool characters, Dictionary<string, List<PropPiece>> pieces = null)
         {
             if (objects.Count == 0) return;
             Func<XbdObject, IEnumerable<XbdShape>> shapesOf = o => characters ? o.Detailed : o.Shapes;
@@ -411,7 +458,30 @@ namespace DCoTEMods
                     ["name"] = title,
                     ["extras"] = new JsonObject { ["dcote"] = new JsonObject { [key] = o.Index } },
                 }, parent);
-                foreach (var meshGroup in shapesOf(o).Where(s => s.Buffer >= 0).GroupBy(s => s.Mesh))
+                var mine = pieces?.Where(kv => kv.Key.StartsWith(o.Index + ".")).SelectMany(kv => kv.Value).ToList() ?? new List<PropPiece>();
+                var pieced = mine.SelectMany(pc => pc.Triangles.Keys).ToHashSet();
+                foreach (var pc in mine)
+                {
+                    var pp = new JsonArray();
+                    foreach (var group in pc.Triangles.Keys.GroupBy(s => s.TextureSet >= o.TextureSets.Count ? -1
+                                 : Material("obj", o.TextureSets[s.TextureSet], o.Index * 1000 + s.TextureSet, s.Flags)))
+                    {
+                        var b = new MeshData();
+                        foreach (var s in group) AddObjectShape(b, x, s, o.NodeFor(s)?.World ?? Matrix4x4.Identity, o, pc.Triangles[s]);
+                        var p = b.Primitive(g);
+                        if (p == null) continue;
+                        if (group.Key >= 0) p["material"] = group.Key;
+                        pp.Add(p);
+                    }
+                    if (pp.Count == 0) continue;
+                    g.Node(new JsonObject
+                    {
+                        ["name"] = "Piece " + pc.Id,
+                        ["mesh"] = g.Mesh("piece " + pc.Id, pp),
+                        ["extras"] = new JsonObject { ["dcote"] = new JsonObject { [key] = o.Index, ["kind"] = "piece" } },
+                    }, objectNode);
+                }
+                foreach (var meshGroup in shapesOf(o).Where(s => s.Buffer >= 0 && !pieced.Contains(s)).GroupBy(s => s.Mesh))
                 {
                     var node = o.NodeFor(meshGroup.First());
                     var world = node?.World ?? Matrix4x4.Identity;
@@ -456,7 +526,8 @@ namespace DCoTEMods
             return total > 0 ? sum / total : Vector3.Transform(local, fallback);
         }
 
-        private void AddObjectShape(MeshData b, XbdLevel x, XbdShape s, Matrix4x4 world, XbdObject owner = null)
+        /// <param name="only">just these triangles (a piece's), with only the vertices they use</param>
+        private void AddObjectShape(MeshData b, XbdLevel x, XbdShape s, Matrix4x4 world, XbdObject owner = null, List<(int, int, int)> only = null)
         {
             var buf = x.Buffers[s.Buffer];
             byte[] d = x.Resources;
@@ -478,7 +549,9 @@ namespace DCoTEMods
                     bones[k] = s.InverseBind[k] * n.World;
                 }
             }
-            for (int i = 0; i < s.VertexCount; i++)
+            var used = only?.SelectMany(t => new[] { t.Item1, t.Item2, t.Item3 }).Distinct().OrderBy(i => i).ToList();
+            var at = used?.Select((v, k) => (v, k)).ToDictionary(q => q.v, q => q.k);
+            foreach (int i in used ?? Enumerable.Range(0, s.VertexCount))
             {
                 int o = buf.Offset + (s.FirstVertex + i) * s.Stride;
                 var local = center + Raw(d, o) * s.Center[3];
@@ -499,6 +572,13 @@ namespace DCoTEMods
             }
             // a mirrored node matrix turns the faces inside out
             bool flip = world.GetDeterminant() < 0;
+            if (only != null)
+            {
+                foreach (var (p, q, r) in only)
+                    if (flip) b.Triangle(first + at[p], first + at[r], first + at[q]);
+                    else b.Triangle(first + at[p], first + at[q], first + at[r]);
+                return;
+            }
             foreach (var (p, q, r) in s.Triangles())
                 if (p < s.VertexCount && q < s.VertexCount && r < s.VertexCount)
                 {
