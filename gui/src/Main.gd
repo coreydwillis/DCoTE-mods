@@ -263,6 +263,9 @@ func _cmdline_actions() -> void:
 			e.global_position = at
 			get_viewport().push_input(e)
 		dialog = "menu"
+	# --menu-button=<text>: open a toolbar menu with that text once it is on screen, to check how it looks
+	if Global.cmd_arg("menu-button") != "":
+		_open_menu_button(Global.cmd_arg("menu-button"))
 	if dialog == "Editor":
 		top_menu.editor_menu.popup(Rect2i(get_window().position + Vector2i(Vector2(100, 30) * Global.ui_scale()), Vector2i.ZERO))
 	elif dialog != "":
@@ -296,3 +299,40 @@ func _cmdline_actions() -> void:
 		if Global.cmd_arg("task") == "verify":
 			Global.runner.kill()   # verify only reads the game: don't keep the window open until it ends
 		_quit()
+
+
+func _open_menu_button(text: String) -> void:
+	if text == "long-list":   # an OptionButton with many items, as a character or sound picker has
+		var ob := OptionButton.new()
+		for k in 300:
+			ob.add_item("Item %d" % k)
+		add_child(ob)
+		text = ob.text
+	for i in 60:
+		for n in find_children("*", "Button", true, false):
+			var b := n as MenuButton if n is MenuButton else null
+			var ob := n as OptionButton
+			if ob and ob.text == text and ob.is_visible_in_tree():
+				await get_tree().create_timer(1.0).timeout
+				ob.show_popup()
+				await RenderingServer.frame_post_draw
+				await RenderingServer.frame_post_draw
+				await get_tree().create_timer(0.5).timeout
+				print("MENU %s: %d items, size %s" % [text, ob.get_popup().item_count, ob.get_popup().size])
+				if Global.cmd_arg("screenshot") != "":
+					ob.get_popup().get_texture().get_image().save_png(Global.cmd_arg("screenshot").get_basename() + "_menu.png")
+				return
+			if b == null:
+				continue
+			if b.text == text and b.is_visible_in_tree():
+				await get_tree().create_timer(1.0).timeout
+				b.show_popup()
+				var pm := b.get_popup()
+				await RenderingServer.frame_post_draw
+				await RenderingServer.frame_post_draw
+				print("MENU %s: %d items, size %s at %s, button at %s" % [text, pm.item_count, pm.size, pm.position, b.get_screen_position()])
+				var shot := Global.cmd_arg("screenshot")
+				if shot != "":
+					pm.get_texture().get_image().save_png(shot.get_basename() + "_menu.png")
+				return
+		await get_tree().create_timer(1.0).timeout

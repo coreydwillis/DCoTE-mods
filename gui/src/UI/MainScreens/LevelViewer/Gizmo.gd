@@ -22,6 +22,7 @@ var hover := Handle.NONE
 var active := Handle.NONE   # the one being dragged
 var length := 1.0           # an arrow's length in the level, for PIXELS on screen
 var box := AABB()           # the selection, in the level
+var extra_boxes: Array = []  # the other selected props' boxes (AABB), drawn the same way
 var show_handles := true
 var move_only := false     # a script marker: it can only be moved, whatever the tool
 
@@ -100,19 +101,22 @@ func _draw_box() -> void:
 	if not visible or box.size == Vector3.ZERO:
 		return
 	_box_mesh.surface_begin(Mesh.PRIMITIVE_LINES)
-	var col := Color(1, 0.6, 0.15, 0.9)
-	# the twelve edges, as corner pieces like Godot's selection box
-	var p := box.position
-	var s := box.size
-	for i in 8:
-		var corner := p + Vector3(s.x if i & 1 else 0.0, s.y if i & 2 else 0.0, s.z if i & 4 else 0.0)
-		for axis in 3:
-			var dir := Vector3.ZERO
-			dir[axis] = (-1.0 if i & (1 << axis) else 1.0) * s[axis] * 0.25
-			_box_mesh.surface_set_color(col)
-			_box_mesh.surface_add_vertex(corner)
-			_box_mesh.surface_set_color(col)
-			_box_mesh.surface_add_vertex(corner + dir)
+	var boxes := [box] + extra_boxes
+	for bi in boxes.size():
+		var b: AABB = boxes[bi]
+		var col := Color(1, 0.6, 0.15, 0.9) if bi == 0 else Color(1, 0.8, 0.4, 0.7)
+		# the twelve edges, as corner pieces like Godot's selection box
+		var p := b.position
+		var s := b.size
+		for i in 8:
+			var corner := p + Vector3(s.x if i & 1 else 0.0, s.y if i & 2 else 0.0, s.z if i & 4 else 0.0)
+			for axis in 3:
+				var dir := Vector3.ZERO
+				dir[axis] = (-1.0 if i & (1 << axis) else 1.0) * s[axis] * 0.25
+				_box_mesh.surface_set_color(col)
+				_box_mesh.surface_add_vertex(corner)
+				_box_mesh.surface_set_color(col)
+				_box_mesh.surface_add_vertex(corner + dir)
 	_box_mesh.surface_end()
 
 

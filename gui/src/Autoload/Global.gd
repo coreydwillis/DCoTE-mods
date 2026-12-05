@@ -79,6 +79,7 @@ func _ready() -> void:
 			if kv.size() == 2:
 				config.set_value("paths", kv[0], kv[1])
 				config.save(SETTINGS_PATH)
+	get_tree().node_added.connect(_watch_popup)   # every menu fits its items (_fit_popup)
 	OS.set_environment("DCOTEMOD_PROGRESS", "1")   # dcotemod reports progress for the progress bar
 	runner = DcoteRunner.new()
 	runner.name = "DcoteRunner"
@@ -595,6 +596,35 @@ func open_script(rel: String, line := 0) -> void:
 ## switching tabs brings back that tab's own selection: the Inspector always shows what is in front.
 var current_screen := ""
 var _by_screen := {}
+
+
+## Every popup menu (the menu bar's, toolbar menus, right-click menus, the lists of OptionButtons), made now or
+## later, fits its items each time it opens and is never taller than most of the window: a longer list scrolls.
+## Godot keeps the size a menu once grew to, and opens a long OptionButton list as tall as the screen.
+func _watch_popup(n: Node) -> void:
+	var m := n as PopupMenu
+	if m == null or m.has_meta("fitted"):
+		return
+	m.set_meta("fitted", true)
+	m.about_to_popup.connect(_fit_popup.bind(m))
+
+
+func _fit_popup(m: PopupMenu) -> void:
+	var win := get_tree().root
+	var tall := maxi(int(minf(win.size.y, DisplayServer.screen_get_usable_rect(win.current_screen).size.y) * 0.6), 200)
+	m.wrap_controls = true   # the size of its items...
+	m.max_size = Vector2i.ZERO
+	m.reset_size()
+	if m.size.y > tall:
+		m.wrap_controls = false   # ...but no taller than this: the list scrolls
+		m.size = Vector2i(m.size.x + 16, tall)
+	_clamp_popup.call_deferred(m, tall)   # an OptionButton sizes its list again after this
+
+
+func _clamp_popup(m: PopupMenu, tall: int) -> void:
+	if is_instance_valid(m) and m.visible and (m.size.y > tall or not m.wrap_controls) and m.size.y != tall:
+		m.wrap_controls = false
+		m.size = Vector2i(m.size.x, tall)
 
 
 ## Opens a menu's popup just under the control it drops from (a MenuBar or MenuButton). Godot places it at

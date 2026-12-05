@@ -68,7 +68,11 @@ The props of a level (furniture, doors, lamps, crates) can be moved, turned and 
 in the Godot editor:
 
 - Pick a prop by clicking it in the view, on the map or in the list. An object in the list moves all its items at
-  once.
+  once. The box at the right of each row shows or hides it; clicking the name only picks it.
+- **Ctrl** or **Shift** click in the view or the list picks several. They move, turn and scale together: the handles
+  sit on the last one picked, a turn swings the others round it, and a value typed in the bar changes each of them
+  by as much. The Inspector lists them, with **Put Back All** for just those. One drag or one typed value is one step
+  to undo.
 - **Q** select, **W** move, **E** turn, **R** scale, or the buttons at the left of the toolbar. Drag an arrow to move
   along it, the yellow square to slide over the floor, the ring to turn about the vertical, a cube to scale.
 - Hold **Ctrl** while dragging, or turn on **Snap**, for steps of 10 cm, 15 degrees and 0.1.
@@ -76,8 +80,8 @@ in the Godot editor:
   (up) in metres, its turn (about the vertical), tilt (about X) and roll (about Y) in degrees, and its scale. Press
   Enter to apply.
 - **Ctrl+Z** undoes and **Ctrl+Shift+Z** redoes, or the two arrow buttons in the toolbar, which are greyed out when
-  there is nothing to undo or redo (their tooltips say what). **Put Back** puts one prop where the game has it, and
-  **Props > Put Back All** the whole level.
+  there is nothing to undo or redo (their tooltips say what). **Put Back** (in the bar, or in the Inspector of a moved
+  prop) puts the selected props where the game has them, and **Props > Put Back All** the whole level.
 - **Ctrl+D** (or **Add > Duplicate Selected Prop**) makes a copy of the selected prop 1 m along X, which you then move
   like any prop. A copy draws the same meshes; the game's collision and scripts don't know it, so it is solid only
   where the original is. **Delete This Copy** in its Inspector removes it.
@@ -262,6 +266,8 @@ Keyboard shortcuts are input actions in Project Settings → Input Map.
 | `--menu=0` | Click a top menu (0 Project, 1 Editor, 2 Help), to see where it opens; with `--screenshot` the picture is of the whole screen |
 | `--level=01_house [--room=MORGUE]` | Open a level in the Levels screen, and select the first room whose name contains the text |
 | `--prop=3.1231` | With `--level`, select a prop, item, room part or copy once the level is built |
+| `--props=R31.0,R31.1` | With `--prop`, select several |
+| `--menu-button=Add` | Open the toolbar menu with that name once it is on screen, print its size and save its picture next to the screenshot (`long-list`: a dropdown of 300 items) |
 | `--test-add=dup\|spawn\|sound:<rel>` | With `--level` and `--prop`, run the Add menu's item and confirm it |
 | `--textures=0`, `--lighting=1`, `--lightmaps=1`, `--objects=0`, `--wireframe=1`, `--markers=0`, `--collision=1` | Set the Levels screen's View options |
 | `--character=Policeman [--char-tab=4]` | Open a character on the Characters screen, on one of its tabs (0 Textures to 4 Spawns) |

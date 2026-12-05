@@ -31,6 +31,7 @@ var moves := {}              # level -> {id: [x, y, z, turn, scale]}
 var pivots := {}             # id -> Node3D
 var base := {}               # id -> its pivot's Transform3D before any move
 var selected := ""
+var also: Array = []         # the other selected props (Shift or Ctrl click): they move with the selected one
 var snap := false
 var gizmo: Node3D
 var marker_pick := Callable()   # (at: Vector2) -> bool: a click on a script marker, which the viewer handles
@@ -574,6 +575,44 @@ func put_back(id: String) -> void:
 	set_move(id, NO_MOVE.duplicate())
 
 
+## Puts every selected prop back where the game has it, as one step to undo.
+func put_back_selection() -> void:
+	var changes := []
+	for id: String in selection():
+		changes.append([id, NO_MOVE.duplicate()])
+	set_moves(changes)
+
+
+## Sets several props' moves as one step to undo: [[id, move], ...].
+func set_moves(changes: Array) -> void:
+	if changes.size() == 1:
+		set_move(changes[0][0], changes[0][1])
+		return
+	var before := []
+	for c: Array in changes:
+		if not _same(move_of(c[0]), c[1]):
+			before.append([c[0], move_of(c[0])])
+	if before.is_empty():
+		return
+	for c: Array in changes:
+		set_move(c[0], c[1], false)
+	_undo.append(["@group", before])
+	_redo.clear()
+
+
+## Undo or redo of a move of several props: puts them back, and records the way back on the other list.
+func _group_back(entry: Array, other: Array) -> void:
+	var now := []
+	var ids := []
+	for c: Array in entry[1]:
+		now.append([c[0], move_of(c[0])])
+		ids.append(c[0])
+	other.append(["@group", now])
+	for c: Array in entry[1]:
+		set_move(c[0], c[1], false)
+	select_many(ids)
+
+
 func put_back_all() -> void:
 	if level_moves().is_empty():
 		return
@@ -599,6 +638,9 @@ func undo() -> void:
 	if _undo.is_empty():
 		return
 	var u: Array = _undo.pop_back()
+	if String(u[0]) == "@group":
+		_group_back(u, _redo)
+		return
 	if String(u[0]) == "@marker":
 		_marker_back(u, _redo)
 		return
@@ -614,6 +656,9 @@ func redo() -> void:
 	if _redo.is_empty():
 		return
 	var r: Array = _redo.pop_back()
+	if String(r[0]) == "@group":
+		_group_back(r, _undo)
+		return
 	if String(r[0]) == "@marker":
 		_marker_back(r, _undo)
 		return
@@ -638,6 +683,8 @@ func _entry_text(list: Array) -> String:
 	if list.is_empty():
 		return ""
 	var e: Array = list[-1]
+	if String(e[0]) == "@group":
+		return "the move of %d props" % (e[1] as Array).size()
 	if String(e[0]) == "@marker":
 		return "the script marker's move"
 	if String(e[0]) == "@copy":
@@ -671,9 +718,43 @@ func select(id: String) -> void:
 	if id != "" and not pivots.has(id):
 		id = ""
 	selected = id
+	also = []
 	marker = null
 	_update_gizmo()
 	selection_changed.emit(id)
+
+
+## Selects several props: the last gets the handles, the others move with it.
+func select_many(ids: Array) -> void:
+	var ok := []
+	for i in ids:
+		if pivots.has(String(i)) and not ok.has(String(i)):
+			ok.append(String(i))
+	if ok.size() <= 1:
+		select(ok[0] if ok.size() == 1 else "")
+		return
+	selected = ok[-1]
+	also = ok.slice(0, ok.size() - 1)
+	marker = null
+	_update_gizmo()
+	selection_changed.emit(selected)
+
+
+## Adds a prop to the selection, or takes it out of it (Shift or Ctrl click in the view).
+func toggle(id: String) -> void:
+	if id == "":
+		return
+	var all := selection()
+	if all.has(id):
+		all.erase(id)
+	else:
+		all.append(id)
+	select_many(all)
+
+
+## Every selected prop, the one with the handles last.
+func selection() -> Array:
+	return also + ([selected] if selected != "" else [])
 
 
 ## Selects a script marker to move with the handles (move only). null: none.
@@ -700,6 +781,10 @@ func _update_gizmo() -> void:
 		return
 	gizmo.global_position = node.global_position
 	gizmo.box = viewer._bounds(node)
+	gizmo.extra_boxes = []
+	for id: String in also:
+		if pivots.has(id) and (pivots[id] as Node3D).is_visible_in_tree():
+			gizmo.extra_boxes.append(viewer._bounds(pivots[id]))
 	refresh_gizmo()
 
 
@@ -775,7 +860,9 @@ func handle_input(event: InputEvent) -> bool:
 			_end_drag()
 			return true
 		if _pressed and mb.position.distance_to(_press_at) < 5:
-			if not (marker_pick.is_valid() and marker_pick.call(mb.position)):
+			if mb.shift_pressed or mb.ctrl_pressed or mb.meta_pressed:
+				toggle(pick(mb.position))   # add to the selection, or take out
+			elif not (marker_pick.is_valid() and marker_pick.call(mb.position)):
 				select(pick(mb.position))
 		_pressed = false
 		return true
@@ -828,7 +915,12 @@ func _start_drag(h: int, at: Vector2) -> void:
 		_drag = {"marker": marker, "id": "", "handle": h, "o": node.global_position, "at": at}
 	else:
 		_drag = {"id": selected, "handle": h, "m0": move_of(selected), "o": node.global_position, "at": at,
-			"parent": (node.get_parent() as Node3D).global_transform.basis.inverse()}
+			"parent": (node.get_parent() as Node3D).global_transform.basis.inverse(), "others": {}}
+		for oid: String in also:
+			var on: Node3D = pivots.get(oid)
+			if on:
+				_drag["others"][oid] = {"m0": move_of(oid), "o": on.global_position,
+					"parent": (on.get_parent() as Node3D).global_transform.basis.inverse()}
 	var from := camera.project_ray_origin(at)
 	var dir := camera.project_ray_normal(at)
 	match h:
@@ -905,8 +997,39 @@ func _drag_to(at: Vector2, snapping: bool) -> void:
 		m[2] = by.z
 	_drag["m"] = m
 	_place(id, m)
+	_drag_others(m, o, world)
 	_update_gizmo()
 	viewer.show_move(id, m)
+
+
+## The other selected props follow the one being dragged: moved by as much, turned round its middle, scaled from it.
+func _drag_others(m: Array, o: Vector3, world: Vector3) -> void:
+	var m0: Array = _drag["m0"]
+	for oid: String in _drag.get("others", {}):
+		var od: Dictionary = _drag["others"][oid]
+		var om: Array = (od["m0"] as Array).duplicate()
+		var shift := world
+		var off: Vector3 = (od["o"] as Vector3) - o
+		match int(_drag["handle"]):
+			Gizmo.Handle.RING:
+				var d := float(m[3]) - float(m0[3])
+				shift = off.rotated(Vector3.UP, deg_to_rad(d)) - off
+				om[3] = float(om[3]) + d
+			Gizmo.Handle.RING_X:
+				om[5] = float(om[5]) + float(m[5]) - float(m0[5])
+			Gizmo.Handle.RING_Z:
+				om[6] = float(om[6]) + float(m[6]) - float(m0[6])
+			Gizmo.Handle.UNIFORM:
+				var k := float(m[4]) / maxf(float(m0[4]), 0.01)
+				shift = off * k - off
+				om[4] = clampf(float(om[4]) * k, 0.05, 20.0)
+		if shift != Vector3.ZERO:
+			var by := to_game(to_godot(Vector3(om[0], om[1], om[2])) + (od["parent"] as Basis) * shift)
+			om[0] = by.x
+			om[1] = by.y
+			om[2] = by.z
+		od["m"] = om
+		_place(oid, om)
 
 
 static func _angle(v: Vector3) -> float:
@@ -929,9 +1052,18 @@ func _end_drag() -> void:
 	var id: String = _drag["id"]
 	var m: Array = _drag.get("m", _drag["m0"])
 	var m0: Array = _drag["m0"]
+	var others: Dictionary = _drag.get("others", {})
 	_drag.clear()
 	gizmo.active = Gizmo.Handle.NONE
 	# set_move records the move before the drag for undo
 	_place(id, m0)
-	set_move(id, m)
-	select(id)
+	if others.is_empty():
+		set_move(id, m)
+		select(id)
+		return
+	var changes := [[id, m]]
+	for oid: String in others:
+		_place(oid, others[oid]["m0"])
+		changes.append([oid, others[oid].get("m", others[oid]["m0"])])
+	set_moves(changes)
+	_update_gizmo()

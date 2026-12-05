@@ -51,6 +51,7 @@ var _edit_bar: HFlowContainer   # wraps onto a second row when the view is narro
 var _edit_name: Label
 var _spins := {}
 var _setting_spins := false
+var _tree_sync_queued := false
 var _undo_button: Button
 var _redo_button: Button
 var _triggers := {}          # script key -> what starts it (ScriptMarkers.triggers)
@@ -97,7 +98,15 @@ func _ready() -> void:
 	level_list.item_selected.connect(func(i: int) -> void: open_level(level_list.get_item_text(i)))
 	content.item_edited.connect(_on_item_edited)
 	content.item_activated.connect(_on_item_activated)
-	content.item_selected.connect(_on_item_selected)
+	content.multi_selected.connect(func(_it: TreeItem, _col: int, _on: bool) -> void:
+		if not _filling and not _tree_sync_queued:
+			_tree_sync_queued = true
+			_on_item_selected.call_deferred())
+	# the name picks it (Ctrl or Shift for several), the box in the second column shows or hides it
+	content.select_mode = Tree.SELECT_MULTI
+	content.columns = 2
+	content.set_column_expand(1, false)
+	content.set_column_custom_minimum_width(1, 30)
 	filter_edit.text_changed.connect(func(_t: String) -> void: _fill_tree())
 	isolate_button.toggled.connect(_on_isolate_toggled)
 	export_button.pressed.connect(_on_export_pressed)
@@ -333,7 +342,7 @@ func _make_markers(points: Array) -> void:
 		while it:
 			if it.get_metadata(0) == m:
 				it.get_parent().collapsed = false
-				it.select(0)
+				_tree_pick(it)
 				content.scroll_to_item(it)
 				frame_selected()
 				break
@@ -485,7 +494,7 @@ func select_marker_node(m: Node3D) -> void:
 			while pa:
 				pa.collapsed = false
 				pa = pa.get_parent()
-			it.select(0)
+			_tree_pick(it)
 			content.scroll_to_item(it)
 			break
 		it = it.get_next_in_tree()
@@ -523,7 +532,7 @@ func _pick_marker(at: Vector2) -> bool:
 			while pa:
 				pa.collapsed = false
 				pa = pa.get_parent()
-			it.select(0)   # shows it in the Inspector
+			_tree_pick(it)   # shows it in the Inspector
 			content.scroll_to_item(it)
 			break
 		it = it.get_next_in_tree()
@@ -625,6 +634,8 @@ func _setup_editing() -> void:
 		_fill_tree()
 		if _pending_pick != "":
 			editor.select(_pending_pick)
+			if Global.cmd_arg("props") != "":   # --props=<id>,<id>,...: select several (testing)
+				editor.select_many(Array(Global.cmd_arg("props").split(",")))
 			frame_selected()
 			_pending_pick = ""
 			var test := Global.cmd_arg("prop-move")   # --prop-move=X,Y,Z,TURN,SCALE (testing)
@@ -632,7 +643,7 @@ func _setup_editing() -> void:
 				var m := []
 				for v in test.split(","):
 					m.append(float(v))
-				editor.set_move(editor.selected, m)
+				_set_with_selection(m)
 			if Global.cmd_arg("test-add") != "":   # --test-add=dup|spawn|sound:<rel>: the Add menu, confirmed (testing)
 				_test_add.call_deferred(Global.cmd_arg("test-add"))
 			if Global.cmd_arg("prop-drag") != "":   # --prop-drag=x|ring|scale: drag a handle with the mouse (testing)
@@ -785,7 +796,8 @@ func _setup_editing() -> void:
 	var back := Button.new()
 	back.text = "Put Back"
 	back.tooltip_text = "Where the game has it"
-	back.pressed.connect(func() -> void: if editor.selected != "": editor.put_back(editor.selected))
+	back.tooltip_text = "Where the game has it (every selected prop)"
+	back.pressed.connect(func() -> void: if editor.selected != "": editor.put_back_selection())
 	_edit_bar.add_child(back)
 
 
@@ -980,24 +992,49 @@ func open_prop(name: String, id: String) -> void:
 func _on_prop_selected(id: String) -> void:
 	_edit_bar.visible = id != ""
 	if id != "":
-		var node: Node3D = editor.pivots[id]
-		# the list follows
-		var it := content.get_root()
-		while it:
-			if it.get_metadata(0) == node:
-				var p := it.get_parent()
-				while p:
-					p.collapsed = false
-					p = p.get_parent()
-				if not it.is_selected(0):
-					_filling = true
-					it.select(0)
-					_filling = false
-				content.scroll_to_item(it)
-				break
-			it = it.get_next_in_tree()
+		_tree_follow(id)
 		show_move(id, editor.move_of(id))
 	_inspect_prop(id)
+
+
+## The list picks every selected prop, with the one that has the handles in view.
+func _tree_follow(id: String) -> void:
+	var nodes := {}
+	for sid: String in editor.selection():
+		if editor.pivots.has(sid):
+			nodes[editor.pivots[sid]] = sid == id
+	var it := content.get_root()
+	var focus: TreeItem = null
+	var picked := []
+	while it:
+		var n = it.get_metadata(0)
+		if n != null and nodes.has(n):
+			var p := it.get_parent()
+			while p:
+				p.collapsed = false
+				p = p.get_parent()
+			picked.append(it)
+			if nodes[n]:
+				focus = it
+		if n == null or not nodes.has(n):
+			if it.is_selected(0):
+				picked.append(null)   # something else is picked: pick again
+		it = it.get_next_in_tree()
+	var same := not picked.has(null)
+	for pi in picked:
+		if pi != null and not (pi as TreeItem).is_selected(0):
+			same = false
+	if not same:
+		_filling = true
+		content.deselect_all()
+		for pi in picked:
+			if pi != null and pi != focus:
+				(pi as TreeItem).select(0)
+		if focus:
+			focus.select(0)
+		_filling = false
+	if focus:
+		content.scroll_to_item(focus)
 
 
 ## The numbers in the bar under the view.
@@ -1016,7 +1053,27 @@ func _on_spin_changed() -> void:
 	var m := PropEditor.NO_MOVE.duplicate()
 	for k: String in SPIN_KEYS:
 		m[MOVE_INDEX[k]] = (_spins[k] as SpinBox).value
-	editor.set_move(editor.selected, m)
+	_set_with_selection(m)
+
+
+## Sets the move of the prop with the handles; the other selected props change by as much (scale: as many times).
+func _set_with_selection(m: Array) -> void:
+	var id := editor.selected
+	if editor.also.is_empty():
+		editor.set_move(id, m)
+		return
+	var old := editor.move_of(id)
+	m = PropEditor.full(m)
+	var changes := [[id, m]]
+	for oid: String in editor.also:
+		var om := editor.move_of(oid)
+		for i in 7:
+			if i == 4:
+				om[4] = clampf(float(om[4]) * float(m[4]) / maxf(float(old[4]), 0.01), 0.05, 20.0)
+			else:
+				om[i] = float(om[i]) + float(m[i]) - float(old[i])
+		changes.append([oid, om])
+	editor.set_moves(changes)
 
 
 func _on_moves_changed() -> void:
@@ -1037,16 +1094,20 @@ func _inspect_prop(id: String) -> void:
 				["Objects", str(_count("objects"))], ["Props moved", str(editor.level_moves().size())]],
 				"text": "Click a prop, or a part of a room (a barrier, a rock, a wall), in the view, on the map or in the list to move, turn or scale it."}]}, self)
 		return
+	if not editor.also.is_empty():
+		_inspect_selection()
+		return
 	var p := editor.entry(id)
 	var m := editor.move_of(id)
 	var lv := level
+	var back_button := ["Put Back", func() -> void: editor.put_back(id), "Where the game has it (Ctrl+Z undoes it)"]
 	var set_value := func(index: int, t: String) -> void:
 		t = t.strip_edges().trim_suffix("°").trim_suffix("m").strip_edges()
 		if not t.is_valid_float() or editor.selected != id:
 			return
 		var nm := editor.move_of(id)
 		nm[index] = float(t)
-		editor.set_move(id, nm)
+		_set_with_selection(nm)
 	var room := PropEditor.is_room(id)
 	var rows := [["Level", level], ["Number", id, "Room R<n> or room part R<n>.<k> (dcotemod model move)" if room else "Object, or object.node for one item (dcotemod model move)"],
 		["Triangles" if room else "Parts", str(p.get("shapes", 0))],
@@ -1084,7 +1145,7 @@ func _inspect_prop(id: String) -> void:
 	if room:
 		Global.inspect_info({"title": _prop_label(id), "sections": [{"name": "Room Part" if id.contains(".") else "Room", "rows": rows,
 			"text": "A connected piece of the level's scenery. Type a value and press Enter, or drag the handles in the view. Moves are saved at once, in copies of the level's NifExport files in the game's mods folder. Its baked lighting moves with it; its collision stays where it was (see Collision in the docs)."},
-			{"name": "Links", "buttons": [
+			{"name": "Links", "buttons": ([back_button] if editor.is_moved(id) else []) + [
 				["Textures of the Level Geometry", func() -> void:
 					Global.main_screen_requested.emit("Textures")
 					get_tree().call_group("textures_screen", "show_file", "Backgrounds\\%s\\NifExport.pc.naf" % lv, 0, ""),
@@ -1101,7 +1162,7 @@ func _inspect_prop(id: String) -> void:
 			"Every script line that names it (opening, locking or hiding it)"])
 	Global.inspect_info({"title": _prop_label(id), "sections": [{"name": "Prop", "rows": rows,
 		"text": "Type a value and press Enter, or drag the handles in the view. Moves are saved at once, in the level's copy in the game's mods folder (start a New Game to see them)."},
-		{"name": "Links", "buttons": links + [
+		{"name": "Links", "buttons": ([back_button] if editor.is_moved(id) else []) + links + [
 			["Object %s in Models" % g, func() -> void:
 				Global.main_screen_requested.emit("Models")
 				get_tree().call_group("models_screen", "show_object", lv, g, "Object %s" % g),
@@ -1110,6 +1171,22 @@ func _inspect_prop(id: String) -> void:
 				Global.main_screen_requested.emit("Textures")
 				get_tree().call_group("textures_screen", "show_file", "Resources\\Xbox\\%s.pc.xbd" % lv, 0, ""),
 				"The textures of this level's characters and props"]]}]}, self)
+
+
+## Several props selected: what they are, and putting them back together.
+func _inspect_selection() -> void:
+	var ids := editor.selection()
+	var rows := []
+	var moved := 0
+	for sid: String in ids:
+		rows.append([sid, _prop_label(sid) + ("  (moved)" if editor.is_moved(sid) else "")])
+		if editor.is_moved(sid):
+			moved += 1
+	Global.inspect_info({"title": "%d Selected" % ids.size(), "sections": [{"name": "Selection", "rows": rows,
+		"text": "They move, turn and scale together: drag the handles on %s, or type a value in the bar under the view and the others change by as much. Ctrl or Shift click in the view or the list adds or takes out one." % _prop_label(editor.selected)},
+		{"name": "Links", "buttons": [
+			["Put Back All %d" % ids.size(), editor.put_back_selection, "Where the game has them, as one step (Ctrl+Z undoes it). %d of them are moved" % moved],
+			["Frame Them", frame_selected, "Show them all in the view"]]}]}, self)
 
 
 func _on_visibility_changed() -> void:
@@ -1438,6 +1515,8 @@ func _fill_tree() -> void:
 				_check_item(content.create_item(gi), label, node, ROOM_ICON)
 	_filling = false
 	_mark_tree()
+	if editor and editor.selected != "":
+		_tree_follow.call_deferred(editor.selected)   # a list made again picks the selection again
 
 
 ## Moved props in amber, with their move in the tooltip.
@@ -1478,9 +1557,11 @@ func _label(node: Node) -> String:
 
 
 func _check_item(item: TreeItem, text: String, node: Node3D, icon: Texture2D) -> void:
-	item.set_cell_mode(0, TreeItem.CELL_MODE_CHECK)
-	item.set_editable(0, true)
-	item.set_checked(0, node.visible)
+	item.set_cell_mode(1, TreeItem.CELL_MODE_CHECK)
+	item.set_editable(1, true)
+	item.set_selectable(1, false)
+	item.set_checked(1, node.visible)
+	item.set_tooltip_text(1, "Show or hide it in the view")
 	item.set_text(0, text)
 	item.set_icon(0, icon)
 	item.set_metadata(0, node)
@@ -1492,16 +1573,44 @@ func _on_item_edited() -> void:
 		return
 	var item := content.get_edited()
 	var node: Node3D = item.get_metadata(0)
-	if node:
-		node.visible = item.is_checked(0)
+	if node and content.get_edited_column() == 1:
+		node.visible = item.is_checked(1)
 
 
 func _on_item_activated() -> void:
 	frame_selected()
 
 
+## Picks one row of the list, as a click without Ctrl or Shift does.
+func _tree_pick(it: TreeItem) -> void:
+	content.deselect_all()
+	it.select(0)
+
+
+## The rows picked in the list: several props are selected together (they move as one), else as one row.
 func _on_item_selected() -> void:
+	_tree_sync_queued = false
+	var ids := []
+	var it := content.get_next_selected(null)
+	while it:
+		var n = it.get_metadata(0)
+		if n is Node3D and (n as Node3D).has_meta("prop_id") and not ids.has(String(n.get_meta("prop_id"))):
+			ids.append(String(n.get_meta("prop_id")))
+		it = content.get_next_selected(it)
+	if ids.size() > 1:
+		var focus := _selected_node()
+		if focus and focus.has_meta("prop_id"):   # the row clicked last gets the handles
+			ids.erase(String(focus.get_meta("prop_id")))
+			ids.append(String(focus.get_meta("prop_id")))
+		editor.select_many(ids)
+		overlay.text = "%d selected" % ids.size()
+		return
 	var node := _selected_node()
+	if node == null or not content.get_selected() or not content.get_selected().is_selected(0):
+		node = null
+		it = content.get_next_selected(null)
+		if it:
+			node = it.get_metadata(0)
 	if node == null:
 		return
 	if not _filling and editor:
@@ -1525,7 +1634,7 @@ func _select_by_name(text: String) -> void:
 	var item := content.get_root()
 	while item:
 		if item.get_text(0).to_lower().contains(text.to_lower()) and item.get_metadata(0) != null and item.get_parent() != content.get_root():
-			item.select(0)
+			_tree_pick(item)
 			content.scroll_to_item(item)
 			frame_selected()
 			return
@@ -1533,6 +1642,15 @@ func _select_by_name(text: String) -> void:
 
 
 func frame_selected() -> void:
+	if editor and not editor.also.is_empty():
+		var box := AABB()
+		var first := true
+		for sid: String in editor.selection():
+			var b := _bounds(editor.pivots[sid])
+			box = b if first else box.merge(b)
+			first = false
+		camera.frame(box)
+		return
 	var node: Node3D = editor.pivots.get(editor.selected) if editor and editor.selected != "" else _selected_node()
 	if node == null and _scene:
 		node = _scene
