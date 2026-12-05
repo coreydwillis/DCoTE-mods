@@ -215,6 +215,7 @@ func _on_listed(code: int, out: String) -> void:
 	_fill_levels()
 	_fill()
 	_read_uses()
+	get_tree().call_group("script_context", "queue_refresh")   # the words next to Say calls
 	var pending := _pending_select
 	_pending_select = -1
 	if pending >= 0:
@@ -462,12 +463,24 @@ func _play() -> void:
 		Global.play_sound(rel)
 
 
+## Reads the game's text if it isn't yet, for other screens (the script editor shows a line's words).
+func ensure_loaded() -> void:
+	if not _loaded:
+		_load()
+
+
+## A line's words (yours if you changed it), or "" while the text is not read yet.
+func words(id: int) -> String:
+	return String(_by_id.get(id, {}).get("text", ""))
+
+
 func _on_text_saved(id: int, text: String, changed: bool) -> void:
 	var l: Dictionary = _by_id.get(id, {})
 	if l.is_empty():
 		return
 	l["text"] = text
 	l["changed"] = changed
+	get_tree().call_group("script_context", "queue_refresh")
 	_fill()
 	if id == selected:
 		_show_selected()

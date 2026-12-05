@@ -18,6 +18,7 @@ var _timer: Timer
 
 
 func _ready() -> void:
+	add_to_group("script_context")
 	add_theme_constant_override("separation", 4)
 	_label = Label.new()
 	_label.theme_type_variation = &"DimLabel"
@@ -106,9 +107,42 @@ func line_links(text: String, whole: String, rel: String) -> Array:
 		for a in sm.get_string(2).split(","):
 			a = a.strip_edges()
 			if a.is_valid_int() and int(a) > 0:
-				r.append(["Text %s" % a, Links.open_text.bind(int(a)), "The Text screen, with line %s picked: edit its words, play its voice" % a])
+				# the words themselves, from the text tables, and editing them here
+				var id := int(a)
+				var ts := get_tree().get_first_node_in_group("text_screen") if is_inside_tree() else null
+				var w: String = ts.words(id) if ts else ""
+				if ts and w == "":
+					ts.ensure_loaded()
+				var shown := w.replace("\n", " ")
+				if shown.length() > 40:
+					shown = shown.left(38) + "..."
+				r.append([("Text %s: \"%s\"" % [a, shown]) if w != "" else "Text %s" % a, Links.open_text.bind(id),
+					(w + "\n\n" if w != "" else "") + "The Text screen, with line %s picked: edit its words, play its voice" % a])
+				if w != "":
+					r.append(["Edit Words", _edit_words.bind(id, w), "Change what line %s says, here (it goes into the text tables, as on the Text screen)" % a])
 				break
 	return r
+
+
+## A small editor for a line's words: saved through the text tables (dcotemod text set), as the Text screen does.
+func _edit_words(id: int, w: String) -> void:
+	var d := ConfirmationDialog.new()
+	d.title = "Text line %d" % id
+	d.ok_button_text = "Save"
+	var box := TextEdit.new()
+	box.text = w
+	box.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	box.custom_minimum_size = Vector2(520, 140) * Global.ui_scale()
+	d.add_child(box)
+	add_child(d)
+	d.confirmed.connect(func() -> void:
+		if box.text.strip_edges() != "" and box.text.strip_edges() != w.strip_edges():
+			Workflow.set_text(id, box.text, queue_refresh))
+	d.visibility_changed.connect(func() -> void:
+		if not d.visible:
+			d.queue_free())
+	d.popup_centered()
+	box.grab_focus()
 
 
 ## Point variables a line uses (ptVar787 in TeleportToPosition(ptVar787)): [name, point (cm), line made], where the
