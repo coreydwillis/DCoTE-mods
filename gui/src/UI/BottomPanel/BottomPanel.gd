@@ -9,6 +9,7 @@ var colors := {
 	Global.LogKind.COMMAND: Color("569eff"),
 	Global.LogKind.ERROR: Color("ff786b"),
 	Global.LogKind.SUCCESS: Color("8eef97"),
+	Global.LogKind.SCRIPT: Color("8ab4ff"),
 }
 const MAX_MESSAGES := 5000
 

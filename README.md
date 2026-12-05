@@ -95,6 +95,7 @@ See [docs/getting-started.md](docs/getting-started.md) for the full workflow and
 |---|---|
 | [Game files](docs/game-files.md) | What is in the game folder and what each part is for |
 | [The script language](docs/scripting.md) | The syntax of the decompiled `.hfs` source and how scripts run |
+| [Making scripts safe to change](docs/safety.md) | Checks for killable characters and removed objects, the Studio's safety snippets and script checker |
 | [Difficulty](docs/difficulty.md) | Where difficulty is decided, the enemy stat keys, and the tuning presets |
 | [Characters and spawning](docs/characters-and-spawning.md) | How levels create enemies and NPCs, and how to add more |
 | [Sounds](docs/sounds.md) | How scripts refer to sound effects and music, and converting audio to replace them |

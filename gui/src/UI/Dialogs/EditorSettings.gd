@@ -147,6 +147,7 @@ func _levels() -> GridContainer:
 	_number(g, "levels_fly_speed", "Fly Speed", "The speed of W A S D flying when a level opens (0: fitted to the level's size). The mouse wheel still changes it while you look around", 0, 100, 0.5, 0, " m/s")
 	_number(g, "levels_mouse_look", "Mouse Look Speed", "How fast the view turns with the right mouse button held", 0.25, 4, 0.05, 1, " x")
 	_heading(g, "Moving Props")
+	_check(g, "removed_script_check", "Check Scripts When Removing", "When a door, prop or item is removed, list the script lines that name it and offer to turn off the ones that only act on it (they come back on with it)", true)
 	_check(g, "levels_snap", "Snap On", "Start with Snap on (Ctrl snaps while dragging either way)", false)
 	_number(g, "snap_move", "Snap: Move Step", "How far a snapped move goes in one step", 0.01, 10, 0.01, 0.1, " m")
 	_number(g, "snap_turn", "Snap: Turn Step", "How far a snapped turn goes in one step", 1, 90, 1, 15, " °")
@@ -163,6 +164,7 @@ func _scripts() -> GridContainer:
 	_check(g, "script_wrap", "Wrap Long Lines", "Wrap lines wider than the editor instead of scrolling sideways", false)
 	_check(g, "script_braces", "Close Brackets and Quotes", "Typing an opening bracket or quote adds the closing one", true)
 	_check(g, "script_whitespace", "Show Tabs and Spaces", "Draw a mark for each tab and space", false)
+	_check(g, "script_check", "Check for Mistakes", "Underline what is out of the script language's rules (a missing ;, an undeclared name, a function that does not exist, the wrong number of arguments, a string put in an int) as you type. Red is an error, amber a warning; F8 goes to the next", true)
 	_check(g, "script_show_changes", "Show Changes from the Game", "Mark the lines that differ from the game's own script: a green bar for added lines, blue for changed, a red wedge where lines were taken out. Click a bar to see the game's lines and put them back", true)
 	_heading(g, "Textures")
 	_choice(g, "texture_size", "Replacement Size", "Keep the Game's Size shrinks or stretches a new picture to the texture's size. Use the Picture's Size keeps a larger (or smaller) picture as it is, rounded to a power of 2 up to 4096, for higher resolution textures",

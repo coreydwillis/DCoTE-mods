@@ -175,7 +175,7 @@ func _choose_sound(line: int, start: int, end: int, current: String) -> void:
 		ed.begin_complex_operation()
 		ed.set_line(line, t.substr(0, start) + new_name + t.substr(end))
 		ed.end_complex_operation()
-		Global.log_message("Line %d now plays %s. Save and build to hear it in the game." % [line + 1, rel])
+		Global.log_message("Line %d now plays %s. Save and build to hear it in the game." % [line + 1, rel], Global.LogKind.SCRIPT)
 		refresh(), current)
 
 

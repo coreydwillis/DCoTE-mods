@@ -16,6 +16,9 @@
 | ✅ | Take apart and rebuild every bundle, byte-identical (`dcotemod verify`) |
 | ✅ | Decompile and recompile scripts. About 98% recompile byte-identical |
 | ✅ | Extract / edit / build / install / restore workflow, with automatic backup. Tested on a copy of the game folder |
+| ✅ | A script checker for what the compiler takes silently (missing `;`, wrong argument counts, undeclared names), checked against all of the game's scripts; safety snippets (alive, door state, once only, waits with a time limit) that compile and decompile unchanged. See [safety.md](safety.md) |
+| ✅ | Removing a door, prop or item offers to turn off the script lines that act on it, and turns them on again when it comes back |
+| 🧪 | Safety snippets in the game: whether a new global flag (Only Once) needs creating before its first use |
 | 🧪 | A modded bundle running in the game. The first in-game check is to change a value whose effect is easy to see, for example the health-loss multiplier |
 | 🧪 | New scripts added to a bundle (`build --add-to`) being found by path from other scripts |
 | ❓ | Saves store the state of running scripts (their constants included), so loading a save seems to keep the old scripts. Damage was unchanged after loading a save. Being checked with a new game |

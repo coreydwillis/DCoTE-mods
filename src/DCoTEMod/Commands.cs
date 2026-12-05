@@ -492,6 +492,8 @@ namespace DCoTEMods
 
         public static int Functions(Options opts)
         {
+            if (opts.Flag("signatures"))
+                return ScriptSignatures.Run(opts);
             string filter = opts.Positional.FirstOrDefault();
             string csv = Path.Combine(Toolchain.ToolDir, "functiontable.csv");
             foreach (string line in File.ReadLines(csv))

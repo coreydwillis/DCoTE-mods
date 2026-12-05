@@ -12,6 +12,7 @@ const LevelMap := preload("res://src/UI/MainScreens/LevelViewer/LevelMap.gd")
 const LevelAdd := preload("res://src/UI/MainScreens/LevelViewer/LevelAdd.gd")
 const LevelObjectPicker := preload("res://src/UI/MainScreens/LevelViewer/LevelObjectPicker.gd")
 const Gizmo := preload("res://src/UI/MainScreens/LevelViewer/Gizmo.gd")
+const ScriptRefs := preload("res://src/UI/MainScreens/LevelViewer/ScriptRefs.gd")
 const CHANGED_COLOR := Color("ffd07b")
 const TOOLS := [
 	[Gizmo.Mode.SELECT, "res://assets/graphics/icons/ToolSelect.svg", "Select (Q): click a prop to pick it"],
@@ -64,6 +65,11 @@ var _triggers := {}          # script key -> what starts it (ScriptMarkers.trigg
 var _pending_point := {}     # show_point waiting for a level: {folder, pos (cm), tried: [level names]}
 var _collision: MeshInstance3D   # the collision points of the level (View > Collision Points)
 var _collision_level := ""
+var _removed_seen := {}        # ids removed when last looked: what changed is what was just removed or brought back
+var _removed_level := ""
+var _refs_dialog: ConfirmationDialog
+var _refs_pending: Array = []
+var _refs_names := PackedStringArray()
 var _level_inspected := false   # the Inspector shows the level's summary (refreshed when moves or markers change)
 var _bookmarks_menu: PopupMenu
 var _kept_camera := []      # the camera's place last kept for this level (_keep_camera)
@@ -697,7 +703,7 @@ func _on_marker_moved(node: Node3D, _from: Vector3, to: Vector3) -> void:
 				(l as Label3D).text = marker_label(p)
 	node.set_meta("point", at)
 	Global.refresh_script_status()
-	Global.log_message("Moved the point to %s, %s, %s cm in %d script line(s). Build to try it." % [ScriptMarkers._num(cm.x), ScriptMarkers._num(cm.y), ScriptMarkers._num(cm.z), (p["sources"] as Array).size()])
+	Global.log_message("Moved the point to %s, %s, %s cm in %d script line(s). Build to try it." % [ScriptMarkers._num(cm.x), ScriptMarkers._num(cm.y), ScriptMarkers._num(cm.z), (p["sources"] as Array).size()], Global.LogKind.SCRIPT)
 	_inspect_marker(node)
 	_mark_tree()
 
@@ -717,6 +723,8 @@ func _setup_editing() -> void:
 		if _show["collision"]:
 			_build_collision())
 	editor.built.connect(func() -> void:
+		_removed_seen = _removed_now()
+		_removed_level = level
 		_fill_tree()
 		if _pending_pick != "":
 			editor.select(_pending_pick)
@@ -732,6 +740,8 @@ func _setup_editing() -> void:
 				_set_with_selection(m)
 			if Global.cmd_arg("test-add") != "":   # --test-add=dup|spawn|sound:<rel>: the Add menu, confirmed (testing)
 				_test_add.call_deferred(Global.cmd_arg("test-add"))
+			if Global.cmd_arg("refs-test") != "":   # --refs-test=1|undo: remove the picked prop, turning off its script lines (testing)
+				_refs_test.call_deferred()
 			if Global.cmd_arg("prop-drag") != "":   # --prop-drag=x|ring|scale: drag a handle with the mouse (testing)
 				_test_drag.call_deferred(Global.cmd_arg("prop-drag")))
 	# the tools, at the start of the toolbar, like the Godot editor's
@@ -1323,6 +1333,7 @@ func _set_with_selection(m: Array) -> void:
 
 func _on_moves_changed() -> void:
 	_mark_tree()
+	_check_removed_scripts()
 	if editor.selected != "":
 		show_move(editor.selected, editor.move_of(editor.selected))
 		_inspect_prop(editor.selected)
@@ -2232,3 +2243,160 @@ func _update_overlay() -> void:
 func _exit_tree() -> void:
 	if _load_thread and _load_thread.is_started():
 		_load_thread.wait_to_finish()
+
+
+# ---- scripts that name a removed object ---------------------------------------------------------
+
+func _removed_now() -> Dictionary:
+	var r := {}
+	for id: String in editor.level_moves():
+		if not PropEditor.is_copy(id) and editor.is_removed(id):
+			r[id] = true
+	return r
+
+
+## The game's names of things (with _), for the scripts.
+func _script_names(ids: Array) -> PackedStringArray:
+	var r := PackedStringArray()
+	for id: String in ids:
+		for n: Array in editor.names.get(PropEditor.copy_of(id), []):
+			var name := String(n[1]).strip_edges()
+			if name != "" and not r.has(name):
+				r.append(name)
+	return r
+
+
+## After a removal or a bring-back (any way: the button, Delete, undo, Put Back): asks about the script lines that
+## name what was removed, and turns back on the lines turned off for what came back.
+func _check_removed_scripts() -> void:
+	if level == "" or not Global.has_project:
+		return
+	var now := _removed_now()
+	if _removed_level != level:
+		_removed_seen = now
+		_removed_level = level
+		return
+	var gone := []
+	var back := []
+	for id: String in now:
+		if not _removed_seen.has(id):
+			gone.append(id)
+	for id: String in _removed_seen:
+		if not now.has(id):
+			back.append(id)
+	_removed_seen = now
+	var se := get_tree().get_first_node_in_group("script_editor")
+	var text_of := Callable(se, "open_text") if se else Callable()
+	if not back.is_empty():
+		var names := _script_names(back)
+		# still removed under another id with the same name: leave its lines off
+		for id: String in now:
+			for n in _script_names([id]):
+				if names.has(n):
+					names.remove_at(names.find(n))
+		var on := ScriptRefs.find_turned_off(Global.work_dir(), level, names, text_of)
+		var errors := []
+		for h: Dictionary in on:
+			var e := _replace_line(se, h["rel"], h["line"], h["text"], ScriptRefs.turned_on(h["text"], h["name"]))
+			if e != "":
+				errors.append(e)
+		if not on.is_empty():
+			Global.log_message("Turned %d script line(s) back on for %s, brought back." % [on.size() - errors.size(), ", ".join(names)], Global.LogKind.SCRIPT)
+			Global.refresh_script_status()
+		if not errors.is_empty():
+			Global.log_error("Turning script lines back on: " + "; ".join(errors))
+	if not gone.is_empty() and Global.get_setting("removed_script_check", "true") != "false":
+		var names := _script_names(gone)
+		var refs := ScriptRefs.find(Global.work_dir(), level, names, text_of)
+		if not refs.is_empty():
+			_ask_about_refs(names, refs)
+
+
+func _replace_line(se: Node, rel: String, line: int, old: String, new: String) -> String:
+	return se.replace_line(rel, line, old, new) if se else ScriptRefs.replace_line_in_file(Global.work_dir().path_join(rel), line, old, new)
+
+
+func _ask_about_refs(names: PackedStringArray, refs: Array) -> void:
+	var can := refs.filter(func(h: Dictionary) -> bool: return h["kind"] != ScriptRefs.CHECK)
+	var look := refs.filter(func(h: Dictionary) -> bool: return h["kind"] != ScriptRefs.ACT)
+	var t := "%d line(s) in %s's scripts name %s:\n\n" % [refs.size(), level, ", ".join(names)]
+	var shown := 0
+	for h: Dictionary in refs:
+		if shown == 14:
+			t += "  ... and %d more\n" % (refs.size() - shown)
+			break
+		var tag: String = {ScriptRefs.ACT: "acts on it", ScriptRefs.SET: "sets %s from it" % h.get("var", ""), ScriptRefs.CHECK: "tests it, or does more: look"}[h["kind"]]
+		t += "  %s:%d  %s   (%s)\n" % [String(h["rel"]).get_file(), h["line"], String(h["text"]).strip_edges().left(70), tag]
+		shown += 1
+	t += "\nThe game still has it (shrunk to nothing), so these calls do no harm by themselves. What matters is what the script waits for: a door to open, an item to pick up."
+	if not can.is_empty():
+		t += " Turning lines off comments them out with a mark, and bringing it back turns them on again."
+	if not look.is_empty():
+		t += " Lines that test it or set a variable need a look: Show in Scripts finds them."
+	_refs_pending = can
+	_refs_names = names
+	if Global.cmd_arg("refs-test") != "":
+		print("REFS ", JSON.stringify(refs.map(func(h: Dictionary) -> Array: return [String(h["rel"]).get_file(), h["line"], h["kind"]])))
+		_turn_off_refs()
+		return
+	if _refs_dialog == null:
+		_refs_dialog = ConfirmationDialog.new()
+		_refs_dialog.title = "Scripts That Name It"
+		_refs_dialog.min_size = Vector2i(int(640 * Global.ui_scale()), 0)
+		_refs_dialog.get_label().autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_refs_dialog.add_button("Show in Scripts", false, "show")
+		_refs_dialog.confirmed.connect(_turn_off_refs)
+		_refs_dialog.custom_action.connect(func(action: StringName) -> void:
+			if action == &"show":
+				_refs_dialog.hide()
+				Global.main_screen_requested.emit("Scripts")
+				get_tree().call_group("script_editor", "find_in_files", "\"%s\"" % _refs_names[0]))
+		add_child(_refs_dialog)
+	_refs_dialog.dialog_text = t
+	_refs_dialog.ok_button_text = "Turn Off %d Line(s)" % can.size() if not can.is_empty() else "OK"
+	_refs_dialog.cancel_button_text = "Leave Them" if not can.is_empty() else "Close"
+	_refs_dialog.get_cancel_button().visible = not can.is_empty()
+	_refs_dialog.popup_centered()
+
+
+func _turn_off_refs() -> void:
+	var se := get_tree().get_first_node_in_group("script_editor")
+	var errors := []
+	var done := 0
+	# from the bottom up, so line numbers stay right
+	var hits := _refs_pending.duplicate()
+	hits.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["line"] > b["line"])
+	var sets := []
+	for h: Dictionary in hits:
+		var e := _replace_line(se, h["rel"], h["line"], h["text"], ScriptRefs.turned_off(h["text"], h["name"]))
+		if e != "":
+			errors.append(e)
+		else:
+			done += 1
+			if h["kind"] == ScriptRefs.SET:
+				sets.append("%s (%s:%d)" % [h.get("var", ""), String(h["rel"]).get_file(), h["line"]])
+	_refs_pending = []
+	if Global.cmd_arg("refs-test") != "":
+		print("REFS TURNED OFF ", done, " ", errors)
+	if done > 0:
+		Global.log_message("Turned off %d script line(s) naming %s. Bringing it back turns them on again." % [done, ", ".join(_refs_names)], Global.LogKind.SCRIPT)
+		Global.refresh_script_status()
+	if not sets.is_empty():
+		Global.log_message("Check where these are used, now that nothing sets them: " + ", ".join(sets), Global.LogKind.SCRIPT)
+	if not errors.is_empty():
+		Global.log_error("Turning script lines off: " + "; ".join(errors))
+
+
+func _refs_test() -> void:
+	var id := editor.selected
+	var names := _script_names([id])
+	if editor.is_removed(id):   # left removed by an earlier run
+		editor.remove_selection(false)
+		await get_tree().process_frame
+	editor.remove_selection(true)
+	await get_tree().process_frame
+	print("REFS OFF ", ScriptRefs.find_turned_off(Global.work_dir(), level, names).size(), " ", names)
+	if Global.cmd_arg("refs-test") == "undo":
+		editor.undo()
+		await get_tree().process_frame
+		print("REFS STILL OFF AFTER UNDO ", ScriptRefs.find_turned_off(Global.work_dir(), level, names).size())

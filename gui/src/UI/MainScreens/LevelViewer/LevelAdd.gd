@@ -384,7 +384,7 @@ func _write() -> void:
 	if err != "":
 		Global.log_error("Adding the RunScript line: " + err)
 	Global.log_message("Added: %s. New script(s) %s; started from %s, line %d. Build to try it in the game." % [
-		what, ", ".join(made.map(func(r: String) -> String: return r.get_file())), target.get_file(), at + 1])
+		what, ", ".join(made.map(func(r: String) -> String: return r.get_file())), target.get_file(), at + 1], Global.LogKind.SCRIPT)
 	viewer.call("scripts_added", made, target, at + 1)   # waits for the script status, which this refresh brings
 	Global.refresh_script_status()
 	queue_free()

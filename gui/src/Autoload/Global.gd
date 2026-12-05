@@ -31,7 +31,7 @@ signal sound_filter_requested(which: String, value: String)
 ## A texture was replaced or restored (rel: its file in the game folder): 3D views that show it convert again.
 signal textures_changed(rel: String)
 
-enum LogKind { NORMAL, COMMAND, ERROR, SUCCESS }
+enum LogKind { NORMAL, COMMAND, ERROR, SUCCESS, SCRIPT }   # SCRIPT: the Studio changed a script for you
 
 const SETTINGS_PATH := "user://settings.cfg"
 const GAME_STATE := "game-state"   # in a project folder: its changes to the game, while another project is open
@@ -385,13 +385,10 @@ func _switch_game_state(dir: String, before: String, fresh: bool) -> void:
 		args.append("--fresh")
 	var out := []
 	var code := OS.execute(runner.exe_path, args, out, true)
-	for line: String in "
-".join(out).split("
-", false):
+	for line: String in "\n".join(out).split("\n", false):
 		if line.strip_edges() != "":
 			log_message(line.strip_edges(), LogKind.ERROR if code != 0 else LogKind.NORMAL)
-	if "
-".join(out).contains("Reset the game"):
+	if "\n".join(out).contains("Reset the game"):
 		sounds_changed.emit()
 		textures_changed.emit.call_deferred("Resources/Xbox/common.pc.xbd")   # cached pictures and levels show the old state
 
@@ -573,8 +570,7 @@ func installed_changes() -> Dictionary:
 		return out
 	var listed := g.path_join(MODS_INSTALLED)
 	if FileAccess.file_exists(listed):
-		for line in FileAccess.get_file_as_string(listed).split("
-", false):
+		for line in FileAccess.get_file_as_string(listed).split("\n", false):
 			if line.strip_edges() != "":
 				out["scripts"].append(line.strip_edges())
 	elif DirAccess.dir_exists_absolute(g.path_join(SCRIPT_BACKUP)):

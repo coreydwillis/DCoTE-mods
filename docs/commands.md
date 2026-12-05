@@ -220,6 +220,7 @@ These commands wrap sucklead's DCoTETools programs.
 |---|---|
 | `dcotemod disasm <file.bin>` | Prints a compiled script's header, value table and opcodes, with function names |
 | `dcotemod functions [filter]` | Lists the script function table (number and name), optionally filtered by a substring |
+| `dcotemod functions --signatures [--work W]` | Reads every extracted script and prints JSON: for each function called, how often, the argument counts used, the kinds of value passed at each place (`i` int, `f` Float, `s` String, `c` Character, `p` Point, `q` Quaternion) and the kind its result is put in. The Mod Studio's script checker uses it; see [safety.md](safety.md#the-script-checker) |
 | `dcotemod version` | Prints the version |
 
 ## Exit codes

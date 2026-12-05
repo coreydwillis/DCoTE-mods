@@ -206,8 +206,7 @@ func _on_changed(code: int, out: String) -> void:
 func _parse_changed(code: int, out: String) -> void:
 	_changed.clear()
 	if code == 0:
-		for l in out.split("
-", false):
+		for l in out.split("\n", false):
 			var file := l.strip_edges().get_slice("|", 0)
 			if file != "":
 				_changed[file] = _changed.get(file, 0) + 1

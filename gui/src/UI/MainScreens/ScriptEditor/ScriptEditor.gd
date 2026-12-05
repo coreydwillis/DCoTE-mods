@@ -6,11 +6,13 @@ extends VBoxContainer
 enum FileMenu { SAVE, SAVE_ALL, RELOAD, CLOSE, CLOSE_ALL, SHOW_IN_FILESYSTEM, COPY_PATH }
 enum EditMenu { UNDO, REDO, CUT, COPY, PASTE, SELECT_ALL, TOGGLE_COMMENT, DUPLICATE, COMPLETE }
 enum SearchMenu { FIND, FIND_NEXT, FIND_PREVIOUS, REPLACE, FIND_IN_FILES, SEARCH_FUNCTIONS }
-enum GotoMenu { GOTO_LINE, NEXT_CHANGE, PREVIOUS_CHANGE }
+enum GotoMenu { GOTO_LINE, NEXT_CHANGE, PREVIOUS_CHANGE, NEXT_PROBLEM, PREVIOUS_PROBLEM }
 
 const MAX_RESULTS := 2000
 const SCRIPT_ICON := preload("res://assets/graphics/icons/godot/Script.svg")
 const ScriptDiff := preload("res://src/UI/MainScreens/ScriptEditor/ScriptDiff.gd")
+const ScriptProblems := preload("res://src/UI/MainScreens/ScriptEditor/ScriptProblems.gd")
+const ScriptSnippets := preload("res://src/UI/MainScreens/ScriptEditor/ScriptSnippets.gd")
 
 ## Open scripts: rel -> {"editor": CodeEdit, "crlf": bool, "dirty": bool}
 var docs := {}
@@ -25,6 +27,10 @@ var _diff_pending := {}          # rel -> true: compare again when the timer fir
 var _originals_running := false
 var _peek: PopupPanel            # a change's game lines, from a click on its bar
 var _changes_label: Label        # "3 changes", beside the caret position
+var _problems_button: Button     # "2 errors, 1 warning": goes to the next
+var _funcs := {}                 # the function table's names
+var _sigs := {}                  # how the game's scripts call each function (dcotemod functions --signatures)
+var _sigs_running := false
 
 @onready var script_list: ItemList = %ScriptList
 @onready var script_filter: LineEdit = %ScriptFilter
@@ -55,6 +61,13 @@ func _ready() -> void:
 	_changes_label.add_theme_color_override("font_color", ScriptDiff.CHANGED_COLOR.lightened(0.25))
 	bar.add_child(_changes_label)
 	bar.move_child(_changes_label, caret_label.get_index())
+	_problems_button = Button.new()
+	_problems_button.flat = true
+	_problems_button.focus_mode = Control.FOCUS_NONE
+	_problems_button.visible = false
+	_problems_button.pressed.connect(goto_problem.bind(1))
+	bar.add_child(_problems_button)
+	bar.move_child(_problems_button, _changes_label.get_index())
 	bar.get_parent().add_child(context)
 	bar.get_parent().move_child(context, bar.get_index())
 	Global.save_all_scripts = save_all
@@ -62,7 +75,9 @@ func _ready() -> void:
 	Global.script_status_changed.connect(_update_status)
 	Global.script_status_changed.connect(_open_changed)
 	Global.script_status_changed.connect(_fill_list)
-	Global.project_changed.connect(func() -> void: _opened_changed = false)
+	Global.project_changed.connect(func() -> void:
+		_opened_changed = false
+		_sigs = {})
 	script_list.item_selected.connect(func(i: int) -> void: _show(script_list.get_item_metadata(i)))
 	script_list.item_clicked.connect(_on_list_clicked)
 	script_filter.text_changed.connect(func(_t: String) -> void: _fill_list())
@@ -93,6 +108,7 @@ func _ready() -> void:
 		for rel: String in _diff_pending:
 			if docs.has(rel):
 				docs[rel]["diff"].update()
+				docs[rel]["problems"].update(_funcs, _sigs)
 		_diff_pending.clear()
 		_update_status())
 	add_child(_diff_timer)
@@ -118,6 +134,8 @@ func _on_settings_changed(key: String) -> void:
 			apply_editor_settings(docs[rel]["editor"])
 			if key == "script_show_changes":
 				docs[rel]["diff"].update()
+			if key == "script_check":
+				docs[rel]["problems"].update(_funcs, _sigs)
 		_update_status()
 
 
@@ -167,6 +185,19 @@ func _setup_menus() -> void:
 	e.add_separator()
 	e.add_item("Complete Function Name", EditMenu.COMPLETE, KEY_MASK_CTRL | KEY_SPACE)
 	e.id_pressed.connect(_on_edit_menu)
+	# checks to put around the selected lines, so a killed character or a removed door doesn't break the script
+	var snip := PopupMenu.new()
+	for i in ScriptSnippets.SNIPPETS.size():
+		var sn: Array = ScriptSnippets.SNIPPETS[i]
+		if sn[0] == "-":
+			snip.add_separator()
+		else:
+			snip.add_item(sn[0], i)
+			snip.set_item_tooltip(snip.get_item_index(i), sn[1])
+	snip.id_pressed.connect(insert_snippet)
+	e.add_separator()
+	e.add_submenu_node_item("Insert Safety Check", snip)
+	e.set_item_tooltip(e.get_item_count() - 1, "Put a check around the selected lines (or the caret's line): only if a character is alive, a door is open, once only, a wait with a time limit. See docs/safety.md")
 
 	var s: PopupMenu = %Search
 	_menu_item(s, "Find...", SearchMenu.FIND, "find")
@@ -183,6 +214,9 @@ func _setup_menus() -> void:
 	g.add_separator()
 	g.add_item("Next Change", GotoMenu.NEXT_CHANGE, KEY_MASK_ALT | KEY_F5)
 	g.add_item("Previous Change", GotoMenu.PREVIOUS_CHANGE, KEY_MASK_ALT | KEY_MASK_SHIFT | KEY_F5)
+	g.add_separator()
+	g.add_item("Next Problem", GotoMenu.NEXT_PROBLEM, KEY_F8)
+	g.add_item("Previous Problem", GotoMenu.PREVIOUS_PROBLEM, KEY_MASK_SHIFT | KEY_F8)
 	g.set_item_tooltip(g.get_item_index(GotoMenu.NEXT_CHANGE), "The next place where this script differs from the game's")
 	g.id_pressed.connect(_on_goto_menu)
 
@@ -192,6 +226,10 @@ func _on_goto_menu(id: int) -> void:
 		goto_change(1)
 	elif id == GotoMenu.PREVIOUS_CHANGE:
 		goto_change(-1)
+	elif id == GotoMenu.NEXT_PROBLEM:
+		goto_problem(1)
+	elif id == GotoMenu.PREVIOUS_PROBLEM:
+		goto_problem(-1)
 	else:
 		_show_goto()
 
@@ -249,7 +287,10 @@ func _load(rel: String) -> bool:
 	ed.code_completion_requested.connect(_on_completion.bind(ed))
 	var diff := ScriptDiff.new(ed)
 	diff.on_click = _show_change.bind(rel)
-	docs[rel] = {"editor": ed, "crlf": text.contains("\r\n"), "dirty": false, "diff": diff}
+	var problems := ScriptProblems.new(ed)
+	docs[rel] = {"editor": ed, "crlf": text.contains("\r\n"), "dirty": false, "diff": diff, "problems": problems}
+	_load_signatures()
+	problems.update(_funcs, _sigs)
 	order.append(rel)
 	_find_base(rel)
 	_fill_list()
@@ -375,6 +416,19 @@ func _update_status() -> void:
 		parts.append("unsaved")
 	elif mark != "":
 		parts.append("changed since extracting" if mark == "modified" else "new script")
+	var pr: ScriptProblems = d["problems"]
+	var ne := pr.errors()
+	var nw := pr.warnings()
+	_problems_button.visible = ne + nw > 0
+	if ne + nw > 0:
+		var t := PackedStringArray()
+		if ne:
+			t.append("%d error%s" % [ne, "" if ne == 1 else "s"])
+		if nw:
+			t.append("%d warning%s" % [nw, "" if nw == 1 else "s"])
+		_problems_button.text = ", ".join(t)
+		_problems_button.add_theme_color_override("font_color", ScriptProblems.ERROR_COLOR if ne else ScriptProblems.WARNING_COLOR)
+		_problems_button.tooltip_text = "Things that are out of the script language's rules, or that the game's scripts never do. Click (or F8) for the next one; hover the underlined code for what is wrong"
 	var diff: ScriptDiff = d["diff"]
 	_changes_label.text = ""
 	if diff.has_base and Global.get_setting("script_show_changes", "true") != "false" and not diff.hunks.is_empty():
@@ -390,6 +444,133 @@ func _update_caret() -> void:
 	var ed := _editor()
 	if ed:
 		caret_label.text = "%d : %d" % [ed.get_caret_line() + 1, ed.get_caret_column() + 1]
+
+
+# ---- problems --------------------------------------------------------------------------------------
+
+## How the game's scripts call each function, for checking calls: made once per project from the extracted
+## scripts (dcotemod functions --signatures, a couple of seconds) and kept in the work folder.
+func _load_signatures() -> void:
+	if not _sigs.is_empty() or _sigs_running or not Global.is_extracted():
+		return
+	var f := Global.work_dir().path_join(".dcotemod/signatures.json")
+	if FileAccess.file_exists(f):
+		var j = JSON.parse_string(FileAccess.get_file_as_string(f))
+		if j is Dictionary:
+			_sigs = j
+			_check_all()
+			return
+	_sigs_running = true
+	var ok := Global.run(PackedStringArray(["functions", "--signatures"]) + Global.work_args(), func(code: int, out: String) -> void:
+		_sigs_running = false
+		var j = JSON.parse_string(out.strip_edges()) if code == 0 else null
+		if j is Dictionary:
+			_sigs = j
+			DirAccess.make_dir_recursive_absolute(f.get_base_dir())
+			var fa := FileAccess.open(f, FileAccess.WRITE)
+			if fa:
+				fa.store_string(out.strip_edges())
+			_check_all(), true)
+	if not ok:
+		_sigs_running = false
+		get_tree().create_timer(0.5).timeout.connect(_load_signatures)
+
+
+func _check_all() -> void:
+	for rel: String in docs:
+		docs[rel]["problems"].update(_funcs, _sigs)
+	_update_status()
+	if Global.cmd_arg("lint-test") != "":
+		_lint_test.call_deferred()
+	if Global.cmd_arg("snippet-test") != "":
+		_snippet_test.call_deferred()
+
+
+var _lint_tested := false
+
+
+## --lint-test=1 (testing): puts a line with each kind of mistake in the open script (unsaved), prints what is found
+## and goes to the first.
+func _lint_test() -> void:
+	if _lint_tested or not docs.has(current):
+		return
+	_lint_tested = true
+	var ed := _editor()
+	var bad := ["NoSuchFunction(1);", "nUndeclared = 3;", "D_SetGlobalInt(\"x\");", "Wait(2.5);", "D_SetGlobalInt(\"x\", 1)",
+		"GetCharacterByName(5);", "for (nVar764 = 0; nVar764 < 3; nVar764++)", "if (nVar764 = 1)", "nVar764 = \"text\";", "{"]
+	ed.insert_text("\n".join(bad) + "\n", 18, 0)
+	var pr: ScriptProblems = docs[current]["problems"]
+	pr.update(_funcs, _sigs)
+	for p: Dictionary in pr.problems:
+		print("test lint: line %d %d-%d %s %s" % [p["line"] + 1, p["from"], p["to"], "E" if p["error"] else "W", p["text"]])
+	ed.set_caret_line(0)
+	goto_problem(1)
+	_update_status()
+
+
+var _snippet_tested := false
+
+
+## --snippet-test=<i>[,<line>] (testing): puts safety snippet i around a line (unsaved), types a name over its
+## fields, prints the result and what the checker finds in it.
+func _snippet_test() -> void:
+	if _snippet_tested or not docs.has(current):
+		return
+	_snippet_tested = true
+	var ed := _editor()
+	var arg := Global.cmd_arg("snippet-test").split(",")
+	var line := int(arg[1]) - 1 if arg.size() > 1 else 20
+	ed.deselect()
+	ed.set_caret_line(line)
+	var before := ed.get_line_count()
+	var pr: ScriptProblems = docs[current]["problems"]
+	pr.update(_funcs, _sigs)
+	var had := pr.problems.size()
+	insert_snippet(int(arg[0]))
+	print("test snippet: %d carets, selected '%s'" % [ed.get_caret_count(), ed.get_selected_text()])
+	ed.insert_text_at_caret("TEST_NAME")
+	ed.remove_secondary_carets()
+	for l in ed.get_line_count():
+		if l < 12 or (l >= line - 1 and l <= line + ed.get_line_count() - before + 1):
+			print("test snippet: %3d|%s" % [l + 1, ed.get_line(l).replace("\"", "'")])
+	pr.update(_funcs, _sigs)
+	print("test snippet: problems before %d, after %d" % [had, pr.problems.size()])
+	for p: Dictionary in pr.problems:
+		print("test snippet problem: line %d %s" % [p["line"] + 1, p["text"]])
+	_update_status()
+
+
+## Moves the caret to the next (1) or previous (-1) problem in the open script, and says what it is.
+func goto_problem(step: int) -> void:
+	var ed := _editor()
+	if ed == null:
+		return
+	var pr: ScriptProblems = docs[current]["problems"]
+	if pr.problems.is_empty():
+		Global.log_message("%s has no problems." % current.get_file())
+		return
+	var line := ed.get_caret_line()
+	var col := ed.get_caret_column()
+	var list: Array = pr.problems
+	var pick: Dictionary = list[0] if step > 0 else list[-1]
+	if step > 0:
+		for p: Dictionary in list:
+			if p["line"] > line or (p["line"] == line and p["from"] > col):
+				pick = p
+				break
+	else:
+		for k in range(list.size() - 1, -1, -1):
+			var p: Dictionary = list[k]
+			if p["line"] < line or (p["line"] == line and p["from"] < col):
+				pick = p
+				break
+	ed.deselect()
+	ed.set_caret_line(pick["line"])
+	ed.set_caret_column(pick["from"])
+	ed.center_viewport_to_caret()
+	_update_caret()
+	Global.log_message("%s %d: %s" % ["Error on line" if pick["error"] else "Warning on line", pick["line"] + 1, pick["text"]],
+		Global.LogKind.SCRIPT)   # a note about the script, not something that went wrong in the Studio
 
 
 # ---- what changed from the game's script ---------------------------------------------------------
@@ -442,8 +623,7 @@ func _diff_test() -> void:
 	if Global.cmd_arg("diff-test") == "revert":
 		while not diff.hunks.is_empty():
 			diff.revert(0)
-		print("test diff reverted: ", diff.hunks, " same as the game: ", ed.text.split("
-") == diff.base)
+		print("test diff reverted: ", diff.hunks, " same as the game: ", ed.text.split("\n") == diff.base)
 		ed.undo()
 		diff.update()
 		print("test diff undo: ", diff.hunks)
@@ -647,6 +827,28 @@ func insert_line(rel: String, at: int, text: String) -> String:
 	return ""
 
 
+## The text of a script open in the editor, or "" when it isn't open.
+func open_text(rel: String) -> String:
+	rel = rel.replace("\\", "/")
+	return (docs[rel]["editor"] as CodeEdit).text if docs.has(rel) else ""
+
+
+## Changes one line of a script (old: what it must still be), in the open editor when the script is open (saved
+## unless it had unsaved changes), else in the file. Returns "" or what went wrong.
+func replace_line(rel: String, line: int, old: String, new: String) -> String:
+	rel = rel.replace("\\", "/")
+	if not docs.has(rel):
+		return preload("res://src/UI/MainScreens/LevelViewer/ScriptRefs.gd").replace_line_in_file(Global.work_dir().path_join(rel), line, old, new)
+	var ed: CodeEdit = docs[rel]["editor"]
+	if line < 1 or line > ed.get_line_count() or ed.get_line(line - 1) != old:
+		return "line %d of %s has changed" % [line, rel.get_file()]
+	var was_dirty: bool = docs[rel]["dirty"]
+	ed.set_line(line - 1, new)
+	if not was_dirty:
+		save_script.call_deferred(rel)   # after text_changed, which TextEdit sends deferred, marks it changed
+	return ""
+
+
 func save_all() -> bool:
 	var ok := true
 	for rel in order:
@@ -719,6 +921,16 @@ func _on_file_menu(id: int) -> void:
 		FileMenu.COPY_PATH:
 			if current != "":
 				DisplayServer.clipboard_set(Global.work_dir().path_join(current).replace("/", "\\"))
+
+
+## Puts safety snippet i around the selected lines of the open script.
+func insert_snippet(i: int) -> void:
+	var ed := _editor()
+	if ed == null:
+		return
+	ScriptSnippets.insert(ed, i)
+	ed.grab_focus()
+	Global.log_message("Inserted \"%s\": type the name over the selected words (Esc leaves one caret)." % ScriptSnippets.SNIPPETS[i][0], Global.LogKind.SCRIPT)
 
 
 func _on_edit_menu(id: int) -> void:
@@ -1003,6 +1215,7 @@ func _load_functions() -> void:
 			seen[name] = true
 			functions.append(name)
 	functions.sort()
+	_funcs = seen
 
 
 func _on_completion(ed: CodeEdit) -> void:

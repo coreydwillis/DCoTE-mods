@@ -10,6 +10,7 @@
   - [Levels and objects (.naf, .xbd)](formats/levels-and-objects.md)
   - [Text tables (LNGC, LNGL)](formats/language-tables.md)
 - [The script language](scripting.md)
+- [Making scripts safe to change](safety.md)
 - [Characters and spawning](characters-and-spawning.md)
 - [Difficulty](difficulty.md)
 - [Sounds](sounds.md)

@@ -85,6 +85,9 @@ Scripts are not one program. Many small scripts run side by side as cooperative 
   and the array forms (`D_CreateGlobalIntArray` and the others).
   - The `...Persistent` variants keep a value across level loads.
   - The globals' names are the main way to see what a level's scripts do.
+- **Checks.** The game's scripts never call a function inside an `if`: they put the result in a variable and test
+  that. Checks for a character being alive, a door's state or a step run once are in [safety.md](safety.md), with
+  ready-made snippets and what to do when a mod makes characters killable or removes objects.
 
 ## Useful functions
 
