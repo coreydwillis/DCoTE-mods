@@ -119,8 +119,8 @@ func _ready() -> void:
 	popup.add_check_item("Untextured Surfaces", ViewMenu.HELPERS)
 	popup.add_check_item("Animated Objects (rest pose)", ViewMenu.ANIMATED)
 	popup.add_check_item("Script Markers", ViewMenu.MARKERS)
-	popup.add_check_item("Collision Points", ViewMenu.COLLISION)
-	popup.set_item_tooltip(popup.get_item_index(ViewMenu.COLLISION), "Every corner of the level's collision (what the player and characters walk on and bump into), as green dots. Where there are none, nothing stops you. Read from the level's PHYS chunk; moving a room part doesn't move its collision")
+	popup.add_check_item("Collision", ViewMenu.COLLISION)
+	popup.set_item_tooltip(popup.get_item_index(ViewMenu.COLLISION), "The level's collision (what the player and characters walk on and bump into), as green lines along its triangles. Where there are none, nothing stops you. Read from the level's PHYS chunk, with your imported collision if you have some; moving a room part doesn't move its collision")
 	popup.set_item_tooltip(popup.get_item_index(ViewMenu.MARKERS), "Where the level's scripts put the player and characters, play sounds and look: every MakePoint in the project's scripts of this level")
 	popup.set_item_tooltip(popup.get_item_index(ViewMenu.ANIMATED), "Skinned props (ropes, arms, creatures) the game poses by animation. Without it they show in their rest pose, which looks scrambled")
 	popup.add_separator()
@@ -139,45 +139,116 @@ func _ready() -> void:
 
 # ---- collision ----------------------------------------------------------------------------------------
 
-## The level's collision vertices as dots (dcotemod level collision --points), made once per level.
+## The level's collision as green lines along its triangles' edges (dcotemod level collision --obj: yours when
+## you imported some), made once per level.
 func _build_collision() -> void:
 	if _scene == null or _collision_level == level:
 		return
 	var lv := level
-	editor._run(PackedStringArray(["level", "collision", level, "--points"]), func(code: int, out: String) -> void:
+	var obj := OS.get_user_data_dir().path_join("collision").path_join(lv + ".obj")
+	DirAccess.make_dir_recursive_absolute(obj.get_base_dir())
+	status_label.text = RegEx.create_from_string("  [\\d,]+ collision triangles\\.").sub(status_label.text, "") + "  Reading the collision..."
+	editor._run(PackedStringArray(["level", "collision", level, "--obj", obj]), func(code: int, _out: String) -> void:
 		if lv != level or _scene == null:
 			return
 		if _collision:
 			_collision.queue_free()
 			_collision = null
+		status_label.text = status_label.text.replace("  Reading the collision...", "")
 		if code != 0:
 			Global.log_error("Reading the collision of %s failed. See the Output panel." % lv)
 			return
+		var f := FileAccess.open(obj, FileAccess.READ)
+		if f == null:
+			return
 		var pts := PackedVector3Array()
-		for l in out.split("\n", false):
-			var a := l.split(",")
-			if a.size() == 3:
-				pts.append(PropEditor.to_godot(Vector3(float(a[0]), float(a[1]), float(a[2]))))
+		var lines := PackedVector3Array()
+		var seen := {}
+		var tris := 0
+		while not f.eof_reached():
+			var l := f.get_line()
+			if l.begins_with("v "):
+				var a := l.split(" ", false)
+				pts.append(PropEditor.to_godot(Vector3(float(a[1]), float(a[2]), float(a[3]))))
+			elif l.begins_with("f "):
+				var a := l.split(" ", false)
+				var idx: Array[int] = []
+				for k in range(1, a.size()):
+					idx.append(int(a[k].get_slice("/", 0)) - 1)
+				tris += maxi(0, idx.size() - 2)
+				for k in idx.size():
+					var i: int = idx[k]
+					var j: int = idx[(k + 1) % idx.size()]
+					var key := mini(i, j) * 1048576 + maxi(i, j)   # each shared edge once
+					if seen.has(key) or i < 0 or j < 0 or i >= pts.size() or j >= pts.size():
+						continue
+					seen[key] = true
+					lines.append(pts[i])
+					lines.append(pts[j])
+		f.close()
 		var arrays := []
 		arrays.resize(Mesh.ARRAY_MAX)
-		arrays[Mesh.ARRAY_VERTEX] = pts
+		arrays[Mesh.ARRAY_VERTEX] = lines
 		var mesh := ArrayMesh.new()
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_POINTS, arrays)
-		var mat := StandardMaterial3D.new()
-		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		mat.albedo_color = Color(0.3, 1.0, 0.45)
-		mat.use_point_size = true
-		mat.point_size = 4.0
-		mat.no_depth_test = false
-		mesh.surface_set_material(0, mat)
+		if lines.size() > 0:
+			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_LINES, arrays)
+			var mat := StandardMaterial3D.new()
+			mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			mat.albedo_color = Color(0.3, 1.0, 0.45)
+			mesh.surface_set_material(0, mat)
 		_collision = MeshInstance3D.new()
-		_collision.name = "CollisionPoints"
+		_collision.name = "Collision"
 		_collision.mesh = mesh
 		_collision.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		world_root.add_child(_collision)
 		_collision_level = lv
 		_collision.visible = _show["collision"]
-		status_label.text = RegEx.create_from_string("  [\\d,]+ collision points\\.").sub(status_label.text, "") + "  %s collision points." % _thousands(pts.size()))
+		status_label.text = RegEx.create_from_string("  [\\d,]+ collision triangles\\.").sub(status_label.text, "") + "  %s collision triangles." % _thousands(tris))
+
+
+## Collision menu: the level's collision out to an OBJ, an edited OBJ back in, or the game's again.
+func _on_collision_menu(id: int) -> void:
+	if level == "":
+		return
+	if id == 2:
+		Global.confirm.call("Use the game's own collision for %s again, dropping the collision you imported?" % level, "Use the Game's", func() -> void:
+			editor._run(PackedStringArray(["level", "collision", level, "--reset"]), _after_collision))
+		return
+	var fd := FileDialog.new()
+	fd.access = FileDialog.ACCESS_FILESYSTEM
+	fd.use_native_dialog = true
+	fd.filters = PackedStringArray(["*.obj ; Wavefront OBJ"])
+	if id == 0:
+		fd.file_mode = FileDialog.FILE_MODE_SAVE_FILE
+		fd.title = "Save the collision of %s as" % level
+		fd.current_file = level + "_collision.obj"
+		fd.file_selected.connect(func(file: String) -> void:
+			editor._run(PackedStringArray(["level", "collision", level, "--obj", file]), func(code: int, _out: String) -> void:
+				if code == 0:
+					status_label.text = "Saved the collision of %s to %s. Edit it in Blender (OBJ import: Up Axis Z, Forward Axis Y) and bring it back with Collision > Import." % [level, file.get_file()]
+				else:
+					Global.log_error("Saving the collision failed. See the Output panel.")))
+	else:
+		fd.file_mode = FileDialog.FILE_MODE_OPEN_FILE
+		fd.title = "Collision for %s from" % level
+		fd.file_selected.connect(func(file: String) -> void:
+			editor._run(PackedStringArray(["level", "collision", level, "--import", file]), _after_collision))
+	fd.canceled.connect(fd.queue_free)
+	fd.file_selected.connect(func(_f: String) -> void: fd.queue_free())
+	add_child(fd)
+	fd.popup_centered_ratio(0.6)
+
+
+func _after_collision(code: int, out: String) -> void:
+	if code != 0:
+		Global.log_error("Changing the collision failed. See the Output panel.")
+		return
+	var first := out.strip_edges().get_slice("\n", 0)
+	if first != "":
+		status_label.text = first
+	_collision_level = ""
+	if _show["collision"]:
+		_build_collision()
 
 
 # ---- markers from the scripts ------------------------------------------------------------------------
@@ -635,6 +706,20 @@ func _setup_editing() -> void:
 	ap.id_pressed.connect(_on_add_menu)
 	bar.add_child(add_menu)
 	bar.move_child(add_menu, props_menu.get_index() + 1)
+	var col_menu := MenuButton.new()
+	col_menu.text = "Collision"
+	col_menu.flat = false
+	col_menu.tooltip_text = "Change what the player walks on and bumps into: save the level's collision as an OBJ, edit it in Blender, bring it back"
+	var cp := col_menu.get_popup()
+	Global.drop_below(cp, col_menu)
+	cp.add_item("Save Collision as OBJ...", 0)
+	cp.set_item_tooltip(0, "The level's collision triangles as a Wavefront OBJ, in metres, Z up, one material per surface (the sound of footsteps)")
+	cp.add_item("Import Collision OBJ...", 1)
+	cp.set_item_tooltip(1, "Your collision for the level, written into its copy in the mods folder. Moving corners keeps the game's tree; adding or removing triangles builds a new one (experimental: check it in game)")
+	cp.add_item("Use the Game's Collision", 2)
+	cp.id_pressed.connect(_on_collision_menu)
+	bar.add_child(col_menu)
+	bar.move_child(col_menu, add_menu.get_index() + 1)
 	set_tool(Gizmo.Mode.MOVE)
 
 	# the map, in the bottom right corner of the view

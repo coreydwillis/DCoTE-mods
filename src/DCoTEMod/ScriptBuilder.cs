@@ -240,7 +240,8 @@ namespace DCoTEMods
         /// <summary>The level archives with the packs' moved props and changed text: dcotemod model move and text set
         /// write them from lists in the mods folder, so here they read lists in outDir instead and write there.</summary>
         public IList<string> BuildLevels(IDictionary<string, IDictionary<string, double[]>> moves, IDictionary<int, string> text,
-                                         IList<TextureReplace> textures, string outDir, Action<string> log)
+                                         IList<TextureReplace> textures, IDictionary<string, CollisionEdit> collision,
+                                         string outDir, Action<string> log)
         {
             Directory.CreateDirectory(outDir);
             string before = Game.ModsOverride;
@@ -262,11 +263,20 @@ namespace DCoTEMods
                     foreach (string note in RoomParts.Write(game, level, mine).Concat(PropPieces.Write(game, level, mine)))
                         log("  note: " + note);
                 }
+                // changed collision: kept as the packs' changes, never the game's collision; the level's copy is
+                // written again with its text, moves and collision
+                foreach (var kv in collision)
+                {
+                    Collision.SaveEdit(game, kv.Key, kv.Value);
+                    PropMoves.Write(game, Collision.LevelFile(game, kv.Key));
+                    log($"  collision of {kv.Key}: {kv.Value.Removed.Count} triangle(s) removed, {kv.Value.Added.Count} added");
+                }
+                Collision.ClearEdits(game);
                 PropMoves.SaveList(game, new Dictionary<string, IDictionary<string, double[]>>());
                 GameText.SaveList(game, new Dictionary<int, string>());
                 var r = Directory.GetFiles(outDir, "*", SearchOption.AllDirectories)
                     .Select(f => Paths.Relative(outDir, f)).Where(f => !Path.GetFileName(f).StartsWith(".")).ToList();
-                log($"Levels: {moves.Count} with moved props, {text.Count} text line(s), {textures.Count} texture(s), {r.Count} file(s).");
+                log($"Levels: {moves.Count} with moved props, {text.Count} text line(s), {textures.Count} texture(s), {collision.Count} with collision, {r.Count} file(s).");
                 return r;
             }
             finally

@@ -115,7 +115,10 @@ holds the game's art: keep it on your own PC and don't share it.
 | `dcotemod level info <level>` | Prints the rooms with their shape and triangle counts, and the number of textures |
 | `dcotemod level export <level> [--out F] [--rooms 1,2] [--no-objects] [--no-textures] [--unmoved] [--scale S]` | Writes the level's rooms, and the props placed in it, to one `.glb`. `--rooms` keeps only the rooms with those numbers. `--unmoved` places the props where the game has them, not where `model move` put them. `--scale` defaults to 0.01, which gives metres |
 | `dcotemod level textures <level> --out DIR` | Saves the level's textures as PNG files |
-| `dcotemod level collision <LEVEL> [--points]` | What the level's collision chunk (`PHYS`) holds: counts and bounds; `--points` prints every collision vertex, X,Y,Z in metres |
+| `dcotemod level collision <LEVEL> [--points]` | What the level's collision chunk (`PHYS`) holds: counts, bounds and surfaces; `--points` prints every collision vertex, X,Y,Z in metres |
+| `dcotemod level collision <LEVEL> --obj <file> [--game-only]` | The collision triangles as a Wavefront OBJ, in metres, Z up, one material per surface (`surface_19`). Yours when you imported some, unless `--game-only`. `--obj -` prints it |
+| `dcotemod level collision <LEVEL> --import <file>` | Your collision for the level from an OBJ (edited in Blender, say), written into the level's copy in the mods folder with its moved props and text. Moving corners keeps the game's tree; adding or removing triangles builds a new one (experimental) |
+| `dcotemod level collision <LEVEL> --reset` | The game's own collision again |
 | `dcotemod level names <LEVEL>` | The game's names for the level's doors, pickups and other dynamic objects (the `DOBS` chunk): the prop or item id, the kind and the name, tab separated |
 | `dcotemod model list [<archive>] [--all]` | Lists the object archives (`Resources\Xbox\*.xbd`), or the objects in one; a character line ends with its class and variant, which `CreateModel` asks for. `common` is the archive every level shares (weapons, the player's arm); `--all` lists it too |
 | `dcotemod model export <archive> <n,n\|all> [--out F] [--no-textures] [--scale S]` | Writes some or all of an archive's objects to a `.glb` |

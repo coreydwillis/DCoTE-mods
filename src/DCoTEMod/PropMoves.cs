@@ -333,6 +333,7 @@ namespace DCoTEMods
             byte[] data = File.ReadAllBytes(file);
             byte[] changed = GameText.Rewritten(game, file, data);
             changed = Apply(game, file, changed ?? data) ?? changed;
+            changed = Collision.Apply(game, file, changed ?? data) ?? changed;   // your collision for the level
             string mod = Path.Combine(Game.ModsDir(game), Path.GetRelativePath(game, file));
             if (changed == null) { if (File.Exists(mod)) File.Delete(mod); return; }
             Directory.CreateDirectory(Path.GetDirectoryName(mod));

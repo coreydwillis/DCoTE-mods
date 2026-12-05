@@ -195,24 +195,49 @@ yet. All levels together name 949 props and items this way.
 
 ### Collision: `PHYS`
 
+The level's collision: what the player and characters walk on and bump into. `dcotemod level collision` reads and
+writes it; reading and writing back gives the same bytes in all 27 levels that have one.
+
 | Field | Type | Notes |
 |---|---|---|
 | version | u32 | 1 |
 | (unknown) | float | 2.9 in every level |
-| A | u32 | |
+| nodes | u32 | the tree's nodes, leaves included |
 | triangles | u32 | |
 | pairs | u32 | P |
-| B | u32 | |
-| pairs | u32 × 2 × P | |
-| vertices | u32 | V |
-| vertex size | u32 | 12 |
-| vertices | float × 3 × V | centimetres, Z up |
-| bounds | float × 6 | max, then min |
-| end | u32 | `0xFFFFFFFF` |
+| B | u32 | a number of the same kind as the tags below |
+| pairs | u32 x 2 x P | not known; the second numbers are tags |
+| blocks | | one or more, while the second u32 is 12 |
+| &nbsp;&nbsp;vertices | u32 | V, at most 65535 (u16 indices) |
+| &nbsp;&nbsp;vertex size | u32 | 12 |
+| &nbsp;&nbsp;vertices | float x 3 x V | centimetres, Z up |
+| box | float x 6 | the level's: max, then min |
+| tag | u32 | the top node's tag |
+| tree | | the top node, then the nodes under it, depth first |
+| shapes | | the rest: a u32 count, then shapes for physics objects (kept as they are) |
 
-Then the triangles and a tree over them, bit-packed (about 13 bytes a triangle, not aligned, no plain index lists),
-not worked out yet. So the Studio shows where collision is (its vertices) but cannot change it: moving a vertex would
-leave the tree's boxes where they were, and new collision would need the packing.
+Big levels have two or three blocks of vertices (`05_STREETS_THREE`, `07_ESOTERIC_ORDER`, `09_REEF` and the two
+`10_AIR_FILLED_TUNNELS`).
+
+A node is a u8 kind and a u32 count:
+
+- kind 0, an inner node: `count` children (always 2), each a box (max, then min: six floats), a u32 tag and the
+  child node. The tag is `0xFFFFFFFF` or a number that also appears among the pairs and in B (perhaps a room or zone).
+- kind 1, a leaf: `count` triangles (up to 20, a few have 40 or 60) of 9 bytes each, then a u32 that is always 0.
+
+A triangle:
+
+| Byte | Field | Notes |
+|---|---|---|
+| 0 | lowest corners | 2 bits per axis (X in bits 0 and 1, Y in 2 and 3, Z in 4 and 5): which corner (0, 1, 2) is lowest on that axis, the first of equal ones; bits 6 and 7: the vertex block |
+| 1 | highest corners | the same for the highest corner |
+| 2 | corners | three u16 vertex indices into the block |
+| 8 | surface | the surface type, most likely the sound of footsteps (19 is the most common) |
+
+Every box is exactly the box of the triangles under it. So moving corners means fitting the boxes again and working out
+the two corner bytes of the triangles that use them, which `--import` does. It keeps the game's tree when the triangles
+are the same; otherwise it builds a new one (halves along the longest side until 20 triangles or fewer, a new block when
+one is full). A new tree has no tags under the top; whether the game needs them is not known yet.
 
 ### Resources: `<LEVEL>.pc.xbd`
 
@@ -227,4 +252,4 @@ A sequence of entries with no header:
 - The skinned vertex layout (36 bytes) is partly known: position, normal, bone indexes and weights, then texture
   coordinates. Characters in `CHAR` are not converted yet.
 - The unknown fields above, the portal planes, and the blocks the exporter skips.
-- The rest of a `DOBS` record (sounds, scripts, positions), and the packed triangles and tree of `PHYS`.
+- The rest of a `DOBS` record (sounds, scripts, positions); the tags, pairs and physics object shapes of `PHYS`.

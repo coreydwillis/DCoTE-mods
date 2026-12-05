@@ -5,7 +5,7 @@
 //                            [--unmoved] [--parts]   --unmoved: props and room parts where the game has them;
 //                                                    --parts: a node per room part ("Part R3.12", see RoomParts.cs)
 //   dcotemod level textures <LEVEL> --out DIR                  every texture as PNG
-//   dcotemod level collision <LEVEL> [--points]                the collision chunk (see Collision.cs)
+//   dcotemod level collision <LEVEL> [--points|--obj F|--import F|--reset]   the collision (see Collision.cs)
 //   dcotemod level names <LEVEL>                               the names of its doors, pickups and other dynamic objects
 //   dcotemod model list [<LEVEL>]                              archives, or the objects and characters in one
 //   dcotemod model export <LEVEL> <n,cN|all> [--out F.glb] [--no-textures] [--scale S]   (cN: character N)

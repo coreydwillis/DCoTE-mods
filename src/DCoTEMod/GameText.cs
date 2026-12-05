@@ -191,6 +191,7 @@ namespace DCoTEMods
                 byte[] data = File.ReadAllBytes(file);
                 byte[] changed = edits.Count > 0 ? Rewrite(data, sig, edits) : null;
                 changed = PropMoves.Apply(game, file, changed ?? data) ?? changed;   // a level's moved props go in the same copy
+                changed = Collision.Apply(game, file, changed ?? data) ?? changed;   // and its edited collision
                 if (changed == null)
                 {
                     if (File.Exists(mod)) File.Delete(mod);

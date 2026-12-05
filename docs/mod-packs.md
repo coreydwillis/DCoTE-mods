@@ -66,7 +66,7 @@ a pack, zip its folder; the player unzips it into their own `mods\ModPacks` fold
 
 | Field | Meaning |
 |---|---|
-| `format` | 1, or 2 when the pack adds scripts, moves props, changes text or replaces textures inside packed files. A pack with a higher number is refused by older tools. |
+| `format` | 1, or 2 when the pack adds scripts, moves props, changes text or collision, or replaces textures inside packed files. A pack with a higher number is refused by older tools. |
 | `id` | The folder name. Lower case letters, digits and dashes. |
 | `name`, `version`, `author`, `description` | Shown on the launcher's Mods tab. `description` can be a string or an array of lines. |
 | `attribution` | Credits: whose work the mod uses or builds on, and their licenses. Written by the mod's author (Project Settings in Studio). Shown on the Mods tab. |
@@ -107,7 +107,7 @@ Applying script edits needs `dcotemod.exe`. It is the only tool that can decompi
 4. It writes them to `mods\Scripts\`.
 
 The bundles built for a set of edits are cached. Applying the same packs again takes well under a second. The
-launcher runs `dcotemod.exe` for packs that edit or add scripts, move props, change text or replace packed textures. It uses the path that `dcotemod` records in
+launcher runs `dcotemod.exe` for packs that edit or add scripts, move props, change text or collision, or replace packed textures. It uses the path that `dcotemod` records in
 `modpacks.json` each time it runs, or a `dcotemod.exe` placed in `Engine\` or `mods\ModPacks\`.
 
 A script the game doesn't have (one the Mod Studio's Add menu made, for example) is written whole, as one `append`
@@ -130,6 +130,18 @@ build only:
 `text` holds changed on-screen lines by id. Applying them needs `dcotemod.exe`: it writes the level archives from the
 player's own copy of the game, so no game file is ever in a pack. A later pack's move of the same prop, or change of
 the same line, wins. The player's own moves and text (the lists in `mods\`) are not touched.
+
+### Collision
+
+```json
+"collision": { "01_HOUSE": { "removed": [6, 13, 20], "added": [ [0, 0, 0, 100, 0, 0, 100, 100, 0, 6] ] } }
+```
+
+A level's changed collision (`dcotemod level collision --import`, the Levels screen's Collision menu): the numbers of
+the game's triangles that go (in the order `dcotemod level collision <LEVEL> --obj` lists them, from 0) and the
+triangles the pack adds, each three corners (X, Y, Z in centimetres, Z up) and a surface type. A triangle whose
+corners moved is one removed and one added. The player's dcotemod builds the level's new collision from their own
+copy. When two packs change the same level's collision, both changes are used, with a warning.
 
 ### Textures inside packed files
 

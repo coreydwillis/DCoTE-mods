@@ -34,7 +34,7 @@
 | 🧪 | More or faster enemies in levels that already spawn waves |
 | 🧪 | More enemies of a type the level already registers |
 | ❓ | Enemy types whose art is not packed into the level |
-| 🛠 | A "spawn here" debug script you can bind to a key or trigger |
+| 🧪 | A "spawn here": the Levels screen's Add > Character Spawn Here writes the spawn script and its `RunScript` line, when the level starts or when an event fires |
 
 ## Sounds
 
@@ -69,9 +69,9 @@
 | ✅ | `dcotemod text list/get/set/reset`: edit any line of the text tables (subtitles, item names, prompts). The edited archive goes to the mods folder |
 | ✅ | Editing a voice line's subtitle in the Inspector, and the offer to after replacing or recording a line |
 | 🧪 | Edited text showing in the game |
-| 🛠 | A Text screen listing every line with its archive and the script lines that show it |
-| 🛠 | Field-based script editing: show the words next to a call that takes a text id, and edit them through the text tables |
-| 🛠 | Mod packs carrying text and texture edits (they hold script edits, settings and files today) |
+| ✅ | A Text screen listing every line with its archive and the script lines that show it |
+| ✅ | Field-based script editing: the script editor shows the words of a line that takes a text id, and Edit Words changes them through the text tables |
+| ✅ | Mod packs carrying text and texture edits (pictures for textures inside packed files, encoded on the player's copy) |
 
 ## Recording
 
@@ -96,7 +96,7 @@ A level's `.xbd` in `Resources\Xbox` is a chunk archive (see [levels-and-objects
 | `LNGL` | 57 KB | The level's text | Read and written (`dcotemod text`) |
 | `CHAR` | 444 KB | The characters: skeleton, skinned meshes | Read (Models screen) |
 | `DOBS` | 346 KB | Dynamic objects by name: doors, triggers, physics props, spawn and sound points | Kinds, names and their `DYNL` node read (`dcotemod level names`); the other properties not yet |
-| `PHYS` | 141 KB | The level's collision mesh | Header and vertices read (`dcotemod level collision`, View > Collision Points); the packed triangles and tree not yet |
+| `PHYS` | 141 KB | The level's collision mesh | Read and written: vertices, triangles with surface types, and the box tree (`dcotemod level collision`, the Levels screen's Collision menu); the tags, pairs and physics object shapes not yet |
 
 The level geometry itself (rooms, walls, floors) is in `Backgrounds\<LEVEL>\NifExport.naf` and `.pc.naf`, with
 `PVS.txt` and `PLS.txt` (which rooms see and light which), `rooms.txt` and `banks.inf`.
@@ -111,7 +111,7 @@ The level geometry itself (rooms, walls, floors) is in `Backgrounds\<LEVEL>\NifE
 | Markers for where scripts place things | 🧪 | Built: the Levels screen reads `MakePoint` positions from the level's scripts | Check in game that a marker stands where the character appears |
 | Moving doors, triggers, spawn points | 🧪 | Doors and other named objects are props or items (their `DOBS` node is known), so they move like any prop; spawn and sound points move by dragging their script markers, which rewrites the `MakePoint` | Check in game that a moved door still opens where it is drawn |
 | Adding characters, sounds and prop copies | 🧪 | Built: the Levels screen's Add menu writes the spawn or sound scripts and the `RunScript` line; prop copies are appended to `DYNL` | Check in game; copies have no collision |
-| Editing collision | ❓ | Vertices read; the packed triangles and tree are not | Decode the `PHYS` packing, then rewrite vertices and the tree's boxes together |
+| Editing collision | 🧪 | Built: export the collision as an OBJ, edit it in Blender, import it (the game's tree refitted, or a new tree); mod packs carry it as removed and added triangles | Check in game: walk on a moved corner, through a removed wall, on an added ledge; whether a new tree needs the tags |
 | Placing things with scripts | ✅ | Possible today | Scripts spawn characters at named points, open doors, move cameras |
 | Hit boxes and collision | ❓ | Possibly, by editing values in place | Grow one bone record in `CHAR` and test shots |
 | Editing walls and floors | 🛠 | Not realistic in place | Would need a level compiler |
@@ -196,8 +196,10 @@ not decoded, are not shown.
 
 ### Hit boxes and collision
 
-**Not possible yet; probably `PHYS`.** The chunk starts with a u32 (1), a float (2.9), then counts and many floats
-that look like positions. The named trigger volumes are in `DOBS`. Characters have 24-byte records per bone in
+**Level collision is `PHYS`, now read and written** (see [levels-and-objects.md](formats/levels-and-objects.md#collision-phys)):
+the level's triangles, each with a surface type, under a tree of boxes. A moved prop or room part keeps colliding where
+the game had it until its triangles are moved too (Collision > Save as OBJ, move them in Blender, Import). The named
+trigger volumes are in `DOBS`. Characters have 24-byte records per bone in
 `CHAR` (a node id and five floats) that look like hit capsules or ragdoll sizes; these are read but not used.
 Changing a value there keeps the size, so it could be tried once a record is understood: making a bone's capsule
 larger and seeing whether shots hit more easily would confirm it.
@@ -223,4 +225,5 @@ does not change in game may be loaded by another DLL the same way: check its imp
 | ✅ | Mod packs applied through a `mods\` folder (DCoTEHook's layout) instead of overwriting `Scripts\`; the HD Patch's CoCHD.asi reads it, and the launcher has a Mods tab |
 | ✅ | DCoTE Mod Studio (Godot app): Scripts, Sounds, Settings, Difficulty, Levels, Textures and Models screens, a project manager, and an Inspector |
 | ✅ | A mod pack format: script find/replace edits, settings values and replacement files, applied on the player's own copy, so packs hold no game content ([mod-packs.md](mod-packs.md)) |
-| 🛠 | Mod packs: new scripts (not only edits), zip import on the launcher's Mods tab, and finding what AllowDebugMenu opens |
+| ✅ | Mod packs: new scripts (not only edits), moved props, changed text, textures and collision, and zip import on the launcher's Mods tab (Import...) and with `dcotemod mods import` |
+| 🛠 | Finding what AllowDebugMenu opens |
