@@ -16,6 +16,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
@@ -419,6 +420,85 @@ namespace DCoTEMods.Packs
         }
 
         public string Root { get { return Path.Combine(Game, PacksFolder); } }
+
+        /// <summary>The id of the pack in a .zip (its modpack.json is at the top of the zip or in one folder), and
+        /// whether a pack with that id is here already. Throws when the zip holds no readable pack.</summary>
+        public string ZipPackId(string zip, out bool exists)
+        {
+            string tmp = Unzip(zip);
+            try
+            {
+                string id = IdOf(ModPack.Load(tmp), zip);
+                exists = Get(id) != null || Directory.Exists(Path.Combine(Root, id));
+                return id;
+            }
+            finally { Directory.Delete(tmp, true); }
+        }
+
+        /// <summary>Adds the pack in a .zip to the packs folder (replacing one with the same id) and reloads. It is
+        /// left off. Returns its id.</summary>
+        public string ImportZip(string zip)
+        {
+            string tmp = Unzip(zip);
+            try
+            {
+                string id = IdOf(ModPack.Load(tmp), zip);
+                string dest = Path.Combine(Root, id);
+                if (Directory.Exists(dest)) Directory.Delete(dest, true);
+                Directory.CreateDirectory(Root);
+                Directory.Move(tmp, dest);
+                Reload();
+                return id;
+            }
+            finally { if (Directory.Exists(tmp)) Directory.Delete(tmp, true); }
+        }
+
+        // a pack's id, or for one whose modpack.json names none, the zip's name (not the temporary folder's)
+        static string IdOf(ModPack p, string zip)
+        {
+            return ModPack.MakeId(p.Id.StartsWith(".import-") || p.Id.StartsWith("import-") ? Path.GetFileNameWithoutExtension(zip) : p.Id);
+        }
+
+        // the pack's folder from a zip, unpacked into a temporary folder in the packs folder: entries outside it are
+        // refused (no "..", no rooted paths), and the folder that holds modpack.json becomes the pack
+        string Unzip(string zip)
+        {
+            string tmp = Path.Combine(Root, ".import-" + Guid.NewGuid().ToString("N").Substring(0, 8));
+            Directory.CreateDirectory(tmp);
+            try
+            {
+                using (var z = ZipFile.OpenRead(zip))
+                {
+                    var json = z.Entries.Where(e => string.Equals(e.Name, ModPack.FileName, StringComparison.OrdinalIgnoreCase))
+                                        .OrderBy(e => e.FullName.Count(c => c == '/' || c == '\\')).FirstOrDefault();
+                    if (json == null) throw new ModPackException(Path.GetFileName(zip) + " has no " + ModPack.FileName + ": it is not a mod pack");
+                    string prefix = json.FullName.Substring(0, json.FullName.Length - json.Name.Length);
+                    string full = Path.GetFullPath(tmp) + Path.DirectorySeparatorChar;
+                    foreach (var e in z.Entries)
+                    {
+                        if (!e.FullName.StartsWith(prefix, StringComparison.Ordinal) || e.FullName.EndsWith("/") || e.FullName.EndsWith("\\"))
+                            continue;
+                        string rel = e.FullName.Substring(prefix.Length).Replace('/', '\\');
+                        string dest = Path.GetFullPath(Path.Combine(tmp, rel));
+                        if (Path.IsPathRooted(rel) || !dest.StartsWith(full, StringComparison.OrdinalIgnoreCase))
+                            throw new ModPackException(Path.GetFileName(zip) + ": " + e.FullName + " points outside the pack");
+                        Directory.CreateDirectory(Path.GetDirectoryName(dest));
+                        e.ExtractToFile(dest, true);
+                    }
+                }
+                return tmp;
+            }
+            catch (InvalidDataException ex)
+            {
+                Directory.Delete(tmp, true);
+                throw new ModPackException(Path.GetFileName(zip) + " is not a readable zip: " + ex.Message);
+            }
+            catch
+            {
+                if (Directory.Exists(tmp)) Directory.Delete(tmp, true);
+                throw;
+            }
+        }
         public string Overlay { get { return Path.Combine(Game, OverlayFolder); } }
         public string CacheDir { get { return Path.Combine(Root, ".cache"); } }
 

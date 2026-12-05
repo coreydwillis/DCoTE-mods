@@ -68,12 +68,19 @@ namespace DCoTEMods
                     return 0;
                 case "apply":
                     return Apply(lib, opts);
+                case "import":
+                {
+                    string zip = opts.Arg(1, "a .zip with a mod pack");
+                    string id = lib.ImportZip(zip);
+                    Console.WriteLine($"Added {lib.Get(id)?.Name ?? id} ({id}). Turn it on with: dcotemod mods enable {id}");
+                    return 0;
+                }
                 case "clear":
                     int n = lib.Clear();
                     Console.WriteLine($"Removed {n} file(s) that mod packs had put in {lib.Overlay}.");
                     return 0;
                 default:
-                    throw new ToolException($"unknown mods command '{sub}' (list, enable, disable, move, apply, clear)");
+                    throw new ToolException($"unknown mods command '{sub}' (list, enable, disable, move, apply, clear, import)");
             }
         }
 

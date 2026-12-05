@@ -63,6 +63,7 @@ See [mod-packs.md](mod-packs.md) for the format. `--game <dir>` picks the game f
 | `dcotemod mods move <id> up\|down\|<position>` | Changes the order; a later pack wins when two change the same thing |
 | `dcotemod mods apply` | Writes the enabled packs into `<game>\mods`, rebuilding the scripts they edit or add and the levels whose props they move or whose text they change. The launcher runs this on Play |
 | `dcotemod mods clear` | Removes what the last apply wrote to `mods\` |
+| `dcotemod mods import <zip>` | Adds the pack in a shared `.zip` (its `modpack.json` at the top or in one folder), replacing a pack with the same id. It is left off |
 | `dcotemod pack new <id> [--name N]` | Makes an empty pack to write by hand |
 | `dcotemod pack export --name N [--work W] [--id I] [--version V] [--author A] [--description D] [--attribution C] [--made-with T] [--tags a,b] [--new-game] [--no-scripts] [--no-settings] [--no-sounds] [--no-levels] [--no-textures] [--out DIR]` | Makes a pack from your work: changed scripts as find/replace edits, new scripts whole, settings changes, replaced sounds and loose pictures, your pictures for textures inside packed files (unless `--no-textures`), and (unless `--no-levels`) moved and copied props and changed text. `--attribution` is the credits text. The pack also gets a `changes` list made from what it holds, the tool (`--made-with`) and the date. It goes to `<game>\mods\ModPacks\<id>` unless `--out` is given |
 

@@ -7,6 +7,9 @@ makes packs from your work with **Project > Export Mod Pack**.
 A pack never contains the game's own files. Script changes are stored as small find/replace edits. Settings changes
 are stored as single values. Both are applied to the player's own copy of the game when the pack is turned on.
 
+To share a pack, zip its folder. Players add it with **Import...** on the launcher's Mods tab, or
+`dcotemod mods import <zip>`, then tick it.
+
 ## Where packs live
 
 ```
@@ -221,6 +224,7 @@ These ship with the HD Patch and live in [packs/](../packs). They contain only t
 
 ```powershell
 dcotemod mods                                  # list: [x] = on
+dcotemod mods import my-mod.zip                # a pack someone shared (the launcher's Import... button)
 dcotemod mods enable all-weapons god-mode
 dcotemod mods move god-mode up
 dcotemod mods apply                            # what the launcher does on Play
