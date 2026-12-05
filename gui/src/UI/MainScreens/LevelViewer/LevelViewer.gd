@@ -2,11 +2,24 @@
 ## characters in their bind pose). dcotemod converts a level to glTF once (cached in the work folder's viewer
 ## folder); this screen loads it, applies the game's blend modes and lightmaps, and lets you fly through it, hide
 ## rooms and objects, isolate one, and export the .glb for Blender or any glTF tool.
+## It is also where props are moved: pick one in the view, on the map or in the list, then move, turn or scale it
+## with the handles (W, E, R, like the Godot editor) or type the numbers in the bar under the view (PropEditor).
 extends HSplitContainer
+
+const PropEditor := preload("res://src/UI/MainScreens/LevelViewer/PropEditor.gd")
+const LevelMap := preload("res://src/UI/MainScreens/LevelViewer/LevelMap.gd")
+const Gizmo := preload("res://src/UI/MainScreens/LevelViewer/Gizmo.gd")
+const CHANGED_COLOR := Color("ffd07b")
+const TOOLS := [
+	[Gizmo.Mode.SELECT, "res://assets/graphics/icons/ToolSelect.svg", "Select (Q): click a prop to pick it"],
+	[Gizmo.Mode.MOVE, "res://assets/graphics/icons/ToolMove.svg", "Move (W): drag an arrow to move along it, the square to slide over the floor. Hold Ctrl to snap to 10 cm"],
+	[Gizmo.Mode.ROTATE, "res://assets/graphics/icons/ToolRotate.svg", "Turn (E): drag the ring to turn about the vertical. Hold Ctrl to snap to 15 degrees"],
+	[Gizmo.Mode.SCALE, "res://assets/graphics/icons/ToolScale.svg", "Scale (R): drag a cube, away from the middle to grow. Hold Ctrl to snap to 0.1"],
+]
 
 enum ViewMenu { TEXTURES, LIGHTING, LIGHTMAPS, ROOMS, OBJECTS, WIREFRAME, FRAME, ISOLATE, HELPERS, ANIMATED }
 
-const CACHE_FOLDER := "viewer/v6"   # bump when dcotemod converts levels differently
+const CACHE_FOLDER := "viewer/v7"   # bump when dcotemod converts levels differently
 const ROOM_ICON := preload("res://assets/graphics/icons/godot/3D.svg")
 const OBJECT_ICON := preload("res://assets/graphics/icons/godot/Tools.svg")
 const FOLDER_ICON := preload("res://assets/graphics/icons/godot/Folder.svg")
@@ -24,6 +37,18 @@ var _isolated: Node3D
 var _filling := false
 var _load_thread: Thread
 var _pending_export := ""
+var _pending_pick := ""
+var _pending_open := ""
+var editor: PropEditor
+var map: Control
+var _tool_buttons := {}
+var _snap_button: Button
+var _map_button: Button
+var _moved_only: CheckBox
+var _edit_bar: HBoxContainer
+var _edit_name: Label
+var _spins := {}
+var _setting_spins := false
 
 @onready var level_list: ItemList = %LevelList
 @onready var filter_edit: LineEdit = %ContentFilter
@@ -70,6 +95,7 @@ func _ready() -> void:
 	viewport_container.gui_input.connect(_on_viewport_input)
 	viewport_container.mouse_exited.connect(func() -> void: camera.release())
 	camera.speed_changed.connect(func(_s: float) -> void: _update_overlay())
+	_setup_editing()
 	content.set_column_expand(0, true)
 	var popup := view_menu.get_popup()
 	Global.drop_below(popup, view_menu)
@@ -94,6 +120,304 @@ func _ready() -> void:
 	_sync_view_menu()
 	_set_loaded(false)
 	_update_overlay()
+
+
+# ---- moving props ------------------------------------------------------------------------------------
+
+func _setup_editing() -> void:
+	editor = PropEditor.new(self, camera, world_root)
+	editor.name = "PropEditor"
+	add_child(editor)
+	editor.selection_changed.connect(_on_prop_selected)
+	editor.moves_changed.connect(_on_moves_changed)
+	editor.built.connect(func() -> void:
+		_fill_tree()
+		if _pending_pick != "":
+			editor.select(_pending_pick)
+			frame_selected()
+			_pending_pick = ""
+			var test := Global.cmd_arg("prop-move")   # --prop-move=X,Y,Z,TURN,SCALE (testing)
+			if test != "" and editor.selected != "":
+				var m := []
+				for v in test.split(","):
+					m.append(float(v))
+				editor.set_move(editor.selected, m)
+			if Global.cmd_arg("prop-drag") != "":   # --prop-drag=x|ring|scale: drag a handle with the mouse (testing)
+				_test_drag.call_deferred(Global.cmd_arg("prop-drag")))
+	# the tools, at the start of the toolbar, like the Godot editor's
+	var bar := view_menu.get_parent()
+	var group := ButtonGroup.new()
+	var i := 0
+	for t: Array in TOOLS:
+		var b := Button.new()
+		b.icon = load(t[1])
+		b.tooltip_text = t[2]
+		b.toggle_mode = true
+		b.button_group = group
+		b.theme_type_variation = &"FlatButton"
+		b.focus_mode = Control.FOCUS_NONE
+		var mode: int = t[0]
+		b.pressed.connect(func() -> void: set_tool(mode))
+		bar.add_child(b)
+		bar.move_child(b, i)
+		_tool_buttons[mode] = b
+		i += 1
+	_snap_button = Button.new()
+	_snap_button.text = "Snap"
+	_snap_button.toggle_mode = true
+	_snap_button.theme_type_variation = &"FlatButton"
+	_snap_button.focus_mode = Control.FOCUS_NONE
+	_snap_button.tooltip_text = "Snap moves to 10 cm, turns to 15 degrees and scales to 0.1 (or hold Ctrl while dragging)"
+	_snap_button.toggled.connect(func(on: bool) -> void: editor.snap = on)
+	bar.add_child(_snap_button)
+	bar.move_child(_snap_button, i)
+	var sep := VSeparator.new()
+	bar.add_child(sep)
+	bar.move_child(sep, i + 1)
+	_map_button = Button.new()
+	_map_button.text = "Map"
+	_map_button.toggle_mode = true
+	_map_button.button_pressed = true
+	_map_button.tooltip_text = "Show the level from above in the corner of the view"
+	_map_button.toggled.connect(func(on: bool) -> void: map.visible = on and _scene != null)
+	bar.add_child(_map_button)
+	bar.move_child(_map_button, isolate_button.get_index() + 1)
+	var props_menu := MenuButton.new()
+	props_menu.text = "Props"
+	props_menu.flat = false
+	props_menu.tooltip_text = "The props you moved"
+	Global.drop_below(props_menu.get_popup(), props_menu)
+	props_menu.get_popup().add_item("Put Back All Props of This Level", 0)
+	props_menu.get_popup().add_item("Undo  (Ctrl+Z)", 1)
+	props_menu.get_popup().add_item("Redo  (Ctrl+Shift+Z)", 2)
+	props_menu.get_popup().id_pressed.connect(_on_props_menu)
+	bar.add_child(props_menu)
+	bar.move_child(props_menu, _map_button.get_index() + 1)
+	set_tool(Gizmo.Mode.MOVE)
+
+	# the map, in the bottom right corner of the view
+	map = LevelMap.new()
+	map.editor = editor
+	map.visible = false
+	viewport_container.add_child(map)
+	viewport_container.resized.connect(_place_map)
+
+	# the list: only what is moved
+	_moved_only = CheckBox.new()
+	_moved_only.text = "Moved"
+	_moved_only.tooltip_text = "List only the props you moved"
+	_moved_only.toggled.connect(func(_on: bool) -> void: _fill_tree())
+	var frow := HBoxContainer.new()
+	var fbox := filter_edit.get_parent()
+	var at := filter_edit.get_index()
+	fbox.remove_child(filter_edit)
+	frow.add_child(filter_edit)
+	filter_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	frow.add_child(_moved_only)
+	fbox.add_child(frow)
+	fbox.move_child(frow, at)
+
+	# the numbers of the picked prop, under the view
+	_edit_bar = HBoxContainer.new()
+	_edit_bar.add_theme_constant_override("separation", 6)
+	_edit_bar.visible = false
+	var right := viewport_container.get_parent()
+	right.add_child(_edit_bar)
+	right.move_child(_edit_bar, viewport_container.get_index() + 1)
+	_edit_name = Label.new()
+	_edit_name.custom_minimum_size.x = 120
+	_edit_bar.add_child(_edit_name)
+	for f: Array in [["x", "X", 0.01, " m", "Moved along the game's X (east)"], ["y", "Y", 0.01, " m", "Moved along the game's Y (north)"],
+			["z", "Z", 0.01, " m", "Moved up (+) or down (-)"], ["turn", "Turn", 1.0, "°", "Turned about the vertical, anticlockwise seen from above"],
+			["scale", "Scale", 0.01, "×", "1 is the game's own size. The game may not scale what it uses to collide"]]:
+		var l := Label.new()
+		l.text = f[1]
+		l.modulate = Color(1, 1, 1, 0.65)
+		_edit_bar.add_child(l)
+		var sp := SpinBox.new()
+		sp.step = f[2]
+		sp.allow_greater = true
+		sp.allow_lesser = true
+		sp.min_value = -100000 if f[0] != "scale" else 0.05
+		sp.max_value = 100000 if f[0] != "scale" else 20
+		sp.suffix = f[3]
+		sp.tooltip_text = f[4]
+		sp.custom_minimum_size.x = 96
+		sp.select_all_on_focus = true
+		sp.value_changed.connect(func(_v: float) -> void: _on_spin_changed())
+		_edit_bar.add_child(sp)
+		_spins[f[0]] = sp
+	var back := Button.new()
+	back.text = "Put Back"
+	back.tooltip_text = "Where the game has it"
+	back.pressed.connect(func() -> void: if editor.selected != "": editor.put_back(editor.selected))
+	_edit_bar.add_child(back)
+
+
+func _on_props_menu(id: int) -> void:
+	if id == 0:
+		Global.confirm.call("Put every moved prop of %s back where the game has it?" % level, "Put Back All", editor.put_back_all)
+	elif id == 1:
+		editor.undo()
+	elif id == 2:
+		editor.redo()
+
+
+func _test_drag(what: String) -> void:
+	await get_tree().create_timer(1.0).timeout
+	if what == "click":   # a click on the middle of the picked prop picks it again
+		var at := camera.unproject_position((editor.pivots[editor.selected] as Node3D).global_position)
+		editor.select("")
+		for pressed in [true, false]:
+			var e := InputEventMouseButton.new()
+			e.button_index = MOUSE_BUTTON_LEFT
+			e.pressed = pressed
+			e.position = at
+			_on_viewport_input(e)
+		print("test click: ", editor.selected)
+		return
+	set_tool({"x": Gizmo.Mode.MOVE, "ring": Gizmo.Mode.ROTATE, "scale": Gizmo.Mode.SCALE}[what])
+	var g := editor.gizmo
+	var o := g.global_position
+	var L: float = g.length
+	var start := camera.unproject_position(o + (Vector3.RIGHT * L * 0.9 if what != "ring" else Vector3.BACK * L))
+	var to := start + Vector2(120, 0) if what != "ring" else start + Vector2(140, -60)
+	var send := func(e: InputEvent) -> void: _on_viewport_input(e)
+	var down := InputEventMouseButton.new()
+	down.button_index = MOUSE_BUTTON_LEFT
+	down.pressed = true
+	down.position = start
+	send.call(down)
+	for i in 6:
+		var mm := InputEventMouseMotion.new()
+		mm.position = start.lerp(to, (i + 1) / 6.0)
+		mm.button_mask = MOUSE_BUTTON_MASK_LEFT
+		send.call(mm)
+	var up := InputEventMouseButton.new()
+	up.button_index = MOUSE_BUTTON_LEFT
+	up.pressed = false
+	up.position = to
+	send.call(up)
+	print("test drag %s: %s" % [what, str(editor.move_of(editor.selected))])
+
+
+func _place_map() -> void:
+	if map == null:
+		return
+	var w := clampf(viewport_container.size.x * 0.28, 180, 340)
+	map.size = Vector2(w, w * 0.75)
+	map.position = viewport_container.size - map.size - Vector2(10, 10)
+
+
+func set_tool(mode: int) -> void:
+	editor.gizmo.mode = mode
+	editor.gizmo.hover = Gizmo.Handle.NONE
+	if _tool_buttons.has(mode):
+		(_tool_buttons[mode] as Button).button_pressed = true   # unpresses the others of its group
+	editor.refresh_gizmo()
+
+
+func _process(_delta: float) -> void:
+	if editor and editor.gizmo.visible and is_visible_in_tree():
+		editor.refresh_gizmo()   # the handles keep their size on screen as the camera moves
+
+
+## Opens a level with one of its props picked (from the Models screen and other screens).
+func open_prop(name: String, id: String) -> void:
+	_pending_pick = id
+	if level.to_lower() == name.to_lower() and _scene and editor.pivots.has(id):
+		editor.select(id)
+		frame_selected()
+		_pending_pick = ""
+	elif not _levels_loaded:
+		_pending_open = name
+		load_levels()
+	else:
+		open_level(name)
+
+
+func _on_prop_selected(id: String) -> void:
+	_edit_bar.visible = id != ""
+	if id != "":
+		var node: Node3D = editor.pivots[id]
+		# the list follows
+		var it := content.get_root()
+		while it:
+			if it.get_metadata(0) == node:
+				var p := it.get_parent()
+				while p:
+					p.collapsed = false
+					p = p.get_parent()
+				if not it.is_selected(0):
+					_filling = true
+					it.select(0)
+					_filling = false
+				content.scroll_to_item(it)
+				break
+			it = it.get_next_in_tree()
+		show_move(id, editor.move_of(id))
+	_inspect_prop(id)
+
+
+## The numbers in the bar under the view.
+func show_move(id: String, m: Array) -> void:
+	_edit_name.text = _prop_label(id)
+	_setting_spins = true
+	for i in 5:
+		(_spins[["x", "y", "z", "turn", "scale"][i]] as SpinBox).set_value_no_signal(m[i])
+	_setting_spins = false
+
+
+func _on_spin_changed() -> void:
+	if _setting_spins or editor.selected == "":
+		return
+	var m := []
+	for k: String in ["x", "y", "z", "turn", "scale"]:
+		m.append((_spins[k] as SpinBox).value)
+	editor.set_move(editor.selected, m)
+
+
+func _on_moves_changed() -> void:
+	_mark_tree()
+	if editor.selected != "":
+		show_move(editor.selected, editor.move_of(editor.selected))
+		_inspect_prop(editor.selected)
+
+
+func _prop_label(id: String) -> String:
+	return ("Item " + id) if id.contains(".") else ("Object " + id)
+
+
+func _inspect_prop(id: String) -> void:
+	if id == "":
+		if level != "" and _scene:
+			Global.inspect_info({"title": level, "sections": [{"name": "Level", "rows": [["Rooms", str(_count("rooms"))],
+				["Objects", str(_count("objects"))], ["Props moved", str(editor.level_moves().size())]],
+				"text": "Click a prop in the view, on the map or in the list to move, turn or scale it. The rooms are the level's fixed scenery."}]}, self)
+		return
+	var p := editor.entry(id)
+	var m := editor.move_of(id)
+	var lv := level
+	var rows := [["Level", level], ["Number", id, "Object, or object.node for one item (dcotemod model move)"],
+		["Parts", str(p.get("shapes", 0))],
+		["Middle (m)", "%.1f, %.1f, %.1f" % [p.get("mid", Vector3.ZERO).x, p.get("mid", Vector3.ZERO).y, p.get("mid", Vector3.ZERO).z], "Where the game has it (X, Y, Z up)"],
+		["Size (m)", "%.1f, %.1f, %.1f" % [p.get("size", Vector3.ZERO).x, p.get("size", Vector3.ZERO).y, p.get("size", Vector3.ZERO).z]],
+		["Moved by", "%.2f, %.2f, %.2f m" % [m[0], m[1], m[2]] if editor.is_moved(id) else "Not moved"],
+		["Turned", "%d°" % int(m[3])], ["Scale", "%.2f" % m[4]]]
+	if not id.contains("."):
+		rows.insert(2, ["Items", str(editor.groups.get(id, 0)), "Moving the object moves all of them"])
+	var g := id.get_slice(".", 0)
+	Global.inspect_info({"title": _prop_label(id), "sections": [{"name": "Prop", "rows": rows,
+		"text": "Moves are saved at once, in the level's copy in the game's mods folder (start a New Game to see them). Whether the game moves what the prop collides with is not known yet."},
+		{"name": "Links", "buttons": [
+			["Object %s in Models" % g, func() -> void:
+				Global.main_screen_requested.emit("Models")
+				get_tree().call_group("models_screen", "show_object", lv, g, "Object %s" % g),
+				"The whole object in 3D, with its textures and export"],
+			["Textures of the Level", func() -> void:
+				Global.main_screen_requested.emit("Textures")
+				get_tree().call_group("textures_screen", "show_file", "Resources\\Xbox\\%s.pc.xbd" % lv, 0, ""),
+				"The textures of this level's characters and props"]]}]}, self)
 
 
 func _on_visibility_changed() -> void:
@@ -126,6 +450,11 @@ func _on_levels(code: int, out: String) -> void:
 		level_list.set_item_tooltip(i, l.strip_edges())
 	status_label.text = "%d levels. Pick one to view it." % level_list.item_count
 	var wanted := Global.cmd_arg("level")
+	if Global.cmd_arg("prop") != "":   # --prop=<n[.k]> (testing)
+		_pending_pick = Global.cmd_arg("prop")
+	if _pending_open != "":
+		wanted = _pending_open
+		_pending_open = ""
 	if wanted != "":
 		open_level(wanted)
 
@@ -147,7 +476,7 @@ func open_level(name: String, reconvert := false) -> void:
 	if reconvert or not FileAccess.file_exists(path):
 		status_label.text = "Converting %s..." % name
 		DirAccess.make_dir_recursive_absolute(path.get_base_dir())
-		Global.run(PackedStringArray(["level", "export", name, "--out", path]) + Global.game_args(),
+		Global.run(PackedStringArray(["level", "export", name, "--unmoved", "--out", path]) + Global.game_args(),
 			func(code: int, _out: String) -> void:
 				if code == 0:
 					_load(path)
@@ -180,6 +509,8 @@ func _on_loaded(scene: Node3D, state: GLTFState, err: int) -> void:
 		_scene = null
 	_isolated = null
 	isolate_button.set_pressed_no_signal(false)
+	editor.setup(null, "")
+	map.visible = false
 	if scene == null:
 		status_label.text = "Could not load the converted level (error %d). Try Reconvert." % err
 		return
@@ -192,7 +523,10 @@ func _on_loaded(scene: Node3D, state: GLTFState, err: int) -> void:
 	var rooms := _group_node("rooms")
 	camera.frame(_bounds(rooms if rooms else scene))
 	_set_loaded(true)
-	status_label.text = "%s: %d rooms, %d objects, %s triangles." % [level, _count("rooms"), _count("objects"), _tri_text()]
+	editor.setup(_group_node("objects"), level)
+	map.visible = _map_button.button_pressed
+	_place_map()
+	status_label.text = "%s: %d rooms, %d objects, %s triangles. Click a prop to move it." % [level, _count("rooms"), _count("objects"), _tri_text()]
 	_update_overlay()
 	var room := Global.cmd_arg("room")
 	if room != "":
@@ -360,6 +694,11 @@ func _fill_tree() -> void:
 			var node := child as Node3D
 			var children := node.get_children().filter(func(c: Node) -> bool: return c is Node3D)
 			var label := _label(node)
+			var moved_only := _moved_only != null and _moved_only.button_pressed
+			if group == "objects" and moved_only and not editor.group_touched(String(node.get_meta("prop_id", ""))):
+				continue
+			if group == "rooms" and moved_only:
+				continue
 			if group == "objects" and not children.is_empty():
 				var oi := content.create_item(gi)
 				_check_item(oi, label + "  (%d)" % children.size(), node, OBJECT_ICON)
@@ -368,9 +707,11 @@ func _fill_tree() -> void:
 					var cl := _label(c)
 					if filter != "" and not cl.to_lower().contains(filter) and not label.to_lower().contains(filter):
 						continue
+					if moved_only and not editor.is_moved(String(c.get_meta("prop_id", ""))):
+						continue
 					any = true
 					_check_item(content.create_item(oi), cl, c, OBJECT_ICON)
-				oi.collapsed = filter == ""
+				oi.collapsed = filter == "" and not moved_only
 				if not any:
 					oi.free()
 			else:
@@ -378,11 +719,38 @@ func _fill_tree() -> void:
 					continue
 				_check_item(content.create_item(gi), label, node, ROOM_ICON)
 	_filling = false
+	_mark_tree()
+
+
+## Moved props in amber, with their move in the tooltip.
+func _mark_tree() -> void:
+	if editor == null:
+		return
+	var it := content.get_root()
+	while it:
+		var node = it.get_metadata(0)
+		if node is Node3D and (node as Node3D).has_meta("prop_id"):
+			var id := String(node.get_meta("prop_id"))
+			var moved := editor.is_moved(id) or (not id.contains(".") and editor.group_touched(id))
+			if moved:
+				it.set_custom_color(0, CHANGED_COLOR)
+			else:
+				it.clear_custom_color(0)
+			var tip := "Double-click to frame it. Click it in the view to move it"
+			if editor.is_moved(id):
+				var m := editor.move_of(id)
+				tip = "Moved %.2f, %.2f, %.2f m, turned %d°, scale %.2f\n" % [m[0], m[1], m[2], int(m[3]), m[4]] + tip
+			it.set_tooltip_text(0, tip)
+		it = it.get_next_in_tree()
+	if map:
+		map.queue_redraw()
 
 
 ## Room names come as NDLRM_HOUSE_MORGUE_01: drop the prefix the game gives every room.
 func _label(node: Node) -> String:
 	var n := String(node.name)
+	if n.begins_with("Item "):
+		return n.replace("-", ".")
 	if n.begins_with("Object"):
 		return n
 	for prefix in ["NDLRM_", "NDLRM"]:
@@ -418,6 +786,8 @@ func _on_item_selected() -> void:
 	var node := _selected_node()
 	if node == null:
 		return
+	if not _filling and editor:
+		editor.select(String(node.get_meta("prop_id", "")) if node.has_meta("prop_id") else "")
 	if isolate_button.button_pressed:
 		_isolate(node)
 	var box := _bounds(node)
@@ -441,7 +811,7 @@ func _select_by_name(text: String) -> void:
 
 
 func frame_selected() -> void:
-	var node := _selected_node()
+	var node: Node3D = editor.pivots.get(editor.selected) if editor and editor.selected != "" else _selected_node()
 	if node == null and _scene:
 		node = _scene
 	if node:
@@ -512,6 +882,9 @@ func _on_export_file(path: String) -> void:
 func _on_viewport_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
 		viewport_container.grab_focus()
+	if not Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and editor.handle_input(event):
+		viewport_container.accept_event()
+		return
 	if camera.handle_input(event):
 		viewport_container.accept_event()
 		return
@@ -524,7 +897,7 @@ func _update_overlay() -> void:
 	if _scene == null:
 		overlay.text = "Pick a level on the left.\nThe first time, it is converted from the game's files (a few seconds)."
 		return
-	overlay.text = "Right mouse: look, W A S D Q E: move (Shift faster), wheel: speed %.1f m/s\nMiddle mouse: orbit, Shift + middle: pan, wheel: zoom, F: frame selection" % camera.fly_speed
+	overlay.text = "Right mouse: look, W A S D Q E: fly (Shift faster), wheel: speed %.1f m/s\nMiddle mouse: orbit, Shift + middle: pan, wheel: zoom, F: frame selection\nLeft click: pick a prop. Q W E R: select, move, turn, scale. Ctrl+Z: undo" % camera.fly_speed
 
 
 func _exit_tree() -> void:

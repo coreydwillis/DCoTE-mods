@@ -155,7 +155,7 @@ func _save_edits() -> void:
 	f.store_string(JSON.stringify(edits, "  ") + "\n")
 	f.close()
 	_update_status()
-	get_tree().call_group("mod_dock", "refresh")
+	get_tree().call_group("home_screen", "refresh")
 
 
 func _fill_list() -> void:

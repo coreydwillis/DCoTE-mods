@@ -1,0 +1,523 @@
+## Moving, turning and scaling the props of the level open in the Levels viewer, with handles like the Godot
+## editor's. dcotemod model places lists each prop (a group, often a whole floor's furniture) and the single items in
+## it, with the meshes each item draws; here every group and item gets a pivot node at its middle, and its meshes go
+## under it, so a move is just the pivot's transform. Each change is saved at once with dcotemod model move --set,
+## which writes the moved copy of the level into the game's mods folder (the game's own files are not changed).
+## Moves are in the game's units: metres along its X, Y and Z (Z up), degrees about the vertical, and a scale.
+extends Node
+
+signal selection_changed(id: String)
+signal moves_changed
+signal built
+
+const Gizmo := preload("res://src/UI/MainScreens/LevelViewer/Gizmo.gd")
+const NO_MOVE := [0.0, 0.0, 0.0, 0.0, 1.0]
+const SNAP_MOVE := 0.1
+const SNAP_TURN := 15.0
+const SNAP_SCALE := 0.1
+
+var viewer: Node             # the Levels viewer
+var camera: Camera3D
+var level := ""
+var props: Array = []        # {id, group, is_group, mid (game metres), size, shapes, meshes}
+var groups := {}             # group id -> its item count
+var moves := {}              # level -> {id: [x, y, z, turn, scale]}
+var pivots := {}             # id -> Node3D
+var base := {}               # id -> its pivot's Transform3D before any move
+var selected := ""
+var snap := false
+var gizmo: Node3D
+
+var _queue := []
+var _undo := []              # [id, the move before]
+var _redo := []
+var _drag := {}
+var _press_at := Vector2.ZERO
+var _pressed := false
+var _faces := {}             # Mesh -> PackedVector3Array, for picking
+var _rx_object := RegEx.create_from_string("^Object (\\d+)$")
+var _rx_mesh := RegEx.create_from_string("^Object \\d+ mesh (\\d+)")
+
+
+func _init(v: Node, cam: Camera3D, world: Node3D) -> void:
+	viewer = v
+	camera = cam
+	gizmo = Gizmo.new()
+	gizmo.visible = false
+	world.add_child(gizmo)
+
+
+static func to_godot(v: Vector3) -> Vector3:
+	return Vector3(v.x, v.z, -v.y)
+
+
+static func to_game(v: Vector3) -> Vector3:
+	return Vector3(v.x, -v.z, v.y)
+
+
+# ---- the dcotemod runs, one at a time --------------------------------------------------------------
+
+func _run(args: PackedStringArray, on_done: Callable) -> void:
+	_queue.append([args + Global.game_args(), on_done])
+	if _queue.size() == 1:
+		_next()
+
+
+func _next() -> void:
+	if _queue.is_empty() or not is_inside_tree():
+		return
+	if Global.is_busy():
+		get_tree().create_timer(0.2).timeout.connect(_next, CONNECT_ONE_SHOT)
+		return
+	var job: Array = _queue[0]
+	var started := Global.run(job[0], func(code: int, out: String) -> void:
+		_queue.pop_front()
+		(job[1] as Callable).call(code, out)
+		_next(), true)
+	if not started:
+		get_tree().create_timer(0.2).timeout.connect(_next, CONNECT_ONE_SHOT)
+
+
+# ---- setting up a level ---------------------------------------------------------------------------
+
+## Called when the viewer has loaded a level: reads where its props are and what is moved, then makes the pivots.
+func setup(objects: Node3D, lvl: String) -> void:
+	level = lvl.to_upper()
+	props.clear()
+	groups.clear()
+	pivots.clear()
+	base.clear()
+	_faces.clear()
+	_undo.clear()
+	_redo.clear()
+	select("")
+	if objects == null:
+		return
+	_run(PackedStringArray(["model", "places", level]), func(code: int, out: String) -> void:
+		if level != lvl.to_upper() or not is_instance_valid(objects):
+			return
+		_parse(out if code == 0 else "")
+		load_moves(func() -> void:
+			if not is_instance_valid(objects):
+				return
+			_build(objects)
+			apply_all()
+			built.emit()
+			moves_changed.emit()))
+
+
+func load_moves(then := Callable()) -> void:
+	_run(PackedStringArray(["model", "moves", "--json"]), func(code: int, out: String) -> void:
+		var j = JSON.parse_string(out.strip_edges()) if code == 0 else null
+		moves = j if j is Dictionary else {}
+		if then.is_valid():
+			then.call())
+
+
+func _parse(out: String) -> void:
+	for line in out.split("\n", false):
+		var p := line.strip_edges().split("\t")
+		if p.size() < 4:
+			continue
+		var id := p[0]
+		var meshes := []
+		if p.size() > 4:
+			for m in p[4].split(",", false):
+				meshes.append(int(m))
+		var e := {"id": id, "group": id.get_slice(".", 0), "is_group": not id.contains("."),
+			"mid": _vec(p[1]), "size": _vec(p[2]), "shapes": int(p[3]), "meshes": meshes}
+		props.append(e)
+		if e["is_group"]:
+			groups[id] = groups.get(id, 0)
+		else:
+			groups[e["group"]] = groups.get(e["group"], 0) + 1
+
+
+static func _vec(s: String) -> Vector3:
+	var a := s.split(",")
+	return Vector3(float(a[0]), float(a[1]), float(a[2])) if a.size() == 3 else Vector3.ZERO
+
+
+## The level file has one node per prop ("Object n") with its meshes ("Object n mesh m") placed in the level. Each
+## becomes a pivot at the prop's middle, with a pivot per item under it holding that item's meshes.
+func _build(objects: Node3D) -> void:
+	var items_of := {}
+	var entry := {}
+	for p: Dictionary in props:
+		entry[p["id"]] = p
+		if not p["is_group"]:
+			if not items_of.has(p["group"]):
+				items_of[p["group"]] = []
+			items_of[p["group"]].append(p)
+	for o in objects.get_children():
+		var om := _rx_object.search(String(o.name))
+		if om == null:
+			continue
+		var gid := om.get_string(1)
+		var meshes := {}
+		for c in o.get_children():
+			var mm := _rx_mesh.search(String(c.name))
+			if mm and c is Node3D:
+				meshes[int(mm.get_string(1))] = c
+		var g := Node3D.new()
+		objects.add_child(g)
+		var gp: Dictionary = entry.get(gid, {})
+		g.position = to_godot(gp["mid"]) if not gp.is_empty() else Vector3.ZERO
+		g.set_meta("prop_id", gid)
+		for it: Dictionary in items_of.get(gid, []):
+			var n := Node3D.new()
+			n.name = "Item " + String(it["id"]).replace(".", "-")
+			g.add_child(n)
+			n.position = to_godot(it["mid"]) - g.position
+			n.set_meta("prop_id", it["id"])
+			for m: int in it["meshes"]:
+				if meshes.has(m):
+					(meshes[m] as Node3D).reparent(n, true)
+					meshes.erase(m)
+			pivots[it["id"]] = n
+			base[it["id"]] = n.transform
+		for rest: Node3D in meshes.values():
+			rest.reparent(g, true)
+		pivots[gid] = g
+		base[gid] = g.transform
+		var keep := o.name
+		o.name = "_old"
+		g.name = keep
+		o.free()
+
+
+# ---- moves ------------------------------------------------------------------------------------------
+
+func level_moves() -> Dictionary:
+	return moves.get(level, {})
+
+
+func is_moved(id: String) -> bool:
+	return level_moves().has(id)
+
+
+## A group with something moved in it (the whole group or one of its items).
+func group_touched(group: String) -> bool:
+	for k: String in level_moves():
+		if k == group or k.begins_with(group + "."):
+			return true
+	return false
+
+
+func move_of(id: String) -> Array:
+	var m = level_moves().get(id)
+	if m is Array and m.size() >= 4:
+		return [float(m[0]), float(m[1]), float(m[2]), float(m[3]), float(m[4]) if m.size() >= 5 else 1.0]
+	return NO_MOVE.duplicate()
+
+
+func entry(id: String) -> Dictionary:
+	for p: Dictionary in props:
+		if p["id"] == id:
+			return p
+	return {}
+
+
+func _place(id: String, m: Array) -> void:
+	var node: Node3D = pivots.get(id)
+	if node == null:
+		return
+	var t: Transform3D = base[id]
+	var b := Basis(Vector3.UP, deg_to_rad(m[3])).scaled(Vector3.ONE * maxf(m[4], 0.01))
+	node.transform = Transform3D(b, t.origin + to_godot(Vector3(m[0], m[1], m[2])))
+
+
+func apply_all() -> void:
+	for id: String in pivots:
+		_place(id, move_of(id))
+	_update_gizmo()
+
+
+static func _same(a: Array, b: Array) -> bool:
+	for i in 5:
+		if not is_equal_approx(snappedf(a[i], 0.0001), snappedf(b[i], 0.0001)):
+			return false
+	return true
+
+
+## Sets a prop's whole move and saves it (dcotemod model move --set, or --reset for none).
+func set_move(id: String, m: Array, record := true) -> void:
+	var old := move_of(id)
+	if _same(old, m):
+		_place(id, m)
+		return
+	if record:
+		_undo.append([id, old])
+		_redo.clear()
+	m = m.duplicate()
+	m[3] = fposmod(m[3], 360.0)
+	if not moves.has(level):
+		moves[level] = {}
+	if _same(m, NO_MOVE):
+		(moves[level] as Dictionary).erase(id)
+	else:
+		moves[level][id] = m
+	_place(id, m)
+	_update_gizmo()
+	var args := PackedStringArray(["model", "move", level, id])
+	if _same(m, NO_MOVE):
+		args.append("--reset")
+	else:
+		args += PackedStringArray(["--set", "%.4f,%.4f,%.4f,%.3f,%.4f" % m])
+	_run(args, func(code: int, _out: String) -> void:
+		if code != 0:
+			Global.log_error("Saving the move of %s failed. See the Output panel." % id)
+		get_tree().call_group("home_screen", "refresh"))
+	moves_changed.emit()
+
+
+func put_back(id: String) -> void:
+	set_move(id, NO_MOVE.duplicate())
+
+
+func put_back_all() -> void:
+	if level_moves().is_empty():
+		return
+	_undo.clear()
+	_redo.clear()
+	moves.erase(level)
+	apply_all()
+	_run(PackedStringArray(["model", "move", level, "--all"]), func(code: int, _out: String) -> void:
+		if code != 0:
+			Global.log_error("Putting the props back failed. See the Output panel.")
+		get_tree().call_group("home_screen", "refresh"))
+	moves_changed.emit()
+
+
+func undo() -> void:
+	if _undo.is_empty():
+		return
+	var u: Array = _undo.pop_back()
+	_redo.append([u[0], move_of(u[0])])
+	set_move(u[0], u[1], false)
+	select(u[0])
+
+
+func redo() -> void:
+	if _redo.is_empty():
+		return
+	var r: Array = _redo.pop_back()
+	_undo.append([r[0], move_of(r[0])])
+	set_move(r[0], r[1], false)
+	select(r[0])
+
+
+# ---- selection and picking --------------------------------------------------------------------------
+
+func select(id: String) -> void:
+	if id != "" and not pivots.has(id):
+		id = ""
+	selected = id
+	_update_gizmo()
+	selection_changed.emit(id)
+
+
+func _update_gizmo() -> void:
+	var node: Node3D = pivots.get(selected)
+	gizmo.visible = node != null and node.is_visible_in_tree()
+	if not gizmo.visible:
+		return
+	gizmo.global_position = node.global_position
+	gizmo.box = viewer._bounds(node)
+	refresh_gizmo()
+
+
+func refresh_gizmo() -> void:
+	if gizmo.visible:
+		gizmo.refresh(camera, camera.get_viewport().get_visible_rect().size.y)
+
+
+## The item under the mouse: the nearest one whose triangles the ray hits (rooms are not props, so they don't block).
+func pick(at: Vector2) -> String:
+	var from := camera.project_ray_origin(at)
+	var dir := camera.project_ray_normal(at)
+	var best := ""
+	var best_t := INF
+	for id: String in pivots:
+		if not id.contains(".") and groups.get(id, 0) > 0:
+			continue   # a group's items are picked one by one; the list picks the group
+		var node: Node3D = pivots[id]
+		if not node.is_visible_in_tree():
+			continue
+		for mi: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
+			if not mi.is_visible_in_tree() or mi.mesh == null:
+				continue
+			var box := mi.global_transform * mi.get_aabb()
+			var hit = box.intersects_ray(from, dir)
+			if hit == null and not box.has_point(from):
+				continue
+			if hit != null and from.distance_to(hit) >= best_t:
+				continue
+			var t := _ray_mesh(mi, from, dir)
+			if t < best_t:
+				best_t = t
+				best = id
+	return best
+
+
+func _ray_mesh(mi: MeshInstance3D, from: Vector3, dir: Vector3) -> float:
+	var faces: PackedVector3Array = _faces.get(mi.mesh, PackedVector3Array())
+	if faces.is_empty():
+		faces = mi.mesh.get_faces()
+		_faces[mi.mesh] = faces
+	var gt := mi.global_transform
+	var inv := gt.affine_inverse()
+	var lf := inv * from
+	var ld := inv.basis * dir
+	var best := INF
+	for i in range(0, faces.size() - 2, 3):
+		var p = Geometry3D.ray_intersects_triangle(lf, ld, faces[i], faces[i + 1], faces[i + 2])
+		if p != null:
+			best = minf(best, from.distance_to(gt * (p as Vector3)))
+	return best
+
+
+# ---- the mouse and keys in the viewport --------------------------------------------------------------
+
+## Returns true when it used the event (the viewer's camera gets the rest).
+func handle_input(event: InputEvent) -> bool:
+	if pivots.is_empty():
+		return false
+	var mb := event as InputEventMouseButton
+	if mb and mb.button_index == MOUSE_BUTTON_LEFT:
+		if mb.pressed:
+			var h: int = gizmo.pick(camera, mb.position) if selected != "" else Gizmo.Handle.NONE
+			if h != Gizmo.Handle.NONE:
+				_start_drag(h, mb.position)
+			else:
+				_pressed = true
+				_press_at = mb.position
+			return true
+		if not _drag.is_empty():
+			_end_drag()
+			return true
+		if _pressed and mb.position.distance_to(_press_at) < 5:
+			select(pick(mb.position))
+		_pressed = false
+		return true
+	var mm := event as InputEventMouseMotion
+	if mm:
+		if not _drag.is_empty():
+			_drag_to(mm.position, mm.ctrl_pressed != snap)
+			return true
+		if mm.button_mask == 0 and selected != "":
+			var h: int = gizmo.pick(camera, mm.position)
+			if h != gizmo.hover:
+				gizmo.hover = h
+				refresh_gizmo()
+		return false
+	var k := event as InputEventKey
+	if k and k.pressed and not k.echo:
+		if k.keycode == KEY_ESCAPE and not _drag.is_empty():
+			_place(_drag["id"], _drag["m0"])
+			_drag.clear()
+			gizmo.active = Gizmo.Handle.NONE
+			_update_gizmo()
+			return true
+		if k.ctrl_pressed and k.keycode == KEY_Z:
+			if k.shift_pressed:
+				redo()
+			else:
+				undo()
+			return true
+		if k.ctrl_pressed and k.keycode == KEY_Y:
+			redo()
+			return true
+		if k.ctrl_pressed or k.alt_pressed or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
+			return false   # W A S D Q E fly while the right button is held
+		var modes := {KEY_Q: Gizmo.Mode.SELECT, KEY_W: Gizmo.Mode.MOVE, KEY_E: Gizmo.Mode.ROTATE, KEY_R: Gizmo.Mode.SCALE}
+		if modes.has(k.keycode):
+			viewer.set_tool(modes[k.keycode])
+			return true
+	return false
+
+
+func _start_drag(h: int, at: Vector2) -> void:
+	var node: Node3D = pivots[selected]
+	_drag = {"id": selected, "handle": h, "m0": move_of(selected), "o": node.global_position, "at": at,
+		"parent": (node.get_parent() as Node3D).global_transform.basis.inverse()}
+	var from := camera.project_ray_origin(at)
+	var dir := camera.project_ray_normal(at)
+	match h:
+		Gizmo.Handle.X, Gizmo.Handle.Y, Gizmo.Handle.Z:
+			_drag["t0"] = _axis_param(_drag["o"], Gizmo.AXES[h], from, dir)
+		Gizmo.Handle.PLANE, Gizmo.Handle.RING:
+			var hit = Plane(Vector3.UP, (_drag["o"] as Vector3).y).intersects_ray(from, dir)
+			_drag["hit0"] = hit if hit != null else _drag["o"]
+		Gizmo.Handle.UNIFORM:
+			_drag["d0"] = maxf(at.distance_to(camera.unproject_position(_drag["o"])), 6.0)
+	gizmo.active = h
+	refresh_gizmo()
+
+
+## Where on the line o + axis * t the mouse ray passes closest.
+static func _axis_param(o: Vector3, axis: Vector3, from: Vector3, dir: Vector3) -> float:
+	var w := o - from
+	var b := axis.dot(dir)
+	var denom := 1.0 - b * b
+	if denom < 0.0001:
+		return 0.0
+	return (b * dir.dot(w) - axis.dot(w)) / denom
+
+
+func _drag_to(at: Vector2, snapping: bool) -> void:
+	var id: String = _drag["id"]
+	var m: Array = (_drag["m0"] as Array).duplicate()
+	var o: Vector3 = _drag["o"]
+	var from := camera.project_ray_origin(at)
+	var dir := camera.project_ray_normal(at)
+	var world := Vector3.ZERO
+	match int(_drag["handle"]):
+		Gizmo.Handle.X, Gizmo.Handle.Y, Gizmo.Handle.Z:
+			var axis: Vector3 = Gizmo.AXES[_drag["handle"]]
+			var t := _axis_param(o, axis, from, dir) - float(_drag["t0"])
+			world = axis * (snappedf(t, SNAP_MOVE) if snapping else t)
+		Gizmo.Handle.PLANE:
+			var hit = Plane(Vector3.UP, o.y).intersects_ray(from, dir)
+			if hit != null:
+				world = (hit as Vector3) - (_drag["hit0"] as Vector3)
+				if snapping:
+					world = world.snapped(Vector3.ONE * SNAP_MOVE)
+		Gizmo.Handle.RING:
+			var hit = Plane(Vector3.UP, o.y).intersects_ray(from, dir)
+			if hit != null:
+				var a0 := _angle((_drag["hit0"] as Vector3) - o)
+				var a1 := _angle((hit as Vector3) - o)
+				var d := rad_to_deg(angle_difference(a0, a1))
+				m[3] = float(m[3]) + (snappedf(d, SNAP_TURN) if snapping else d)
+		Gizmo.Handle.UNIFORM:
+			var k := at.distance_to(camera.unproject_position(o)) / float(_drag["d0"])
+			var s := clampf(float(m[4]) * k, 0.05, 20.0)
+			m[4] = snappedf(s, SNAP_SCALE) if snapping else s
+	if world != Vector3.ZERO:
+		# the move is in the prop's parent's frame: a moved item of a turned group moves with the group
+		var local: Vector3 = (_drag["parent"] as Basis) * world
+		var by := to_game(to_godot(Vector3(m[0], m[1], m[2])) + local)
+		m[0] = by.x
+		m[1] = by.y
+		m[2] = by.z
+	_drag["m"] = m
+	_place(id, m)
+	_update_gizmo()
+	viewer.show_move(id, m)
+
+
+static func _angle(v: Vector3) -> float:
+	return atan2(-v.z, v.x)
+
+
+func _end_drag() -> void:
+	var id: String = _drag["id"]
+	var m: Array = _drag.get("m", _drag["m0"])
+	var m0: Array = _drag["m0"]
+	_drag.clear()
+	gizmo.active = Gizmo.Handle.NONE
+	# set_move records the move before the drag for undo
+	_place(id, m0)
+	set_move(id, m)
+	select(id)

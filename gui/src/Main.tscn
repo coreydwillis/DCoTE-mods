@@ -2,7 +2,6 @@
 
 [ext_resource type="Script" path="res://src/Main.gd" id="1"]
 [ext_resource type="PackedScene" path="res://src/UI/TopMenuContainer/TopMenuContainer.tscn" id="2"]
-[ext_resource type="PackedScene" path="res://src/UI/Docks/ModDock.tscn" id="3"]
 [ext_resource type="PackedScene" path="res://src/UI/Docks/FileSystemDock.tscn" id="4"]
 [ext_resource type="PackedScene" path="res://src/UI/MainScreens/ScriptEditor/ScriptEditor.tscn" id="5"]
 [ext_resource type="PackedScene" path="res://src/UI/MainScreens/SoundsScreen/SoundsScreen.tscn" id="6"]
@@ -18,7 +17,6 @@
 [ext_resource type="Script" path="res://src/UI/MainScreens/ModelsScreen/ModelsScreen.gd" id="16"]
 [ext_resource type="Script" path="res://src/UI/MainScreens/HomeScreen/HomeScreen.gd" id="17"]
 [ext_resource type="Script" path="res://src/UI/MainScreens/CharactersScreen/CharactersScreen.gd" id="18"]
-[ext_resource type="Script" path="res://src/UI/MainScreens/PlacementScreen/PlacementScreen.gd" id="19"]
 
 [node name="Main" type="Control"]
 layout_mode = 3
@@ -58,17 +56,9 @@ size_flags_vertical = 3
 split_offset = 300
 
 [node name="LeftDocks" type="VSplitContainer" parent="Background/MenuAndUI/UI/Docks"]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(240, 0)
 layout_mode = 2
-split_offset = 290
-
-[node name="DockSlotLeftUL" type="TabContainer" parent="Background/MenuAndUI/UI/Docks/LeftDocks"]
-layout_mode = 2
-current_tab = 0
-
-[node name="Mod" parent="Background/MenuAndUI/UI/Docks/LeftDocks/DockSlotLeftUL" instance=ExtResource("3")]
-layout_mode = 2
-metadata/_tab_index = 0
 
 [node name="DockSlotLeftBL" type="TabContainer" parent="Background/MenuAndUI/UI/Docks/LeftDocks"]
 layout_mode = 2
@@ -101,13 +91,6 @@ visible = false
 layout_mode = 2
 size_flags_vertical = 3
 script = ExtResource("18")
-
-[node name="Placement" type="VBoxContainer" parent="Background/MenuAndUI/UI/Docks/CenterAndRight/MainScreen"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-size_flags_vertical = 3
-script = ExtResource("19")
 
 [node name="Scripts" parent="Background/MenuAndUI/UI/Docks/CenterAndRight/MainScreen" instance=ExtResource("5")]
 unique_name_in_owner = true
@@ -149,6 +132,7 @@ size_flags_vertical = 3
 script = ExtResource("16")
 
 [node name="DockSlotRightUL" type="TabContainer" parent="Background/MenuAndUI/UI/Docks/CenterAndRight"]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(300, 0)
 layout_mode = 2
 current_tab = 0

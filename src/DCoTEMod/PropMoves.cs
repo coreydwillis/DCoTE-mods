@@ -1,14 +1,19 @@
 // DCoTE-mods - moving props (the objects of a level's DYNL chunk):
-//   dcotemod model move <LEVEL> <n>[.k] --by X,Y,Z [--turn DEG]   move prop n by X,Y,Z metres (Z is up) and turn it about
-//                                                               its own place, adding to any earlier move
+//   dcotemod model move <LEVEL> <n>[.k] --by X,Y,Z [--turn DEG] [--scale F]   move prop n (or its item k) by X,Y,Z
+//                                                               metres (Z is up), turn it about its own middle and
+//                                                               scale it, adding to any earlier move
+//   dcotemod model move <LEVEL> <n>[.k] --set X,Y,Z,DEG[,F]     the whole move at once, replacing an earlier one
 //   dcotemod model move <LEVEL> <n> --reset | --all             put it (or every prop) back
 //   dcotemod model moves [--json]                               the props moved so far
-//   dcotemod model places <LEVEL>                               where each prop is: n, middle X,Y,Z and size W,D,H in
-//                                                               metres (the game's own place, before any move)
+//   dcotemod model places <LEVEL>                               where each prop and item is: n[.k], middle X,Y,Z and
+//                                                               size W,D,H in metres (the game's own place, before any
+//                                                               move), its parts, and the meshes it draws
 // A prop is placed by the matrices of its nodes in DYNL (see docs/formats/levels-and-objects.md): the moved copy of
 // the level's .xbd goes to <game>\mods\Resources\Xbox, the same file text edits write, so both are applied together
 // (GameText.Apply calls Apply here). The game's own files are not changed. Moves are listed in
-// <game>\mods\.dcotemod-moves.json in game units (centimetres) and degrees.
+// <game>\mods\.dcotemod-moves.json in game units (centimetres), degrees and a scale ([x, y, z, turn] or
+// [x, y, z, turn, scale]). A moved item turns and scales about the middle of the box its parts fit in, the "middle"
+// that places gives; a moved item of a moved prop moves with the prop.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -27,7 +32,16 @@ namespace DCoTEMods
         private const string ListFile = ".dcotemod-moves.json";
         private const float Metre = 100f;   // game units per metre
 
-        public struct Move { public Vector3 By; public float Turn; }
+        public struct Move
+        {
+            public Vector3 By; public float Turn;
+            public float Scale;   // 0 for none (1)
+            public float Size => Scale == 0 ? 1 : Scale;
+            public bool None => By == Vector3.Zero && Turn == 0 && (Scale == 0 || Scale == 1);
+            public JsonArray Json(float unit) => Scale == 0 || Scale == 1
+                ? new JsonArray(By.X / unit, By.Y / unit, By.Z / unit, Turn)
+                : new JsonArray(By.X / unit, By.Y / unit, By.Z / unit, Turn, Scale);
+        }
 
         public static int Run(Options opts, bool list)
         {
@@ -42,7 +56,7 @@ namespace DCoTEMods
                     {
                         var m = new JsonObject();
                         foreach (var kv in lv.Value)
-                            m[kv.Key.ToString()] = new JsonArray(kv.Value.By.X / Metre, kv.Value.By.Y / Metre, kv.Value.By.Z / Metre, kv.Value.Turn);
+                            m[kv.Key.ToString()] = kv.Value.Json(Metre);
                         o[lv.Key] = m;
                     }
                     Console.WriteLine(o.ToJsonString());
@@ -50,8 +64,8 @@ namespace DCoTEMods
                 }
                 foreach (var lv in moves)
                     foreach (var kv in lv.Value)
-                        Console.WriteLine(string.Format(CultureInfo.InvariantCulture, "{0}\t{1}\t{2:0.###},{3:0.###},{4:0.###}\t{5:0.#}",
-                            lv.Key, kv.Key, kv.Value.By.X / Metre, kv.Value.By.Y / Metre, kv.Value.By.Z / Metre, kv.Value.Turn));
+                        Console.WriteLine(string.Format(CultureInfo.InvariantCulture, "{0}\t{1}\t{2:0.###},{3:0.###},{4:0.###}\t{5:0.#}\t{6:0.###}",
+                            lv.Key, kv.Key, kv.Value.By.X / Metre, kv.Value.By.Y / Metre, kv.Value.By.Z / Metre, kv.Value.Turn, kv.Value.Size));
                 return 0;
             }
             string level = opts.Arg(1, "level").ToUpperInvariant();
@@ -69,6 +83,14 @@ namespace DCoTEMods
                 else
                 {
                     mine.TryGetValue(id, out var m);
+                    if (opts.Get("set") is string set)
+                    {
+                        var p = set.Split(',');
+                        if (p.Length < 4 || p.Length > 5 || !p.All(v => float.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out _)))
+                            throw new ToolException("--set takes X,Y,Z,TURN or X,Y,Z,TURN,SCALE (metres, degrees, times), such as 0,0,1.5,90,1");
+                        m = new Move { By = new Vector3(F(p[0]), F(p[1]), F(p[2])) * Metre, Turn = ((F(p[3]) % 360) + 360) % 360,
+                                       Scale = p.Length == 5 ? F(p[4]) : 0 };
+                    }
                     if (opts.Get("by") is string by)
                     {
                         var p = by.Split(',');
@@ -78,7 +100,10 @@ namespace DCoTEMods
                     }
                     if (opts.Get("turn") is string t)
                         m.Turn = ((m.Turn + F(t)) % 360 + 360) % 360;
-                    if (m.By == Vector3.Zero && m.Turn == 0) mine.Remove(id); else mine[id] = m;
+                    if (opts.Get("scale") is string sc)
+                        m.Scale = m.Size * F(sc);
+                    if (m.Scale is < 0.01f and not 0 or > 100f) throw new ToolException("the scale is between 0.01 and 100");
+                    if (m.None) mine.Remove(id); else mine[id] = m;
                 }
             }
             if (mine.Count == 0) moves.Remove(level);
@@ -107,7 +132,7 @@ namespace DCoTEMods
                 var pts = o.Shapes.Select(sh => Vector3.Transform(new Vector3(sh.Center[0], sh.Center[1], sh.Center[2]), o.NodeFor(sh)?.World ?? root.World)).ToList();
                 var mid = Pivot(o, root);
                 var size = pts.Count > 1 ? pts.Aggregate(Vector3.Max) - pts.Aggregate(Vector3.Min) : Vector3.Zero;
-                Line(o.Index.ToString(), mid, size, o.Shapes.Count);
+                Line(o.Index.ToString(), mid, size, o.Shapes.Count, "");
                 foreach (var item in Items(o))
                 {
                     var nodes = Subtree(o, item);
@@ -116,15 +141,29 @@ namespace DCoTEMods
                     var c = ShapeCorners(o, nodes);
                     var lo = c.Aggregate(Vector3.Min);
                     var hi = c.Aggregate(Vector3.Max);
-                    Line($"{o.Index}.{item.Index}", (lo + hi) / 2, hi - lo, parts);
+                    Line($"{o.Index}.{item.Index}", (lo + hi) / 2, hi - lo, parts, string.Join(",", Meshes(o, nodes)));
                 }
             }
             return 0;
         }
 
-        private static void Line(string id, Vector3 mid, Vector3 size, int shapes) =>
-            Console.WriteLine(string.Format(CultureInfo.InvariantCulture, "{0}\t{1:0.###},{2:0.###},{3:0.###}\t{4:0.##},{5:0.##},{6:0.##}\t{7}",
-                id, mid.X / Metre, mid.Y / Metre, mid.Z / Metre, size.X / Metre, size.Y / Metre, size.Z / Metre, shapes));
+        private static void Line(string id, Vector3 mid, Vector3 size, int shapes, string meshes) =>
+            Console.WriteLine(string.Format(CultureInfo.InvariantCulture, "{0}\t{1:0.####},{2:0.####},{3:0.####}\t{4:0.##},{5:0.##},{6:0.##}\t{7}\t{8}",
+                id, mid.X / Metre, mid.Y / Metre, mid.Z / Metre, size.X / Metre, size.Y / Metre, size.Z / Metre, shapes, meshes));
+
+        /// <summary>The mesh numbers the nodes' shapes use: the level export names each mesh "Object n mesh m".</summary>
+        private static IEnumerable<int> Meshes(XbdObject o, List<XbdNode> nodes)
+        {
+            var set = nodes.ToHashSet();
+            return o.Shapes.Where(sh => o.NodeFor(sh) is XbdNode n && set.Contains(n)).Select(sh => sh.Mesh).Distinct().OrderBy(x => x);
+        }
+
+        /// <summary>Where an item turns and scales about: the middle of the box its parts fit in.</summary>
+        private static Vector3 ItemPivot(XbdObject o, XbdNode item, List<XbdNode> nodes)
+        {
+            var c = ShapeCorners(o, nodes);
+            return c.Count == 0 ? item.World.Translation : (c.Aggregate(Vector3.Min) + c.Aggregate(Vector3.Max)) / 2;
+        }
 
         private const float ItemSpan = 3 * Metre;   // a node wider than this, with several drawn parts below, is a group
 
@@ -237,21 +276,20 @@ namespace DCoTEMods
                 var root = o.Nodes.FirstOrDefault(n => n.Parent < 0) ?? o.Nodes.FirstOrDefault();
                 if (root == null) continue;
                 // where each node ends up in the level; a moved node's local matrix follows from its parent's
+                // an item's own move first, about its own middle; then the whole prop's, as one piece
                 var world = o.Nodes.ToDictionary(n => n.Index, n => n.World);
                 var changed = new HashSet<int>();
-                if (mine.TryGetValue(o.Index.ToString(), out var m))
-                {
-                    var t = Turn(Pivot(o, root), m);
-                    foreach (var n in o.Nodes) { world[n.Index] = n.World * t; changed.Add(n.Index); }
-                }
                 foreach (var item in Items(o))
                 {
                     if (!mine.TryGetValue($"{o.Index}.{item.Index}", out var im)) continue;
                     var nodes = Subtree(o, item);
-                    var mids = ShapeMiddles(o, nodes);
-                    var pivot = mids.Count == 0 ? item.World.Translation : (mids.Aggregate(Vector3.Min) + mids.Aggregate(Vector3.Max)) / 2;
-                    var t = Turn(pivot, im);
+                    var t = Turn(ItemPivot(o, item, nodes), im);
                     foreach (var n in nodes) { world[n.Index] = world[n.Index] * t; changed.Add(n.Index); }
+                }
+                if (mine.TryGetValue(o.Index.ToString(), out var m))
+                {
+                    var t = Turn(Pivot(o, root), m);
+                    foreach (var n in o.Nodes) { world[n.Index] = world[n.Index] * t; changed.Add(n.Index); }
                 }
                 foreach (var n in o.Nodes)
                 {
@@ -267,9 +305,10 @@ namespace DCoTEMods
             return d;
         }
 
-        // row vectors: about the pivot (Z up), then along By
+        // row vectors: scaled and turned about the pivot (Z up), then along By
         private static Matrix4x4 Turn(Vector3 pivot, Move m) =>
-            Matrix4x4.CreateTranslation(-pivot) * Matrix4x4.CreateRotationZ(m.Turn * MathF.PI / 180f) * Matrix4x4.CreateTranslation(pivot + m.By);
+            Matrix4x4.CreateTranslation(-pivot) * Matrix4x4.CreateScale(m.Size) * Matrix4x4.CreateRotationZ(m.Turn * MathF.PI / 180f)
+            * Matrix4x4.CreateTranslation(pivot + m.By);
 
         /// <summary>Where a prop turns about: the middle of its parts (each shape's centre, placed by its node), as
         /// a prop's root node is often at the level's origin.</summary>
@@ -326,7 +365,8 @@ namespace DCoTEMods
                         if (lv.Value is JsonObject props)
                             foreach (var kv in props)
                                 if (kv.Value is JsonArray a && a.Count >= 4)
-                                    m[kv.Key] = new Move { By = new Vector3(a[0].GetValue<float>(), a[1].GetValue<float>(), a[2].GetValue<float>()), Turn = a[3].GetValue<float>() };
+                                    m[kv.Key] = new Move { By = new Vector3(a[0].GetValue<float>(), a[1].GetValue<float>(), a[2].GetValue<float>()), Turn = a[3].GetValue<float>(),
+                                                           Scale = a.Count >= 5 ? a[4].GetValue<float>() : 0 };
                         r[lv.Key] = m;
                     }
             }
@@ -343,7 +383,7 @@ namespace DCoTEMods
             {
                 var m = new JsonObject();
                 foreach (var kv in lv.Value.OrderBy(k => k.Key, StringComparer.Ordinal))
-                    m[kv.Key.ToString()] = new JsonArray(kv.Value.By.X, kv.Value.By.Y, kv.Value.By.Z, kv.Value.Turn);
+                    m[kv.Key.ToString()] = kv.Value.Json(1);
                 o[lv.Key] = m;
             }
             Directory.CreateDirectory(Path.GetDirectoryName(f));

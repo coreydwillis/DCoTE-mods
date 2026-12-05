@@ -112,14 +112,15 @@ holds the game's art: keep it on your own PC and don't share it.
 |---|---|
 | `dcotemod level list` | Lists the levels that have geometry (the folders under `Backgrounds\`) |
 | `dcotemod level info <level>` | Prints the rooms with their shape and triangle counts, and the number of textures |
-| `dcotemod level export <level> [--out F] [--rooms 1,2] [--no-objects] [--no-textures] [--scale S]` | Writes the level's rooms, and the props placed in it, to one `.glb`. `--rooms` keeps only the rooms with those numbers. `--scale` defaults to 0.01, which gives metres |
+| `dcotemod level export <level> [--out F] [--rooms 1,2] [--no-objects] [--no-textures] [--unmoved] [--scale S]` | Writes the level's rooms, and the props placed in it, to one `.glb`. `--rooms` keeps only the rooms with those numbers. `--unmoved` places the props where the game has them, not where `model move` put them. `--scale` defaults to 0.01, which gives metres |
 | `dcotemod level textures <level> --out DIR` | Saves the level's textures as PNG files |
 | `dcotemod model list [<archive>]` | Lists the object archives (`Resources\Xbox\*.xbd`), or the objects in one |
 | `dcotemod model export <archive> <n,n\|all> [--out F] [--no-textures] [--scale S]` | Writes some or all of an archive's objects to a `.glb` |
-| `dcotemod model move <level> <n>[.k] --by X,Y,Z [--turn DEG]` | Moves prop n by X,Y,Z metres (Z up) and turns it about its middle, adding to earlier moves; written to the level's copy in the mods folder |
+| `dcotemod model move <level> <n>[.k] [--by X,Y,Z] [--turn DEG] [--scale F]` | Moves prop n (or its item k) by X,Y,Z metres (Z up), turns it about its middle and scales it, adding to earlier moves; written to the level's copy in the mods folder. An item of a moved prop moves with the prop |
+| `dcotemod model move <level> <n>[.k] --set X,Y,Z,DEG[,F]` | Sets the whole move at once, replacing an earlier one (what the Levels screen uses) |
 | `dcotemod model move <level> <n> --reset` / `--all` | Puts one prop, or every prop of the level, back |
 | `dcotemod model moves [--json]` | Lists the moved props |
-| `dcotemod model places <LEVEL>` | Where each group and each placed item of a level is: its number (`2` for a group, `2.546` for an item of it), middle X,Y,Z and size W,D,H in metres, as the game has it |
+| `dcotemod model places <LEVEL> [--moved]` | Where each group and each placed item of a level is: its number (`2` for a group, `2.546` for an item of it), middle X,Y,Z and size W,D,H in metres, as the game has it (`--moved`: in the mods folder's copy), its parts, and the meshes it draws (as `level export` names them) |
 
 Objects with a skinned body (characters and creatures) export with that body misshapen at the origin, because the
 bones are not read yet; their rigid parts come out where they belong.

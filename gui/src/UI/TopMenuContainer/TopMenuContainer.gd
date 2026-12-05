@@ -1,5 +1,5 @@
-## The title bar, laid out like the Godot editor's: menus on the left, main-screen buttons in the middle,
-## the run bar on the right.
+## The title bar, laid out like the Godot editor's: menus on the left, Home and the three areas (World, Media,
+## Game) in the middle, the run bar on the right. Under it, the screens of the open area as sub-tabs.
 extends PanelContainer
 
 signal main_screen_selected(screen_name: String)
@@ -15,6 +15,22 @@ enum HelpMenu { DOCS, SCRIPTING_DOCS, ISSUES, ABOUT, GETTING_STARTED }
 @onready var build_button: Button = %Build
 @onready var run_button: Button = %Run
 @onready var stop_button: Button = %Stop
+## The three areas of the app and their screens, in sub-tab order.
+const AREAS := [
+	["World", preload("res://assets/graphics/icons/World.svg"), "The levels in 3D with their props, every model, and the characters", ["Levels", "Models", "Characters"]],
+	["Media", preload("res://assets/graphics/icons/Media.svg"), "The game's pictures and sounds", ["Textures", "Sounds"]],
+	["Game", preload("res://assets/graphics/icons/Game.svg"), "How the game plays: the level scripts, the game's settings and the difficulty", ["Scripts", "Settings", "Difficulty"]],
+]
+## Ctrl+F1, F2, ... open these screens.
+const SHORTCUT_ORDER := ["Home", "Levels", "Models", "Characters", "Textures", "Sounds", "Scripts", "Settings", "Difficulty"]
+const ACCENT := Color("57a0ff")
+
+var _home: Button
+var _area_buttons := {}   # area -> Button
+var _screen_buttons := {} # screen -> Button
+var _last := {}           # area -> the screen of it shown last
+var _sub_bar: PanelContainer
+var _sub_row: HBoxContainer
 var _scale_menu: PopupMenu
 var _recent_menu: PopupMenu
 
@@ -25,13 +41,7 @@ func _ready() -> void:
 	_setup_help_menu()
 	for m: PopupMenu in [project_menu, editor_menu, help_menu]:
 		m.about_to_popup.connect(_below_bar.bind(m))
-	var group := ButtonGroup.new()
-	var n := 1
-	for b: Button in main_screens.get_children():
-		b.button_group = group
-		b.pressed.connect(main_screen_selected.emit.bind(b.name))
-		b.shortcut = shortcut_for("main_screen_%d" % n)
-		n += 1
+	_build_areas()
 	build_button.shortcut = shortcut_for("build_project")
 	run_button.shortcut = shortcut_for("run_project")
 	stop_button.shortcut = shortcut_for("stop_project")
@@ -40,6 +50,108 @@ func _ready() -> void:
 	stop_button.pressed.connect(Workflow.stop_project)
 	Workflow.game_running_changed.connect(_on_game_running)
 	Global.busy_changed.connect(_on_busy)
+
+
+func _build_areas() -> void:
+	# a second row under the bar, for the sub-tabs
+	var bar := $HBox as HBoxContainer
+	var rows := VBoxContainer.new()
+	rows.add_theme_constant_override("separation", 0)
+	remove_child(bar)
+	add_child(rows)
+	rows.add_child(bar)
+	_sub_bar = PanelContainer.new()
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color(1, 1, 1, 0.025)
+	bg.border_color = Color(1, 1, 1, 0.06)
+	bg.border_width_top = 1
+	_sub_bar.add_theme_stylebox_override("panel", bg)
+	rows.add_child(_sub_bar)
+	_sub_row = HBoxContainer.new()
+	_sub_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_sub_row.add_theme_constant_override("separation", 4)
+	_sub_bar.add_child(_sub_row)
+
+	var screens := {}
+	for b: Button in main_screens.get_children():
+		screens[String(b.name)] = b
+	_home = screens["Home"]
+	_home.text = ""
+	_home.pressed.connect(main_screen_selected.emit.bind("Home"))
+	for b: Button in screens.values():
+		if b != _home:
+			main_screens.remove_child(b)
+	for a: Array in AREAS:
+		var area: String = a[0]
+		var ab := Button.new()
+		ab.name = area
+		ab.text = area
+		ab.icon = a[1]
+		ab.tooltip_text = a[2]
+		ab.toggle_mode = true
+		ab.theme_type_variation = &"MainScreenButton"
+		ab.focus_mode = Control.FOCUS_NONE
+		ab.pressed.connect(func() -> void: main_screen_selected.emit(_last.get(area, a[3][0])))
+		main_screens.add_child(ab)
+		_area_buttons[area] = ab
+		for screen: String in a[3]:
+			var sb: Button = screens[screen]
+			_style_sub_tab(sb)
+			sb.pressed.connect(main_screen_selected.emit.bind(screen))
+			_sub_row.add_child(sb)
+			_screen_buttons[screen] = sb
+	for i in SHORTCUT_ORDER.size():
+		var b: Button = _home if SHORTCUT_ORDER[i] == "Home" else _screen_buttons.get(SHORTCUT_ORDER[i])
+		if b:
+			b.tooltip_text += " (Ctrl+F%d)" % (i + 1)
+
+
+func _style_sub_tab(b: Button) -> void:
+	b.theme_type_variation = &""
+	b.toggle_mode = true
+	b.focus_mode = Control.FOCUS_NONE
+	var pad := func(s: StyleBox) -> StyleBox:
+		s.content_margin_left = 14
+		s.content_margin_right = 14
+		s.content_margin_top = 5
+		s.content_margin_bottom = 5
+		return s
+	var normal := StyleBoxEmpty.new()
+	var hover := StyleBoxFlat.new()
+	hover.bg_color = Color(1, 1, 1, 0.05)
+	hover.set_corner_radius_all(4)
+	var on := StyleBoxFlat.new()
+	on.bg_color = Color(ACCENT, 0.08)
+	on.border_color = ACCENT
+	on.border_width_bottom = 2
+	on.corner_radius_top_left = 4
+	on.corner_radius_top_right = 4
+	for st: Array in [["normal", normal], ["hover", hover], ["pressed", on], ["hover_pressed", on], ["focus", StyleBoxEmpty.new()]]:
+		b.add_theme_stylebox_override(st[0], pad.call(st[1].duplicate()))
+	b.add_theme_color_override("font_color", Color(1, 1, 1, 0.62))
+	b.add_theme_color_override("font_hover_color", Color(1, 1, 1, 0.9))
+	b.add_theme_color_override("font_pressed_color", Color.WHITE)
+	b.add_theme_color_override("font_hover_pressed_color", Color.WHITE)
+	b.add_theme_color_override("icon_normal_color", Color(1, 1, 1, 0.55))
+	b.add_theme_color_override("icon_pressed_color", ACCENT)
+	b.add_theme_color_override("icon_hover_pressed_color", ACCENT)
+
+
+func area_of(screen: String) -> String:
+	for a: Array in AREAS:
+		if screen in a[3]:
+			return a[0]
+	return ""
+
+
+func _shortcut_input(event: InputEvent) -> void:
+	if not event.is_pressed() or event.is_echo():
+		return
+	for i in SHORTCUT_ORDER.size():
+		if event.is_action_pressed("main_screen_%d" % (i + 1)):
+			main_screen_selected.emit(SHORTCUT_ORDER[i])
+			get_viewport().set_input_as_handled()
+			return
 
 
 ## The MenuBar opens a menu at the foot of its own row, which is shorter than this bar (the main-screen buttons
@@ -58,8 +170,18 @@ static func shortcut_for(action: String) -> Shortcut:
 
 
 func set_main_screen(screen_name: String) -> void:
-	for b: Button in main_screens.get_children():
-		b.set_pressed_no_signal(b.name == screen_name)
+	var area := area_of(screen_name)
+	if area != "":
+		_last[area] = screen_name
+	_home.set_pressed_no_signal(screen_name == "Home")
+	for a: String in _area_buttons:
+		(_area_buttons[a] as Button).set_pressed_no_signal(a == area)
+	for a: Array in AREAS:
+		for s: String in a[3]:
+			var b: Button = _screen_buttons[s]
+			b.visible = a[0] == area
+			b.set_pressed_no_signal(s == screen_name)
+	_sub_bar.visible = area != ""
 
 
 func _setup_project_menu() -> void:

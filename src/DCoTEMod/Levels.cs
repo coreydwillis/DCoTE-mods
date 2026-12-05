@@ -120,7 +120,7 @@ namespace DCoTEMods
             string xbd = opts.Flag("no-objects") ? null : XbdLevel.Find(game, level.Name);
             if (xbd != null)
             {
-                objects = XbdLevel.Load(game, xbd);
+                objects = XbdLevel.Load(game, xbd, opts.Flag("unmoved"));
                 objects.Background = level;
                 foreach (var w in objects.Warnings) Console.WriteLine("Note: " + w);
             }

@@ -96,11 +96,14 @@ namespace DCoTEMods.Formats
             return File.Exists(mod) ? mod : file;
         }
 
-        public static XbdLevel Load(string game, string name)
+        /// <param name="unmoved">the props where the game has them, not where dcotemod model move put them (the
+        /// Mod Studio's Levels viewer moves them itself)</param>
+        public static XbdLevel Load(string game, string name, bool unmoved = false)
         {
             string dir = Dir(game);
             var x = new XbdLevel { Name = name };
-            x.ReadChunks(File.ReadAllBytes(ModCopy(game, Path.Combine(dir, name + ".xbd"))));   // with moved props
+            string xbd = Path.Combine(dir, name + ".xbd");
+            x.ReadChunks(File.ReadAllBytes(unmoved ? xbd : ModCopy(game, xbd)));   // with moved props, unless unmoved
             x.Resources = File.ReadAllBytes(ModCopy(game, Path.Combine(dir, name + ".pc.xbd")));
             x.ReadResources(x.Resources, x.Textures, x.Buffers);
             // textures shared by all levels: object texture ids below 20000

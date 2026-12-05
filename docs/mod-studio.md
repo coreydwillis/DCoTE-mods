@@ -13,7 +13,7 @@ folder; `build.ps1` puts both in `dist\`.
 
 1. **Project > New Project**: name your mod and say what it does. Its folder is made for you in
    `Documents\DCoTE-mods\projects`. Pick the game folder in **Project > Project Settings** if it was not found.
-2. **Extract Scripts** (in the Mod dock, or offered when the project is made) unpacks and decompiles the level
+2. **Extract Scripts** (on Home, in the Project menu, or offered when the project is made) unpacks and decompiles the level
    scripts into the project folder. It takes about half a minute and is needed once per project.
 3. Make your changes: edit scripts on the **Scripts** screen, or use the **Sounds**, **Settings** and
    **Difficulty** screens.
@@ -33,11 +33,13 @@ Godot's own (see [Look and feel](#look-and-feel)).
 | Where | Godot editor | DCoTE Mod Studio |
 |---|---|---|
 | Title bar, left | Scene / Project / Debug / Editor / Help menus | **Project** (settings, extract, build, install, restore, export mod pack), **Editor**, **Help** |
-| Title bar, middle | 2D / 3D / Script / Game / AssetLib | **Home** (Ctrl+F1), **Characters** (Ctrl+F2), **Settings** (Ctrl+F3), **Difficulty** (Ctrl+F4), **Sounds** (Ctrl+F5), **Textures** (Ctrl+F6), **Models** (Ctrl+F7), **Levels** (Ctrl+F8), **Placement** (Ctrl+F9), **Scripts** (Ctrl+F10) |
+| Title bar, middle | 2D / 3D / Script / Game / AssetLib | **Home** (the house, Ctrl+F1) and three areas: **World**, **Media** and **Game**. The screens of the open area are the sub-tabs under the title bar: World has **Levels** (Ctrl+F2), **Models** (Ctrl+F3) and **Characters** (Ctrl+F4); Media has **Textures** (Ctrl+F5) and **Sounds** (Ctrl+F6); Game has **Scripts** (Ctrl+F7), **Settings** (Ctrl+F8) and **Difficulty** (Ctrl+F9). An area opens on the screen it showed last |
 | Title bar, right | Run (F5), Stop (F8), Build (Alt+B, C#) | **Build** (Alt+B) rebuilds changed scripts. **Run** (F5) builds, installs and starts the game. **Stop** (F8) |
-| Upper left dock | Scene | **Mod**: game folder, backup state, changed scripts, and the workflow buttons |
-| Lower left dock | FileSystem | **FileSystem**: the extracted scripts and the game's sounds; (*) marks changed scripts |
-| Right dock | Inspector | **Inspector**: the properties and actions of the selected script or sound |
+| Left dock | Scene, FileSystem | **FileSystem**: the extracted scripts and the game's sounds; (*) marks changed scripts. It shows on the Scripts and Sounds screens, which use its files |
+| Right dock | Inspector | **Inspector**: the properties and actions of what is selected. Every screen but Home has it |
+
+Each piece of information has one place. The state of the mod (the game folder, the scripts, what you changed) is on
+**Home**, with the project's commands; the Project menu has them too, as menus do.
 | Bottom panel | Output, Debugger, ... (Ctrl+J) | **Output** and **Search Results** (Ctrl+J). While a task runs, a progress bar on the right shows its current step and how far along it is |
 
 ### Main screens
@@ -48,12 +50,31 @@ Godot's own (see [Look and feel](#look-and-feel)).
 | **Sounds** | Lists SFX, Voice or Music with a **Description** of each, and for voice lines the **Speaker** (see [sounds.md](sounds.md#speakers)). The description is your note, else the project's description from the [sound catalog](sound-catalog/README.md), else the words of a voice line, else the scripts and sound banks that use it. The search box also searches descriptions, so "hide from me" finds the line. The drop-downs below it narrow the list by **Speaker** (voice lines only: "Player (Jack)" lists only the lines Jack says, not lines that mention him), by **Level** (the level folder of a voice line or music track, or the sound banks of a sound effect) and by **Source** (played by scripts, or only by the engine). Each drop-down shows how many sounds match. The Inspector shows the subtitle, the scripts that play it (click one to open it at that line) and a note you can edit. Play a sound, replace it with any common audio file (`.ogg`, `.wav`, `.mp3`, `.flac`, `.m4a`, `.wma`, `.aiff`), play the original or restore it. A replacement is converted to the original's channels and sample rate, and to its volume when "Match the original's volume" is ticked; the original is backed up. See [sounds.md](sounds.md#converting-audio) |
 | **Settings** | The 25 settings XMLs built into the game's exe, about 5,000 values in all: weapon damage and magazines, ammo capacity, pickups, AI health, senses and speeds, god mode, and more. Edit a value in the **Value** column; **Game Value** shows the original. Changes are kept in the work folder's `settings.json`, and Export Mod Pack puts them in a pack |
 | **Difficulty** | The values in the shared scripts that decide how hard the game is: the player's damage on each difficulty, the steps each difficulty adds to enemies, the health, aim, dodging and courage of each enemy class, and the AI's senses. Pick a **Preset** and press **Apply**, or edit values one by one; **Game Value** shows the original. These are script edits, so Build and Install them, or export a mod pack. See [difficulty.md](difficulty.md) |
-| **Levels** | A 3D view of every level, with the props placed in it. Pick a level and it is converted on first use (about ten seconds) and cached in the work folder. Fly with the right mouse button held and W A S D Q E, orbit with the middle button, pan with Shift + middle, zoom with the wheel, and press F to frame the selection. The tree lists the rooms and objects: tick them to show or hide them, select one and press **Isolate** to see it alone. **View** turns textures, baked lighting, lightmaps, untextured surfaces and wireframe on or off. **Export glTF** saves the level as a `.glb` for Blender |
+| **Levels** | A 3D view of every level, with the props placed in it, where you also move them. Pick a level and it is converted on first use (about ten seconds) and cached in the work folder. Fly with the right mouse button held and W A S D Q E, orbit with the middle button, pan with Shift + middle, zoom with the wheel, and press F to frame the selection. The tree lists the rooms and the objects with their items (chairs, doors, lamps: several hundred in 01_HOUSE): tick them to show or hide them, select one and press **Isolate** to see it alone, tick **Moved** to list only what you moved. **View** turns textures, baked lighting, lightmaps, untextured surfaces and wireframe on or off. **Map** shows the level from above in a corner, with the camera on it: click an item to pick it, double-click to go there. **Export glTF** saves the level as a `.glb` for Blender. See [Moving props](#moving-props) |
 | **Textures** | The game's textures, grouped as level textures, level objects, shared objects, menus and fonts. Pick a file to see its textures as thumbnails, and one to see it larger with its size and format. **Replace...** takes any common picture (`.png`, `.jpg`, `.webp`, `.tga`, ...), scales it to the original's size and encodes it in the original's format; **Restore Original** puts the game's texture back; **Export PNG...** saves it. Replaced textures are marked with `*`. The game's files are not changed: the edited copy goes in `<game>\mods`, which needs the HD Patch (or DCoTEHook) to take effect. Fonts are view only, and mod packs can't carry textures yet. See [commands.md](commands.md#textures) |
-| **Home** | The start page: the project, the game folder, what has changed, and a link to each tab |
+| **Home** | The start page: the project with **Install into Game**, **Export Mod Pack** and **Project Settings**, the next step to take, the state of the game folder and the scripts, what you changed (each count opens the screen that changes it), the project's commands (Extract Scripts, Build, Restore Originals, Verify Tool Chain), and the three areas with their screens |
 | **Characters** | Pick a character to see everything about it: its model turning in 3D, every level and variant it appears in, its textures (double-click to replace one in Textures), its voice lines in the order the game plays them (double-click to play) and the scripts that name it (double-click to open). The Inspector links to Models, Sounds and Textures, and the Models screen links back |
-| **Placement** | A level's placed items (chairs, doors, lamps: several hundred in 01_HOUSE) on a map seen from above, listed under the groups the level stores them in. Pick one in the list or on the map (wheel to zoom, drag to move, double-click to fit), set how far to move it (metres, Z up) and turn it, and press Apply: the moved copy of the level goes to the game's mods folder (`dcotemod model move`). Picking a group moves all its items at once. Moved items show in amber with a line from where the game has them; Put Back undoes one, Put Back All the whole level |
 | **Models** | The objects in each level's archive (props, doors, machinery, creatures), one at a time in 3D, with the same camera controls as Levels. View only; **Export glTF...** saves the object as a `.glb`. A skinned body shows up misshapen, because the bones are not read yet |
+
+### Moving props
+
+The props of a level (furniture, doors, lamps, crates) can be moved, turned and scaled in the **Levels** screen, as
+in the Godot editor:
+
+- Pick a prop by clicking it in the view, on the map or in the list. An object in the list moves all its items at
+  once.
+- **Q** select, **W** move, **E** turn, **R** scale, or the buttons at the left of the toolbar. Drag an arrow to move
+  along it, the yellow square to slide over the floor, the ring to turn about the vertical, a cube to scale.
+- Hold **Ctrl** while dragging, or turn on **Snap**, for steps of 10 cm, 15 degrees and 0.1.
+- Or type the numbers in the bar under the view: how far it moved along the game's X, Y and Z (up) in metres, its
+  turn in degrees and its scale.
+- **Ctrl+Z** undoes, **Ctrl+Shift+Z** redoes, **Put Back** puts one prop where the game has it, and **Props > Put
+  Back All** the whole level.
+
+Each change is saved at once: the moved copy of the level goes to the game's mods folder (`dcotemod model move`),
+where the HD Patch or DCoTEHook makes the game read it. The game's own files are not changed. Moved props show in
+amber in the list and on the map. Start a New Game to see them. Whether the game moves or scales what a prop
+collides with is not known yet.
 
 ### Projects
 

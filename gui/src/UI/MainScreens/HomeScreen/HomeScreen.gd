@@ -1,88 +1,472 @@
-## The landing page: what the project is, what has changed, and a card for each of the other tabs.
+## The landing page, and the one place for the state of the mod: the open project and its main actions, the next
+## step to take, the game and the scripts (status), what has changed (each count opens the screen that changes it),
+## the three areas with their screens, recent projects, and links to the docs. The project's workflow commands
+## (extract, build, restore, verify) are here and in the Project menu; the run bar is in the top bar.
 extends ScrollContainer
 
-const CARDS := [
-	["Characters", "Pick a character: its model in 3D, the levels it is in, its textures, voice lines and scripts."],
-	["Settings", "Weapons, ammo, AI and the player: the game's built-in settings."],
-	["Difficulty", "Tune damage, enemy stats and AI senses, with presets."],
-	["Sounds", "Browse, play and replace sounds and voice lines, in the order the scripts use them."],
-	["Textures", "Browse the pictures of each level, export them and replace them."],
-	["Models", "View each object of a level in 3D and export it."],
-	["Levels", "Walk through whole levels in 3D with their objects."],
-	["Placement", "Move and turn the props of a level, on a map seen from above."],
-	["Scripts", "Edit the level scripts: the most powerful, and the most involved, tab."],
+const ACCENT := Color("57a0ff")
+const CHANGED := Color("ffd07b")
+const GOOD := Color("5fd38d")
+const ICON := preload("res://assets/graphics/splash.png")
+
+## The areas of the top bar, each with its screens: [screen, what it is for]
+const AREAS := [
+	["World", "res://assets/graphics/icons/World.svg", [
+		["Levels", "Fly through a level in 3D, and move, turn or scale its props."],
+		["Models", "Every prop and character of a level, one at a time, to look at or export."],
+		["Characters", "A character's model, levels, textures, voice lines and scripts."]]],
+	["Media", "res://assets/graphics/icons/Media.svg", [
+		["Textures", "Replace the pictures of characters, props, scenery and the menus."],
+		["Sounds", "Play and replace any sound or voice line, and edit subtitles."]]],
+	["Game", "res://assets/graphics/icons/Game.svg", [
+		["Scripts", "Edit the level scripts: what happens, when, and to whom."],
+		["Settings", "Weapons, ammo, AI and the player: the values the game reads at start."],
+		["Difficulty", "Damage, enemy toughness and senses, with presets."]]],
 ]
 
-var _info: Label
-var _changes: Label
+var _sc := 1.0   # sizes are in the window's own units: the window scales them (content_scale_factor)
+var _column: VBoxContainer
+var _title: Label
+var _subtitle: Label
+var _actions: HBoxContainer
+var _next_panel: PanelContainer
+var _next_text: Label
+var _next_button: Button
+var _stats: HFlowContainer
+var _status: HFlowContainer
+var _areas: HBoxContainer
+var _project_tools: HFlowContainer
+var _project_tools_box: VBoxContainer
+var _recent_box: VBoxContainer
+var _recent: VBoxContainer
+var _busy_buttons: Array[Button] = []
 
 
 func _ready() -> void:
-	horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	var sc := Global.ui_scale()
-	var margin := MarginContainer.new()
-	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	for side: String in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, int(24 * sc))
-	add_child(margin)
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", int(12 * sc))
-	margin.add_child(box)
-	var title := Label.new()
-	title.text = "DCoTE Mod Studio"
-	title.add_theme_font_size_override("font_size", int(28 * sc))
-	box.add_child(title)
-	_info = Label.new()
-	_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	box.add_child(_info)
-	_changes = Label.new()
-	_changes.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_changes.add_theme_color_override("font_color", Color("ffd07b"))
-	box.add_child(_changes)
-	box.add_child(HSeparator.new())
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	grid.add_theme_constant_override("h_separation", int(12 * sc))
-	grid.add_theme_constant_override("v_separation", int(12 * sc))
-	box.add_child(grid)
-	for c: Array in CARDS:
-		var b := Button.new()
-		b.text = "%s\n%s" % [c[0], c[1]]
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.custom_minimum_size = Vector2(0, 64 * sc)
-		b.pressed.connect(Global.main_screen_requested.emit.bind(c[0]))
-		grid.add_child(b)
+	add_to_group("home_screen")
+	# SHOW_NEVER, not DISABLED: the page must not take its width from what is in it (the card columns follow
+	# the width, which would then resize the page again)
+	horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	var center := MarginContainer.new()
+	center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	add_child(center)
+	_column = VBoxContainer.new()
+	_column.add_theme_constant_override("separation", 20)
+	center.add_child(_column)
+	resized.connect(func() -> void: _on_resized.call_deferred())
+
+	# ---- the header: icon, name, project, actions
+	var hero := _panel(Color(1, 1, 1, 0.035), 12, ACCENT)
+	_column.add_child(hero)
+	var hrow := HBoxContainer.new()
+	hrow.add_theme_constant_override("separation", 18)
+	hero.add_child(hrow)
+	var icon := TextureRect.new()
+	icon.texture = ICON
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.custom_minimum_size = Vector2(72, 72) 
+	hrow.add_child(icon)
+	var names := VBoxContainer.new()
+	names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	names.alignment = BoxContainer.ALIGNMENT_CENTER
+	hrow.add_child(names)
+	_title = _label("", 26, Color.WHITE)
+	names.add_child(_title)
+	_subtitle = _label("", 15, Color(1, 1, 1, 0.65))
+	_subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	names.add_child(_subtitle)
+	_actions = HBoxContainer.new()
+	_actions.alignment = BoxContainer.ALIGNMENT_END
+	_actions.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_actions.add_theme_constant_override("separation", 8)
+	hrow.add_child(_actions)
+
+	# ---- the next step
+	_next_panel = _panel(Color(ACCENT, 0.10), 10, Color(ACCENT, 0.6))
+	_column.add_child(_next_panel)
+	var nrow := HBoxContainer.new()
+	nrow.add_theme_constant_override("separation", 14)
+	_next_panel.add_child(nrow)
+	var nl := _label("NEXT STEP", 12, ACCENT)
+	nl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	nrow.add_child(nl)
+	_next_text = _label("", 15, Color.WHITE)
+	_next_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_next_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	nrow.add_child(_next_text)
+	_next_button = _button("", true)
+	_next_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	nrow.add_child(_next_button)
+
+	# ---- status and changes
+	_status = HFlowContainer.new()
+	_status.add_theme_constant_override("h_separation", 8)
+	_status.add_theme_constant_override("v_separation", 8)
+	_column.add_child(_section("Status", _status))
+	_stats = HFlowContainer.new()
+	_stats.add_theme_constant_override("h_separation", 12)
+	_stats.add_theme_constant_override("v_separation", 12)
+	_column.add_child(_section("Your changes", _stats))
+
+	# ---- the project's workflow commands
+	_project_tools = HFlowContainer.new()
+	_project_tools.add_theme_constant_override("h_separation", 8)
+	_project_tools.add_theme_constant_override("v_separation", 8)
+	for t: Array in [["Extract Scripts", "Unpack and decompile all level scripts into the project folder (about half a minute)", Workflow.extract],
+			["Build", "Recompile the changed scripts and rebuild the level bundles in the work folder (Alt+B)", Workflow.build],
+			["Restore Originals", "Remove your installed script bundles, so the game uses its own scripts again", Workflow.restore],
+			["Verify Tool Chain", "Round-trip test on the game's scripts in a temporary folder (under a minute)", Workflow.verify]]:
+		var b := _button(t[0])
+		b.tooltip_text = t[1]
+		b.pressed.connect(t[2])
+		_project_tools.add_child(b)
+		_busy_buttons.append(b)
+	for t: Array in [["Open Project Folder", func() -> void: Global.open_folder(Global.work_dir())],
+			["Open Game Folder", func() -> void: Global.open_folder(Global.game_dir())]]:
+		var b := _button(t[0])
+		b.pressed.connect(t[1])
+		_project_tools.add_child(b)
+	_project_tools_box = _section("Project", _project_tools)
+	_column.add_child(_project_tools_box)
+
+	# ---- recent projects (when none is open)
+	_recent_box = VBoxContainer.new()
+	_recent_box.add_theme_constant_override("separation", 8)
+	_recent_box.add_child(_heading("Recent projects"))
+	_recent = VBoxContainer.new()
+	_recent.add_theme_constant_override("separation", 6)
+	_recent_box.add_child(_recent)
+	_column.add_child(_recent_box)
+
+	# ---- the areas and their screens
+	_areas = HBoxContainer.new()
+	_areas.add_theme_constant_override("separation", 12)
+	for a: Array in AREAS:
+		_areas.add_child(_area_card(a))
+	_column.add_child(_section("Explore", _areas))
+
+	# ---- links
+	var links := HBoxContainer.new()
+	links.add_theme_constant_override("separation", 16)
+	_column.add_child(links)
+	for l: Array in [["Documentation", Global.DOCS_URL], ["Scripting guide", Global.DOCS_URL + "/scripting.md"],
+			["Report a problem", Global.ISSUES_URL]]:
+		var b := LinkButton.new()
+		b.text = l[0]
+		b.underline = LinkButton.UNDERLINE_MODE_ON_HOVER
+		b.add_theme_color_override("font_color", ACCENT)
+		var url: String = l[1]
+		b.pressed.connect(func() -> void: OS.shell_open(url))
+		links.add_child(b)
+	var version := _label("v%s" % ProjectSettings.get_setting("application/config/version"), 13, Color(1, 1, 1, 0.35))
+	version.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	version.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	links.add_child(version)
+
 	Global.project_changed.connect(_refresh)
 	Global.script_status_changed.connect(_refresh)
+	Global.settings_changed.connect(func(_k: String) -> void: _refresh())
 	Global.textures_changed.connect(func(_r: String) -> void: _refresh())
+	Global.busy_changed.connect(_on_busy)
 	visibility_changed.connect(func() -> void: if visible: _refresh())
+	_refresh()
+	_on_resized.call_deferred()
+
+
+# ---- building blocks ---------------------------------------------------------------------------
+
+func _style(bg: Color, radius: int, border := Color(0, 0, 0, 0), pad := 16) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = bg
+	s.set_corner_radius_all(int(radius ))
+	if border.a > 0:
+		s.border_color = border
+		s.set_border_width_all(maxi(1, int(_sc)))
+	s.set_content_margin_all(int(pad ))
+	return s
+
+
+func _panel(bg: Color, radius: int, border := Color(0, 0, 0, 0)) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", _style(bg, radius, border, 18))
+	return p
+
+
+func _label(text: String, font_size: int, color: Color) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", int(font_size ))
+	l.add_theme_color_override("font_color", color)
+	return l
+
+
+func _heading(text: String) -> Label:
+	return _label(text, 18, Color(1, 1, 1, 0.9))
+
+
+## A heading with its content under it.
+func _section(title: String, content: Control) -> VBoxContainer:
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 10)
+	v.add_child(_heading(title))
+	v.add_child(content)
+	return v
+
+
+func _button(text: String, primary := false) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.custom_minimum_size = Vector2(0, 34)
+	b.add_theme_font_size_override("font_size", 14)
+	var none := Color(0, 0, 0, 0)
+	if primary:
+		b.add_theme_stylebox_override("normal", _style(ACCENT.darkened(0.15), 8, none, 12))
+		b.add_theme_stylebox_override("hover", _style(ACCENT, 8, none, 12))
+		b.add_theme_stylebox_override("pressed", _style(ACCENT.darkened(0.3), 8, none, 12))
+		b.add_theme_stylebox_override("disabled", _style(Color(1, 1, 1, 0.08), 8, none, 12))
+		b.add_theme_color_override("font_color", Color.WHITE)
+		b.add_theme_color_override("font_hover_color", Color.WHITE)
+	else:
+		b.add_theme_stylebox_override("normal", _style(Color(1, 1, 1, 0.06), 8, Color(1, 1, 1, 0.12), 12))
+		b.add_theme_stylebox_override("hover", _style(Color(1, 1, 1, 0.11), 8, Color(1, 1, 1, 0.25), 12))
+		b.add_theme_stylebox_override("pressed", _style(Color(1, 1, 1, 0.04), 8, Color(1, 1, 1, 0.2), 12))
+		b.add_theme_stylebox_override("disabled", _style(Color(1, 1, 1, 0.03), 8, Color(1, 1, 1, 0.06), 12))
+	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	return b
+
+
+## A clickable card: a panel that lights up under the mouse.
+func _clickable(content: Control, action: Callable, tip := "", tint := Color(0, 0, 0, 0), radius := 10, pad := 16) -> PanelContainer:
+	var p := PanelContainer.new()
+	var normal := _style(Color(1, 1, 1, 0.04), radius, tint if tint.a > 0 else Color(1, 1, 1, 0.08), pad)
+	var hover := _style(Color(1, 1, 1, 0.08), radius, ACCENT, pad)
+	p.add_theme_stylebox_override("panel", normal)
+	p.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	p.tooltip_text = tip
+	p.mouse_entered.connect(func() -> void: p.add_theme_stylebox_override("panel", hover))
+	p.mouse_exited.connect(func() -> void: p.add_theme_stylebox_override("panel", normal))
+	p.gui_input.connect(func(e: InputEvent) -> void:
+		var mb := e as InputEventMouseButton
+		if mb and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+			action.call())
+	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for c in content.find_children("*", "Control", true, false):
+		(c as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_child(content)
+	return p
+
+
+## One area of the top bar: its name, then a row for each of its screens.
+func _area_card(a: Array) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	p.add_theme_stylebox_override("panel", _style(Color(1, 1, 1, 0.03), 10, Color(1, 1, 1, 0.08), 12))
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 4)
+	p.add_child(col)
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 8)
+	var ic := TextureRect.new()
+	ic.texture = load(a[1])
+	ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	ic.modulate = ACCENT
+	head.add_child(ic)
+	head.add_child(_label(a[0], 16, Color.WHITE))
+	col.add_child(head)
+	for sc: Array in a[2]:
+		var row := VBoxContainer.new()
+		row.add_theme_constant_override("separation", 0)
+		row.add_child(_label(sc[0], 14, Color(1, 1, 1, 0.92)))
+		var d := _label(sc[1], 12, Color(1, 1, 1, 0.55))
+		d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		d.custom_minimum_size.x = 160
+		row.add_child(d)
+		col.add_child(_clickable(row, Global.main_screen_requested.emit.bind(sc[0]), "Open " + sc[0], Color(0, 0, 0, 0), 8, 8))
+	return p
+
+
+func _stat(count: int, what: String, tab: String, tip: String) -> PanelContainer:
+	var col := VBoxContainer.new()
+	col.custom_minimum_size.x = 150 
+	col.add_child(_label(str(count), 28, CHANGED if count > 0 else Color(1, 1, 1, 0.35)))
+	col.add_child(_label(what, 13, Color(1, 1, 1, 0.65)))
+	return _clickable(col, Global.main_screen_requested.emit.bind(tab), tip, Color(CHANGED, 0.35) if count > 0 else Color(0, 0, 0, 0))
+
+
+func _chip(ok: bool, text: String, tip: String, action := Callable()) -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	row.add_child(_label("●", 12, GOOD if ok else CHANGED))
+	row.add_child(_label(text, 13, Color(1, 1, 1, 0.8)))
+	if action.is_valid():
+		return _clickable(row, action, tip, Color(0, 0, 0, 0), 14, 8)
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", _style(Color(1, 1, 1, 0.04), 14, Color(1, 1, 1, 0.1), 8))
+	p.tooltip_text = tip
+	p.add_child(row)
+	return p
+
+
+func _on_resized() -> void:
+	if _column == null:
+		return
+	# keep the page a readable width, centred, and fit the tool cards to it
+	var w := size.x
+	var page := minf(w - 48 , 1180 )
+	var side := maxi(int((w - page) / 2), 24)
+	var m := _column.get_parent() as MarginContainer
+	if m.get_theme_constant("margin_left") != side:
+		for s: String in ["left", "right"]:
+			m.add_theme_constant_override("margin_" + s, side)
+		m.add_theme_constant_override("margin_top", 24)
+		m.add_theme_constant_override("margin_bottom", 24)
+
+
+func _on_busy(busy: bool) -> void:
+	for b in _busy_buttons:
+		if is_instance_valid(b):
+			b.disabled = busy
+
+
+# ---- filling in --------------------------------------------------------------------------------
+
+func _moves_count() -> int:
+	var f := Global.game_dir().path_join("mods/.dcotemod-moves.json")
+	var j = JSON.parse_string(FileAccess.get_file_as_string(f)) if FileAccess.file_exists(f) else null
+	var n := 0
+	if j is Dictionary:
+		for lv in j.values():
+			n += (lv as Dictionary).size() if lv is Dictionary else 0
+	return n
+
+
+func refresh() -> void:
 	_refresh()
 
 
 func _refresh() -> void:
-	if _info == null:
+	if _title == null:
 		return
-	var lines := PackedStringArray()
-	if Global.has_project:
-		lines.append("Project: %s" % Global.project_name())
+	var has := Global.has_project
+	var game_ok := Global.is_game_valid()
+	var extracted := Global.is_extracted()
+	_title.text = Global.project_name() if has else "DCoTE Mod Studio"
+	var sub := ""
+	if has:
 		var d := str(Global.project_value("description", ""))
-		if d != "":
-			lines.append(d)
+		var a := str(Global.project_value("author", ""))
+		sub = d if d != "" else "A mod for Call of Cthulhu: Dark Corners of the Earth"
+		if a != "":
+			sub += "   ·   by " + a
 	else:
-		lines.append("No project open. Use Project > New Project or Open Project to start a mod.")
+		sub = "Make mods for Call of Cthulhu: Dark Corners of the Earth. Open a project to begin."
+	_subtitle.text = sub
+
+	# actions
+	for c in _actions.get_children():
+		c.queue_free()
+	_busy_buttons.assign(_busy_buttons.filter(func(b: Button) -> bool: return b.get_parent() == _project_tools))
+	if has:
+		var pack := _button("Export Mod Pack")
+		pack.tooltip_text = "Save everything you changed as one mod pack to share"
+		pack.pressed.connect(func() -> void: get_tree().call_group("export_pack", "popup_export"))
+		var inst: Button
+		inst = _button("Install into Game", true)
+		inst.tooltip_text = "Build, then put your changed scripts in the game's mods folder, where the HD Patch and DCoTEHook make the game read them. The game's own files are not changed.\nStart a New Game to see script changes"
+		inst.pressed.connect(Workflow.install)
+		var gear := _button("Project Settings")
+		gear.tooltip_text = "The mod's name, description and credits, the game folder and where dcotemod.exe is"
+		gear.pressed.connect(func() -> void: get_tree().call_group("project_settings", "popup_settings"))
+		for b: Button in [gear, pack, inst]:
+			_actions.add_child(b)
+			_busy_buttons.append(b)
+	else:
+		var open := _button("Open Project")
+		open.pressed.connect(func() -> void: preload("res://src/UI/ProjectManager/ProjectManager.gd").browse_project(self))
+		var new := _button("New Project", true)
+		new.pressed.connect(func() -> void: get_tree().call_group("new_project", "popup_new"))
+		_actions.add_child(open)
+		_actions.add_child(new)
+	_on_busy(Global.is_busy())
+
+	# status chips
+	for c in _status.get_children():
+		c.queue_free()
+	var settings := func() -> void: get_tree().call_group("project_settings", "popup_settings")
 	var g := Global.game_dir()
-	lines.append("Game: %s" % (g if g != "" else "not set (Project > Settings)"))
-	lines.append("Scripts extracted: %s" % ("yes" if Global.is_extracted() else "no (Project > Extract)"))
-	_info.text = "\n".join(lines)
+	_status.add_child(_chip(game_ok, "Game folder found" if game_ok else ("Game folder not set" if g == "" else "Not the game folder"),
+		g.replace("/", "\\") if game_ok else ("Set it in Project Settings" if g == "" else g + " has no Scripts/01_house.bat"), settings))
+	if not FileAccess.file_exists(Global.runner.exe_path):
+		_status.add_child(_chip(false, "dcotemod.exe not found", Global.runner.exe_path + "\nSet where it is in Project Settings", settings))
+	if has:
+		_status.add_child(_chip(extracted, "Scripts extracted" if extracted else "Scripts not extracted",
+			Global.work_dir().replace("/", "\\") if extracted else "Click to extract them", Callable() if extracted else Workflow.extract))
+		if extracted and not Global.script_status_known:
+			_status.add_child(_chip(true, "Checking for changed scripts...", ""))
+		var installed := Global.has_script_backup()
+		_status.add_child(_chip(true, "Your scripts are installed" if installed else "The game runs its own scripts",
+			"Your built scripts are in the game's mods folder; Restore Originals removes them" if installed else "No scripts of yours are installed yet"))
+	_project_tools_box.visible = has
+
+	# changes
+	for c in _stats.get_children():
+		c.queue_free()
 	var ch := Global.installed_changes()
-	var parts := PackedStringArray()
-	if Global.modified.size() > 0:
-		parts.append("%d script(s) changed in the project" % Global.modified.size())
-	for k: String in ["scripts", "sounds", "textures", "text"]:
-		var n: int = (ch.get(k, []) as Array).size()
-		if n > 0:
-			parts.append("%d %s file(s) in the game" % [n, k])
-	_changes.text = ("Changes: " + ", ".join(parts)) if parts.size() > 0 else "No changes yet."
+	var scripts := Global.modified.size()
+	var moves := _moves_count()
+	var sounds := (ch["sounds"] as Array).size()
+	var textures := (ch["textures"] as Array).size()
+	var text := (ch["text"] as Array).size()
+	var settings_n := 0
+	var ss := get_tree().get_first_node_in_group("settings_screen")
+	if has and ss and ss.has_method("change_count"):
+		settings_n = ss.change_count()
+	_stats.add_child(_stat(scripts, "scripts changed", "Scripts", "Scripts changed in this project since extracting; marked (*) in the FileSystem dock"))
+	_stats.add_child(_stat(settings_n, "settings changed", "Settings", "Settings screen edits (weapons, AI, player). They go into the game through a mod pack"))
+	_stats.add_child(_stat(sounds, "sounds replaced", "Sounds", "Replaced sounds in the game"))
+	_stats.add_child(_stat(textures, "texture files", "Textures", "Pictures replaced in the game's mods folder"))
+	_stats.add_child(_stat(text, "text lines", "Sounds", "Subtitles and other lines you changed"))
+	_stats.add_child(_stat(moves, "props moved", "Levels", "Props you moved, turned or scaled in the Levels viewer"))
+	var total := scripts + sounds + textures + text + moves + settings_n
+
+	# recent projects
+	_recent_box.visible = not has
+	for c in _recent.get_children():
+		c.queue_free()
+	if not has:
+		var list := Global.recent_projects()
+		if list.is_empty():
+			_recent.add_child(_label("No projects yet. New Project makes one.", 14, Color(1, 1, 1, 0.5)))
+		for p: Dictionary in list.slice(0, 6):
+			var row := HBoxContainer.new()
+			var col := VBoxContainer.new()
+			col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			col.add_child(_label(String(p["name"]), 16, Color.WHITE))
+			col.add_child(_label(String(p["dir"]), 12, Color(1, 1, 1, 0.45)))
+			row.add_child(col)
+			row.add_child(_label(Time.get_date_string_from_unix_time(int(p["modified"])), 12, Color(1, 1, 1, 0.45)))
+			var dir := String(p["dir"])
+			_recent.add_child(_clickable(row, func() -> void: Global.leave_project.call(func() -> void: Global.open_project(dir)), "Open " + dir))
+
+	# the next step
+	for c in _next_button.pressed.get_connections():
+		_next_button.pressed.disconnect(c["callable"])
+	var step := []
+	if not game_ok:
+		step = ["Tell the Studio where the game is installed.", "Project Settings", settings]
+	elif not has:
+		step = ["Make a project to keep your mod in.", "New Project", func() -> void: get_tree().call_group("new_project", "popup_new")]
+	elif total == 0:
+		step = ["Make your first change. The quickest: pick a preset in Difficulty, or replace a texture.", "Open Difficulty",
+			Global.main_screen_requested.emit.bind("Difficulty")]
+	elif scripts > 0 and not Global.has_script_backup():
+		step = ["You have changed scripts. Install them into the game to try them (Install into Game, above).", "", Callable()]
+	else:
+		step = ["Start the game to try your changes (the Run button at the top right), or export them as a mod pack to share.", "Export Mod Pack",
+			func() -> void: get_tree().call_group("export_pack", "popup_export")]
+	_next_text.text = step[0]
+	_next_button.text = step[1]
+	_next_button.visible = step[1] != ""   # no second button for what the header already offers
+	if step[2].is_valid():
+		_next_button.pressed.connect(step[2])

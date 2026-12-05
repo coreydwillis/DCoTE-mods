@@ -537,10 +537,10 @@ func _inspect(verts: int, tris: int, meshes: int, textures: int) -> void:
 		"The Sounds screen, filtered to this level's sounds"])
 	if not character:
 		var obj := _object
-		buttons.append(["Placement Map of " + archive, func() -> void:
-			Global.main_screen_requested.emit("Placement")
-			get_tree().call_group("placement_screen", "open_level", archive, obj),
-			"Where this prop sits in the level, seen from above, to move or turn it"])
+		buttons.append(["Move It in the Level", func() -> void:
+			Global.main_screen_requested.emit("Levels")
+			get_tree().call_group("levels_screen", "open_prop", archive, obj),
+			"The level in 3D with this prop picked, to move, turn or scale it"])
 		sections.append(_placement_section())
 	sections.append({"name": "Links", "buttons": buttons})
 	Global.inspect_info({"title": _object_label, "sections": sections}, self)
@@ -585,7 +585,7 @@ func _move(by: String, turn: String, reset := false) -> void:
 			for f in DirAccess.get_files_at(lv.path_join(v)):
 				if f.get_basename().to_upper() == archive.to_upper():
 					DirAccess.remove_absolute(lv.path_join(v).path_join(f))
-		get_tree().call_group("mod_dock", "refresh")
+		get_tree().call_group("home_screen", "refresh")
 		_load_moves(func() -> void: _open_object(id, _object_label)))
 
 
