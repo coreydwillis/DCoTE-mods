@@ -50,6 +50,8 @@ var _rx_part := RegEx.create_from_string("^Part (R\\d+)[._](\\d+)$")
 var _rx_piece := RegEx.create_from_string("^Piece (\\d+)[._](\\d+)[/_](\\d+)$")
 var pieced := {}             # item id (4.62) -> true when it is split into pieces (4.62/0, 4.62/1, ...)
 var room_names := {}         # room id (R3) -> the room's name
+var _rx_copy := RegEx.create_from_string("^C(\\d+)-(\\d+)$")
+var _objects: Node3D          # the level's Objects node, where copies go
 
 
 func _init(v: Node, cam: Camera3D, world: Node3D) -> void:
@@ -116,6 +118,10 @@ func setup(objects: Node3D, lvl: String, rooms: Node3D = null) -> void:
 			if not is_instance_valid(objects):
 				return
 			_build(objects)
+			_objects = objects
+			for id: String in level_moves():
+				if is_copy(id):
+					_make_copy(id)
 			if rooms != null and is_instance_valid(rooms):
 				_build_rooms(rooms)
 			apply_all()
@@ -264,6 +270,8 @@ func _build_rooms(rooms: Node3D) -> void:
 ## What to call a prop, item, room or room part: "Object 4", "Item 4.62", "Room HOUSE CLIFFROAD 01", "Part 3 of
 ## HOUSE CLIFFROAD 01".
 func label(id: String) -> String:
+	if is_copy(id):
+		return "Copy %s of Object %s" % [id.get_slice("-", 1), id.substr(1).get_slice("-", 0)]
 	if id.contains("/"):
 		return "Piece %s of Item %s" % [id.get_slice("/", 1), id.get_slice("/", 0)]
 	if is_room(id):
@@ -275,6 +283,116 @@ func label(id: String) -> String:
 
 static func is_room(id: String) -> bool:
 	return id.begins_with("R")
+
+
+## A copy of a prop ("C4-1": copy 1 of object 4), made with Duplicate.
+static func is_copy(id: String) -> bool:
+	return id.begins_with("C") and id.contains("-")
+
+
+## The prop a copy is of ("C4-1" -> "4"), or the id itself.
+static func copy_of(id: String) -> String:
+	return id.substr(1).get_slice("-", 0) if is_copy(id) else id
+
+
+# ---- copies -----------------------------------------------------------------------------------------
+
+## A copy's pivot: the prop's pivot cloned with its meshes, placed from where the game has the prop.
+func _make_copy(id: String) -> Node3D:
+	var src: Node3D = pivots.get(copy_of(id))
+	if src == null or _objects == null or not is_instance_valid(_objects):
+		return null
+	var n := src.duplicate() as Node3D
+	for c in n.find_children("*", "", true, false):
+		if c.has_meta("prop_id"):
+			c.remove_meta("prop_id")   # its items are moved with the copy, not on their own
+	n.name = "Copy " + id.substr(1)
+	n.set_meta("prop_id", id)
+	n.set_meta("label", label(id))
+	_objects.add_child(n)
+	pivots[id] = n
+	base[id] = base[copy_of(id)]
+	_place(id, move_of(id))
+	return n
+
+
+## Duplicate (Ctrl+D): a copy of the picked prop (of the whole object when an item is picked), 1 m to the side
+## of where it is now, picked so it can be moved at once. Rooms and pieces can't be copied (their shapes are part
+## of the level file's own tables). Returns the copy's id, or "".
+func duplicate_selected() -> String:
+	if selected == "":
+		Global.log_message("Pick a prop to duplicate first.")
+		return ""
+	if is_room(selected) or selected.contains("/"):
+		Global.log_message("Rooms, room parts and pieces can't be duplicated: only whole objects (see Duplicating in the docs).", Global.LogKind.ERROR)
+		return ""
+	var src := copy_of(selected.get_slice(".", 0))
+	var k := 1
+	while level_moves().has("C%s-%d" % [src, k]):
+		k += 1
+	var id := "C%s-%d" % [src, k]
+	var m := move_of(selected if is_copy(selected) else src)
+	m[0] += 1.0
+	_write_copy(id, m)
+	_undo.append(["@copy", id, m, true])
+	_redo.clear()
+	if _make_copy(id) == null:
+		return ""
+	viewer.call("copies_changed")
+	select(id)
+	Global.log_message("Made %s. Move it with the handles; it is saved in the level's copy in the mods folder (experimental: see Duplicating in the docs)." % label(id))
+	return id
+
+
+## Deletes a copy (the Inspector's Delete Copy).
+func delete_copy(id: String, record := true) -> void:
+	if not is_copy(id):
+		return
+	if record:
+		_undo.append(["@copy", id, move_of(id), false])
+		_redo.clear()
+	if selected == id:
+		select("")
+	var n: Node3D = pivots.get(id)
+	if n:
+		n.queue_free()
+	pivots.erase(id)
+	base.erase(id)
+	if moves.has(level):
+		(moves[level] as Dictionary).erase(id)
+	_run(PackedStringArray(["model", "move", level, id, "--reset"]), func(code: int, _out: String) -> void:
+		if code != 0:
+			Global.log_error("Deleting %s failed. See the Output panel." % id))
+	viewer.call("copies_changed")
+	moves_changed.emit()
+
+
+func _write_copy(id: String, m: Array) -> void:
+	if not moves.has(level):
+		moves[level] = {}
+	moves[level][id] = full(m)
+	var set := "%.4f,%.4f,%.4f,%.3f,%.4f" % full(m).slice(0, 5)
+	if not is_zero_approx(m[5]) or not is_zero_approx(m[6]):
+		set += ",%.3f,%.3f" % [m[5], m[6]]
+	_run(PackedStringArray(["model", "move", level, id, "--set", set]), func(code: int, _out: String) -> void:
+		if code != 0:
+			Global.log_error("Saving %s failed. See the Output panel." % id)
+		get_tree().call_group("home_screen", "refresh"))
+
+
+## Undo or redo of making or deleting a copy: entry ["@copy", id, move, made].
+func _copy_back(entry: Array, other: Array) -> void:
+	var id: String = entry[1]
+	if entry[3]:   # it was made: delete it
+		other.append(["@copy", id, move_of(id), false])
+		delete_copy(id, false)
+	else:          # it was deleted: make it again
+		other.append(["@copy", id, entry[2], true])
+		_write_copy(id, entry[2])
+		_make_copy(id)
+		viewer.call("copies_changed")
+		select(id)
+		moves_changed.emit()
 
 
 # ---- moves ------------------------------------------------------------------------------------------
@@ -363,14 +481,14 @@ func set_move(id: String, m: Array, record := true) -> void:
 	m[6] = wrapf(m[6], -180.0, 180.0)
 	if not moves.has(level):
 		moves[level] = {}
-	if _same(m, NO_MOVE):
+	if _same(m, NO_MOVE) and not is_copy(id):
 		(moves[level] as Dictionary).erase(id)
 	else:
 		moves[level][id] = m
 	_place(id, m)
 	_update_gizmo()
 	var args := PackedStringArray(["model", "move", level, id])
-	if _same(m, NO_MOVE):
+	if _same(m, NO_MOVE) and not is_copy(id):
 		args.append("--reset")
 	else:
 		var set := "%.4f,%.4f,%.4f,%.3f,%.4f" % m.slice(0, 5)
@@ -394,6 +512,13 @@ func put_back_all() -> void:
 	_undo.clear()
 	_redo.clear()
 	moves.erase(level)
+	for id: String in pivots.keys():
+		if is_copy(id):
+			(pivots[id] as Node3D).queue_free()
+			pivots.erase(id)
+			base.erase(id)
+	select("")
+	viewer.call("copies_changed")
 	apply_all()
 	_run(PackedStringArray(["model", "move", level, "--all"]), func(code: int, _out: String) -> void:
 		if code != 0:
@@ -409,6 +534,9 @@ func undo() -> void:
 	if String(u[0]) == "@marker":
 		_marker_back(u, _redo)
 		return
+	if String(u[0]) == "@copy":
+		_copy_back(u, _redo)
+		return
 	_redo.append([u[0], move_of(u[0])])
 	set_move(u[0], u[1], false)
 	select(u[0])
@@ -420,6 +548,9 @@ func redo() -> void:
 	var r: Array = _redo.pop_back()
 	if String(r[0]) == "@marker":
 		_marker_back(r, _undo)
+		return
+	if String(r[0]) == "@copy":
+		_copy_back(r, _undo)
 		return
 	_undo.append([r[0], move_of(r[0])])
 	set_move(r[0], r[1], false)
@@ -441,6 +572,8 @@ func _entry_text(list: Array) -> String:
 	var e: Array = list[-1]
 	if String(e[0]) == "@marker":
 		return "the script marker's move"
+	if String(e[0]) == "@copy":
+		return ("making " if e[3] else "deleting ") + label(String(e[1]))
 	return "the move of %s" % label(String(e[0]))
 
 
@@ -608,6 +741,9 @@ func handle_input(event: InputEvent) -> bool:
 			return true
 		if k.ctrl_pressed and k.keycode == KEY_Y:
 			redo()
+			return true
+		if k.ctrl_pressed and k.keycode == KEY_D:
+			duplicate_selected()
 			return true
 		if k.ctrl_pressed or k.alt_pressed or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
 			return false   # W A S D Q E fly while the right button is held

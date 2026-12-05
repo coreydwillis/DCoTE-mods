@@ -126,6 +126,11 @@ static func triggers_cached(work: String, level: String) -> Dictionary:
 	return c[1]
 
 
+## Forgets the triggers read for a level (after the Studio wrote scripts to it).
+static func clear_cache(level: String) -> void:
+	_trigger_cache.erase(level.to_lower())
+
+
 static func _triggers_dir(work: String, rel: String, r: Dictionary) -> void:
 	for d in DirAccess.get_directories_at(work.path_join(rel)):
 		_triggers_dir(work, rel.path_join(d), r)

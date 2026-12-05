@@ -5,6 +5,10 @@
 //   dcotemod model move <LEVEL> <n>[.k] --set X,Y,Z,DEG[,F[,TILT,ROLL]]  the whole move at once, replacing an earlier
 //                                                               one; TILT and ROLL turn it about the game's X and Y
 //   dcotemod model move <LEVEL> <n> --reset | --all             put it (or every prop) back
+//   dcotemod model move <LEVEL> C<n>-<k> --set ...              copy k of prop n (k = 1, 2, ...): a second copy of the
+//                                                               whole prop, placed by its move from where prop n is in
+//                                                               the game (a zero move keeps it, on top of prop n);
+//                                                               --reset deletes the copy (experimental, see Apply)
 //   dcotemod model moves [--json]                               the props moved so far
 //   dcotemod model places <LEVEL> [--pieces] [--rooms]          where each prop and item is: n[.k], middle X,Y,Z and
 //                                                               size W,D,H in metres (the game's own place, before any
@@ -86,7 +90,12 @@ namespace DCoTEMods
                 // "n" moves prop n as a whole; "n.k" moves one item of it, node k (dcotemod model places); "Rr" a whole
                 // room and "Rr.k" one part of it (dcotemod model places --rooms)
                 string id = opts.Arg(2, "prop number");
-                if (PropPieces.IsPiece(id))
+                if (IsCopy(id, out int copyOf, out _))
+                {
+                    var props = XbdLevel.ParseObjects(Chunk(File.ReadAllBytes(file), "DYNL").ToArray(), level);
+                    if (!Exists(props, copyOf.ToString())) throw new ToolException($"{level} has no prop {copyOf} to copy (dcotemod model places {level})");
+                }
+                else if (PropPieces.IsPiece(id))
                 {
                     if (!PropPieces.Exists(game, level, id)) throw new ToolException($"{level} has no piece {id} (dcotemod model places {level} --pieces)");
                 }
@@ -124,7 +133,7 @@ namespace DCoTEMods
                     if (opts.Get("scale") is string sc)
                         m.Scale = m.Size * F(sc);
                     if (m.Scale is < 0.01f and not 0 or > 100f) throw new ToolException("the scale is between 0.01 and 100");
-                    if (m.None) mine.Remove(id); else mine[id] = m;
+                    if (m.None && !IsCopy(id, out _, out _)) mine.Remove(id); else mine[id] = m;   // a copy stays, even unmoved
                 }
             }
             if (mine.Count == 0) moves.Remove(level);
@@ -373,7 +382,59 @@ namespace DCoTEMods
             }
             if (mine.Keys.Any(PropPieces.IsPiece))
                 PropPieces.Centers(XbdLevel.Load(game, level, true), mine, d, at);   // moved pieces: their shapes' new middles
+            var copies = mine.Where(kv => IsCopy(kv.Key, out _, out _)).OrderBy(kv => kv.Key, StringComparer.Ordinal).ToList();
+            if (copies.Count > 0)
+                d = AddCopies(d, at, Chunk(File.ReadAllBytes(file), "DYNL").ToArray(), props, copies);
             return d;
+        }
+
+        /// <summary>"C4-2": copy 2 of prop 4.</summary>
+        public static bool IsCopy(string id, out int of, out int k)
+        {
+            of = k = -1;
+            if (id.Length < 4 || (id[0] != 'C' && id[0] != 'c')) return false;
+            var p = id.Substring(1).Split('-');
+            return p.Length == 2 && int.TryParse(p[0], NumberStyles.None, CultureInfo.InvariantCulture, out of)
+                && int.TryParse(p[1], NumberStyles.None, CultureInfo.InvariantCulture, out k) && k > 0;
+        }
+
+        /// <summary>Copies of props, added at the end of the DYNL chunk (at: where its data starts in d): each is the
+        /// prop's record from the game's own chunk (orig) with its node matrices moved, so it draws the same shapes
+        /// from the same vertex buffers, in another place. The chunk's object count and size grow; nothing else in the
+        /// archive points into DYNL. The other chunks (DOBS, PHYS) don't know the copy, so it is drawn but has no
+        /// collision of its own and does nothing a scripted object does: experimental.</summary>
+        private static byte[] AddCopies(byte[] d, int at, byte[] orig, List<XbdObject> props, List<KeyValuePair<string, Move>> copies)
+        {
+            var extra = new List<byte>();
+            int added = 0;
+            foreach (var (key, m) in copies)
+            {
+                IsCopy(key, out int of, out _);
+                var o = props.FirstOrDefault(x => x.Index == of);
+                var root = o?.Nodes.FirstOrDefault(n => n.Parent < 0) ?? o?.Nodes.FirstOrDefault();
+                if (o == null || root == null || o.EndAt <= o.StartAt) continue;
+                byte[] rec = orig.AsSpan(o.StartAt, o.EndAt - o.StartAt).ToArray();
+                var t = Turn(Pivot(o, root), m);
+                foreach (var n in o.Nodes)
+                {
+                    if (n.LocalAt < 0) continue;
+                    var w = n.World * t;
+                    int rel = n.LocalAt - o.StartAt;
+                    if (n.Parent < 0) Put(rec, rel, w);   // the top node: its local matrix is its place in the level
+                    Put(rec, rel + 64, w);
+                }
+                extra.AddRange(rec);
+                added++;
+            }
+            if (added == 0) return d;
+            int size = BitConverter.ToInt32(d, at - 4);
+            var r = new byte[d.Length + extra.Count];
+            Array.Copy(d, 0, r, 0, at + size);
+            extra.CopyTo(r, at + size);
+            Array.Copy(d, at + size, r, at + size + extra.Count, d.Length - at - size);
+            BitConverter.GetBytes(size + extra.Count).CopyTo(r, at - 4);
+            BitConverter.GetBytes(BitConverter.ToInt32(d, at + 4) + added).CopyTo(r, at + 4);
+            return r;
         }
 
         // row vectors: scaled and turned about the pivot (Z up), then along By

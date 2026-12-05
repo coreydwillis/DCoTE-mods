@@ -43,6 +43,7 @@ namespace DCoTEMods.Formats
         public int Index;
         public string Name = "";   // characters only, such as "Cultist Variant #1"
         public int Class, Variant; // characters only
+        public int StartAt, EndAt; // DYNL only: where its record starts and ends in the chunk (PropMoves copies it)
         public readonly List<string> BoneNames = new List<string>();
         public readonly List<XbdNode> Nodes = new List<XbdNode>();
         public readonly List<NafTextureSet> TextureSets = new List<NafTextureSet>();
@@ -196,10 +197,11 @@ namespace DCoTEMods.Formats
             int count = r.I32();
             for (int i = 0; i < count; i++)
             {
+                int start = r.Pos;
                 int nodes = r.U16();
                 if (nodes == 0xFFFF)
                     continue;
-                var o = new XbdObject { Index = i };
+                var o = new XbdObject { Index = i, StartAt = start };
                 ReadNodes(r, o, nodes);
                 r.I32();
                 int sets = r.U16();
@@ -211,6 +213,7 @@ namespace DCoTEMods.Formats
                     for (int k = 0; k < shapes; k++)
                         o.Shapes.Add(Shape(r, kind));
                 }
+                o.EndAt = r.Pos;
                 Objects.Add(o);
             }
         }

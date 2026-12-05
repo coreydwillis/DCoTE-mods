@@ -9,6 +9,7 @@ extends HSplitContainer
 const ScriptMarkers := preload("res://src/UI/MainScreens/LevelViewer/ScriptMarkers.gd")
 const PropEditor := preload("res://src/UI/MainScreens/LevelViewer/PropEditor.gd")
 const LevelMap := preload("res://src/UI/MainScreens/LevelViewer/LevelMap.gd")
+const LevelAdd := preload("res://src/UI/MainScreens/LevelViewer/LevelAdd.gd")
 const Gizmo := preload("res://src/UI/MainScreens/LevelViewer/Gizmo.gd")
 const CHANGED_COLOR := Color("ffd07b")
 const TOOLS := [
@@ -54,6 +55,7 @@ var _undo_button: Button
 var _redo_button: Button
 var _triggers := {}          # script key -> what starts it (ScriptMarkers.triggers)
 var _pending_point := {}     # show_point waiting for a level: {folder, pos (cm), tried: [level names]}
+var _select_sources := []   # scripts LevelAdd just wrote: their marker is picked when the markers are made
 const SPIN_KEYS := ["x", "y", "z", "turn", "tilt", "roll", "scale"]
 const MOVE_INDEX := {"x": 0, "y": 1, "z": 2, "turn": 3, "scale": 4, "tilt": 5, "roll": 6}
 
@@ -196,7 +198,16 @@ func _make_markers(points: Array) -> void:
 		return
 	top.visible = _show["markers"]
 	_fill_tree()
-	status_label.text += "  %d script markers." % shown
+	if not _select_sources.is_empty():
+		var want_src := _select_sources
+		_select_sources = []
+		for k in top.get_children():
+			for mk in k.get_children():
+				for src: Array in (mk.get_meta("marker", {}) as Dictionary).get("sources", []):
+					if String(src[0]) in want_src:
+						select_marker_node(mk)
+						break
+	status_label.text = RegEx.create_from_string("  \\d+ script markers\\.").sub(status_label.text, "") + "  %d script markers." % shown
 	var want := Global.cmd_arg("marker")   # --marker=<kind>: pick the first marker of that kind (testing)
 	if want != "" and kinds.has(want) and (kinds[want] as Node3D).get_child_count() > 0:
 		var m: Node3D = (kinds[want] as Node3D).get_child(0)
@@ -504,6 +515,8 @@ func _setup_editing() -> void:
 				for v in test.split(","):
 					m.append(float(v))
 				editor.set_move(editor.selected, m)
+			if Global.cmd_arg("test-add") != "":   # --test-add=dup|spawn|sound:<rel>: the Add menu, confirmed (testing)
+				_test_add.call_deferred(Global.cmd_arg("test-add"))
 			if Global.cmd_arg("prop-drag") != "":   # --prop-drag=x|ring|scale: drag a handle with the mouse (testing)
 				_test_drag.call_deferred(Global.cmd_arg("prop-drag")))
 	# the tools, at the start of the toolbar, like the Godot editor's
@@ -559,6 +572,22 @@ func _setup_editing() -> void:
 	props_menu.get_popup().id_pressed.connect(_on_props_menu)
 	bar.add_child(props_menu)
 	bar.move_child(props_menu, _map_button.get_index() + 1)
+	var add_menu := MenuButton.new()
+	add_menu.text = "Add"
+	add_menu.flat = false
+	add_menu.tooltip_text = "Add a character, a sound or a copy of a prop to the level, where the view is looking"
+	var ap := add_menu.get_popup()
+	Global.drop_below(ap, add_menu)
+	ap.add_item("Character Spawn Here...", 0)
+	ap.set_item_tooltip(0, "A character of this level appears at the point in the middle of the view: when the level starts or when an event fires. Written into the level's scripts")
+	ap.add_item("Positional Sound Here...", 1)
+	ap.set_item_tooltip(1, "A sound plays from the point in the middle of the view, heard nearby. Written into the level's scripts")
+	ap.add_separator()
+	ap.add_item("Duplicate Selected Prop  (Ctrl+D)", 2)
+	ap.set_item_tooltip(2, "A second copy of the picked object, to move anywhere (experimental: drawn, without collision)")
+	ap.id_pressed.connect(_on_add_menu)
+	bar.add_child(add_menu)
+	bar.move_child(add_menu, props_menu.get_index() + 1)
 	set_tool(Gizmo.Mode.MOVE)
 
 	# the map, in the bottom right corner of the view
@@ -648,6 +677,88 @@ func _on_props_menu(id: int) -> void:
 		editor.undo()
 	elif id == 2:
 		editor.redo()
+
+
+func _on_add_menu(id: int) -> void:
+	if _scene == null:
+		Global.log_message("Open a level first.")
+		return
+	if id == 2:
+		editor.duplicate_selected()
+		return
+	if not Global.has_project or not Global.is_extracted():
+		Global.log_error("Adding to the scripts needs a project with the scripts extracted (Scripts screen).")
+		return
+	LevelAdd.open(self, "spawn" if id == 0 else "sound", view_point_cm())
+
+
+## The point in the middle of the view: where the ray from the camera through it first meets the level (a room or an
+## object), else 4 m in front of the camera. In the game's centimetres.
+func view_point_cm() -> Vector3:
+	var at := viewport.get_visible_rect().size / 2
+	var from := camera.project_ray_origin(at)
+	var dir := camera.project_ray_normal(at)
+	var best := INF
+	for mi: MeshInstance3D in _scene.find_children("*", "MeshInstance3D", true, false):
+		if not mi.is_visible_in_tree() or mi.mesh == null or (markers_node() and markers_node().is_ancestor_of(mi)):
+			continue
+		var box := mi.global_transform * mi.get_aabb()
+		var hit = box.intersects_ray(from, dir)
+		if hit == null and not box.has_point(from):
+			continue
+		if hit != null and from.distance_to(hit) >= best:
+			continue
+		best = minf(best, editor._ray_mesh(mi, from, dir))
+	var p := from + dir * 4.0
+	if best < 20000.0:
+		p = from + dir * best
+	else:
+		# nothing under the middle of the view: where the ray meets the level's lowest floor, if in front
+		var rooms := _group_node("rooms")
+		var floor_y := _bounds(rooms if rooms else _scene).position.y
+		var hit = Plane(Vector3.UP, floor_y).intersects_ray(from, dir)
+		if hit != null:
+			p = hit
+	var cm := PropEditor.to_game(p) * 100.0
+	return Vector3(snappedf(cm.x, 0.01), snappedf(cm.y, 0.01), snappedf(cm.z, 0.01))
+
+
+func markers_node() -> Node3D:
+	return _group_node("markers")
+
+
+## LevelAdd wrote new scripts: show their markers (and pick the first new one).
+func scripts_added(made: Array, _target: String, _line: int) -> void:
+	ScriptMarkers.clear_cache(level)
+	_select_sources = made
+	await Global.script_status_changed   # the new scripts are listed as yours first
+	_build_markers()
+
+
+## A copy was made or deleted: the list shows it.
+func copies_changed() -> void:
+	_fill_tree()
+	_mark_tree()
+
+
+func _test_add(what: String) -> void:
+	await get_tree().create_timer(1.0).timeout
+	if what == "dup":
+		var id := editor.duplicate_selected()
+		var m := editor.move_of(id)
+		m[2] += 3.0
+		editor.set_move(id, m)
+		print("test add dup: ", id, " ", editor.move_of(id), " pivots ", editor.pivots.has(id))
+		return
+	var d = LevelAdd.open(self, what.get_slice(":", 0), view_point_cm())
+	await get_tree().create_timer(4.0).timeout
+	if what.begins_with("sound:"):
+		d._set_sound(what.get_slice(":", 1))
+	elif d._like.item_count > 1:
+		d._like.select(1)
+		d._weapon.select(1)
+	d._write()
+	print("test add %s at %s" % [what, str(d.at_cm)])
 
 
 func _test_drag(what: String) -> void:
@@ -819,6 +930,25 @@ func _inspect_prop(id: String) -> void:
 	if not id.contains("."):
 		rows.insert(2, ["Parts" if room else "Items", str(editor.groups.get(id, 0)), "Moving the room moves all of them" if room else "Moving the object moves all of them"])
 	var g := id.get_slice(".", 0)
+	if PropEditor.is_copy(id):
+		var src := PropEditor.copy_of(id)
+		var sp := editor.entry(src)
+		rows[1] = ["Number", id, "Copy k of object n: C<n>-<k> (dcotemod model move)"]
+		rows[2] = ["Parts", str(sp.get("shapes", 0))]
+		rows[3] = ["Copy of (m)", "%.1f, %.1f, %.1f" % [sp.get("mid", Vector3.ZERO).x, sp.get("mid", Vector3.ZERO).y, sp.get("mid", Vector3.ZERO).z], "Where the game has the object it copies; the move is from there"]
+		rows[4] = ["Size (m)", "%.1f, %.1f, %.1f" % [sp.get("size", Vector3.ZERO).x, sp.get("size", Vector3.ZERO).y, sp.get("size", Vector3.ZERO).z]]
+		Global.inspect_info({"title": _prop_label(id), "sections": [{"name": "Copy", "rows": rows,
+			"text": "A second copy of Object %s, added to the end of the level's object list in its copy in the mods folder. It draws the same meshes in another place. Experimental: the game's collision and scripts don't know it, so you walk through it and nothing moves it." % src},
+			{"name": "Links", "buttons": [
+				["Delete This Copy", func() -> void: editor.delete_copy(id), "Remove it from the level (Ctrl+Z brings it back)"],
+				["Object %s" % src, func() -> void:
+					editor.select(src)
+					frame_selected(), "Pick the object it copies"],
+				["Object %s in Models" % src, func() -> void:
+					Global.main_screen_requested.emit("Models")
+					get_tree().call_group("models_screen", "show_object", lv, src, "Object %s" % src),
+					"The whole object in 3D, with its textures and export"]]}]}, self)
+		return
 	if room:
 		Global.inspect_info({"title": _prop_label(id), "sections": [{"name": "Room Part" if id.contains(".") else "Room", "rows": rows,
 			"text": "A connected piece of the level's scenery. Type a value and press Enter, or drag the handles in the view. Moves are saved at once, in copies of the level's NifExport files in the game's mods folder. Its baked lighting moves with it; its collision stays where it was (see Collision in the docs)."},

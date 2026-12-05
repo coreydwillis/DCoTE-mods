@@ -360,7 +360,21 @@ func set_point(rel: String, line: int, pos: Vector3) -> String:
 	var was_dirty: bool = docs[rel]["dirty"]
 	ed.set_line(line - 1, text.substr(0, m.get_start()) + Markers.made_point(m, pos) + text.substr(m.get_end()))
 	if not was_dirty:
-		save_script(rel)
+		save_script.call_deferred(rel)   # after text_changed, which TextEdit sends deferred, marks it changed
+	return ""
+
+
+## Puts a line into a script before line index at (0: the top), in the open editor when the script is open (saved
+## unless it had unsaved changes), else in the file. Returns "" or what went wrong.
+func insert_line(rel: String, at: int, text: String) -> String:
+	rel = rel.replace("\\", "/")
+	if not docs.has(rel):
+		return preload("res://src/UI/MainScreens/LevelViewer/LevelAdd.gd").insert_line_in_file(Global.work_dir().path_join(rel), at, text)
+	var ed: CodeEdit = docs[rel]["editor"]
+	var was_dirty: bool = docs[rel]["dirty"]
+	ed.insert_line_at(clampi(at, 0, ed.get_line_count() - 1), text)
+	if not was_dirty:
+		save_script.call_deferred(rel)   # after text_changed, which TextEdit sends deferred, marks it changed
 	return ""
 
 
