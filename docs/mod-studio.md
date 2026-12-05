@@ -319,7 +319,7 @@ Keyboard shortcuts are input actions in Project Settings → Input Map.
 | `--map-strip=1`, `--map-test=1` | Show the map's control strip without hovering; run the View > Map menu's items and print where the map went (`--set=levels_map_corner=0` and `--set=levels_map_size=40` set the map's place for a run) |
 | `--narrow-toolbar=1` | Show the Levels toolbar as on a small screen (Duplicate and Remove as icons only) |
 | `--textures=0`, `--lighting=1`, `--lightmaps=1`, `--objects=0`, `--wireframe=1`, `--markers=0`, `--collision=1` | Set the Levels screen's View options |
-| `--character=Policeman [--char-tab=4]` | Open a character on the Characters screen, on one of its tabs (0 Textures to 4 Spawns) |
+| `--character=Policeman [--char-tab=4]` | Open a character on the Characters screen, on one of its tabs (0 Textures to 4 Spawns). `--character=Cultist,Jack` opens each in turn, 3 seconds apart |
 | `--scroll=600` | Scroll the Home screen down |
 | `--open=src/scripts/…/x.hfs:120` | Open a script at a line |
 | `--search=text` | Search all scripts |

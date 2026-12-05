@@ -243,9 +243,13 @@ func _on_index(code: int, out: String) -> void:
 		Global.load_sound_info()
 	_fill_chars()
 	status_label.text = "%d characters. Pick one on the left." % _chars.size()
-	var wanted := Global.cmd_arg("character")   # --character=<name> (testing)
+	var wanted := Global.cmd_arg("character")   # --character=<name>[,<name>...] (testing): each in turn, 3 s apart
 	if wanted != "":
-		show_character(wanted)
+		var names := wanted.split(",")
+		show_character(names[0])
+		for k in range(1, names.size()):
+			await get_tree().create_timer(3.0).timeout
+			show_character(names[k])
 		if Global.cmd_arg("char-tab") != "":   # --char-tab=N: that tab, its first item picked (testing)
 			tabs.current_tab = int(Global.cmd_arg("char-tab"))
 			var l := tabs.get_current_tab_control() as ItemList
@@ -602,6 +606,9 @@ func _load_model(path: String) -> void:
 		status_label.text = "Could not load the model."
 		return
 	_model = doc.generate_scene(state)
+	# measure the model where it is, not where the last one was moved and turned to
+	spin.rotation = Vector3.ZERO
+	world_root.position = Vector3.ZERO
 	world_root.add_child(_model)
 	var boxes: Array[AABB] = []
 	for mi: MeshInstance3D in _model.find_children("*", "MeshInstance3D", true, false):
@@ -617,10 +624,12 @@ func _load_model(path: String) -> void:
 				else:
 					textured = true
 		if textured:
-			boxes.append(mi.global_transform * mi.get_aabb())
+			boxes.append(world_root.global_transform.affine_inverse() * mi.global_transform * mi.get_aabb())
 	status_label.text = "%s in %s" % [_variant[2], _variant[0]] if not _variant.is_empty() else ""
+	var mine := _model
 	await get_tree().process_frame
-	_frame(boxes)
+	if mine == _model:   # not replaced by another character meanwhile
+		_frame(boxes)
 
 
 ## Fits the biggest group of parts near each other (a character's body sits at the origin, rigid parts where it
