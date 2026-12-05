@@ -165,6 +165,7 @@ namespace DCoTEMods
             p.Changes.Clear();
             p.Levels.Clear();
             p.Text.Clear();
+            p.Textures.Clear();
             if (opts.Get("tags") != null)
                 p.Tags = opts.Get("tags").Split(',').Select(t => t.Trim()).Where(t => t.Length > 0).ToList();
 
@@ -256,8 +257,18 @@ namespace DCoTEMods
                 File.Copy(Path.Combine(Game.ModsDir(game), rel), dest, true);
                 Console.WriteLine("  texture " + rel);
             }
-            foreach (string rel in Textures.PackedReplaced(game))
-                Console.WriteLine($"  skipped {rel}: pictures inside .xbd/.naf files can't go in a pack yet");
+            // replaced pictures inside packed files: the picture itself (yours), never the game's file; the player's
+            // dcotemod encodes it into their own copy
+            string picsOut = Path.Combine(p.Folder, "textures");
+            if (Directory.Exists(picsOut))
+                Directory.Delete(picsOut, true);
+            if (!opts.Flag("no-textures"))
+                foreach (var (trel, tid) in Textures.PackedEntries(game))
+                {
+                    string saved = Textures.SavePicture(game, trel, tid, w.Root, Path.Combine(picsOut, trel, tid.ToString()));
+                    p.Textures.Add(new TextureReplace { File = trel, Id = tid, Image = saved });
+                    Console.WriteLine($"  texture {tid} of {trel}");
+                }
             if (Directory.Exists(p.FilesDir) && !Directory.EnumerateFileSystemEntries(p.FilesDir).Any())
                 Directory.Delete(p.FilesDir);
 
@@ -268,6 +279,8 @@ namespace DCoTEMods
                 p.Changes.Add($"Level {lv.Key}: {lv.Value.Count} prop{(lv.Value.Count == 1 ? "" : "s")} moved or copied");
             if (p.Text.Count > 0)
                 p.Changes.Add($"Text: {p.Text.Count} line{(p.Text.Count == 1 ? "" : "s")} changed");
+            foreach (var g in p.Textures.GroupBy(t => t.File, StringComparer.OrdinalIgnoreCase))
+                p.Changes.Add($"Textures replaced in {g.Key}: {g.Count()}");
             foreach (var e in p.Settings)
                 p.Changes.Add($"Setting {e.Xml}: {e.Path} = {e.Value}");
             foreach (string f in p.OverrideFiles())
@@ -278,7 +291,7 @@ namespace DCoTEMods
 
             p.Save();
             Console.WriteLine($"Exported '{p.Name}' to {folder}");
-            if (p.Scripts.Count + p.Settings.Count + p.OverrideFiles().Count + p.Levels.Count + p.Text.Count == 0)
+            if (p.Scripts.Count + p.Settings.Count + p.OverrideFiles().Count + p.Levels.Count + p.Text.Count + p.Textures.Count == 0)
                 Console.WriteLine("(it is empty: nothing was changed)");
             return 0;
         }

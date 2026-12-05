@@ -236,6 +236,28 @@ namespace DCoTEMods
             string rel = Rel(opts.Arg(1, "file"));
             int id = int.Parse(opts.Arg(2, "texture id"));
             string image = opts.Arg(3, "image (.png or .tga)");
+            var (pic, dest) = ReplaceOne(game, rel, id, image);
+            if (opts.Get("work") is string work)
+            {
+                string keep = Path.Combine(work, "textures", rel, id + Path.GetExtension(image).ToLowerInvariant());
+                Directory.CreateDirectory(Path.GetDirectoryName(keep));
+                if (!string.Equals(Path.GetFullPath(keep), Path.GetFullPath(image), StringComparison.OrdinalIgnoreCase))
+                    File.Copy(image, keep, true);
+            }
+            Console.WriteLine($"Replaced texture {id} of {rel} ({pic.Width}x{pic.Height} picture) in {dest}");
+            if (!rel.EndsWith(".xbd", StringComparison.OrdinalIgnoreCase) && !rel.EndsWith(".naf", StringComparison.OrdinalIgnoreCase)
+                && Game.HookLoadsPictures(game) == false)
+                Console.WriteLine("Note: the installed HD Patch is too old to load replaced menu pictures from the mods folder; install the latest CoCHD_Setup.exe.");
+            if (!Game.HasModsHook(game))
+                Console.WriteLine("Note: neither the HD Patch nor DCoTEHook is installed, so the game won't read the mods folder yet.");
+            return 0;
+        }
+
+        /// <summary>Replaces one texture with a picture (.png or .tga) in the copy in the mods folder (Game.ModsDir),
+        /// and lists it. Returns the picture and the copy written.</summary>
+        public static (RgbaImage Picture, string Dest) ReplaceOne(string game, string rel, int id, string image)
+        {
+            rel = Rel(rel);
             if (IsBmp(rel)) throw new ToolException("fonts can't be replaced here: each goes with a table of letter positions");
             var layout = Layout(game, rel);
             if (!layout.TryGetValue(id, out var at)) throw new ToolException($"{rel} has no texture {id}. Run 'dcotemod texture info {rel}'.");
@@ -269,20 +291,37 @@ namespace DCoTEMods
             string entry = rel + "|" + id;
             if (!list.Contains(entry, StringComparer.OrdinalIgnoreCase)) list.Add(entry);
             SaveChanged(game, list);
-            if (opts.Get("work") is string work)
+            return (pic, dest);
+        }
+
+        /// <summary>The replaced textures inside .xbd/.naf files: (file, texture id).</summary>
+        public static IEnumerable<(string Rel, int Id)> PackedEntries(string game) =>
+            Changed(game).Select(l => (Rel: Rel(l.Substring(0, l.LastIndexOf('|'))), Id: int.TryParse(l.Substring(l.LastIndexOf('|') + 1), out int i) ? i : -1))
+                .Where(e => e.Id >= 0 && Packed(e.Rel));
+
+        /// <summary>A replaced texture as the player made it, for a mod pack: the picture kept in the project if there
+        /// is one, else the texture read back from the mods folder's copy as a PNG. Returns the file written.</summary>
+        public static string SavePicture(string game, string rel, int id, string work, string destNoExt)
+        {
+            string kept = work == null ? null : Path.Combine(work, "textures", rel);
+            string pic = kept != null && Directory.Exists(kept)
+                ? Directory.GetFiles(kept, id + ".*").FirstOrDefault(f => f.EndsWith(".png", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".tga", StringComparison.OrdinalIgnoreCase))
+                : null;
+            Directory.CreateDirectory(Path.GetDirectoryName(destNoExt));
+            if (pic != null)
             {
-                string keep = Path.Combine(work, "textures", rel, id + Path.GetExtension(image).ToLowerInvariant());
-                Directory.CreateDirectory(Path.GetDirectoryName(keep));
-                if (!string.Equals(Path.GetFullPath(keep), Path.GetFullPath(image), StringComparison.OrdinalIgnoreCase))
-                    File.Copy(image, keep, true);
+                string dest = destNoExt + Path.GetExtension(pic).ToLowerInvariant();
+                File.Copy(pic, dest, true);
+                return dest;
             }
-            Console.WriteLine($"Replaced texture {id} of {rel} ({pic.Width}x{pic.Height} picture) in {dest}");
-            if (!rel.EndsWith(".xbd", StringComparison.OrdinalIgnoreCase) && !rel.EndsWith(".naf", StringComparison.OrdinalIgnoreCase)
-                && Game.HookLoadsPictures(game) == false)
-                Console.WriteLine("Note: the installed HD Patch is too old to load replaced menu pictures from the mods folder; install the latest CoCHD_Setup.exe.");
-            if (!Game.HasModsHook(game))
-                Console.WriteLine("Note: neither the HD Patch nor DCoTEHook is installed, so the game won't read the mods folder yet.");
-            return 0;
+            var layout = Layout(game, rel);
+            var (off, size) = layout[id];
+            byte[] data = File.ReadAllBytes(Effective(game, rel));
+            var span = new ReadOnlySpan<byte>(data, off, size);
+            var img = IsTga(rel) ? Tga.Decode(span) : Dds.Decode(span);
+            string png = destNoExt + ".png";
+            File.WriteAllBytes(png, Png.Encode(img, img.AlphaKind() != 0));
+            return png;
         }
 
         private static int Restore(string game, Options opts)

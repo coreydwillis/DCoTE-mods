@@ -1,4 +1,5 @@
-## Project > Export Mod Pack: turns your work (changed scripts, settings changes, replaced sounds) into a mod
+## Project > Export Mod Pack: turns your work (changed and new scripts, settings changes, replaced sounds and
+## textures, moved props, changed text) into a mod
 ## pack in <game>\mods\ModPacks\<id>, where the HD Patch launcher's Mods tab finds it. Changed scripts are saved
 ## as small find/replace edits, so the pack holds none of the game's own files.
 extends ConfirmationDialog
@@ -15,11 +16,23 @@ const SECTION := "pack"
 @onready var settings_box: CheckBox = %IncludeSettings
 @onready var sounds_box: CheckBox = %IncludeSounds
 @onready var enable_box: CheckBox = %EnableAfter
+var levels_box: CheckBox
+var textures_box: CheckBox
 @onready var summary: Label = %Summary
 
 
 func _ready() -> void:
 	add_to_group("export_pack")
+	# moved props and text, and textures inside the game's packed files: both rebuilt on the player's own copy
+	levels_box = CheckBox.new()
+	levels_box.text = "Moved props and changed text"
+	levels_box.tooltip_text = "Your prop moves and copies (Levels) and changed lines (Text), as numbers and words: the player's dcotemod rebuilds the level files"
+	textures_box = CheckBox.new()
+	textures_box.text = "Replaced textures"
+	textures_box.tooltip_text = "Your pictures for the textures you replaced: the player's dcotemod encodes them into their own copy of the game's files"
+	for b in [textures_box, levels_box]:
+		b.button_pressed = true
+		sounds_box.add_sibling(b)
 	get_ok_button().text = "Export"
 	confirmed.connect(_export)
 	name_edit.text_changed.connect(func(_t: String) -> void: _update())
@@ -118,6 +131,10 @@ func _export() -> void:
 		args.append("--no-settings")
 	if not sounds_box.button_pressed:
 		args.append("--no-sounds")
+	if not levels_box.button_pressed:
+		args.append("--no-levels")
+	if not textures_box.button_pressed:
+		args.append("--no-textures")
 	Global.run(args + Global.game_args() + Global.work_args(), _on_exported.bind(id))
 
 

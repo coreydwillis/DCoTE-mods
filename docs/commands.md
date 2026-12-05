@@ -64,7 +64,7 @@ See [mod-packs.md](mod-packs.md) for the format. `--game <dir>` picks the game f
 | `dcotemod mods apply` | Writes the enabled packs into `<game>\mods`, rebuilding the scripts they edit or add and the levels whose props they move or whose text they change. The launcher runs this on Play |
 | `dcotemod mods clear` | Removes what the last apply wrote to `mods\` |
 | `dcotemod pack new <id> [--name N]` | Makes an empty pack to write by hand |
-| `dcotemod pack export --name N [--work W] [--id I] [--version V] [--author A] [--description D] [--attribution C] [--made-with T] [--tags a,b] [--new-game] [--no-scripts] [--no-settings] [--no-sounds] [--no-levels] [--out DIR]` | Makes a pack from your work: changed scripts as find/replace edits, new scripts whole, settings changes, replaced sounds and loose pictures, and (unless `--no-levels`) moved and copied props and changed text. `--attribution` is the credits text. The pack also gets a `changes` list made from what it holds, the tool (`--made-with`) and the date. It goes to `<game>\mods\ModPacks\<id>` unless `--out` is given |
+| `dcotemod pack export --name N [--work W] [--id I] [--version V] [--author A] [--description D] [--attribution C] [--made-with T] [--tags a,b] [--new-game] [--no-scripts] [--no-settings] [--no-sounds] [--no-levels] [--no-textures] [--out DIR]` | Makes a pack from your work: changed scripts as find/replace edits, new scripts whole, settings changes, replaced sounds and loose pictures, your pictures for textures inside packed files (unless `--no-textures`), and (unless `--no-levels`) moved and copied props and changed text. `--attribution` is the credits text. The pack also gets a `changes` list made from what it holds, the tool (`--made-with`) and the date. It goes to `<game>\mods\ModPacks\<id>` unless `--out` is given |
 
 ## Settings XMLs
 
@@ -155,7 +155,7 @@ number of mip levels, so the file keeps its exact size and layout. The game's ow
 copy is written to `<game>\mods\<file>`, which the HD Patch's hook (or DCoTEHook) makes the game read instead. Without
 one of those hooks a replacement has no effect, and dcotemod says so. The replaced ids are listed in
 `<game>\mods\.dcotemod-textures.txt`. With `--work`, the picture is also kept in the work folder under `textures\`.
-Mod packs can't carry textures yet.
+Mod packs carry replaced textures: a loose picture as a file, and a texture inside a `.pc.xbd` or `.pc.naf` as your picture, which the player's dcotemod encodes into their own copy.
 
 `dcotemod texture users <file>` lists, for each texture of a level's object file or level geometry, the props and
 characters that use it (`common.pc.xbd` reads every level).
@@ -175,7 +175,7 @@ Subtitles, item descriptions and the other on-screen lines are in text tables in
 An edit rewrites the English table of every archive that has the line, and writes those archives to
 `<game>\mods\Resources\Xbox`; the game's own files are not changed. The changed lines are listed in
 `<game>\mods\.dcotemod-text.json` (and, with `--work`, in the work folder's `text.json`). Only Windows-1252
-characters can be shown by the game. Mod packs can't carry text yet.
+characters can be shown by the game. Mod packs carry changed text (`"text"` in [mod-packs.md](mod-packs.md)).
 
 ## Low level
 

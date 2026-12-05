@@ -240,13 +240,19 @@ namespace DCoTEMods
         /// <summary>The level archives with the packs' moved props and changed text: dcotemod model move and text set
         /// write them from lists in the mods folder, so here they read lists in outDir instead and write there.</summary>
         public IList<string> BuildLevels(IDictionary<string, IDictionary<string, double[]>> moves, IDictionary<int, string> text,
-                                         string outDir, Action<string> log)
+                                         IList<TextureReplace> textures, string outDir, Action<string> log)
         {
             Directory.CreateDirectory(outDir);
             string before = Game.ModsOverride;
             Game.ModsOverride = outDir;
             try
             {
+                // pictures first: moved pieces and room parts are written over the copies they make, keeping them
+                foreach (var t in textures)
+                {
+                    Textures.ReplaceOne(game, t.File, t.Id, t.Image);
+                    log($"  texture {t.Id} of {t.File}");
+                }
                 PropMoves.SaveList(game, moves);
                 GameText.SaveList(game, text);
                 int n = GameText.WriteAll(game);
@@ -260,7 +266,7 @@ namespace DCoTEMods
                 GameText.SaveList(game, new Dictionary<int, string>());
                 var r = Directory.GetFiles(outDir, "*", SearchOption.AllDirectories)
                     .Select(f => Paths.Relative(outDir, f)).Where(f => !Path.GetFileName(f).StartsWith(".")).ToList();
-                log($"Levels: {moves.Count} with moved props, {text.Count} text line(s), {r.Count} file(s).");
+                log($"Levels: {moves.Count} with moved props, {text.Count} text line(s), {textures.Count} texture(s), {r.Count} file(s).");
                 return r;
             }
             finally
