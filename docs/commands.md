@@ -61,10 +61,10 @@ See [mod-packs.md](mod-packs.md) for the format. `--game <dir>` picks the game f
 | `dcotemod mods [list]` | Lists the packs in `<game>\mods\ModPacks`; `[x]` marks the ones that are on |
 | `dcotemod mods enable\|disable <id>...` | Turns packs on or off |
 | `dcotemod mods move <id> up\|down\|<position>` | Changes the order; a later pack wins when two change the same thing |
-| `dcotemod mods apply` | Writes the enabled packs into `<game>\mods`, rebuilding the scripts they edit. The launcher runs this on Play |
+| `dcotemod mods apply` | Writes the enabled packs into `<game>\mods`, rebuilding the scripts they edit or add and the levels whose props they move or whose text they change. The launcher runs this on Play |
 | `dcotemod mods clear` | Removes what the last apply wrote to `mods\` |
 | `dcotemod pack new <id> [--name N]` | Makes an empty pack to write by hand |
-| `dcotemod pack export --name N [--work W] [--id I] [--version V] [--author A] [--description D] [--attribution C] [--made-with T] [--tags a,b] [--new-game] [--no-scripts] [--no-settings] [--no-sounds] [--no-levels] [--out DIR]` | Makes a pack from your work: changed scripts as find/replace edits, settings changes, and replaced sounds. `--attribution` is the credits text. The pack also gets a `changes` list made from what it holds, the tool (`--made-with`) and the date. It goes to `<game>\mods\ModPacks\<id>` unless `--out` is given |
+| `dcotemod pack export --name N [--work W] [--id I] [--version V] [--author A] [--description D] [--attribution C] [--made-with T] [--tags a,b] [--new-game] [--no-scripts] [--no-settings] [--no-sounds] [--no-levels] [--out DIR]` | Makes a pack from your work: changed scripts as find/replace edits, new scripts whole, settings changes, replaced sounds and loose pictures, and (unless `--no-levels`) moved and copied props and changed text. `--attribution` is the credits text. The pack also gets a `changes` list made from what it holds, the tool (`--made-with`) and the date. It goes to `<game>\mods\ModPacks\<id>` unless `--out` is given |
 
 ## Settings XMLs
 
@@ -114,13 +114,18 @@ holds the game's art: keep it on your own PC and don't share it.
 | `dcotemod level info <level>` | Prints the rooms with their shape and triangle counts, and the number of textures |
 | `dcotemod level export <level> [--out F] [--rooms 1,2] [--no-objects] [--no-textures] [--unmoved] [--scale S]` | Writes the level's rooms, and the props placed in it, to one `.glb`. `--rooms` keeps only the rooms with those numbers. `--unmoved` places the props where the game has them, not where `model move` put them. `--scale` defaults to 0.01, which gives metres |
 | `dcotemod level textures <level> --out DIR` | Saves the level's textures as PNG files |
-| `dcotemod model list [<archive>]` | Lists the object archives (`Resources\Xbox\*.xbd`), or the objects in one |
+| `dcotemod level collision <LEVEL> [--points]` | What the level's collision chunk (`PHYS`) holds: counts and bounds; `--points` prints every collision vertex, X,Y,Z in metres |
+| `dcotemod level names <LEVEL>` | The game's names for the level's doors, pickups and other dynamic objects (the `DOBS` chunk): the prop or item id, the kind and the name, tab separated |
+| `dcotemod model list [<archive>] [--all]` | Lists the object archives (`Resources\Xbox\*.xbd`), or the objects in one; a character line ends with its class and variant, which `CreateModel` asks for. `common` is the archive every level shares (weapons, the player's arm); `--all` lists it too |
 | `dcotemod model export <archive> <n,n\|all> [--out F] [--no-textures] [--scale S]` | Writes some or all of an archive's objects to a `.glb` |
 | `dcotemod model move <level> <n>[.k] [--by X,Y,Z] [--turn DEG] [--scale F]` | Moves prop n (or its item k) by X,Y,Z metres (Z up), turns it about its middle and scales it, adding to earlier moves; written to the level's copy in the mods folder. An item of a moved prop moves with the prop |
-| `dcotemod model move <level> <n>[.k] --set X,Y,Z,DEG[,F]` | Sets the whole move at once, replacing an earlier one (what the Levels screen uses) |
+| `dcotemod model move <level> <n>[.k] --set X,Y,Z,DEG[,F[,TILT,ROLL]]` | Sets the whole move at once, replacing an earlier one (what the Levels screen uses). TILT and ROLL turn it about the game's X and Y |
+| `dcotemod model move <level> R<r>[.p] ...` / `<n>.<k>/<p> ...` | Moves a whole room or one part of it (see `places --rooms`), or one piece of an item (see `places --pieces`). Room parts are written into copies of the level geometry, pieces into the level's `.pc.xbd` copy |
+| `dcotemod model move <level> C<n>-<k> --set ...` | Copy k of prop n: a second copy of the whole prop, placed by its move from where prop n is. A zero move keeps it, on top of the original; `--reset` deletes it. The copy has no collision of its own |
 | `dcotemod model move <level> <n> --reset` / `--all` | Puts one prop, or every prop of the level, back |
 | `dcotemod model moves [--json]` | Lists the moved props |
-| `dcotemod model places <LEVEL> [--moved]` | Where each group and each placed item of a level is: its number (`2` for a group, `2.546` for an item of it), middle X,Y,Z and size W,D,H in metres, as the game has it (`--moved`: in the mods folder's copy), its parts, and the meshes it draws (as `level export` names them) |
+| `dcotemod model places <LEVEL> [--moved] [--rooms] [--pieces]` | Where each group and each placed item of a level is: its number (`2` for a group, `2.546` for an item of it), middle X,Y,Z and size W,D,H in metres, as the game has it (`--moved`: in the mods folder's copy), its parts, and the meshes it draws (as `level export` names them). `--rooms` adds each room (`R3`) and room part (`R3.12`), `--pieces` the separate pieces of items that draw several things (`4.62/1`) |
+| `dcotemod model tree <LEVEL> <n>[.k]` | The nodes of a prop or item, indented under their parents, with what each draws |
 
 Objects with a skinned body (characters and creatures) export with that body misshapen at the origin, because the
 bones are not read yet; their rigid parts come out where they belong.

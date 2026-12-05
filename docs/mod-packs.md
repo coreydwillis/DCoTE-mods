@@ -63,7 +63,7 @@ a pack, zip its folder; the player unzips it into their own `mods\ModPacks` fold
 
 | Field | Meaning |
 |---|---|
-| `format` | 1. A pack with a higher number is refused by older tools. |
+| `format` | 1, or 2 when the pack adds scripts, moves props or changes text. A pack with a higher number is refused by older tools. |
 | `id` | The folder name. Lower case letters, digits and dashes. |
 | `name`, `version`, `author`, `description` | Shown on the launcher's Mods tab. `description` can be a string or an array of lines. |
 | `attribution` | Credits: whose work the mod uses or builds on, and their licenses. Written by the mod's author (Project Settings in Studio). Shown on the Mods tab. |
@@ -104,8 +104,29 @@ Applying script edits needs `dcotemod.exe`. It is the only tool that can decompi
 4. It writes them to `mods\Scripts\`.
 
 The bundles built for a set of edits are cached. Applying the same packs again takes well under a second. The
-launcher runs `dcotemod.exe` for packs that edit scripts. It uses the path that `dcotemod` records in
+launcher runs `dcotemod.exe` for packs that edit or add scripts, move props or change text. It uses the path that `dcotemod` records in
 `modpacks.json` each time it runs, or a `dcotemod.exe` placed in `Engine\` or `mods\ModPacks\`.
+
+A script the game doesn't have (one the Mod Studio's Add menu made, for example) is written whole, as one `append`
+edit, with `"new": true`. It is compiled and added to the bundle whose scripts share the most of its folder, for that
+build only:
+
+```json
+{ "file": "scripts/01_house/dcote/GuardSpawn.hfs", "new": true, "edits": [ { "op": "append", "text": ["..."] } ] }
+```
+
+### Moved props and text
+
+```json
+"levels": { "01_HOUSE": { "3.1231": [0, 0, 100, 90], "C4-1": [200, 0, 0, 0, 1, 0, 0] } },
+"text": { "76": "A new line of text" }
+```
+
+`levels` holds the moves of `dcotemod model move`, by level and prop id (`n`, `n.k`, `R3.12`, `4.62/1` or a copy
+`C4-1`): X, Y, Z in game units (centimetres), the turn in degrees, then optionally the scale, and the tilt and roll.
+`text` holds changed on-screen lines by id. Applying them needs `dcotemod.exe`: it writes the level archives from the
+player's own copy of the game, so no game file is ever in a pack. A later pack's move of the same prop, or change of
+the same line, wins. The player's own moves and text (the lists in `mods\`) are not touched.
 
 ### Settings
 

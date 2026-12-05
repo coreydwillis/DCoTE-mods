@@ -115,7 +115,8 @@ An `.xbd` file is a chunk archive:
 
 Each chunk is a 4-byte signature, stored reversed, a u32 size and the data. A level archive has `RESL`, `DYNL`, `LNGL`,
 `CHAR`, `DOBS` and `PHYS`; `common.xbd` has `RESC`, `DYNC`, `SHDR`, `ARMS` and `LNGC`. The exporter reads `DYNL`, the
-level's placed props. `LNGL` and `LNGC` hold the game's text; see [language-tables.md](language-tables.md).
+level's placed props, and `DYNC`, which has the same layout and holds the objects every level shares (the weapons as
+the player holds them, the player's arm, the ammunition box, the health screen's body). `LNGL` and `LNGC` hold the game's text; see [language-tables.md](language-tables.md).
 
 ### `DYNL`
 
@@ -158,6 +159,61 @@ A texture id in an object's texture set names one of three lists:
 | 20000 and up | `id - 20000` in the level's `<LEVEL>.pc.xbd` |
 | Below 20000 | `id` in `common.pc.xbd`, shared by every level |
 
+`common.xbd`'s own objects (`DYNC`) use different ids for `common.pc.xbd`: from 112 up, given out by the game as it
+loads them. The ids they use, in order, are the file's first textures (the player's arm is 0 and its bump map 1). A
+one-id gap is a texture no object names; a wider gap is ids given to something else. Checked by eye on every weapon.
+
+### Copies of props
+
+`dcotemod model move <LEVEL> C<n>-<k>` adds a copy of prop n at the end of `DYNL`: the prop's record from the game's
+own chunk with every node matrix moved, so it draws the same shapes from the same vertex buffers. The chunk's object
+count and size grow; nothing else in the archive points into `DYNL` (a chunk carries its own size and the archive has
+no total). `DOBS` and `PHYS` don't know the copy, so it has no collision of its own and no script can find it.
+
+### Rooms in parts, items in pieces
+
+A room is one block of scenery whose tri-shapes share vertex buffers, and some prop items draw several separate things
+with one shape. Both are split into connected parts: triangles that share vertices (or vertices at the same place),
+with small parts whose boxes touch joined into one. Parts are numbered from the game's own geometry, so the numbers
+stay the same after a move: `R3.12` is part 12 of room 3, `4.62/1` piece 1 of item 4.62. Moving a room part rewrites
+its vertices in a copy of `NifExport.pc.naf` and the bounding spheres in a copy of `NifExport.naf` (the game culls by
+them); moving a piece rewrites its vertices in the level's `.pc.xbd` copy and the shape's middle and radius in the
+`.xbd` copy. A vertex buffer two shapes share is pooled: such a shape is left alone, so moving one never moves the
+other.
+
+### `DOBS`: dynamic objects
+
+A u32 version (2) and a count, then that many entries of 260 bytes: a name of up to 256 bytes, zero padded, and a u32
+number. Then a u32 size, the count again, and a record per object. Among a record's bytes is the text
+`DOB(KIND){NAME}`, such as `DOB(DOOR){...}`, followed by properties of 16 bytes each: u32 12, u32 key, u32 type, u32
+value. Key 101 with type 4 is the id of the `DYNL` node the object is drawn with; dcotemod maps it to the prop or item
+that holds the node (`dcotemod level names`). The kinds seen: `DOOR`, `FAKEDOOR`, `MAXPICKUP`, `STATICPHYSICS`,
+`GLASSSHATTER`, `CORONA`, `SCENERYMORPH`, `ANIMATEDUV`, `TAGGEDGEOMETRY`, `CLOTH`, `LADDER`, `LIGHTBEAM`,
+`LIGHTCONE`, `HEATHAZE`, `ELDERSIGN`, `WATERPATCH`, `ANIMATEDREACHTARGET`, `ANIMATEDREACHTARGETMULTI`,
+`PLAYERARMSANDCAMERA`, `FLOCK` and `PARTICLESYSTEMSTORE`. The other properties (sounds, scripts, positions) are not read
+yet. All levels together name 949 props and items this way.
+
+### Collision: `PHYS`
+
+| Field | Type | Notes |
+|---|---|---|
+| version | u32 | 1 |
+| (unknown) | float | 2.9 in every level |
+| A | u32 | |
+| triangles | u32 | |
+| pairs | u32 | P |
+| B | u32 | |
+| pairs | u32 × 2 × P | |
+| vertices | u32 | V |
+| vertex size | u32 | 12 |
+| vertices | float × 3 × V | centimetres, Z up |
+| bounds | float × 6 | max, then min |
+| end | u32 | `0xFFFFFFFF` |
+
+Then the triangles and a tree over them, bit-packed (about 13 bytes a triangle, not aligned, no plain index lists),
+not worked out yet. So the Studio shows where collision is (its vertices) but cannot change it: moving a vertex would
+leave the tree's boxes where they were, and new collision would need the packing.
+
 ### Resources: `<LEVEL>.pc.xbd`
 
 A sequence of entries with no header:
@@ -171,4 +227,4 @@ A sequence of entries with no header:
 - The skinned vertex layout (36 bytes) is partly known: position, normal, bone indexes and weights, then texture
   coordinates. Characters in `CHAR` are not converted yet.
 - The unknown fields above, the portal planes, and the blocks the exporter skips.
-- `DOBS` and `PHYS` (likely destructible objects and physics).
+- The rest of a `DOBS` record (sounds, scripts, positions), and the packed triangles and tree of `PHYS`.

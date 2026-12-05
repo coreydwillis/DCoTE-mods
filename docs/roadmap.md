@@ -95,8 +95,8 @@ A level's `.xbd` in `Resources\Xbox` is a chunk archive (see [levels-and-objects
 | `DYNL` | 1.0 MB | The props: node trees and meshes | Read (Models screen) |
 | `LNGL` | 57 KB | The level's text | Read and written (`dcotemod text`) |
 | `CHAR` | 444 KB | The characters: skeleton, skinned meshes | Read (Models screen) |
-| `DOBS` | 346 KB | Dynamic objects by name: doors, triggers, physics props, spawn and sound points | Names found, rest not read |
-| `PHYS` | 141 KB | Physics: by its name and its float data, most likely collision shapes | Not read yet |
+| `DOBS` | 346 KB | Dynamic objects by name: doors, triggers, physics props, spawn and sound points | Kinds, names and their `DYNL` node read (`dcotemod level names`); the other properties not yet |
+| `PHYS` | 141 KB | The level's collision mesh | Header and vertices read (`dcotemod level collision`, View > Collision Points); the packed triangles and tree not yet |
 
 The level geometry itself (rooms, walls, floors) is in `Backgrounds\<LEVEL>\NifExport.naf` and `.pc.naf`, with
 `PVS.txt` and `PLS.txt` (which rooms see and light which), `rooms.txt` and `banks.inf`.
@@ -109,7 +109,9 @@ The level geometry itself (rooms, walls, floors) is in `Backgrounds\<LEVEL>\NifE
 | Moving props in a level | 🧪 | Built: `dcotemod model move`, and the Levels screen's handles (move, turn, scale) | Look in game: does it draw, in which rooms, and does its collision follow |
 | Rebuilding a level's baked lighting after moving props | 🛠 | Possible in stages: the lighting is plain data that can be rewritten in place, but the game ships no light positions | A contact shadow under a moved prop first, then lights fitted from the existing bake |
 | Markers for where scripts place things | 🧪 | Built: the Levels screen reads `MakePoint` positions from the level's scripts | Check in game that a marker stands where the character appears |
-| Moving doors, triggers, spawn points | ❓ | Unknown until `DOBS` is decoded | Decode the data after the `DOBS` name table |
+| Moving doors, triggers, spawn points | 🧪 | Doors and other named objects are props or items (their `DOBS` node is known), so they move like any prop; spawn and sound points move by dragging their script markers, which rewrites the `MakePoint` | Check in game that a moved door still opens where it is drawn |
+| Adding characters, sounds and prop copies | 🧪 | Built: the Levels screen's Add menu writes the spawn or sound scripts and the `RunScript` line; prop copies are appended to `DYNL` | Check in game; copies have no collision |
+| Editing collision | ❓ | Vertices read; the packed triangles and tree are not | Decode the `PHYS` packing, then rewrite vertices and the tree's boxes together |
 | Placing things with scripts | ✅ | Possible today | Scripts spawn characters at named points, open doors, move cameras |
 | Hit boxes and collision | ❓ | Possibly, by editing values in place | Grow one bone record in `CHAR` and test shots |
 | Editing walls and floors | 🛠 | Not realistic in place | Would need a level compiler |
