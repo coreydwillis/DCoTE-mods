@@ -6,10 +6,11 @@ extends VBoxContainer
 enum FileMenu { SAVE, SAVE_ALL, RELOAD, CLOSE, CLOSE_ALL, SHOW_IN_FILESYSTEM, COPY_PATH }
 enum EditMenu { UNDO, REDO, CUT, COPY, PASTE, SELECT_ALL, TOGGLE_COMMENT, DUPLICATE, COMPLETE }
 enum SearchMenu { FIND, FIND_NEXT, FIND_PREVIOUS, REPLACE, FIND_IN_FILES, SEARCH_FUNCTIONS }
-enum GotoMenu { GOTO_LINE }
+enum GotoMenu { GOTO_LINE, NEXT_CHANGE, PREVIOUS_CHANGE }
 
 const MAX_RESULTS := 2000
 const SCRIPT_ICON := preload("res://assets/graphics/icons/godot/Script.svg")
+const ScriptDiff := preload("res://src/UI/MainScreens/ScriptEditor/ScriptDiff.gd")
 
 ## Open scripts: rel -> {"editor": CodeEdit, "crlf": bool, "dirty": bool}
 var docs := {}
@@ -19,6 +20,11 @@ var functions: PackedStringArray = []
 var _search_thread: Thread
 var context: HBoxContainer   # the links of the caret's line (ScriptContext)
 var _search_cancel := false
+var _diff_timer: Timer          # compares the edited scripts with the game's a moment after typing stops
+var _diff_pending := {}          # rel -> true: compare again when the timer fires
+var _originals_running := false
+var _peek: PopupPanel            # a change's game lines, from a click on its bar
+var _changes_label: Label        # "3 changes", beside the caret position
 
 @onready var script_list: ItemList = %ScriptList
 @onready var script_filter: LineEdit = %ScriptFilter
@@ -41,6 +47,14 @@ func _ready() -> void:
 	context.editor = self
 	context.visible = false
 	var bar := file_status.get_parent()
+	file_status.clip_text = true
+	file_status.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	file_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_changes_label = Label.new()
+	_changes_label.mouse_filter = Control.MOUSE_FILTER_STOP
+	_changes_label.add_theme_color_override("font_color", ScriptDiff.CHANGED_COLOR.lightened(0.25))
+	bar.add_child(_changes_label)
+	bar.move_child(_changes_label, caret_label.get_index())
 	bar.get_parent().add_child(context)
 	bar.get_parent().move_child(context, bar.get_index())
 	Global.save_all_scripts = save_all
@@ -71,6 +85,17 @@ func _ready() -> void:
 	%FunctionDialog.confirmed.connect(_find_function_uses)
 	%FunctionList.item_activated.connect(_on_function_activated)
 	Global.settings_changed.connect(_on_settings_changed)
+	Global.script_status_changed.connect(_find_bases)
+	_diff_timer = Timer.new()
+	_diff_timer.one_shot = true
+	_diff_timer.wait_time = 0.3
+	_diff_timer.timeout.connect(func() -> void:
+		for rel: String in _diff_pending:
+			if docs.has(rel):
+				docs[rel]["diff"].update()
+		_diff_pending.clear()
+		_update_status())
+	add_child(_diff_timer)
 	_load_functions()
 	_update_status()
 
@@ -91,6 +116,9 @@ func _on_settings_changed(key: String) -> void:
 	elif key.begins_with("script_"):
 		for rel in docs:
 			apply_editor_settings(docs[rel]["editor"])
+			if key == "script_show_changes":
+				docs[rel]["diff"].update()
+		_update_status()
 
 
 static func _shortcut(action: String) -> Shortcut:
@@ -152,7 +180,20 @@ func _setup_menus() -> void:
 
 	var g: PopupMenu = get_node("%Go To")
 	_menu_item(g, "Go to Line...", GotoMenu.GOTO_LINE, "goto_line")
-	g.id_pressed.connect(func(_id: int) -> void: _show_goto())
+	g.add_separator()
+	g.add_item("Next Change", GotoMenu.NEXT_CHANGE, KEY_MASK_ALT | KEY_F5)
+	g.add_item("Previous Change", GotoMenu.PREVIOUS_CHANGE, KEY_MASK_ALT | KEY_MASK_SHIFT | KEY_F5)
+	g.set_item_tooltip(g.get_item_index(GotoMenu.NEXT_CHANGE), "The next place where this script differs from the game's")
+	g.id_pressed.connect(_on_goto_menu)
+
+
+func _on_goto_menu(id: int) -> void:
+	if id == GotoMenu.NEXT_CHANGE:
+		goto_change(1)
+	elif id == GotoMenu.PREVIOUS_CHANGE:
+		goto_change(-1)
+	else:
+		_show_goto()
 
 
 # ---- opening and showing ------------------------------------------------------------------------
@@ -206,8 +247,11 @@ func _load(rel: String) -> bool:
 	ed.caret_changed.connect(_update_caret)
 	ed.caret_changed.connect(func() -> void: context.queue_refresh())
 	ed.code_completion_requested.connect(_on_completion.bind(ed))
-	docs[rel] = {"editor": ed, "crlf": text.contains("\r\n"), "dirty": false}
+	var diff := ScriptDiff.new(ed)
+	diff.on_click = _show_change.bind(rel)
+	docs[rel] = {"editor": ed, "crlf": text.contains("\r\n"), "dirty": false, "diff": diff}
 	order.append(rel)
+	_find_base(rel)
 	_fill_list()
 	return true
 
@@ -308,6 +352,8 @@ func _on_list_clicked(index: int, _pos: Vector2, button: int) -> void:
 
 
 func _on_text_changed(rel: String) -> void:
+	_diff_pending[rel] = true
+	_diff_timer.start()
 	if not docs[rel]["dirty"]:
 		docs[rel]["dirty"] = true
 		_fill_list()
@@ -320,6 +366,7 @@ func _update_status() -> void:
 	if not docs.has(current):
 		file_status.text = ""
 		caret_label.text = ""
+		_changes_label.text = ""
 		return
 	var d: Dictionary = docs[current]
 	var parts := PackedStringArray([current])
@@ -328,6 +375,12 @@ func _update_status() -> void:
 		parts.append("unsaved")
 	elif mark != "":
 		parts.append("changed since extracting" if mark == "modified" else "new script")
+	var diff: ScriptDiff = d["diff"]
+	_changes_label.text = ""
+	if diff.has_base and Global.get_setting("script_show_changes", "true") != "false" and not diff.hunks.is_empty():
+		_changes_label.text = "%d change%s   " % [diff.hunks.size(), "" if diff.hunks.size() == 1 else "s"]
+		_changes_label.tooltip_text = "From the game's script: %s. Go To > Next Change (Alt+F5) steps through them; click a coloured bar beside the line numbers to see the game's lines" % diff.summary()
+	file_status.tooltip_text = "   |   ".join(parts + PackedStringArray(["Windows-1252", "CRLF" if d["crlf"] else "LF"]))
 	parts.append("Windows-1252")
 	parts.append("CRLF" if d["crlf"] else "LF")
 	file_status.text = "   |   ".join(parts)
@@ -337,6 +390,203 @@ func _update_caret() -> void:
 	var ed := _editor()
 	if ed:
 		caret_label.text = "%d : %d" % [ed.get_caret_line() + 1, ed.get_caret_column() + 1]
+
+
+# ---- what changed from the game's script ---------------------------------------------------------
+
+## The game's own text of an open script, to compare with: the script on disk while it is unchanged, nothing for a
+## new script, else the game's copy (dcotemod originals, for every changed script at once).
+func _find_base(rel: String) -> void:
+	if not Global.script_status_known or not docs.has(rel):
+		return
+	var diff: ScriptDiff = docs[rel]["diff"]
+	if diff.has_base:
+		return
+	match Global.modified.get(rel, ""):
+		"":
+			diff.set_base(TextCodec.decode_1252(FileAccess.get_file_as_bytes(Global.work_dir().path_join(rel))))
+		"new":
+			diff.set_base("")
+		_:
+			var f := _originals_dir().path_join(rel)
+			if FileAccess.file_exists(f):   # the game's text does not change: one written before still holds
+				diff.set_base(TextCodec.decode_1252(FileAccess.get_file_as_bytes(f)))
+			else:
+				_run_originals()
+	_update_status()
+	if Global.cmd_arg("diff-test") != "":
+		_diff_test.call_deferred()
+
+
+var _diff_tested := false
+
+
+## --diff-test=1 (testing): in the open script, adds two lines near the top and takes one out lower down (unsaved),
+## prints the changes, goes to the next one and opens its panel; --diff-test=revert also puts each back in turn.
+func _diff_test() -> void:
+	if _diff_tested or not docs.has(current) or not docs[current]["diff"].has_base:
+		return
+	_diff_tested = true
+	var ed := _editor()
+	var diff: ScriptDiff = docs[current]["diff"]
+	print("test diff base: ", diff.hunks, " ", diff.summary())
+	ed.insert_text("// added one
+// added two
+", 3, 0)
+	ed.remove_text(20, 0, 21, 0)
+	diff.update()
+	print("test diff edited: ", diff.hunks, " ", diff.summary())
+	ed.set_caret_line(0)
+	goto_change(1)
+	print("test diff next change at line ", ed.get_caret_line() + 1)
+	if Global.cmd_arg("diff-test") == "revert":
+		while not diff.hunks.is_empty():
+			diff.revert(0)
+		print("test diff reverted: ", diff.hunks, " same as the game: ", ed.text.split("
+") == diff.base)
+		ed.undo()
+		diff.update()
+		print("test diff undo: ", diff.hunks)
+	_update_status()
+	await get_tree().process_frame
+	_show_change(diff.hunks.size() - 1, current)   # the last: a changed line, with the game's text
+	await get_tree().create_timer(0.5).timeout
+	print("test diff panel: ", _peek.visible, " ", _peek.position, " ", _peek.size, " embedded ", _peek.is_embedded())
+	if Global.cmd_arg("screenshot") != "":
+		_peek.get_texture().get_image().save_png(Global.cmd_arg("screenshot").get_basename() + "_peek.png")
+
+
+func _find_bases() -> void:
+	for rel: String in docs:
+		_find_base(rel)
+
+
+func _originals_dir() -> String:
+	return Global.work_dir().path_join(".dcotemod/originals")
+
+
+func _run_originals() -> void:
+	if _originals_running:
+		return
+	_originals_running = true
+	var ok := Global.run(PackedStringArray(["originals", "--out", _originals_dir()]) + Global.work_args(), func(_code: int, _o: String) -> void:
+		_originals_running = false
+		for rel: String in docs:
+			var diff: ScriptDiff = docs[rel]["diff"]
+			var f := _originals_dir().path_join(rel)
+			if not diff.has_base and Global.modified.get(rel, "") == "modified" and FileAccess.file_exists(f):
+				diff.set_base(TextCodec.decode_1252(FileAccess.get_file_as_bytes(f)))
+		_update_status()
+		if Global.cmd_arg("diff-test") != "":
+			_diff_test.call_deferred(), true)
+	if not ok:
+		_originals_running = false
+		get_tree().create_timer(0.5).timeout.connect(_find_bases)   # dcotemod is busy: ask again shortly
+
+
+## Moves the caret to the next (1) or previous (-1) change in the open script.
+func goto_change(step: int) -> void:
+	var ed := _editor()
+	if ed == null:
+		return
+	var diff: ScriptDiff = docs[current]["diff"]
+	if diff.hunks.is_empty():
+		Global.log_message("%s has no changes from the game's script." % current.get_file())
+		return
+	var line := ed.get_caret_line()
+	var pick := -1
+	if step > 0:
+		for i in diff.hunks.size():
+			if diff.hunks[i][2] > line:
+				pick = i
+				break
+		if pick < 0:
+			pick = 0   # round to the first
+	else:
+		for i in range(diff.hunks.size() - 1, -1, -1):
+			if diff.hunks[i][2] + maxi(diff.hunks[i][3], 1) - 1 < line:
+				pick = i
+				break
+		if pick < 0:
+			pick = diff.hunks.size() - 1
+	var to := mini(diff.hunks[pick][2], ed.get_line_count() - 1)
+	ed.deselect()
+	ed.set_caret_line(to)
+	ed.set_caret_column(0)
+	ed.center_viewport_to_caret()
+	_update_caret()
+
+
+## A change's game lines in a small panel by its bar, with Put Back and the next and previous change.
+func _show_change(i: int, rel: String) -> void:
+	if not docs.has(rel):
+		return
+	var diff: ScriptDiff = docs[rel]["diff"]
+	if i < 0 or i >= diff.hunks.size():
+		return
+	if _peek:
+		_peek.queue_free()
+	var ed: CodeEdit = docs[rel]["editor"]
+	var h: Array = diff.hunks[i]
+	var sc := Global.ui_scale()
+	_peek = PopupPanel.new()
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", int(6 * sc))
+	_peek.add_child(box)
+	var head := HBoxContainer.new()
+	box.add_child(head)
+	var title := Label.new()
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.text = ("Change %d of %d: " % [i + 1, diff.hunks.size()]) + (
+		"%d line%s added" % [h[3], "" if h[3] == 1 else "s"] if h[1] == 0
+		else "%d line%s removed" % [h[1], "" if h[1] == 1 else "s"] if h[3] == 0
+		else "%d line%s changed (the game had %d)" % [h[3], "" if h[3] == 1 else "s", h[1]])
+	head.add_child(title)
+	for b: Array in [["Previous", -1], ["Next", 1]]:
+		var nb := Button.new()
+		nb.text = b[0]
+		nb.flat = true
+		nb.disabled = diff.hunks.size() < 2
+		var to: int = (i + b[1] + diff.hunks.size()) % diff.hunks.size()
+		nb.pressed.connect(func() -> void:
+			ed.set_caret_line(mini(diff.hunks[to][2], ed.get_line_count() - 1))
+			ed.center_viewport_to_caret()
+			_show_change.call_deferred(to, rel))
+		head.add_child(nb)
+	var old := diff.old_lines(i)
+	var view := TextEdit.new()
+	view.editable = false
+	view.text = "\n".join(old) if not old.is_empty() else "(the game has no lines here: these were added)"
+	view.add_theme_font_override("font", ed.get_theme_font("font"))
+	view.add_theme_font_size_override("font_size", ed.get_theme_font_size("font_size"))
+	view.add_theme_color_override("font_readonly_color", Color(1, 0.82, 0.8) if not old.is_empty() else Color(1, 1, 1, 0.5))
+	var ro := StyleBoxFlat.new()
+	ro.bg_color = Color(ScriptDiff.REMOVED_COLOR, 0.12) if not old.is_empty() else Color(0, 0, 0, 0.2)
+	ro.set_content_margin_all(6 * sc)
+	view.add_theme_stylebox_override("read_only", ro)
+	var line_h := ed.get_line_height()
+	view.custom_minimum_size = Vector2(minf(ed.size.x * 0.8, 900 * sc), clampf((maxi(old.size(), 1) + 1) * line_h + 12 * sc, 40 * sc, 320 * sc))
+	box.add_child(view)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_END
+	box.add_child(row)
+	var back := Button.new()
+	back.text = "Remove the Added Lines" if old.is_empty() else "Put Back the Game's Lines"
+	back.tooltip_text = "Undo this change only (Ctrl+Z brings it back)"
+	back.pressed.connect(func() -> void:
+		diff.revert(i)
+		_peek.hide())
+	row.add_child(back)
+	var close := Button.new()
+	close.text = "Close"
+	close.pressed.connect(func() -> void: _peek.hide())
+	row.add_child(close)
+	add_child(_peek)
+	# under the change's last line, beside the code
+	var last := mini(h[2] + maxi(h[3], 1) - 1, ed.get_line_count() - 1)
+	var at := ed.get_rect_at_line_column(last, 0)
+	var origin := ed.get_screen_transform() * Vector2(ed.get_total_gutter_width(), at.end.y + 2)
+	_peek.popup(Rect2i(Vector2i(origin), Vector2i.ZERO))
 
 
 # ---- saving and closing -------------------------------------------------------------------------

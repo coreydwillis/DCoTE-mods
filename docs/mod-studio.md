@@ -51,7 +51,7 @@ content is longer.
 
 | Screen | What it does |
 |---|---|
-| **Scripts** | Opens several scripts at once, like Godot's script editor. It has highlighting and line numbers, and completes function names from the function table (Ctrl+Space). Find and Replace (Ctrl+F, Ctrl+R), Find in Files (Ctrl+Shift+F), Go to Line (Ctrl+L), toggle comment (Ctrl+K), and search for a script function and its uses. The bar under the code knows what the caret's line is about and links to it: a point (show it in its level), a sound (play it, open it in Sounds, or choose another from a searchable list of every sound, which rewrites the line), a character, a script, or a line of text |
+| **Scripts** | Opens several scripts at once, like Godot's script editor. It has highlighting and line numbers, and completes function names from the function table (Ctrl+Space). Find and Replace (Ctrl+F, Ctrl+R), Find in Files (Ctrl+Shift+F), Go to Line (Ctrl+L), toggle comment (Ctrl+K), and search for a script function and its uses. The bar under the code knows what the caret's line is about and links to it: a point (show it in its level), a sound (play it, open it in Sounds, or choose another from a searchable list of every sound, which rewrites the line), a character, a script, or a line of text. Lines that differ from the game's own script are marked as code editors mark changes: a green bar beside the line numbers for added lines, blue for changed lines and a red wedge where lines were taken out, with a faint tint on the lines and in the minimap. **Go To > Next Change** (Alt+F5) and **Previous Change** (Shift+Alt+F5) step through them, and clicking a bar shows the game's lines there with **Put Back the Game's Lines** (one undo step). The count is in the bar under the code |
 | **Sounds** | Lists SFX, Voice or Music with a **Description** of each, and for voice lines the **Speaker** (see [sounds.md](sounds.md#speakers)). The description is your note, else the project's description from the [sound catalog](sound-catalog/README.md), else the words of a voice line, else the scripts and sound banks that use it. The search box also searches descriptions, so "hide from me" finds the line. The drop-downs below it narrow the list by **Speaker** (voice lines only: "Player (Jack)" lists only the lines Jack says, not lines that mention him), by **Level** (the level folder of a voice line or music track, or the sound banks of a sound effect) and by **Source** (played by scripts, or only by the engine). Each drop-down shows how many sounds match. The Inspector shows the subtitle (**Edit Subtitle** opens it on the Text screen), the scripts that play it (click one to open it at that line) and a note you can edit. Play a sound, replace it with any common audio file (`.ogg`, `.wav`, `.mp3`, `.flac`, `.m4a`, `.wma`, `.aiff`), play the original or restore it. A replacement is converted to the original's channels and sample rate, and to its volume when "Match the original's volume" is ticked; the original is backed up. See [sounds.md](sounds.md#converting-audio) |
 | **Text** | Every line of text the game shows, about 4,500 in all: the subtitles of the voice lines and the text shown without a voice (item descriptions, hints, menus). Search the text, ids and speakers, and narrow the list to **Subtitles** or **Shown Only**, to one archive (**Shared** is `common.xbd`, read in every level) or to the lines you changed. Pick a line to edit it in the box under the list: **Save** (Ctrl+Enter) writes it, **Use the Game's Text** puts the original back, and **Play Voice Line** plays the recorded line. The Inspector links the line to its voice line (**Show in Sounds**), its speaker's model, and the script lines that show it (the `Say` calls that use its id). Saved lines go into an edited copy of the archives in the game's mods folder, as [`dcotemod text set`](commands.md#game-text) does; only Windows-1252 characters can be shown |
 | **Settings** | The 25 settings XMLs built into the game's exe, about 5,000 values in all: weapon damage and magazines, ammo capacity, pickups, AI health, senses and speeds, god mode, and more. Edit a value in the **Value** column; **Game Value** shows the original. Changes are kept in the work folder's `settings.json`, and Export Mod Pack puts them in a pack |
@@ -166,6 +166,13 @@ make with `MakePoint(x, y, z)`, coloured by what the script does with it next:
 | **Looked at** | yellow | turn a character or the camera to face it |
 | **Named points** | purple | store it under a name for other scripts (`D_SetGlobalPoint`) |
 | **Other points** | grey | anything else |
+| **Unused** | grey | nothing: the script makes the point and never reads it |
+
+**Unused points are really unused.** The script makes the point (`ptVar = MakePoint(...)`) and then never reads that
+variable: it is never passed to a call, or it is made again in the same block before anything reads it. Moving it
+changes nothing in the game. They are leftovers of how the game's scripts were written and compiled; about 730 of
+the 4,860 points in the game's scripts are such points. A point made in one branch of an `if` and read after the
+branches counts as used. They are not points whose use the Studio cannot work out: those are **Other points**.
 
 People markers are labelled with the character's name when the script names it. They are listed under **Markers** in
 the tree (tick to hide a kind) and can be clicked in the view: the Inspector shows the point in metres and as the
@@ -234,7 +241,7 @@ back to **Auto**. The choice is saved with the other settings.
 |---|---|
 | **General** | On Startup (the project list, or the last project), Reopen the Last Screen, Interface Scale, Ask Before Putting Everything Back |
 | **Levels** | What View shows when a level opens (textures, baked lighting, lightmaps, rooms, objects, untextured surfaces, animated objects, script markers, collision, wireframe, the map), the map's corner, width and height, Remember Where You Were, the fly and mouse look speeds, whether Snap starts on, and the snap steps |
-| **Scripts and Media** | The script editor's font size, indent size, minimap, line wrapping, closing brackets and drawn tabs and spaces; the size of replaced textures (the game's or the picture's); whether a sound plays when picked |
+| **Scripts and Media** | The script editor's font size, indent size, minimap, line wrapping, closing brackets, drawn tabs and spaces, and whether changes from the game's script are marked; the size of replaced textures (the game's or the picture's); whether a sound plays when picked |
 
 Settings are kept in `%APPDATA%\DCoTE Mod Studio\settings.cfg`. Version 0.1 kept them under `Godot\app_userdata`;
 the app copies them over once.
@@ -320,6 +327,7 @@ Keyboard shortcuts are input actions in Project Settings → Input Map.
 | `--map-drag=DX,DY` | Drag the map's inner corner by DX, DY pixels in 20 steps, and print its new place, the kept size and the time a frame took (the real mouse is not moved) |
 | `--narrow-toolbar=1` | Show the Levels toolbar as on a small screen (Duplicate and Remove as icons only) |
 | `--textures=0`, `--lighting=1`, `--lightmaps=1`, `--objects=0`, `--wireframe=1`, `--markers=0`, `--collision=1` | Set the Levels screen's View options |
+| `--open=<script>:<line> --diff-test=1` | Add and take out lines in the open script (unsaved), print the changes from the game's script, step to the next and open the last change's panel; `--diff-test=revert` also puts every change back and checks the text is the game's again |
 | `--character=Policeman [--char-tab=4]` | Open a character on the Characters screen, on one of its tabs (0 Textures to 4 Spawns). `--character=Cultist,Jack` opens each in turn, 3 seconds apart |
 | `--scroll=600` | Scroll the Home screen down |
 | `--open=src/scripts/…/x.hfs:120` | Open a script at a line |

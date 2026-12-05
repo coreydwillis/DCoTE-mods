@@ -17,7 +17,7 @@ const KINDS := {
 	"stored": ["Named point", Color(0.75, 0.45, 1.0), "A point stored under a name for other scripts (D_SetGlobalPoint)"],
 	"script": ["Passed to a script", Color(0.9, 0.5, 0.85), "Handed to another script it starts (RunGameScriptEx), which uses it"],
 	"maths": ["Offset or sum", Color(0.55, 0.7, 0.75), "Added to or taken from another point: often a direction rather than a place"],
-	"unused": ["Unused point", Color(0.6, 0.6, 0.6), "Set but never used by the script"],
+	"unused": ["Unused point", Color(0.6, 0.6, 0.6), "Made by the script but never read: a leftover that does nothing"],
 	"other": ["Other point", Color(0.8, 0.8, 0.8), "Used another way"],
 }
 ## kind -> what the game does with such a point, for the Inspector: is it a spawn, a scripted walk, a sound, ...
@@ -31,7 +31,7 @@ const CONTEXT := {
 	"stored": "Saved under a name for other scripts to read later (D_SetGlobalPoint): places enemies run to, search or patrol, checkpoints, or spots a later event uses. Moving it moves every use.",
 	"script": "Handed to another script it starts (RunGameScriptEx), which decides what to do with it: often where a helper script spawns or sends someone.",
 	"maths": "Not a place: a direction or distance added to or taken from another point, so it may show far from anything. Moving it changes the offset.",
-	"unused": "Set but never used: moving it changes nothing in the game.",
+	"unused": "The script makes this point but never reads it: nothing is ever placed, walked to or played here, and moving it changes nothing in the game. The game's compiled scripts keep such leftovers (a point written and then replaced before use, or never passed to anything).",
 	"other": "Used by a call the Studio doesn't sort yet; see the script line.",
 }
 ## Event triggers (the spots and volumes that start events when the player walks in) are part of the level file,
@@ -263,7 +263,7 @@ static func points_of(lines: PackedStringArray, rel: String) -> Array:
 
 
 ## The first line that uses variable v after line i (then from the top, for a point set in one handler and used in
-## another), stopping where it is set again: [the call it is passed to, the line, its index], index -1 for none.
+## another), stopping where it is set again in the same block (a set in another branch does not stop it): [the call it is passed to, the line, its index], index -1 for none.
 static func _first_use(lines: PackedStringArray, i: int, v: String) -> Array:
 	var rx_v := RegEx.create_from_string("\\b" + v + "\\b")
 	var order := range(i + 1, lines.size()) + range(0, i)
@@ -275,12 +275,20 @@ static func _first_use(lines: PackedStringArray, i: int, v: String) -> Array:
 			continue
 		var s := lines[k].strip_edges()
 		if s.begins_with(v + " =") or s.begins_with("Point " + v):
-			if k > i:
-				break   # set again before any use
-			continue
+			if k > i and not _block_ends(lines, i + 1, k):
+				break   # set again in the same block before any use: this value is never read
+			continue   # set in another branch (an if's else): a use after the branches may still read this one
 		var calls := _rx_call.search_all(lines[k].substr(0, hit.get_start()))
 		return [calls[-1].get_string(1) if not calls.is_empty() else "", lines[k], k]
 	return ["", "", -1]
+
+
+## Whether a block closes between lines a and b (b not included).
+static func _block_ends(lines: PackedStringArray, a: int, b: int) -> bool:
+	for k in range(a, b):
+		if lines[k].contains("}"):
+			return true
+	return false
 
 
 ## Who a call acts on: its first argument when that is a character found by name earlier in the script, else the

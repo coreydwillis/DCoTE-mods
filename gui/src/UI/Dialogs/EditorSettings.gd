@@ -163,6 +163,7 @@ func _scripts() -> GridContainer:
 	_check(g, "script_wrap", "Wrap Long Lines", "Wrap lines wider than the editor instead of scrolling sideways", false)
 	_check(g, "script_braces", "Close Brackets and Quotes", "Typing an opening bracket or quote adds the closing one", true)
 	_check(g, "script_whitespace", "Show Tabs and Spaces", "Draw a mark for each tab and space", false)
+	_check(g, "script_show_changes", "Show Changes from the Game", "Mark the lines that differ from the game's own script: a green bar for added lines, blue for changed, a red wedge where lines were taken out. Click a bar to see the game's lines and put them back", true)
 	_heading(g, "Textures")
 	_choice(g, "texture_size", "Replacement Size", "Keep the Game's Size shrinks or stretches a new picture to the texture's size. Use the Picture's Size keeps a larger (or smaller) picture as it is, rounded to a power of 2 up to 4096, for higher resolution textures",
 		[["keep", "Keep the Game's Size"], ["picture", "Use the Picture's Size"]], "keep")
