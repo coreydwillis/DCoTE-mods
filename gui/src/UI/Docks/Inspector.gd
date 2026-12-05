@@ -275,6 +275,8 @@ func _show_sound() -> void:
 	if replaced:
 		_button("Restore Original", RELOAD_ICON, "Put the game's own sound back", Workflow.restore_sound.bind(rel), busy)
 	_button("Find Scripts That Play It", SEARCH_ICON, "Results appear in the Search Results panel", Workflow.find_sound_uses.bind(rel), busy)
+	if Global.current_screen != "Sounds":
+		_button("Open in Sounds", SOUND_ICON, "The Sounds screen with this sound picked: its text, speaker and the scripts that play it", Links.open_sound.bind(rel))
 	_button("Show in File Manager", FOLDER_ICON, path, Global.show_in_file_manager.bind(path))
 
 

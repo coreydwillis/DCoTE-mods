@@ -126,6 +126,8 @@ namespace DCoTEMods.Formats
             }
             if (x.Chunks.TryGetValue("DYNL", out var dynl))
                 x.ReadObjects(dynl);
+            else if (x.Chunks.TryGetValue("DYNC", out var dync))
+                x.ReadObjects(dync);   // common.xbd: the objects every level shares (weapons, pickups), as in DYNL
             if (x.Chunks.TryGetValue("CHAR", out var chars))
             {
                 try { x.ReadCharacters(chars); }
@@ -136,6 +138,8 @@ namespace DCoTEMods.Formats
                 }
             }
             x.NumberTextures();
+            if (x.Chunks.ContainsKey("DYNC") && !x.Chunks.ContainsKey("DYNL"))
+                x.NumberCommonTextures();
             x.MapBuffers();
             return x;
         }
@@ -589,7 +593,7 @@ namespace DCoTEMods.Formats
                 int index = levelTexture.TryGetValue(id, out int k) ? k : id - LevelTextureBase;
                 return Textures.TryGetValue(index, out var t) ? new ReadOnlySpan<byte>(Resources, t.Offset, t.Size) : default;
             }
-            return CommonTextures.TryGetValue(id, out var c) ? new ReadOnlySpan<byte>(CommonResources, c.Offset, c.Size) : default;
+            return CommonTextures.TryGetValue(CommonIndex(id), out var c) ? new ReadOnlySpan<byte>(CommonResources, c.Offset, c.Size) : default;
         }
 
         /// <summary>Who uses which texture: (file, index in that file, "character" or "object", label). File is
@@ -603,7 +607,7 @@ namespace DCoTEMods.Formats
                 if (id < 0 || id == 0xFFFF) yield break;
                 (string, int) at = (id & 0x8000) != 0 ? ("geometry", id & 0x7FFF)
                     : id >= LevelTextureBase ? ("level", levelTexture.TryGetValue(id, out int k) ? k : id - LevelTextureBase)
-                    : ("common", id);
+                    : ("common", CommonIndex(id));
                 if (seen.Add((at.Item1, at.Item2, label)))
                     yield return (at.Item1, at.Item2, kind, label);
             }
@@ -624,6 +628,28 @@ namespace DCoTEMods.Formats
         }
 
         private const int LevelTextureBase = 20000;
+        private readonly Dictionary<int, int> commonTexture = new Dictionary<int, int>();
+
+        /// <summary>Where a texture id below 20000 sits in common.pc.xbd. The levels name them by place in the file;
+        /// common.xbd's own objects (weapons, hands, pickups) name them by ids the game hands out as it loads them,
+        /// numbered as for a level's ids from 20000 (see NumberCommonTextures).</summary>
+        private int CommonIndex(int id) => commonTexture.TryGetValue(id, out int k) ? k : id;
+
+        // common.xbd: its objects name textures 112 and up (the game's own ids), in the order common.pc.xbd holds
+        // them: the ids they use, in order, are its first textures (the player's hands are 0 and 1, as the Textures
+        // screen found by looking). A one-id gap is a texture no object names (the hands' bump map, 113); a wider gap
+        // is ids given to something else. Checked by eye on the weapons.
+        private void NumberCommonTextures()
+        {
+            var ids = Objects.SelectMany(o => o.TextureSets).SelectMany(t => new[] { t.Diffuse, t.Lightmap, t.Detail })
+                .Where(id => id >= 0 && id < LevelTextureBase).Distinct().OrderBy(id => id).ToList();
+            int index = 0;
+            for (int i = 0; i < ids.Count; i++)
+            {
+                if (i > 0) index += ids[i] - ids[i - 1] <= 2 ? ids[i] - ids[i - 1] : 1;
+                commonTexture[ids[i]] = index;
+            }
+        }
         private readonly Dictionary<int, int> levelTexture = new Dictionary<int, int>();
 
         // Texture ids from 20000 up are handed out by the game as it creates the level's resources, textures and

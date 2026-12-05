@@ -144,7 +144,10 @@ namespace DCoTEMods
             if (name == null && opts.Flag("all"))
             {
                 // every archive's contents, each line led by "ARCHIVE<tab>" (for the app's filters)
-                foreach (string n in XbdLevel.List(game))
+                // the levels, then common (the weapons and pickups every level shares, its DYNC chunk)
+                var all = XbdLevel.List(game).ToList();
+                if (File.Exists(Path.Combine(XbdLevel.Dir(game), "common.xbd"))) all.Add("common");
+                foreach (string n in all)
                 {
                     XbdLevel a;
                     try { a = XbdLevel.Load(game, n); }
@@ -183,7 +186,8 @@ namespace DCoTEMods
         }
 
         private static string ResolveXbd(string game, string name) =>
-            XbdLevel.List(game).FirstOrDefault(n => string.Equals(n, name, StringComparison.OrdinalIgnoreCase))
+            (string.Equals(name, "common", StringComparison.OrdinalIgnoreCase) && File.Exists(Path.Combine(XbdLevel.Dir(game), "common.xbd")) ? "common" : null)
+            ?? XbdLevel.List(game).FirstOrDefault(n => string.Equals(n, name, StringComparison.OrdinalIgnoreCase))
             ?? throw new ToolException($"no archive '{name}' in {XbdLevel.Dir(game)}. Run 'dcotemod model list'.");
 
         private static int ModelExport(Options opts)

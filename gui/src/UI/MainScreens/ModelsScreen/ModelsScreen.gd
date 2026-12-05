@@ -5,8 +5,9 @@ extends HSplitContainer
 
 const CONTROLS := "Orbit: middle mouse\nPan: Shift + middle mouse\nZoom: mouse wheel\nFly: hold the right mouse button, W A S D Q E\nFrame the model: F"
 ## Bump when dcotemod converts models differently, so old conversions are not shown.
-const CACHE_VERSION := "v6"
+const CACHE_VERSION := "v7"
 const ViewerCamera := preload("res://src/UI/MainScreens/LevelViewer/ViewerCamera.gd")
+const Links := preload("res://src/Classes/Links.gd")
 
 var _loaded := false
 var _archives: PackedStringArray = []
@@ -21,6 +22,21 @@ var _shown: Array[MeshInstance3D] = []   # the parts with a texture: what framin
 
 const KINDS := ["Props and Characters", "Props", "Characters"]
 const ANY := ""
+## common.xbd: the objects every level shares, found by looking at them. Its group in the list says what it holds.
+const COMMON := "common"
+const COMMON_TITLE := "Weapons and Shared Objects"
+const COMMON_NAMES := {
+	"0": ["Player's Arm", "Jack's arm and hand as the player sees them"],
+	"1": ["Weapons (in Hand)", "Every gun and melee weapon as the player holds it, with the hands that hold them"],
+	"2": ["Weapons and Items (Other)", "More weapon parts and items the player can carry, with their effects"],
+	"3": ["Health Screen Body", "The injured body, wounds and medical kits of the inventory's health screen"],
+	"4": ["Empty Marker 4", "A point with no mesh (the game places something here)"],
+	"5": ["Empty Marker 5", "A point with no mesh (the game places something here)"],
+	"6": ["Ammunition Box", "The ammunition box the player picks up"],
+}
+## Words in the sound files' names for each kind of weapon, for the weapon sounds in the Inspector.
+const WEAPON_SOUND_WORDS := ["gun", "shot", "rifle", "revolver", "pistol", "colt", "tommy", "thompson", "reload",
+	"ammo", "bullet", "knife", "axe", "crowbar", "nightstick", "dynamite"]
 
 var filter_edit: LineEdit
 var level_filter: OptionButton
@@ -184,6 +200,10 @@ func _load_archives() -> void:
 				continue
 			var a := l.left(tab)
 			var e := _parse(l.substr(tab + 1))
+			if not e.is_empty() and a == COMMON and COMMON_NAMES.has(e[1]):
+				e[0] = "Objects"
+				e[2] = COMMON_NAMES[e[1]][0]
+				e[4] = COMMON_NAMES[e[1]][1] + "\n" + e[4]
 			if not e.is_empty() and _contents.has(a):
 				_contents[a].append(e)
 		for a in _contents:
@@ -222,6 +242,11 @@ func _parse(line: String) -> Array:
 	return []
 
 
+## What the list calls an archive: a level's name, or for common.xbd what it holds.
+static func archive_title(a: String) -> String:
+	return COMMON_TITLE if a == COMMON else a
+
+
 ## A character's name without its variant ("Cultist Variant #1" -> "Cultist"), for the Character filter.
 static func character_name(label: String) -> String:
 	var n := label
@@ -235,7 +260,7 @@ static func character_name(label: String) -> String:
 func _fill_lists() -> void:
 	var lv := [["All Levels", ANY]]
 	for a in _archives:
-		lv.append(["%s (%d)" % [a, _contents[a].size()], a])
+		lv.append(["%s (%d)" % [archive_title(a), _contents[a].size()], a])
 	_set_items(level_filter, lv, "level")
 	var names := {}
 	for a in _archives:
@@ -320,7 +345,7 @@ func _fill_tree() -> void:
 	for a in _archives:
 		if want_level != ANY and a != want_level:
 			continue
-		var level_matches := f != "" and a.containsn(f)
+		var level_matches := f != "" and (a.containsn(f) or archive_title(a).containsn(f))
 		var rows: Array = []
 		for e in _contents.get(a, []):
 			if want_kind != "" and e[0] != want_kind:
@@ -333,7 +358,9 @@ func _fill_tree() -> void:
 		if narrowed and rows.is_empty():
 			continue
 		var level := tree.create_item(root)
-		level.set_text(0, a)
+		level.set_text(0, archive_title(a))
+		if a == COMMON:
+			level.set_tooltip_text(0, "common.xbd: the objects every level shares (weapons, the player's arm, pickups)")
 		level.set_text(1, str(rows.size()))
 		level.set_custom_color(1, Color(1, 1, 1, 0.5))
 		level.set_text_alignment(1, HORIZONTAL_ALIGNMENT_RIGHT)
@@ -533,6 +560,14 @@ func _inspect(verts: int, tris: int, meshes: int, textures: int) -> void:
 			Global.main_screen_requested.emit("Textures")
 			get_tree().call_group("textures_screen", "show_file", "Resources\\Xbox\\%s.pc.xbd" % archive, 2, "o" + _object),
 			"The textures this prop uses"])
+	if archive == COMMON:
+		rows[0] = ["Level", "Shared (common)", "common.xbd and common.pc.xbd: loaded with every level"]
+		var name: String = COMMON_NAMES.get(_object, [""])[0]
+		if name.containsn("weapon") or name.containsn("ammunition"):
+			sections.append(_weapon_sounds())
+		sections.append({"name": "Links", "buttons": buttons})
+		Global.inspect_info({"title": _object_label, "sections": sections}, self)
+		return
 	buttons.append(["Sounds of " + sound_level, func() -> void: Global.sound_filter_requested.emit("level", sound_level),
 		"The Sounds screen, filtered to this level's sounds"])
 	if not character:
@@ -544,6 +579,40 @@ func _inspect(verts: int, tris: int, meshes: int, textures: int) -> void:
 		sections.append(_placement_section())
 	sections.append({"name": "Links", "buttons": buttons})
 	Global.inspect_info({"title": _object_label, "sections": sections}, self)
+
+
+func _on_sound_info_in() -> void:
+	if _archive == COMMON and _last_stats.size() == 4:
+		_inspect(_last_stats[0], _last_stats[1], _last_stats[2], _last_stats[3])
+
+
+## The weapon sound effects (by their file names): each opens in the Sounds screen.
+func _weapon_sounds() -> Dictionary:
+	var found: Array[String] = []
+	for rel: String in Global.sound_info:
+		if not rel.begins_with("SFX/"):
+			continue
+		# SFX files are mostly numbered: their descriptions (from the game's sound banks and scripts) say what they are
+		var n := (rel.get_file().get_basename() + " " + Global.sound_description(rel)).to_lower()
+		for w: String in WEAPON_SOUND_WORDS:
+			if n.contains(w):
+				found.append(rel)
+				break
+	found.sort_custom(func(x: String, y: String) -> bool: return x.naturalnocasecmp_to(y) < 0)
+	var b := []
+	for rel in found.slice(0, 60):
+		var d := Global.sound_description(rel)
+		b.append([rel.get_file().get_basename() + ("  " + d.left(40) if d != "" else ""), Links.open_sound.bind(rel), "Open " + rel + " in the Sounds screen (play, replace or record over it)"])
+	if b.is_empty() and Global.sound_info.is_empty():
+		# the list of sounds is read once, on first need: show them when it is in
+		if not Global.sound_info_changed.is_connected(_on_sound_info_in):
+			Global.sound_info_changed.connect(_on_sound_info_in, CONNECT_ONE_SHOT | CONNECT_DEFERRED)
+		Global.load_sound_info()
+		return {"name": "Weapon Sounds", "rows": [["Sounds", "Loading..."]]}
+	if b.is_empty():
+		return {"name": "Weapon Sounds", "rows": [["Sounds", "None found", "No sound effect's name or description mentions a weapon"]]}
+	var note := "%d sound effects whose names or descriptions say gun, shot, reload, knife and so on%s" % [found.size(), " (the first 60)" if found.size() > 60 else ""]
+	return {"name": "Weapon Sounds", "rows": [["Found", str(found.size()), note]], "buttons": b}
 
 
 ## Moving the open prop: nudges along each axis (Z is up), a quarter turn, and back to where the game has it. The

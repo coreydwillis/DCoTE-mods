@@ -4,6 +4,12 @@
 extends HSplitContainer
 
 const ModelsScreen := preload("res://src/UI/MainScreens/ModelsScreen/ModelsScreen.gd")
+const Markers := preload("res://src/UI/MainScreens/LevelViewer/ScriptMarkers.gd")
+const Links := preload("res://src/Classes/Links.gd")
+## a weapon's name in the scripts -> words its sounds' descriptions and files use
+const WEAPON_WORDS := {"shotgundouble": ["shotgun"], "tommygun": ["tommy", "thompson", "machine gun"], "springfieldrifle": ["rifle", "springfield"],
+	"coltrevolver": ["revolver"], "coltsemi": ["colt", "pistol"], "knife": ["knife"], "axe": ["axe"], "nightstick": ["nightstick", "baton"],
+	"torch": ["torch"], "claws": ["claw"], "deeponestaff": ["staff"], "whistle": ["whistle"], "fist": ["punch"]}
 const CHANGED_COLOR := Color("ffd07b")
 const THUMB := 72
 
@@ -30,6 +36,9 @@ var tabs: TabContainer
 var tex_list: ItemList
 var voice_list: ItemList
 var script_list: ItemList
+var sfx_list: ItemList
+var spawn_list: ItemList
+var _weapons := {}   # weapons the picked character's spawns are given (AddWeapon in their start scripts)
 
 
 func _ready() -> void:
@@ -120,14 +129,31 @@ func _ready() -> void:
 	voice_list = ItemList.new()
 	voice_list.name = "Voice Lines"
 	voice_list.tooltip_text = "Double-click to play. The Sounds screen replaces them"
+	voice_list.tooltip_text = "Click for its links in the Inspector (play, replace, record, the scripts, the Sounds screen). Double-click to play"
 	voice_list.item_activated.connect(func(i: int) -> void: Global.play_sound(voice_list.get_item_metadata(i)))
+	voice_list.item_selected.connect(func(i: int) -> void: Global.select("sound", voice_list.get_item_metadata(i), self))
 	tabs.add_child(voice_list)
+	sfx_list = ItemList.new()
+	sfx_list.name = "Sound Effects"
+	sfx_list.tooltip_text = "Sounds the character's scripts play and the sounds of its weapons. Click for its links in the Inspector; double-click to play"
+	sfx_list.item_activated.connect(func(i: int) -> void: Global.play_sound(sfx_list.get_item_metadata(i)))
+	sfx_list.item_selected.connect(func(i: int) -> void: Global.select("sound", sfx_list.get_item_metadata(i), self))
+	tabs.add_child(sfx_list)
+	spawn_list = ItemList.new()
+	spawn_list.name = "Spawns"
+	spawn_list.tooltip_text = "Where the scripts put this character in the levels. Double-click to see the spot in the Levels screen; click for its links in the Inspector"
+	spawn_list.item_activated.connect(func(i: int) -> void:
+		var m: Array = spawn_list.get_item_metadata(i)
+		Links.open_point(m[0], m[1]))
+	spawn_list.item_selected.connect(func(i: int) -> void: _inspect_spawn(spawn_list.get_item_metadata(i)))
+	tabs.add_child(spawn_list)
 	script_list = ItemList.new()
 	script_list.name = "Scripts"
 	script_list.item_activated.connect(func(i: int) -> void:
 		var m: Array = script_list.get_item_metadata(i)
 		Global.open_script(m[0], m[1]))
 	tabs.add_child(script_list)
+	tabs.move_child(script_list, 2)   # Textures, Voice Lines, Scripts, Sound Effects, Spawns
 	visibility_changed.connect(func() -> void: if visible and not _loaded: _load())
 	Global.textures_changed.connect(func(_r: String) -> void: if _current != "": _load_changed(true))
 	Global.project_changed.connect(func() -> void: _loaded = false)
@@ -220,6 +246,12 @@ func _on_index(code: int, out: String) -> void:
 	var wanted := Global.cmd_arg("character")   # --character=<name> (testing)
 	if wanted != "":
 		show_character(wanted)
+		if Global.cmd_arg("char-tab") != "":   # --char-tab=N: that tab, its first item picked (testing)
+			tabs.current_tab = int(Global.cmd_arg("char-tab"))
+			var l := tabs.get_current_tab_control() as ItemList
+			if l and l.item_count > 0:
+				l.select(0)
+				l.item_selected.emit(0)
 	elif _current != "":
 		show_character(_current)
 
@@ -275,6 +307,7 @@ func show_character(name: String) -> void:
 			first = it
 	_fill_voice(name)
 	_fill_scripts(name)
+	_fill_spawns()
 	_load_changed()
 	if first:
 		first.select(0)   # loads its model and textures
@@ -326,6 +359,7 @@ func _fill_voice(name: String) -> void:
 func _fill_scripts(name: String) -> void:
 	script_list.clear()
 	var hits := 0
+	var sounds := {}   # SFX rel -> a script that plays it
 	if Global.is_extracted():
 		var work := Global.work_dir()
 		var re := RegEx.create_from_string("(?i)\\b" + name.replace(" ", "\\s*") + "\\w*")
@@ -342,9 +376,125 @@ func _fill_scripts(name: String) -> void:
 			if Global.modified.has(rel):
 				Global.mark_changed_item(script_list, i)
 			hits += 1
+			for sm in _rx_sound.search_all(text):
+				var srel := Links.sound_rel(sm.get_string(1))
+				if srel.begins_with("SFX/"):
+					sounds[srel] = rel
 	else:
 		script_list.add_item("Extract the scripts to see which ones name this character.")
 	tabs.set_tab_title(2, "Scripts (%d)" % hits)
+	_script_sounds = sounds
+
+
+static var _rx_sound := RegEx.create_from_string("\"((?i:sound)[\\\\/][^\"]+\\.(?i:wav|ogg))\"")
+static var _rx_create := RegEx.create_from_string("CreateModel\\(\\s*\"([^\"]*)\"\\s*,\\s*(\\d+)")
+static var _rx_add := RegEx.create_from_string("AddCharacter\\(\\s*\"([^\"]*)\"\\s*,\\s*\"([^\"]*)\"\\s*,\\s*\"([^\"]*\\.hfs)\"")
+static var _rx_weapon := RegEx.create_from_string("AddWeapon\\(\\s*\\w+\\s*,\\s*\"([^\"]*)\"")
+var _script_sounds := {}
+
+
+## Where the scripts spawn this character: every AddCharacter whose model was made (CreateModel) with one of the
+## character's classes, and the point its start script teleports it to. Also the weapons those start scripts give.
+func _fill_spawns() -> void:
+	spawn_list.clear()
+	_weapons.clear()
+	var classes := {}
+	var crx := RegEx.create_from_string("class (\\d+)")
+	for v: Array in _chars[_current]["variants"]:
+		var m := crx.search(String(v[4]))
+		if m:
+			classes[int(m.get_string(1))] = true
+	var n := 0
+	if Global.is_extracted() and not classes.is_empty():
+		var work := Global.work_dir()
+		for rel: String in _scripts_under(work, ""):
+			var text := TextCodec.decode_1252(FileAccess.get_file_as_bytes(work.path_join(rel)))
+			if not text.contains("AddCharacter("):
+				continue
+			var models := {}
+			for m in _rx_create.search_all(text):
+				models[m.get_string(1)] = int(m.get_string(2))
+			for m in _rx_add.search_all(text):
+				if not classes.has(int(models.get(m.get_string(2), -1))):
+					continue
+				var who := m.get_string(1)
+				var start := Links.script_path(m.get_string(3))
+				var level := Markers.level_folder_of(rel)
+				var at := -1
+				if start != "":
+					var lines := TextCodec.decode_1252(FileAccess.get_file_as_bytes(work.path_join(start))).split("\n")
+					for w in _rx_weapon.search_all("\n".join(lines)):
+						_weapons[w.get_string(1).to_lower()] = true
+					for p: Dictionary in Markers.points_of(lines, start):
+						if p["kind"] == "character":
+							var i := spawn_list.add_item("%s  in %s  at %.1f, %.1f, %.1f m" % [who, level, p["pos"].x / 100, p["pos"].y / 100, p["pos"].z / 100])
+							spawn_list.set_item_metadata(i, [start, p["pos"], who, rel])
+							spawn_list.set_item_tooltip(i, "%s is added by %s and starts at this point (%s, line %d). Double-click to see it in the Levels screen" % [who, rel.get_file(), start.get_file(), p["line"]])
+							if Global.modified.has(start) or Global.modified.has(rel):
+								Global.mark_changed_item(spawn_list, i)
+							at = i
+							n += 1
+							break
+				if at < 0:
+					var i := spawn_list.add_item("%s  in %s  (no fixed start point)" % [who, level])
+					spawn_list.set_item_metadata(i, [start if start != "" else rel, Vector3.ZERO, who, rel])
+					spawn_list.set_item_tooltip(i, "%s is added by %s; its start script doesn't teleport it to a fixed point" % [who, rel.get_file()])
+					n += 1
+	elif not Global.is_extracted():
+		spawn_list.add_item("Extract the scripts to see where this character is spawned.")
+	tabs.set_tab_title(4, "Spawns (%d)" % n)
+	_fill_sfx()
+
+
+## The sound effects the character's scripts play, then the sounds of its weapons (by the words of their
+## descriptions and file names).
+func _fill_sfx() -> void:
+	sfx_list.clear()
+	var rows := {}
+	for srel: String in _script_sounds:
+		rows[srel] = "Played by %s" % String(_script_sounds[srel]).get_file()
+	for w: String in _weapons:
+		for word: String in WEAPON_WORDS.get(w, [w]):
+			for srel: String in Global.sound_info:
+				if not srel.begins_with("SFX/") or rows.has(srel):
+					continue
+				var d := Global.sound_description(srel).to_lower()
+				if d.contains(word) or srel.to_lower().contains(word):
+					rows[srel] = "Weapon: %s" % w
+	var keys := rows.keys()
+	keys.sort()
+	for srel: String in keys:
+		var d := Global.sound_description(srel)
+		var i := sfx_list.add_item("%s  %s" % [srel.get_file(), d if d != "" else ""])
+		sfx_list.set_item_metadata(i, srel)
+		sfx_list.set_item_tooltip(i, "%s\n%s" % [srel, rows[srel]])
+		if Global.is_sound_replaced(srel):
+			Global.mark_changed_item(sfx_list, i)
+	tabs.set_tab_title(3, "Sound Effects (%d)" % keys.size())
+
+
+## A spawn picked: the Inspector shows where it is, and links to the level, the scripts and the model.
+func _inspect_spawn(m: Array) -> void:
+	var start: String = m[0]
+	var pos: Vector3 = m[1]
+	var who: String = m[2]
+	var by: String = m[3]
+	var buttons := []
+	if pos != Vector3.ZERO:
+		buttons.append(["Show in Levels", func() -> void: Links.open_point(start, pos), "The level in 3D with this spawn point picked, to move it"])
+	buttons.append(["Open %s" % by.get_file(), func() -> void: Global.open_script(by), "The script that adds %s (CreateModel, AddCharacter)" % who])
+	if start != by:
+		buttons.append(["Open %s" % start.get_file(), func() -> void: Global.open_script(start), "%s's start script: where it goes and what it does first" % who])
+	buttons.append(["Open in Models", _open_in_models, "The picked variant in the Models screen"])
+	var rows := [["Name", who, "What the scripts call it (GetCharacterByName)"], ["Level", Markers.level_folder_of(by)],
+		["Added by", by.get_file()], ["Start script", start.get_file()]]
+	if pos != Vector3.ZERO:
+		rows.append(["At (m)", "%.2f, %.2f, %.2f" % [pos.x / 100, pos.y / 100, pos.z / 100], "The game's X, Y and Z (up)"])
+	if not _weapons.is_empty():
+		rows.append(["Weapons", ", ".join(_weapons.keys()), "What this character's start scripts give it (AddWeapon)"])
+	Global.inspect_info({"title": who, "sections": [{"name": "Spawn", "rows": rows,
+		"text": "Where %s appears when its script runs: when the level starts or when an event fires. Moving the point in the Levels screen rewrites its MakePoint." % who},
+		{"name": "Links", "buttons": buttons}]}, self)
 
 
 func _scripts_under(dir: String, rel: String) -> Array:
@@ -522,5 +672,14 @@ func _inspect() -> void:
 				"Resources\\Xbox\\%s.pc.xbd" % (_variant[0] if not _variant.is_empty() else ""), 1, name),
 			"The Textures screen, showing this character's textures"],
 	]
+	if not _weapons.is_empty():
+		rows.append(["Weapons", ", ".join(_weapons.keys()), "What the character's start scripts give it (AddWeapon)"])
+	rows.append(["Spawns", str(spawn_list.item_count), "Where the scripts add it (the Spawns tab)"])
+	var models := []
+	for v: Array in vs.slice(0, 10):
+		var vv := v
+		models.append(["%s %s" % [vv[0], vv[1]], func() -> void:
+			Global.main_screen_requested.emit("Models")
+			get_tree().call_group("models_screen", "show_object", vv[0], vv[1], vv[2]), "%s in the Models screen" % vv[2]])
 	Global.inspect_info({"title": _current, "sections": [{"name": "Character", "rows": rows},
-		{"name": "Links", "buttons": buttons}]}, self)
+		{"name": "Links", "buttons": buttons}, {"name": "Models (%d)" % vs.size(), "buttons": models}]}, self)
