@@ -59,7 +59,7 @@
 | ✅ | Animated props (skinned meshes in `DYNL`) placed by their bones: each vertex goes through its bones' inverse bind matrices and node matrices, blended by its weights (4 bone bytes at 12, 4 weight bytes at 16; a missing last weight is the rest of 255). The car in 02_STREETS_ONE_PT1 (object 13) is right |
 | ✅ | Animated props whose texture set names a normal map as the colour (02_STREETS_ONE_PT1 object 14) get the object's other colour texture; normal maps are told apart by their colours (olive: red and green near the middle, little blue) |
 | ✅ | Animated props' triangles: a skinned shape in `DYNL` stores its index list twice, and only the second matches the order of its vertex buffer (the first draws shards). Using the second fixed 02_STREETS_ONE_PT1 objects 13, 14 and 16. Checked and ruled out on the way: the vertex buffer matching (by order, exact counts), bone palettes (one, listing every bone) and bone matrices |
-| 🧪 | Moving, turning and scaling props and their single items: `dcotemod model move <LEVEL> <n>[.k] --by X,Y,Z --turn DEG --scale F` (metres, Z up), and in the Mod Studio's Levels screen with move, turn and scale handles like the Godot editor's. Every node matrix of the prop is changed in a copy of the level's `.xbd` in the mods folder (the same copy text edits use; both are applied together). Checked by reading the copy back: the prop moves and turns about its middle. Not yet seen in the game |
+| ✅ | Moving, turning and scaling props and their single items: `dcotemod model move <LEVEL> <n>[.k] --by X,Y,Z --turn DEG --scale F` (metres, Z up), and in the Mod Studio's Levels screen with move, turn and scale handles like the Godot editor's. Every node matrix of the prop is changed in a copy of the level's `.xbd` in the mods folder (the same copy text edits use; both are applied together). Seen working in the game. A move is written a moment after the last one, so dragging a prop several times in a row doesn't wait on each write |
 | ✅ | Links between screens: a character to its voice lines, its textures and the same character in other levels; a sound's speaker to their model; a texture to the models that use it |
 | ✅ | Textures: view every texture of a `.pc.xbd`, `.pc.naf` or `.bmp`, see which models use it, replace it or restore it, written to the mods folder |
 | ✅ | The main menu background and the other screens (inventory, journal, item icons, font, blood on the screen) are textures in `common.pc.xbd`; the Textures screen names them and lists them under Show: Menus and Screens. The loose `MainMenu` files are not read by the game |
@@ -68,7 +68,17 @@
 | 🧪 | Removing props, items, room parts and pieces (shrunk to nothing, with their collision), and copies of single items |
 | ✅ | Each project has its own game state (`dcotemod state`): a new project starts from the game as it shipped, and switching projects swaps their changes. Project > Reset Game to Original |
 | 🧪 | Add > Object from This Level Here: a copy of any object or item of the level, from a searchable list |
-| ✅ | Studio: File menu, Editor Settings (startup, view defaults, snap steps, script editor, textures), the camera kept per level, camera bookmarks, and Put Back for moved script markers |
+| ✅ | Studio: File, View, Project, Editor and Help menus laid out as in other editors, Editor Settings (startup, view defaults, snap steps, script editor, textures), the camera kept per level, camera bookmarks, and Put Back for moved script markers |
+| ✅ | Explore mode: every screen view only, levels lit as in the game, nothing installed; from the project list with no project, or turned on in a project |
+| ✅ | A new project starts from the game as it shipped, on every screen (the Levels screen forgets the last project's level, moves and removals) |
+| ✅ | Save points: the 58 Elder Signs are named in Levels (Save Point), and moving one moves its save logic with it (the node above the symbol). See [Save points](#save-points) |
+| 🧪 | Moved save points in the game: that the player saves where the symbol now is |
+| 🛠 | New save points: a copied symbol plus a new `ELDERSIGN` record. Until then, a use point whose script calls `D_SaveMenu()` does the same job |
+| ✅ | Use points: the 1,706 spots the player can use (comments on a statue or a wardrobe, buttons, notes) shown in Levels with their scripts (`dcotemod level uses`) |
+| 🛠 | Moving and adding use points, so a new prop can have its own comment or action. See [Use points](#use-points-and-comments) |
+| 🛠 | Copying room parts (a wall, a barrier, a rock) as props are copied. Room parts live in `NifExport.naf`, whose geometry dcotemod reads but can't add to yet |
+| 🛠 | Placing and animating cameras: cutscene shots and level fly-bys, set in Levels and written as script calls. See [Cameras](#camera-placement-and-animation) |
+| ✅ | Levels on slower PCs: View > Quality (render scale, smoothing, draw distance) and an FPS counter |
 | ❓ | New areas. These need geometry (`.naf`), navigation (`.AI*`) and packed data (`.xbd`); a long way off |
 
 ## Text
@@ -114,9 +124,13 @@ The level geometry itself (rooms, walls, floors) is in `Backgrounds\<LEVEL>\NifE
 
 | Feature | Status | Feasibility | Next step |
 |---|---|---|---|
-| Animations (play them in the Models screen, export them) | ❓ | Hard: `RESL` must be decoded | Find the per-bone key layout in `RESL` |
-| Moving props in a level | 🧪 | Built: `dcotemod model move`, and the Levels screen's handles (move, turn, scale) | Look in game: does it draw, in which rooms, and does its collision follow (dcotemod moves the collision triangles on it) |
-| Rebuilding a level's baked lighting after moving props | 🛠 | Possible in stages: the lighting is plain data that can be rewritten in place, but the game ships no light positions | A contact shadow under a moved prop first, then lights fitted from the existing bake |
+| Animations (play them in the Models screen, export them) | ❓ | Hard: the keys are not found yet | Follow the pairs at the end of each `CHAR` character into `RESL` |
+| Moving props in a level | ✅ | Built and seen in the game: `dcotemod model move`, and the Levels screen's handles (move, turn, scale) | Check that a prop moved into another room is drawn there |
+| Save points | ✅ | Found (`ELDERSIGN` in `DOBS`) and moved with their symbol | Write a new `ELDERSIGN` record for a copied symbol |
+| Use points (things the player can use) | ✅ | Read and shown; their places are 12 bytes each | Move them in place, then add new ones |
+| Copying room parts | 🛠 | Needs geometry written into `NifExport.naf` | Write a copied shape and its vertex bank |
+| Cameras: placing and animating | 🛠 | Possible with scripts today | A camera marker and a path editor in Levels that write the script calls |
+| Rebuilding a level's baked lighting after moving props | 🛠 | Possible in stages: the lighting is plain data that can be rewritten in place, and the lamps' places are known from their glows (`CORONA`) | A contact shadow under a moved prop first, then lights at the glows, fitted to the existing bake |
 | Markers for where scripts place things | 🧪 | Built: the Levels screen reads `MakePoint` positions from the level's scripts | Check in game that a marker stands where the character appears |
 | Moving doors, triggers, spawn points | 🧪 | Doors and other named objects are props or items (their `DOBS` node is known), so they move like any prop; spawn and sound points move by dragging their script markers, which rewrites the `MakePoint` | Check in game that a moved door still opens where it is drawn |
 | Adding characters, sounds and prop copies | 🧪 | Built: the Levels screen's Add menu writes the spawn or sound scripts and the `RunScript` line; prop copies are appended to `DYNL` | Check in game; copies have no collision |
@@ -136,6 +150,31 @@ animations needs `RESL` decoded: likely per bone, keys of rotation (quaternions,
 This is the biggest remaining piece of work on the formats. Animated props in `DYNL` (skinned, such as object 9 in
 01_HOUSE, a pair of arms) are correct in their rest pose, which places them oddly; the Levels screen hides them.
 Trololp's COC_DCoTE_export (no license, so only read for reference) may describe more of it.
+
+What is known now:
+
+- **Skeletons** are read: each character in `CHAR` has its bones (a parent, a bind matrix) and 24-byte records per
+  bone that look like hit capsules.
+- **Skinning** is right for every character and animated prop. A skinned shape is drawn in ranges (the
+  `D3DXBONECOMBINATION` records: attribute, first face, face count, first vertex, vertex count, then a palette of bone
+  ids, -1 for unused). A vertex's bone byte is a slot in its range's palette, not a bone id. Characters with more
+  than 25 bones use several ranges, and reading the byte as a bone id is what drew them as exploded pink triangles.
+- **`RESL`** starts with u32 5, 64, 50 and 897, and is mostly unnamed data. Its few names are particle and effect
+  setups (`RS_STEAM`, `RS_SMOKE`, `RS_BLOOD`, `RS_WATER_SPLASH`) and rare animation names (`CULTIST2_FIRE_EXD`), so
+  the animations are reached by number, most likely through the pairs of u32 at the end of each character.
+- **Other animation data:** `Development\*.anm` (the player's arms), `KFANIMDOOR` and `SCENERYMORPH` objects in
+  `DOBS` (keyframed doors and scenery), and `DOBS` paths to `.nif` files of the artists' scenes
+  (`backgrounds\01_house\01_house_intro_anim.nif`), which the game does not ship.
+
+How to build it, in steps:
+
+1. Follow a character's pairs into `RESL` and dump what they point at; a block whose size is a multiple of a bone
+   count, with values in -1 to 1 in fours, is quaternion keys.
+2. Find the time base (keys per second, or a time per key) by matching one animation's length to the game (a
+   cultist's fire animation).
+3. Play it in the Models screen: Godot's `Skeleton3D` takes the bones as they are read now, and an `Animation` with
+   one track per bone takes the keys.
+4. Export it with the model to glTF (Blender then plays and edits it). Writing animations back is a later step.
 
 ### Moving objects (level editing)
 
@@ -192,8 +231,61 @@ Both kinds of data can be rewritten in place, as textures already are: a vertex 
    props' own lighting into the `.pc.xbd`). In the Mod Studio: a **Rebuild Lighting** button in Levels, with a before
    and after view (the viewer's Baked Lighting and Lightmaps views already show the bake).
 
+**Where the lamps are.** The level file has no light list for the bake, but every lamp has a glow: a `CORONA` object
+in `DOBS` (2,243 in the game, such as `LIGHT_08` or `TUNNEL_LIGHT_02`) on a `DYNL` node, with its size, brightness
+and how far it shows (see [levels-and-objects.md](formats/levels-and-objects.md#dobs-dynamic-objects)). So stage 2
+can start from real places: a point light at each glow, its colour taken from the baked vertex colours around it,
+its strength and fall-off fitted so a trace of the room comes close to the bake. Windows and the moon have no glow
+and need fitting from the bake alone (a bright area with no lamp near it). The name table also lists real-time
+lights (`RT_LIGHT_HOUSE_01`, 36 in 01_HOUSE) whose data has not been found yet; when it is, those are lights the
+engine places itself.
+
+A simpler first step that needs no lights at all: since a lamp's glow follows its prop, moving a lamp could carry a
+patch of its light with it, by moving the brightest vertex colours around it the same way.
+
 Open questions: whether the game reads a `NifExport.pc.naf` from the mods folder (textures replaced in it already are
 read, so it should), and how the game's dynamic lights (the lantern, muzzle flashes) mix with the bake.
+
+### Save points
+
+**Found.** The save symbols are `ELDERSIGN` objects in `DOBS`: 58 in the game, one to seven per level. Each names its
+`DYNL` node (the node above the symbol's see-through shape), how near the player must be (80 to 200 cm) and the text
+id of the place name the save list shows. The save logic is the object, not a script: only two save points run a
+script (`D_SaveMenu()`), from a use point. So:
+
+- **Moving a save point** is moving its symbol: Levels lists each as a Save Point, and the move takes the node
+  above the symbol along (done; to check in the game).
+- **A new save point** needs the symbol copied (Add > Object from This Level Here does that) and a new
+  `ELDERSIGN` record pointing at the copy's node, with a name in the table and a place name (a new text line). That
+  changes the size of `DOBS`, which nothing else points into, so it looks possible.
+- **Today**, a use point (or an added script with a trigger) that calls `D_SaveMenu()` opens the save menu anywhere.
+
+### Use points and comments
+
+**Found.** The things the player can use are hooks at the end of `DOBS`: a place (three floats) and the script to run
+when the player presses use there (event 1). 1,890 in the game, 401 of them the player's spoken comments
+(`GENERAL\PlayerSpeech`: on a statue, a wardrobe, a locked door), the rest buttons, notes, pickups and the two save
+menus. The same block holds the scripts of trigger volumes (events 3 and 6: entering and leaving). Many props that
+look unused are these: the statues and the buttons on their backs in 01_HOUSE are use points.
+
+Next steps: move a use point (its 12 bytes, in place), then add one (a new hook, so `DOBS` grows) for a new prop's
+comment or action, with the script picked or written in the Studio. Decoding the other events (2, 4, 5, 7 to 18)
+and the trigger volumes' shapes comes with it.
+
+### Camera placement and animation
+
+Cameras are placed and moved by scripts (the camera functions take points made with `MakePoint`, which Levels
+already shows and moves). The plan: a camera marker in Levels showing what it sees (a small view of its own), a
+path of keys between them with times, and a preview that flies the path; written as the script calls a cutscene
+uses. The cutscene scripts of the game are the model for which calls and in what order.
+
+### Copying room parts
+
+Props are copied by adding a record to `DYNL` that draws the same shapes elsewhere. Room parts (walls, rocks,
+barriers) are not props: they are shapes of a room in `NifExport.naf`, with their own vertex banks and lightmaps,
+and the rooms see each other through `PVS.txt`. A copy means writing a new shape (and its vertices) into the room
+it lands in. dcotemod reads all of it and moves and removes parts in place, but doesn't add to it yet. Until then,
+a similar prop of the level (Add > Object from This Level Here) is the way.
 
 ### Markers from the scripts
 
@@ -236,7 +328,21 @@ does not change in game may be loaded by another DLL the same way: check its imp
 | ✅ | DCoTE Mod Studio (Godot app): Scripts, Sounds, Settings, Difficulty, Levels, Textures and Models screens, a project manager, and an Inspector |
 | ✅ | A mod pack format: script find/replace edits, settings values and replacement files, applied on the player's own copy, so packs hold no game content ([mod-packs.md](mod-packs.md)) |
 | ✅ | Mod packs: new scripts (not only edits), moved props, changed text, textures and collision, and zip import on the launcher's Mods tab (Import...) and with `dcotemod mods import` |
-| 🧪 | Logs screen: the HD Patch's game log read live, a copy of each run kept, and a crash report naming the scripts that ran last and the ones the project changed; Windows' own error reports for the game. Checked with sample logs, not yet with a real crash log |
+| 🧪 | Logs screen: the HD Patch's game log read live, a copy of each run kept (listed for the project it was run from, All Runs for the rest), and a crash report naming the scripts that ran last and the ones the project changed; Windows' own error reports for the game. Checked with sample logs, not yet with a real crash log. The script trace stays empty when the game prints nothing: the GOG build prints no script names, so the report falls back to the files read and where the crash happened |
 | 🧪 | Levels Add for every point kind (spawn, sound, player teleport and look, walk-to, named and glance points), changed, duplicated and removed from the Inspector; collision shapes. Spawns use unique names and the level's own models, not yet checked in game |
 | ❓ | Door and deadbolt reach: where the numbers live in `DOBS` is partly known ([levels-and-objects.md](formats/levels-and-objects.md#dobs-dynamic-objects)), not edited yet |
 | 🛠 | Finding what AllowDebugMenu opens |
+
+## What to work on next
+
+In order of what it unlocks for mods:
+
+1. **Check in the game** what is built but not seen there yet: moved save points, removed props and their collision,
+   prop copies (the crash some copies caused should be gone now that each copy gets its own node ids), collision
+   shapes and cut openings, text and texture edits.
+2. **Move and add use points**, so new and moved props can be used, commented on or used to save (with `D_SaveMenu()`).
+3. **New save points** (a new `ELDERSIGN` record for a copied symbol).
+4. **Lighting stage 1 and 2**: contact shadows for moved props, then point lights at the lamps' glows fitted to the bake.
+5. **Animations**: follow the `CHAR` pairs into `RESL`, then play them in Models.
+6. **Cameras**: camera markers and paths in Levels, written as script calls.
+7. **Room part copies**: writing shapes into `NifExport.naf`.

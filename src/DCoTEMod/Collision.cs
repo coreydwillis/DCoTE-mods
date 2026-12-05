@@ -13,8 +13,10 @@
 //   dcotemod level collision <LEVEL> --check               reads and writes the chunk back, which must give the same bytes
 // Layout (docs/formats/levels-and-objects.md, "Collision"): a header, the vertices in blocks of up to 65535 (a
 // triangle's corners are u16 indices into one block), the level's box, then a binary tree of boxes whose leaves hold
-// up to 20 triangles, then shapes for physics objects (kept as they are). An OBJ that keeps every triangle and only
-// moves corners keeps the game's tree, with its boxes fitted again; any other change builds a new tree.
+// up to 20 triangles, then shapes for physics objects (kept as they are). The game's tree and its tags are always
+// kept: moved corners refit its boxes, removed triangles leave their leaves, and added ones (an OBJ with more, the
+// shapes you add) hang on a new branch beside it under a new top node. A tree built anew without the tags blocked
+// the player far from any change, so none is built.
 using System;
 using System.Collections.Generic;
 using System.Globalization;

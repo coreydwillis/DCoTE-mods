@@ -127,7 +127,8 @@ holds the game's art: keep it on your own PC and don't share it.
 Without collision of your own, a level's collision follows its moved props, items, pieces and room parts: the
 triangles whose corners lie on a moved thing's drawn corners move with it. `dcotemod level collision <LEVEL>` says how
 many moved, and with what; `--obj` writes it as it is then. Importing your own collision turns this off.
-| `dcotemod level names <LEVEL>` | The game's names for the level's doors, pickups and other dynamic objects (the `DOBS` chunk): the prop or item id, the kind and the name, tab separated |
+| `dcotemod level names <LEVEL> [--all]` | The game's names for the level's doors, pickups, save points (`ELDERSIGN`) and other dynamic objects (the `DOBS` chunk): the prop or item id, the kind and the name, tab separated. `--all` also lists the ones on nodes the Studio can't pick (glows, helpers) as `prop:node` |
+| `dcotemod level uses <LEVEL>` | The spots the player can use (look at, press, read): `x,y,z` in centimetres (Z up), a tab, and the script the game runs when they do. The Levels screen shows them as Use point markers |
 | `dcotemod model list [<archive>] [--all]` | Lists the object archives (`Resources\Xbox\*.xbd`), or the objects in one; a character line ends with its class and variant, which `CreateModel` asks for. `common` is the archive every level shares (weapons, the player's arm); `--all` lists it too |
 | `dcotemod model export <archive> <n,n\|all> [--out F] [--no-textures] [--scale S]` | Writes some or all of an archive's objects to a `.glb` |
 | `dcotemod model items <archive> [<n>]` | The items of an object that keeps several things in one place (the weapons, pickups and ammunition of `common`, piled on top of each other): one line each, `<n>.<node>`, triangles, size in metres and node id, with `<n>.rest` for what is left (hands, holders). Without `<n>`, every object's |

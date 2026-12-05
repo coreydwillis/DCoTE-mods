@@ -30,12 +30,18 @@ the command-line tool that does the work. The app runs it for every action, and 
 
 | Area | What you can do |
 |---|---|
-| **Scripts** | Unpack every level script into editable source, edit it with completion and search, recompile only what changed, and install the result with an automatic backup of the originals |
+| **Scripts** | Unpack every level script into editable source, edit it with completion, search and a checker for mistakes the compiler takes silently, recompile only what changed, and install the result with an automatic backup of the originals |
+| **Levels** | Fly through every level in 3D, lit as in the game. Move, turn, scale, remove and copy props, with the game's names on doors, pickups and save points; add characters, sounds and teleports; see where the scripts place things and the spots the player can use; add collision boxes and cut openings in the collision. Export levels and objects to glTF for Blender |
+| **Models and characters** | Every prop and character of every level in 3D, with their textures, voice lines and the levels they appear in |
+| **Textures** | View and replace any texture of the levels, objects, menus and fonts, at the game's size or larger |
+| **Sounds** | Browse, play and replace any sound effect, voice line or music track, or record a voice line over the original. Replace with a WAV, MP3, FLAC, M4A, WMA, AIFF or Ogg file: it is converted to the game's format for you. The [sound catalog](docs/sound-catalog/README.md) lists every sound |
+| **Text** | Edit any subtitle, note, item name or menu text |
 | **Difficulty** | Tune the player's damage on each difficulty, the health, aim, dodging and courage of each enemy class, and the AI's senses, or apply a preset such as Mythos+ or Story |
 | **Settings** | Change any of about 5,000 values in the 25 settings XMLs built into the game's exe: weapon damage, magazine sizes, ammo capacity, pickups, AI speeds, god mode and more |
-| **Sounds** | Browse, play and replace any sound effect, voice line or music track. Replace with a WAV, MP3, FLAC, M4A, WMA, AIFF or Ogg file: it is converted to the game's format for you. Voice lines show their words, sound effects show the scripts and levels that use them, and you can add your own notes. The [sound catalog](docs/sound-catalog/README.md) lists every sound |
-| **Levels** | Fly through every level and its props in 3D, and export levels and objects to glTF for Blender |
-| **Mod packs** | Bundle script edits, settings changes and sounds into a pack that holds no game content. The [HD Patch launcher](https://github.com/coreydwillis/CoC-DCotE-HD-Patch) lists packs on its Mods tab and applies them when you press Play |
+| **Logs** | Read the game's log live while it runs, keep each run, and get a crash report that names the scripts and files involved |
+| **Explore mode** | Look at everything the game has, with nothing to edit and nothing changed, no project needed |
+| **Projects** | Each mod is a project with its own copy of the game's changes: switching projects swaps them, and a new project starts from the game as it shipped |
+| **Mod packs** | Bundle script edits, settings, sounds, textures, text, moved props and collision into a pack that holds no game content. The [HD Patch launcher](https://github.com/coreydwillis/CoC-DCotE-HD-Patch) lists packs on its Mods tab and applies them when you press Play |
 
 ## Requirements
 

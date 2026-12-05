@@ -193,8 +193,8 @@ value. Key 101 with type 4 is the id of the `DYNL` node the object is drawn with
 that holds the node (`dcotemod level names`). The kinds seen: `DOOR`, `FAKEDOOR`, `MAXPICKUP`, `STATICPHYSICS`,
 `GLASSSHATTER`, `CORONA`, `SCENERYMORPH`, `ANIMATEDUV`, `TAGGEDGEOMETRY`, `CLOTH`, `LADDER`, `LIGHTBEAM`,
 `LIGHTCONE`, `HEATHAZE`, `ELDERSIGN`, `WATERPATCH`, `ANIMATEDREACHTARGET`, `ANIMATEDREACHTARGETMULTI`,
-`PLAYERARMSANDCAMERA`, `FLOCK` and `PARTICLESYSTEMSTORE`. The other properties (sounds, scripts, positions) are not read
-yet. All levels together name 949 props and items this way.
+`PLAYERARMSANDCAMERA`, `FLOCK` and `PARTICLESYSTEMSTORE`. The other properties are read for some kinds (below);
+sounds and most positions are not yet. All levels together name 949 props and items this way.
 
 **Reach (research, not used yet).** The things the player uses (`DOOR`, `ANIMATEDREACHTARGET` such as a deadbolt,
 `MAXPICKUP`) share a block of properties that looks like where and how far they can be used from. Type 1 is a float.
@@ -202,6 +202,44 @@ Seen so far: key 0 an int, key 1 a flag, key 2 always 0.0, key 3 90.0 (likely an
 250.0 (likely the reach in cm), key 5 170.0 or 200.0, key 6 an int. Key 200 (and 202 on doors) holds `DYNL` node ids,
 probably the points the hand reaches for; 44100 values elsewhere in the record are sound rates. Changing these would be
 same-size patches of the level's copy, like moved props, once checked in game.
+
+**Properties.** A property is a u32 size (12 for a single value, 20 for three), a u32 key, a u32 type and the value.
+Type 1 is a float, type 4 an int (or a `DYNL` node id), type 5 three floats (a place or a direction, in centimetres
+with Z up). The keys mean different things in each kind.
+
+**Save points (`ELDERSIGN`).** 58 in all the levels. Each has three properties:
+
+| Key | Type | What |
+|---|---|---|
+| 101 | int | the `DYNL` node of the save point: the node above the Elder Sign's symbol (a see-through shape) |
+| 1 | float | how near the player must be to use it, in centimetres (80 to 200) |
+| 3 | int | a text id: the place name the save list shows (6277 to 6315; the same id where one save point is in two parts of a level) |
+
+So a save point is where its node is. `dcotemod level names` lists each one as the item that draws the symbol, and
+moving that item moves the node above it too (the node that holds nothing else), so the save point goes with its
+symbol. A new save point would need a new `ELDERSIGN` record (and a name in the table) pointing at a copied symbol:
+not written yet. Two scripts also open the save menu themselves (`D_SaveMenu()`), from a use point.
+
+**Light glows (`CORONA`).** 2,243 in all, named after their lamps (`LIGHT_08`, `TUNNEL_LIGHT_02`, `BLUE_LIGHT_01`).
+Key 101 is the node the glow sits on, so it says where each lamp is. Key 5 is the glow's size, key 6 how far away it
+still shows (4000 or 6000 cm), key 1 its brightness; keys 7 and 9 are always 2 and 0. The colour comes from the glow
+texture. `LIGHTCONE` (car headlights) and `LIGHTBEAM` (visible shafts of light) work the same way. The table of names
+also holds real-time lights (`RT_LIGHT_HOUSE_01` and so on, 36 in 01_HOUSE) with no `DOB` record: where their data
+is has not been found.
+
+**Script hooks and use points.** After the objects, the chunk holds the scripts the level runs by itself. Each is a
+u32 size (10 plus the path's length), a u32 event, a u32 0, a u16 length and the path (no closing zero). The events:
+
+| Event | When | Seen |
+|---|---|---|
+| 1 | the player uses something | 1,890: comments the player says (401 run a script in `GENERAL\PlayerSpeech`), pickups, buttons, the save menu |
+| 3 and 6 | the player enters or leaves a trigger volume | 1,466 and 1,177 |
+| 2, 4, 5, 7 to 18 | not known yet | a few hundred |
+
+A use point has its place right before its script: a property of key 0, type 5, three floats in centimetres. 1,706
+use points have one (141 in 01_HOUSE); the others belong to an object that has its own place (a pickup, a door).
+`dcotemod level uses <LEVEL>` lists them and the Levels screen shows them as Use point markers. Moving one would be a
+same-size patch of those 12 bytes; adding one means writing a new hook, which changes the chunk's size.
 
 ### Collision: `PHYS`
 
@@ -245,9 +283,11 @@ A triangle:
 | 8 | surface | the surface type, most likely the sound of footsteps (19 is the most common) |
 
 Every box is exactly the box of the triangles under it. So moving corners means fitting the boxes again and working out
-the two corner bytes of the triangles that use them, which `--import` does. It keeps the game's tree when the triangles
-are the same; otherwise it builds a new one (halves along the longest side until 20 triangles or fewer, a new block when
-one is full). A new tree has no tags under the top; whether the game needs them is not known yet.
+the two corner bytes of the triangles that use them, which `--import` does. The game's tree and its tags are always
+kept: removed triangles leave their leaves (an empty leaf gets a box of no size), and added triangles (an imported OBJ
+with more, or the shapes you add) go on a new branch beside the game's tree, under a new top node, their corners in the
+last block or a new one. An earlier version built a whole new tree for those changes; without the tags it blocked the
+player in places far from the change, so the tags matter to the game.
 
 Nothing in `PHYS` says which prop or room part a triangle belongs to. To move collision with a moved thing, dcotemod
 takes the triangles whose three corners are each within 30 cm of one of the thing's drawn vertices (and inside its box,
