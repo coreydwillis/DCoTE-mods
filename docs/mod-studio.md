@@ -33,7 +33,7 @@ Godot's own (see [Look and feel](#look-and-feel)).
 | Where | Godot editor | DCoTE Mod Studio |
 |---|---|---|
 | Title bar, left | Scene / Project / Debug / Editor / Help menus | **File** (new, open, open recent, save and close a project, open the game, project and mod packs folders, quit), **Project** (settings, extract, build, install, restore, verify, export and import mod packs), **Editor** (Editor Settings, interface scale), **Help** |
-| Title bar, middle | 2D / 3D / Script / Game / AssetLib | **Home** (the house, Ctrl+F1) and three areas: **World**, **Media** and **Logic**. The screens of the open area are the sub-tabs under the title bar: World has **Levels** (Ctrl+F2), **Models** (Ctrl+F3) and **Characters** (Ctrl+F4); Media has **Textures** (Ctrl+F5), **Sounds** (Ctrl+F6) and **Text** (Ctrl+F7); Logic has **Scripts** (Ctrl+F8), **Settings** (Ctrl+F9) and **Difficulty** (Ctrl+F10). An area opens on the screen it showed last |
+| Title bar, middle | 2D / 3D / Script / Game / AssetLib | **Home** (the house, Ctrl+F1) and three areas: **World**, **Media** and **Logic**. The screens of the open area are the sub-tabs under the title bar: World has **Levels** (Ctrl+F2), **Models** (Ctrl+F3) and **Characters** (Ctrl+F4); Media has **Textures** (Ctrl+F5), **Sounds** (Ctrl+F6) and **Text** (Ctrl+F7); Logic has **Scripts** (Ctrl+F8), **Settings** (Ctrl+F9), **Difficulty** (Ctrl+F10) and **Logs**. An area opens on the screen it showed last |
 | Title bar, right | Run (F5), Stop (F8), Build (Alt+B, C#) | **Build** (Alt+B) rebuilds changed scripts. **Run** (F5) builds, installs and starts the game. **Stop** (F8) |
 | Left dock | Scene, FileSystem | **FileSystem**: the extracted scripts and the game's sounds; (*) marks changed scripts. It shows on the Scripts and Sounds screens, which use its files |
 | Right dock | Inspector | **Inspector**: the properties and actions of what is selected. Every screen but Home has it |
@@ -56,6 +56,7 @@ content is longer.
 | **Text** | Every line of text the game shows, about 4,500 in all: the subtitles of the voice lines and the text shown without a voice (item descriptions, hints, menus). Search the text, ids and speakers, and narrow the list to **Subtitles** or **Shown Only**, to one archive (**Shared** is `common.xbd`, read in every level) or to the lines you changed. Pick a line to edit it in the box under the list: **Save** (Ctrl+Enter) writes it, **Use the Game's Text** puts the original back, and **Play Voice Line** plays the recorded line. The Inspector links the line to its voice line (**Show in Sounds**), its speaker's model, and the script lines that show it (the `Say` calls that use its id). Saved lines go into an edited copy of the archives in the game's mods folder, as [`dcotemod text set`](commands.md#game-text) does; only Windows-1252 characters can be shown |
 | **Settings** | The 25 settings XMLs built into the game's exe, about 5,000 values in all: weapon damage and magazines, ammo capacity, pickups, AI health, senses and speeds, god mode, and more. Edit a value in the **Value** column; **Game Value** shows the original. Changes are kept in the work folder's `settings.json`, and Export Mod Pack puts them in a pack |
 | **Difficulty** | The values in the shared scripts that decide how hard the game is: the player's damage on each difficulty, the steps each difficulty adds to enemies, the health, aim, dodging and courage of each enemy class, and the AI's senses. Pick a **Preset** and press **Apply**, or edit values one by one; **Game Value** shows the original. These are script edits, so Build and Install them, or export a mod pack. See [difficulty.md](difficulty.md) |
+| **Logs** | The game's log, which the HD Patch writes to `Engine\scripts\CoCHD.log` when `[Debug] Log=1` is in `CoCHD.ini` (**Turn On Logging** sets it). It is read live while the game runs: the patch's setup, the files the game reads from the mods folder, and the text the game prints, where each script prints its own name as it starts (`house1.hfs`). Show **Everything**, the **Script Trace**, **Mod Files**, the **HD Patch** lines or the **Crash Report**, and search them. A line naming a script opens it with a double-click, and the scripts this project changed are in yellow. The game writes its log again on every start, so the Studio keeps a copy of each run (the last 30, in its own data folder) to pick from the first list. **When the game crashed**, a report sits on top: the exception and where it happened (the game's code, the HD Patch, the graphics driver, the sound library), whether it read near address zero (something a script names that is not there), the scripts that ran last with the ones this project changed marked and linked, the files it read from the mods folder last, and where to look first. When the game stops after a crash, the Studio says so and offers to open Logs. **Windows Reports** lists the crashes Windows itself recorded for the game (Event Viewer, Application Error), with where each happened, for a crash the log missed. **Copy** puts the report and the lines shown on the clipboard for a bug report |
 | **Levels** | A 3D view of every level, with the props placed in it, where you also move them. Pick a level and it is converted on first use (about ten seconds) and cached in the work folder. Fly with the right mouse button held and W A S D Q E, orbit with the middle button, pan with Shift + middle, zoom with the wheel, and press F to frame the selection. The tree lists the rooms and the objects with their items (chairs, doors, lamps: several hundred in 01_HOUSE): tick them to show or hide them, select one and press **Isolate** to see it alone, tick **Moved** to list only what you changed. Each level opens where you last looked from, and **View > Bookmarks** keeps up to nine views per level: **Ctrl+1** to **Ctrl+9** keeps the view, **1** to **9** goes back to it. **View** turns textures, baked lighting, lightmaps, untextured surfaces and wireframe on or off. **Script Markers** (on by default, in View) shows where the level's scripts put things; see [Script markers](#script-markers). **Map** shows the level from above in a corner, with the camera on it: click an item to pick it, double-click to go there, wheel to zoom, drag to move. Drag the map's inner corner (the one with the grip lines) or its inner edges to resize it; it follows the mouse at once and keeps the zoom, so a larger map shows more of the level. Hover the map for its controls: the arrow puts it in another corner, **−** and **+** zoom out and in, **Fit** shows the whole level, **×** hides it. **View > Map** has the corner and size presets (18%, 28%, 40% or 55% of the view's width); the corner and size you pick or drag are kept, as shares of the view. **Collision** (in View) shows the level's collision as green lines, and the **Collision** menu changes it. **Add** puts a character, a sound or a copy of a prop into the level. Props and items carry the game's own names where the level has them (doors, pickups, physics props, breakable glass), and an unnamed object says what it holds ("Object 3: Doors, Pickups"). **Export glTF** saves the level as a `.glb` for Blender. See [Moving props](#moving-props) and [Adding to a level](#adding-to-a-level) |
 | **Textures** | The game's textures, grouped as level textures, level objects, shared objects, menus and fonts. Pick a file to see its textures as thumbnails, and one to see it larger with its size and format. **Replace...** takes any common picture (`.png`, `.jpg`, `.webp`, `.tga`, ...) and encodes it in the original's format. It is scaled to the original's size, unless **Editor Settings > Scripts and Media > Replacement Size** is **Use the Picture's Size**: then a larger picture keeps its size (rounded to a power of 2, up to 4096), for sharper textures, as high resolution texture packs do; **Restore Original** puts the game's texture back; **Export PNG...** saves it. Replaced textures are marked with `*`. The game's files are not changed: the edited copy goes in `<game>\mods`, which needs the HD Patch (or DCoTEHook) to take effect. Fonts are view only. Export Mod Pack carries replaced textures as your pictures, never the game's files. See [commands.md](commands.md#textures) |
 | **Home** | The start page: the project with **Install into Game**, **Export Mod Pack** and **Project Settings**, the next step to take, the state of the game folder and the scripts, what you changed (each count opens the screen that changes it), the project's commands (Extract Scripts, Build, Restore Originals, Verify Tool Chain), and the three areas with their screens |
@@ -121,9 +122,20 @@ view, else the floor, else 4 m ahead), and writes the scripts for it in the proj
 
 | Item | What it does |
 |---|---|
-| **Character Spawn Here...** | A character the game loads in this level (the list comes from `dcotemod model list`), with a name, a behaviour copied from one of the level's own start scripts, a weapon, and when it appears: when the level starts, or when a script you pick runs (an event, a trigger). It writes `<level>\dcote\<Name>Spawn.hfs` (the `CreateModel`, `AddCharacter` and `ActivateCharacter` lines) and `<Name>Start.hfs` (its position, weapon and behaviour), and a `RunScript` line in the level's main script or in the event script |
-| **Positional Sound Here...** | A sound played at this point: pick it from the searchable sound list, set its range and volume, and optionally **Record Over It** or **Open in Sounds** to replace it first. It writes `Sound<Name>.hfs` and the `RunScript` line the same way |
-| **Object from This Level Here...** | A copy of any object or item of the level, picked from a searchable list, placed where the view is looking |
+| **Character Spawn Here...** | A character the game loads in this level (the list comes from `dcotemod model list`, with a turning preview; models no script of the level spawns are marked, since they may not work), with a name, a behaviour copied from one of the level's own start scripts and a weapon. The name is made unique (Visitor, Visitor2), and when the level's main script already makes a model of that kind, the spawn uses it, as the game's own scripts do when they spawn several of one character |
+| **Positional Sound Here...** | A sound played at this point: pick it from the searchable sound list, set its range and volume, and optionally **Record Over It** or **Open in Sounds** to replace it first |
+| **Player Teleport Here...**, **Player Looks Here...** | Moves the player to this point, or turns the view to it over a time you set |
+| **Walk-to Point Here...** | A character of the level (or one you added) walks or runs to this point |
+| **Named Point Here...**, **Glance Point Here...** | A point stored for other scripts to use, or one that draws the player's eye with a range and strength |
+| **Collision Box Here** (and Cylinder, Ramp, Panel) | A collision shape: see [Collision](#collision) |
+| **Object from This Level Here...** | A copy of any object or item of the level, picked from a searchable list with a textured preview, placed where the view is looking |
+
+Each one can happen **when the level starts** or **when a script you pick runs** (an event, a trigger), after a delay
+in seconds. The settings are kept in a comment at the top of the script it writes, so selecting its marker shows them
+under **Added by You** in the Inspector, where any of them can be changed: the scripts are written again, and the
+`RunScript` line moves to the new trigger. **Duplicate** (Ctrl+D) makes another with the next free name, **Remove**
+(Delete) takes it out with its scripts and lines, and **Props > Remove All Added...** takes out everything added to
+the level. On the game's own markers, Duplicate (Ctrl+D) opens Add with that point's kind and settings filled in.
 
 The new markers appear at once and can be dragged like the level's own; their scripts open from the Inspector. New
 scripts are built into the level's bundle by Build, and go into mod packs.
@@ -142,6 +154,12 @@ The **Collision** menu changes it:
   text. Moving corners keeps the game's search tree, with its boxes fitted again; adding or removing triangles builds a
   new one, which is experimental until checked in game.
 - **Use the Game's Collision** drops yours.
+
+**Collision shapes.** Add > Collision Box, Cylinder, Ramp or Panel puts a simple solid in front of the camera, drawn
+orange and see-through. Drag it like a prop, and set its size, turn and surface in the Inspector; Delete removes it.
+Shapes are kept in `mods\.dcotemod-collision\<LEVEL>.shapes` and added to the level's collision (the game's own, or
+your imported OBJ) whenever it is written, so they follow any other change. `dcotemod level collision <LEVEL>
+--shapes`, `--shape-add`, `--shape-set` and `--shape-remove` do the same from the command line.
 
 **Collision follows moved props, items, pieces and room parts.** The game's collision doesn't say which thing a
 triangle belongs to, so dcotemod works it out: a triangle goes with a moved thing when every corner is within 30 cm of
@@ -251,6 +269,12 @@ the app copies them over once.
 
 ## Things to know
 
+- **Restore Originals** (Home) sets this project's changes aside in the project folder and puts the game back as it
+  was; **Put My Changes Back** returns them, and Install does too. Files in the mods folder that no project and no mod
+  pack made (an older Studio, another tool, by hand) are shown on Home apart from your changes, where you can show them
+  or move them to the Recycle Bin. `dcotemod state unknown` lists them.
+- **When the game crashes,** open **Logs**: with the game's log on it shows the scripts that ran last and which of
+  them you changed. Without the HD Patch's log, **Windows Reports** still shows where it crashed.
 - **Moved, copied and removed props need a new game**, for the same reason: a save keeps where the props were.
 - **Script changes need a new game.** A saved game holds the scripts that were running when it was saved, so loading a
   save does not show your edits. Start a New Game, or reach the level from the previous one.
@@ -312,7 +336,8 @@ Keyboard shortcuts are input actions in Project Settings → Input Map.
 | Switch | Effect |
 |---|---|
 | `--set=game=…`, `--set=work=…`, `--set=dcotemod=…` | Store a setting |
-| `--section=Sounds` | Open a main screen (Scripts, Sounds, Text, Settings, Difficulty, Levels, Textures, Models, Characters) |
+| `--section=Sounds` | Open a main screen (Scripts, Sounds, Text, Settings, Difficulty, Logs, Levels, Textures, Models, Characters) |
+| `--logs=on\|windows\|copy` | On the Logs screen: turn the game's log on in `CoCHD.ini`, print Windows' error reports for the game, or print the crash report |
 | `--text=77 [--text-edit=words]` | Select a line on the Text screen (with `--section=Text`), and save new words into it |
 | `--texture-file=Resources/Xbox/01_HOUSE.pc.xbd` | Open a file in the Textures screen (with `--section=Textures`) |
 | `--model=01_HOUSE:5` | Open an archive's object in the Models screen (with `--section=Models`); `common:1` is the weapons |
@@ -323,7 +348,9 @@ Keyboard shortcuts are input actions in Project Settings → Input Map.
 | `--marker-back=1` | With a marker test move, put the marker back after and print its state |
 | `--bookmark-test=1` | With `--level`, keep a camera bookmark, look elsewhere, go back to it and print whether the view matches |
 | `--menu-button=Add` | Open the toolbar menu with that name once it is on screen, print its size and save its picture next to the screenshot (`long-list`: a dropdown of 300 items) |
-| `--test-add=dup\|spawn\|sound:<rel>` | With `--level` and `--prop`, run the Add menu's item and confirm it |
+| `--test-add=dup\|spawn\|sound:<rel>\|player\|look\|path\|stored\|glance` | With `--level` and `--prop`, run the Add menu's item and confirm it |
+| `--test-add=shape:box` | Add a collision shape (box, cylinder, ramp, panel) and select it |
+| `--then=change\|dup\|remove\|removeall` | After `--test-add`, change the added item's trigger, duplicate it, remove it, or remove everything added |
 | `--test-add=spawn-open [--open-list=2]` | Open the Character Spawn dialog (or `sound-open`), print its size and save its picture (and the Nth dropdown's) next to the screenshot, writing nothing |
 | `--test-add=pick:4.62` | Add > Object from This Level Here with that object or item, placed where the view looks |
 | `--map-strip=1`, `--map-test=1` | Show the map's control strip without hovering; run the View > Map menu's items and print where the map went (`--set=levels_map_corner=0`, `--set=levels_map_size=40` and `--set=levels_map_height=50` set the map's place for a run) |

@@ -21,7 +21,7 @@ enum HelpMenu { DOCS, SCRIPTING_DOCS, ISSUES, ABOUT, GETTING_STARTED }
 const AREAS := [
 	["World", preload("res://assets/graphics/icons/World.svg"), "The levels in 3D with their props, every model, and the characters", ["Levels", "Models", "Characters"]],
 	["Media", preload("res://assets/graphics/icons/Media.svg"), "The game's pictures, sounds and text", ["Textures", "Sounds", "Text"]],
-	["Logic", preload("res://assets/graphics/icons/Logic.svg"), "How the game plays: the level scripts, the game's settings and the difficulty", ["Scripts", "Settings", "Difficulty"]],
+	["Logic", preload("res://assets/graphics/icons/Logic.svg"), "How the game plays: the level scripts, the game's settings, the difficulty, and the game's log", ["Scripts", "Settings", "Difficulty", "Logs"]],
 ]
 ## Ctrl+F1, F2, ... open these screens.
 const SHORTCUT_ORDER := ["Home", "Levels", "Models", "Characters", "Textures", "Sounds", "Text", "Scripts", "Settings", "Difficulty"]
@@ -77,6 +77,13 @@ func _build_areas() -> void:
 	_sub_row.add_theme_constant_override("separation", 4)
 	_sub_bar.add_child(_sub_row)
 
+	if main_screens.get_node_or_null("Logs") == null:   # the Logs screen's tab (made here, like its screen in Main)
+		var lb := Button.new()
+		lb.name = "Logs"
+		lb.text = "Logs"
+		lb.icon = preload("res://assets/graphics/icons/godot/StatusWarning.svg")
+		lb.tooltip_text = "The game's log, live while it runs, and what was running when it crashed"
+		main_screens.add_child(lb)
 	var screens := {}
 	for b: Button in main_screens.get_children():
 		screens[String(b.name)] = b

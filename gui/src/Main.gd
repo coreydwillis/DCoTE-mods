@@ -48,6 +48,10 @@ func _ready() -> void:
 	var settings_dialog := preload("res://src/UI/Dialogs/EditorSettings.gd").new()
 	settings_dialog.name = "EditorSettings"
 	%Dialogs.add_child(settings_dialog)
+	var logs := preload("res://src/UI/MainScreens/LogsScreen/LogsScreen.gd").new()
+	logs.name = "Logs"
+	logs.visible = false
+	main_screen.add_child(logs)
 	confirm_dialog.confirmed.connect(_on_confirmed)
 	top_menu.main_screen_selected.connect(show_main_screen)
 	Global.main_screen_requested.connect(show_main_screen)

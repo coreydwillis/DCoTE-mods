@@ -236,4 +236,7 @@ does not change in game may be loaded by another DLL the same way: check its imp
 | ✅ | DCoTE Mod Studio (Godot app): Scripts, Sounds, Settings, Difficulty, Levels, Textures and Models screens, a project manager, and an Inspector |
 | ✅ | A mod pack format: script find/replace edits, settings values and replacement files, applied on the player's own copy, so packs hold no game content ([mod-packs.md](mod-packs.md)) |
 | ✅ | Mod packs: new scripts (not only edits), moved props, changed text, textures and collision, and zip import on the launcher's Mods tab (Import...) and with `dcotemod mods import` |
+| 🧪 | Logs screen: the HD Patch's game log read live, a copy of each run kept, and a crash report naming the scripts that ran last and the ones the project changed; Windows' own error reports for the game. Checked with sample logs, not yet with a real crash log |
+| 🧪 | Levels Add for every point kind (spawn, sound, player teleport and look, walk-to, named and glance points), changed, duplicated and removed from the Inspector; collision shapes. Spawns use unique names and the level's own models, not yet checked in game |
+| ❓ | Door and deadbolt reach: where the numbers live in `DOBS` is partly known ([levels-and-objects.md](formats/levels-and-objects.md#dobs-dynamic-objects)), not edited yet |
 | 🛠 | Finding what AllowDebugMenu opens |

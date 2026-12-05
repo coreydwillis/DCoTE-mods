@@ -196,6 +196,13 @@ that holds the node (`dcotemod level names`). The kinds seen: `DOOR`, `FAKEDOOR`
 `PLAYERARMSANDCAMERA`, `FLOCK` and `PARTICLESYSTEMSTORE`. The other properties (sounds, scripts, positions) are not read
 yet. All levels together name 949 props and items this way.
 
+**Reach (research, not used yet).** The things the player uses (`DOOR`, `ANIMATEDREACHTARGET` such as a deadbolt,
+`MAXPICKUP`) share a block of properties that looks like where and how far they can be used from. Type 1 is a float.
+Seen so far: key 0 an int, key 1 a flag, key 2 always 0.0, key 3 90.0 (likely an angle in degrees), key 4 200.0 or
+250.0 (likely the reach in cm), key 5 170.0 or 200.0, key 6 an int. Key 200 (and 202 on doors) holds `DYNL` node ids,
+probably the points the hand reaches for; 44100 values elsewhere in the record are sound rates. Changing these would be
+same-size patches of the level's copy, like moved props, once checked in game.
+
 ### Collision: `PHYS`
 
 The level's collision: what the player and characters walk on and bump into. `dcotemod level collision` reads and
@@ -261,4 +268,4 @@ A sequence of entries with no header:
 - The skinned vertex layout (36 bytes) is partly known: position, normal, bone indexes and weights, then texture
   coordinates. Characters in `CHAR` are not converted yet.
 - The unknown fields above, the portal planes, and the blocks the exporter skips.
-- The rest of a `DOBS` record (sounds, scripts, positions); the tags, pairs and physics object shapes of `PHYS`.
+- The rest of a `DOBS` record (sounds, scripts, positions, and the reach block above); the tags, pairs and physics object shapes of `PHYS`.
