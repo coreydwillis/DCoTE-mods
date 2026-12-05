@@ -90,7 +90,7 @@ namespace DCoTEMods
                 return 0;
             }
             Console.WriteLine("Applying: " + string.Join(", ", enabled.Select(p => p.Name)));
-            ScriptBuilder builder = enabled.Any(p => p.HasScripts) ? new ScriptBuilder(lib.Game, lib.CacheDir, Console.WriteLine) : null;
+            ScriptBuilder builder = enabled.Any(p => p.NeedsTool) ? new ScriptBuilder(lib.Game, lib.CacheDir, Console.WriteLine, enabled.Any(p => p.HasScripts)) : null;
             var r = lib.Apply(builder, Console.WriteLine);
             foreach (string w in r.Warnings) Console.WriteLine("  warning: " + w);
             foreach (string e in r.Errors) Console.Error.WriteLine("ERROR: " + e);
@@ -163,6 +163,8 @@ namespace DCoTEMods
             p.Scripts.Clear();
             p.Settings.Clear();
             p.Changes.Clear();
+            p.Levels.Clear();
+            p.Text.Clear();
             if (opts.Get("tags") != null)
                 p.Tags = opts.Get("tags").Split(',').Select(t => t.Trim()).Where(t => t.Length > 0).ToList();
 
@@ -171,8 +173,19 @@ namespace DCoTEMods
             if (File.Exists(w.HashFile) && !opts.Flag("no-scripts"))
             {
                 var changed = w.ChangedSources(out var added);
+                // new scripts (the Mod Studio's Add menu makes them): their whole text, built into their level's bundle
                 foreach (string a in added)
-                    Console.WriteLine($"  skipped {a}: new scripts can't go in a pack yet (only edits to the game's own)");
+                {
+                    var (tree, rel) = w.Locate(a);
+                    if (tree.Bundle != null)
+                    {
+                        Console.WriteLine($"  skipped {a}: a new script in {tree.Bundle}'s own tree can't go in a pack yet");
+                        continue;
+                    }
+                    string whole = File.ReadAllText(Path.Combine(w.Root, a), Encoding.GetEncoding(1252));
+                    p.Scripts.Add(new ScriptPatch { File = rel.Replace('\\', '/'), New = true, Edits = { new TextEdit { Op = "append", Text = whole } } });
+                    Console.WriteLine($"  new script {rel.Replace('\\', '/')}");
+                }
                 if (changed.Count > 0)
                 {
                     var lib = new ModLibrary(game);
@@ -196,6 +209,19 @@ namespace DCoTEMods
                         Console.WriteLine($"  script {script}: {edits.Count} edit(s)");
                     }
                 }
+            }
+
+            // moved props and copies (dcotemod model move), and changed text (dcotemod text set): as numbers and
+            // text, never the level files, which the player's dcotemod rebuilds from the game's own
+            if (!opts.Flag("no-levels"))
+            {
+                foreach (var lv in PropMoves.Plain(game))
+                {
+                    p.Levels[lv.Key.ToUpperInvariant()] = lv.Value;
+                    Console.WriteLine($"  level {lv.Key}: {lv.Value.Count} prop move(s)");
+                }
+                foreach (var kv in GameText.Listed(game)) p.Text[kv.Key] = kv.Value;
+                if (p.Text.Count > 0) Console.WriteLine($"  {p.Text.Count} text line(s)");
             }
 
             // settings tweaks
@@ -237,7 +263,11 @@ namespace DCoTEMods
 
             // what the pack changes, for the launcher's Mods tab: made here, never written by hand
             foreach (var sp in p.Scripts)
-                p.Changes.Add($"Script {sp.File}: {sp.Edits.Count} edit{(sp.Edits.Count == 1 ? "" : "s")}");
+                p.Changes.Add(sp.New ? $"New script {sp.File}" : $"Script {sp.File}: {sp.Edits.Count} edit{(sp.Edits.Count == 1 ? "" : "s")}");
+            foreach (var lv in p.Levels)
+                p.Changes.Add($"Level {lv.Key}: {lv.Value.Count} prop{(lv.Value.Count == 1 ? "" : "s")} moved or copied");
+            if (p.Text.Count > 0)
+                p.Changes.Add($"Text: {p.Text.Count} line{(p.Text.Count == 1 ? "" : "s")} changed");
             foreach (var e in p.Settings)
                 p.Changes.Add($"Setting {e.Xml}: {e.Path} = {e.Value}");
             foreach (string f in p.OverrideFiles())
@@ -248,7 +278,7 @@ namespace DCoTEMods
 
             p.Save();
             Console.WriteLine($"Exported '{p.Name}' to {folder}");
-            if (p.Scripts.Count + p.Settings.Count + p.OverrideFiles().Count == 0)
+            if (p.Scripts.Count + p.Settings.Count + p.OverrideFiles().Count + p.Levels.Count + p.Text.Count == 0)
                 Console.WriteLine("(it is empty: nothing was changed)");
             return 0;
         }

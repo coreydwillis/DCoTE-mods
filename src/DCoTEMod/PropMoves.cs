@@ -508,6 +508,46 @@ namespace DCoTEMods
             return r;
         }
 
+        /// <summary>Writes the list from plain numbers, as mod packs keep them (ScriptBuilder.BuildLevels).</summary>
+        public static void SaveList(string game, IDictionary<string, IDictionary<string, double[]>> moves)
+        {
+            string f = Path.Combine(Game.ModsDir(game), ListFile);
+            if (moves.Count == 0) { if (File.Exists(f)) File.Delete(f); return; }
+            var o = new JsonObject();
+            foreach (var lv in moves)
+            {
+                var m = new JsonObject();
+                foreach (var kv in lv.Value)
+                {
+                    var a = new JsonArray();
+                    foreach (double v in kv.Value) a.Add(v);
+                    m[kv.Key] = a;
+                }
+                o[lv.Key.ToUpperInvariant()] = m;
+            }
+            Directory.CreateDirectory(Path.GetDirectoryName(f));
+            File.WriteAllText(f, o.ToJsonString());
+        }
+
+        /// <summary>The list as plain numbers, for a mod pack (dcotemod mods export).</summary>
+        public static Dictionary<string, Dictionary<string, double[]>> Plain(string game)
+        {
+            var r = new Dictionary<string, Dictionary<string, double[]>>(StringComparer.OrdinalIgnoreCase);
+            string f = Path.Combine(Game.ModsDir(game), ListFile);
+            if (!File.Exists(f)) return r;
+            if (JsonNode.Parse(File.ReadAllText(f)) is JsonObject o)
+                foreach (var lv in o)
+                    if (lv.Value is JsonObject props)
+                    {
+                        var m = new Dictionary<string, double[]>(StringComparer.Ordinal);
+                        foreach (var kv in props)
+                            if (kv.Value is JsonArray a && a.Count >= 4)
+                                m[kv.Key] = a.Select(v => v.GetValue<double>()).ToArray();
+                        if (m.Count > 0) r[lv.Key] = m;
+                    }
+            return r;
+        }
+
         private static void Save(string game, Dictionary<string, Dictionary<string, Move>> moves)
         {
             string f = Path.Combine(Game.ModsDir(game), ListFile);

@@ -90,7 +90,11 @@ namespace DCoTEMods
         }
 
         /// <summary>The mods folder the game reads through a hook, which Vortex installs into too.</summary>
-        public static string ModsDir(string game) => Path.Combine(game, "mods");
+        public static string ModsDir(string game) => ModsOverride ?? Path.Combine(game, "mods");
+
+        /// <summary>Set while mod packs' levels are built (ScriptBuilder.BuildLevels): moves and text are read from
+        /// and written to this folder instead of the mods folder, which keeps the player's own edits.</summary>
+        public static string ModsOverride;
 
         /// <summary>The bundles "dcotemod install" put in the mods folder, listed so restore removes only those.</summary>
         public static string InstalledList(string game) => Path.Combine(ModsDir(game), ".dcotemod-installed.txt");

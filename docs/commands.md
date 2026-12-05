@@ -64,7 +64,7 @@ See [mod-packs.md](mod-packs.md) for the format. `--game <dir>` picks the game f
 | `dcotemod mods apply` | Writes the enabled packs into `<game>\mods`, rebuilding the scripts they edit. The launcher runs this on Play |
 | `dcotemod mods clear` | Removes what the last apply wrote to `mods\` |
 | `dcotemod pack new <id> [--name N]` | Makes an empty pack to write by hand |
-| `dcotemod pack export --name N [--work W] [--id I] [--version V] [--author A] [--description D] [--attribution C] [--made-with T] [--tags a,b] [--new-game] [--no-scripts] [--no-settings] [--no-sounds] [--out DIR]` | Makes a pack from your work: changed scripts as find/replace edits, settings changes, and replaced sounds. `--attribution` is the credits text. The pack also gets a `changes` list made from what it holds, the tool (`--made-with`) and the date. It goes to `<game>\mods\ModPacks\<id>` unless `--out` is given |
+| `dcotemod pack export --name N [--work W] [--id I] [--version V] [--author A] [--description D] [--attribution C] [--made-with T] [--tags a,b] [--new-game] [--no-scripts] [--no-settings] [--no-sounds] [--no-levels] [--out DIR]` | Makes a pack from your work: changed scripts as find/replace edits, settings changes, and replaced sounds. `--attribution` is the credits text. The pack also gets a `changes` list made from what it holds, the tool (`--made-with`) and the date. It goes to `<game>\mods\ModPacks\<id>` unless `--out` is given |
 
 ## Settings XMLs
 

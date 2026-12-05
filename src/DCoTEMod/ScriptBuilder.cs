@@ -2,6 +2,8 @@
 // The game's original bundles are unbatched once into <game>\ModPacks\.cache\base (no game content is
 // ever shipped in a pack); a script is decompiled only when a pack edits it, and the bundles built for a
 // given set of edits are kept in .cache\built\<hash>, so pressing Play again with the same packs is instant.
+// A new script (one the game doesn't have) goes into the bundle whose scripts share the most of its folder, as
+// dcotemod build does. It also builds the level archives of packs that move props or change text (ILevelBuilder).
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -11,7 +13,7 @@ using DCoTEMods.Packs;
 
 namespace DCoTEMods
 {
-    internal sealed class ScriptBuilder : IScriptBuilder
+    internal sealed class ScriptBuilder : IScriptBuilder, ILevelBuilder
     {
         private static readonly Encoding Ansi = Encoding.GetEncoding(1252);
         private const int KeepBuilds = 4;
@@ -20,10 +22,13 @@ namespace DCoTEMods
         private readonly Workspace w;
         private readonly string baseKey;
         private readonly Action<string> log;
+        private readonly string game;
 
-        public ScriptBuilder(string game, string cacheDir, Action<string> log)
+        public ScriptBuilder(string game, string cacheDir, Action<string> log, bool withScripts = true)
         {
+            this.game = game;
             this.cacheDir = cacheDir;
+            if (!withScripts) return;   // levels only: no need to unpack the scripts
             this.log = log;
             w = new Workspace(Path.Combine(cacheDir, "base"));
             string scripts = Game.OriginalScriptsDir(game);
@@ -106,13 +111,16 @@ namespace DCoTEMods
             if (Directory.Exists(editBin))
                 Directory.Delete(editBin, true);
             var binRels = new List<string>();
+            var newBins = new List<string>();
             foreach (var f in files)
             {
                 string rel = Path.ChangeExtension(Toolchain.Rel(f.Key), ".hfs");
                 string src = Path.Combine(tree.Src, rel);
-                string original = File.ReadAllText(src, Ansi);
+                bool isNew = !File.Exists(Path.Combine(tree.Bin, Path.ChangeExtension(rel, ".bin")));
+                string original = File.Exists(src) ? File.ReadAllText(src, Ansi) : null;
                 try
                 {
+                    Directory.CreateDirectory(Path.GetDirectoryName(src));
                     File.WriteAllText(src, f.Value, Ansi);
                     string err = Toolchain.Compile(tree.Src, editBin, rel, Path.Combine(cacheDir, "scratch"));
                     if (err != null)
@@ -120,11 +128,65 @@ namespace DCoTEMods
                 }
                 finally
                 {
-                    File.WriteAllText(src, original, Ansi);
+                    if (original != null) File.WriteAllText(src, original, Ansi);
+                    else File.Delete(src);
                 }
-                log("  compiled " + f.Key + (name.Length > 0 ? " (" + name + ")" : ""));
+                log("  compiled " + f.Key + (name.Length > 0 ? " (" + name + ")" : "") + (isNew ? " (new)" : ""));
                 binRels.Add(Path.ChangeExtension(rel, ".bin"));
+                if (isNew) newBins.Add(Path.ChangeExtension(rel, ".bin"));
             }
+
+            // new scripts: listed for this build only in the bundle whose scripts share the most of their folder
+            var listed = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);   // bundle list -> its lines before
+            var isolatedNow = w.IsolatedBundles();
+            foreach (string bin in newBins)
+            {
+                string lst = BestBundle(tree, bin, isolatedNow);
+                if (lst == null)
+                    throw new ModPackException(bin + " is a new script in a folder no level bundle uses");
+                if (!listed.ContainsKey(lst)) listed[lst] = File.ReadAllLines(lst);
+                File.AppendAllLines(lst, new[] { bin });
+                log("  new script " + bin + " goes into bundle " + Path.GetFileNameWithoutExtension(lst));
+            }
+            try
+            {
+                BatchTree(tree, name, binRels, editBin, outDir, log);
+            }
+            finally
+            {
+                foreach (var kv in listed) File.WriteAllLines(kv.Key, kv.Value);
+            }
+        }
+
+        /// <summary>The bundle list of this tree that has the most scripts in the new script's folder (or the nearest
+        /// folder above it), or null.</summary>
+        private string BestBundle(Workspace.Tree tree, string bin, ICollection<string> isolated)
+        {
+            var dir = (Path.GetDirectoryName(bin) ?? "").Replace('/', '\\').Split('\\');
+            string best = null;
+            int bestScore = 0, bestCount = 0;
+            foreach (string lst in Directory.GetFiles(w.Lists, "*.lst").OrderBy(f => f, StringComparer.OrdinalIgnoreCase))
+            {
+                string b = Path.GetFileNameWithoutExtension(lst);
+                bool inTree = tree.Bundle == null ? !isolated.Contains(b, StringComparer.OrdinalIgnoreCase)
+                                                  : string.Equals(b, tree.Bundle, StringComparison.OrdinalIgnoreCase);
+                if (!inTree) continue;
+                int score = 0, count = 0;
+                foreach (string line in File.ReadLines(lst))
+                {
+                    var ld = (Path.GetDirectoryName(line.Trim()) ?? "").Replace('/', '\\').Split('\\');
+                    int k = 0;
+                    while (k < dir.Length && k < ld.Length && dir[k] != "" && string.Equals(dir[k], ld[k], StringComparison.OrdinalIgnoreCase)) k++;
+                    if (k > score) { score = k; count = 0; }
+                    if (k == score) count++;
+                }
+                if (score > bestScore || (score == bestScore && count > bestCount)) { bestScore = score; bestCount = count; best = lst; }
+            }
+            return bestScore > 0 ? best : null;
+        }
+
+        private void BatchTree(Workspace.Tree tree, string name, List<string> binRels, string editBin, string outDir, Action<string> log)
+        {
 
             // the bundles of this tree that hold one of the scripts
             var isolated = w.IsolatedBundles();
@@ -145,8 +207,12 @@ namespace DCoTEMods
                 foreach (string rel in binRels)
                 {
                     string orig = Path.Combine(tree.Bin, rel), keep = Path.Combine(aside, rel);
-                    Directory.CreateDirectory(Path.GetDirectoryName(keep));
-                    File.Copy(orig, keep, true);
+                    if (File.Exists(orig))
+                    {
+                        Directory.CreateDirectory(Path.GetDirectoryName(keep));
+                        File.Copy(orig, keep, true);
+                    }
+                    Directory.CreateDirectory(Path.GetDirectoryName(orig));
                     File.Copy(Path.Combine(editBin, rel), orig, true);
                 }
                 foreach (string lst in bundles)
@@ -163,9 +229,43 @@ namespace DCoTEMods
                     string keep = Path.Combine(aside, rel);
                     if (File.Exists(keep))
                         File.Copy(keep, Path.Combine(tree.Bin, rel), true);
+                    else
+                        File.Delete(Path.Combine(tree.Bin, rel));   // a new script: not part of the game's tree
                 }
                 if (Directory.Exists(aside))
                     Directory.Delete(aside, true);
+            }
+        }
+
+        /// <summary>The level archives with the packs' moved props and changed text: dcotemod model move and text set
+        /// write them from lists in the mods folder, so here they read lists in outDir instead and write there.</summary>
+        public IList<string> BuildLevels(IDictionary<string, IDictionary<string, double[]>> moves, IDictionary<int, string> text,
+                                         string outDir, Action<string> log)
+        {
+            Directory.CreateDirectory(outDir);
+            string before = Game.ModsOverride;
+            Game.ModsOverride = outDir;
+            try
+            {
+                PropMoves.SaveList(game, moves);
+                GameText.SaveList(game, text);
+                int n = GameText.WriteAll(game);
+                foreach (string level in moves.Keys)
+                {
+                    var mine = PropMoves.Load(game).TryGetValue(level, out var m) ? m : null;
+                    foreach (string note in RoomParts.Write(game, level, mine).Concat(PropPieces.Write(game, level, mine)))
+                        log("  note: " + note);
+                }
+                PropMoves.SaveList(game, new Dictionary<string, IDictionary<string, double[]>>());
+                GameText.SaveList(game, new Dictionary<int, string>());
+                var r = Directory.GetFiles(outDir, "*", SearchOption.AllDirectories)
+                    .Select(f => Paths.Relative(outDir, f)).Where(f => !Path.GetFileName(f).StartsWith(".")).ToList();
+                log($"Levels: {moves.Count} with moved props, {text.Count} text line(s), {r.Count} file(s).");
+                return r;
+            }
+            finally
+            {
+                Game.ModsOverride = before;
             }
         }
 

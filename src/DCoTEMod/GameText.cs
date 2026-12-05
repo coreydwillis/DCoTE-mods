@@ -171,6 +171,15 @@ namespace DCoTEMods
             }
         }
 
+        /// <summary>Writes the list of changed lines (for mod packs: ScriptBuilder.BuildLevels).</summary>
+        public static void SaveList(string game, IDictionary<int, string> edits) => Save(game, new Dictionary<int, string>(edits), null);
+
+        /// <summary>Writes every archive that has changed lines or moved props (Apply with the listed edits).</summary>
+        public static int WriteAll(string game) => Apply(game, Edits(game));
+
+        /// <summary>The changed lines (for mod packs).</summary>
+        public static Dictionary<int, string> Listed(string game) => Edits(game);
+
         /// <summary>Writes every archive that has a changed line to the mods folder, from the game's own copy, and
         /// removes copies that no longer differ. Returns the number written.</summary>
         private static int Apply(string game, Dictionary<int, string> edits)
