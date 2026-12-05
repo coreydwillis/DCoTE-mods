@@ -5,6 +5,7 @@
 //                            [--unmoved] [--parts]   --unmoved: props and room parts where the game has them;
 //                                                    --parts: a node per room part ("Part R3.12", see RoomParts.cs)
 //   dcotemod level textures <LEVEL> --out DIR                  every texture as PNG
+//   dcotemod level collision <LEVEL> [--points]                the collision chunk (see Collision.cs)
 //   dcotemod model list [<LEVEL>]                              archives, or the objects and characters in one
 //   dcotemod model export <LEVEL> <n,cN|all> [--out F.glb] [--no-textures] [--scale S]   (cN: character N)
 // The .glb files are for viewing on your own PC (DCoTE Mod Studio's Levels and Models screens, Blender, any glTF
@@ -26,14 +27,15 @@ namespace DCoTEMods
     {
         public static int Run(Options opts)
         {
-            string sub = opts.Arg(0, "level command (list, info, export, textures)");
+            string sub = opts.Arg(0, "level command (list, info, export, textures, collision)");
             switch (sub)
             {
                 case "list": return List(opts);
                 case "info": return Info(opts);
                 case "export": return Export(opts);
                 case "textures": return Textures(opts);
-                default: throw new ToolException($"unknown level command '{sub}' (list, info, export, textures)");
+                case "collision": return Collision.Run(opts);
+                default: throw new ToolException($"unknown level command '{sub}' (list, info, export, textures, collision)");
             }
         }
 

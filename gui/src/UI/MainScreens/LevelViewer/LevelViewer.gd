@@ -19,7 +19,7 @@ const TOOLS := [
 	[Gizmo.Mode.SCALE, "res://assets/graphics/icons/ToolScale.svg", "Scale (R): drag a cube, away from the middle to grow. Hold Ctrl to snap to 0.1"],
 ]
 
-enum ViewMenu { TEXTURES, LIGHTING, LIGHTMAPS, ROOMS, OBJECTS, WIREFRAME, FRAME, ISOLATE, HELPERS, ANIMATED, MARKERS }
+enum ViewMenu { TEXTURES, LIGHTING, LIGHTMAPS, ROOMS, OBJECTS, WIREFRAME, FRAME, ISOLATE, HELPERS, ANIMATED, MARKERS, COLLISION }
 
 const CACHE_FOLDER := "viewer/v11"   # bump when dcotemod converts levels differently
 const ROOM_ICON := preload("res://assets/graphics/icons/godot/3D.svg")
@@ -34,7 +34,7 @@ var _materials: Array[BaseMaterial3D] = []
 var _lightmaps := {}  # material -> Texture2D
 # the baked lighting is very dark without the game's dynamic lights, so it starts off
 var _show := {"textures": true, "lighting": false, "lightmaps": false, "rooms": true, "objects": true, "helpers": false,
-	"wireframe": false, "animated": false, "markers": true}
+	"wireframe": false, "animated": false, "markers": true, "collision": false}
 var _isolated: Node3D
 var _filling := false
 var _load_thread: Thread
@@ -55,6 +55,8 @@ var _undo_button: Button
 var _redo_button: Button
 var _triggers := {}          # script key -> what starts it (ScriptMarkers.triggers)
 var _pending_point := {}     # show_point waiting for a level: {folder, pos (cm), tried: [level names]}
+var _collision: MeshInstance3D   # the collision points of the level (View > Collision Points)
+var _collision_level := ""
 var _select_sources := []   # scripts LevelAdd just wrote: their marker is picked when the markers are made
 const SPIN_KEYS := ["x", "y", "z", "turn", "tilt", "roll", "scale"]
 const MOVE_INDEX := {"x": 0, "y": 1, "z": 2, "turn": 3, "scale": 4, "tilt": 5, "roll": 6}
@@ -117,6 +119,8 @@ func _ready() -> void:
 	popup.add_check_item("Untextured Surfaces", ViewMenu.HELPERS)
 	popup.add_check_item("Animated Objects (rest pose)", ViewMenu.ANIMATED)
 	popup.add_check_item("Script Markers", ViewMenu.MARKERS)
+	popup.add_check_item("Collision Points", ViewMenu.COLLISION)
+	popup.set_item_tooltip(popup.get_item_index(ViewMenu.COLLISION), "Every corner of the level's collision (what the player and characters walk on and bump into), as green dots. Where there are none, nothing stops you. Read from the level's PHYS chunk; moving a room part doesn't move its collision")
 	popup.set_item_tooltip(popup.get_item_index(ViewMenu.MARKERS), "Where the level's scripts put the player and characters, play sounds and look: every MakePoint in the project's scripts of this level")
 	popup.set_item_tooltip(popup.get_item_index(ViewMenu.ANIMATED), "Skinned props (ropes, arms, creatures) the game poses by animation. Without it they show in their rest pose, which looks scrambled")
 	popup.add_separator()
@@ -131,6 +135,49 @@ func _ready() -> void:
 	_sync_view_menu()
 	_set_loaded(false)
 	_update_overlay()
+
+
+# ---- collision ----------------------------------------------------------------------------------------
+
+## The level's collision vertices as dots (dcotemod level collision --points), made once per level.
+func _build_collision() -> void:
+	if _scene == null or _collision_level == level:
+		return
+	var lv := level
+	editor._run(PackedStringArray(["level", "collision", level, "--points"]), func(code: int, out: String) -> void:
+		if lv != level or _scene == null:
+			return
+		if _collision:
+			_collision.queue_free()
+			_collision = null
+		if code != 0:
+			Global.log_error("Reading the collision of %s failed. See the Output panel." % lv)
+			return
+		var pts := PackedVector3Array()
+		for l in out.split("\n", false):
+			var a := l.split(",")
+			if a.size() == 3:
+				pts.append(PropEditor.to_godot(Vector3(float(a[0]), float(a[1]), float(a[2]))))
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = pts
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_POINTS, arrays)
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.albedo_color = Color(0.3, 1.0, 0.45)
+		mat.use_point_size = true
+		mat.point_size = 4.0
+		mat.no_depth_test = false
+		mesh.surface_set_material(0, mat)
+		_collision = MeshInstance3D.new()
+		_collision.name = "CollisionPoints"
+		_collision.mesh = mesh
+		_collision.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		world_root.add_child(_collision)
+		_collision_level = lv
+		_collision.visible = _show["collision"]
+		status_label.text = RegEx.create_from_string("  [\\d,]+ collision points\\.").sub(status_label.text, "") + "  %s collision points." % _thousands(pts.size()))
 
 
 # ---- markers from the scripts ------------------------------------------------------------------------
@@ -1082,6 +1129,12 @@ func _on_loaded(scene: Node3D, state: GLTFState, err: int) -> void:
 	_place_map()
 	status_label.text = "%s: %d rooms, %d objects, %s triangles. Click a prop to move it." % [level, _count("rooms"), _count("objects"), _tri_text()]
 	_build_markers()
+	if _collision:
+		_collision.queue_free()
+		_collision = null
+	_collision_level = ""
+	if _show["collision"]:
+		_build_collision()
 	_update_overlay()
 	var room := Global.cmd_arg("room")
 	if room != "":
@@ -1159,6 +1212,8 @@ func _apply_view() -> void:
 			m.detail_uv_layer = BaseMaterial3D.DETAIL_UV_2
 			m.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MUL
 	viewport.debug_draw = Viewport.DEBUG_DRAW_WIREFRAME if _show["wireframe"] else Viewport.DEBUG_DRAW_DISABLED
+	if _collision:
+		_collision.visible = _show["collision"]
 	if _scene:
 		for group in ["rooms", "objects", "markers"]:
 			var n := _group_node(group)
@@ -1181,6 +1236,10 @@ func _on_view_menu(id: int) -> void:
 		ViewMenu.HELPERS: _show["helpers"] = not _show["helpers"]
 		ViewMenu.ANIMATED: _show["animated"] = not _show["animated"]
 		ViewMenu.MARKERS: _show["markers"] = not _show["markers"]
+		ViewMenu.COLLISION:
+			_show["collision"] = not _show["collision"]
+			if _show["collision"]:
+				_build_collision()
 		ViewMenu.FRAME:
 			frame_selected()
 			return
@@ -1191,7 +1250,7 @@ func _on_view_menu(id: int) -> void:
 func _sync_view_menu() -> void:
 	var p := view_menu.get_popup()
 	var keys := {ViewMenu.TEXTURES: "textures", ViewMenu.LIGHTING: "lighting", ViewMenu.LIGHTMAPS: "lightmaps",
-		ViewMenu.ROOMS: "rooms", ViewMenu.OBJECTS: "objects", ViewMenu.HELPERS: "helpers", ViewMenu.WIREFRAME: "wireframe", ViewMenu.ANIMATED: "animated", ViewMenu.MARKERS: "markers"}
+		ViewMenu.ROOMS: "rooms", ViewMenu.OBJECTS: "objects", ViewMenu.HELPERS: "helpers", ViewMenu.WIREFRAME: "wireframe", ViewMenu.ANIMATED: "animated", ViewMenu.MARKERS: "markers", ViewMenu.COLLISION: "collision"}
 	for id in keys:
 		p.set_item_checked(p.get_item_index(id), _show[keys[id]])
 
