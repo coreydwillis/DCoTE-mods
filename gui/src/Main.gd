@@ -75,6 +75,19 @@ func _ready() -> void:
 		"workspace":
 			Global.close_project()
 			Global.open_explore()
+	var switch_dir := Global.cmd_arg("new-project-after")   # testing: a new project in <dir> after 35 s, the level opened again
+	if switch_dir != "":
+		get_tree().create_timer(35.0).timeout.connect(func() -> void:
+			var lv := get_tree().get_first_node_in_group("levels_screen")
+			var was := String(lv.get("level")) if lv else ""
+			var pe := get_tree().get_first_node_in_group("prop_editor")
+			print("test switch before: level ", was, " moves ", pe.get("moves") if pe else "none")
+			Global.leave_project.call(func() -> void:
+				print("test switch new project: ", Global.new_project("Switch Test", "", switch_dir))
+				if lv and was != "":
+					lv.set("_pending_open", was))
+			get_tree().create_timer(30.0).timeout.connect(func() -> void:
+				print("test switch after: level ", lv.get("level") if lv else "", " moves ", pe.get("moves") if pe else "none")))
 	if Global.game_dir() == "":
 		Workflow.detect_game()
 		Global.busy_changed.connect(_first_run_check, CONNECT_ONE_SHOT)
@@ -147,6 +160,10 @@ func _leave_project(next: Callable) -> void:
 
 func _finish_leaving() -> void:
 	script_editor.close_all()
+	# moves in Levels are written a moment after the last one: into this project, before the game switches
+	var pe := get_tree().get_first_node_in_group("prop_editor")
+	if pe != null and pe.has_method("flush_moves") and pe.flush_moves(_finish_leaving):
+		return
 	var next := _leave_next
 	_leave_next = Callable()
 	if next.is_valid():

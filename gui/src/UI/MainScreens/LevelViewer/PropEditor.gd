@@ -74,7 +74,7 @@ const KINDS := {
 	"LIGHTBEAM": ["Light Beam", "A visible beam of light"],
 	"LIGHTCONE": ["Light Cone", "A cone of light"],
 	"HEATHAZE": ["Heat Haze", "A shimmer over a hot surface"],
-	"ELDERSIGN": ["Elder Sign", "An Elder Sign the player can use"],
+	"ELDERSIGN": ["Save Point", "An Elder Sign: the player saves the game here. Its save logic is the node above the symbol, which moves with it"],
 	"WATERPATCH": ["Water", "A patch of water"],
 	"ANIMATEDREACHTARGET": ["Reach Target", "Something the player reaches out to (a handle, a lever)"],
 	"ANIMATEDREACHTARGETMULTI": ["Reach Target", "Something the player reaches out to (a handle, a lever)"],
@@ -697,6 +697,18 @@ func flush_moves(then := Callable()) -> bool:
 	return true
 
 
+## Another project is open: moves not written yet belonged to the last one, and are dropped rather than written
+## into this one (leaving a project writes them first, so this only catches a switch that didn't).
+func forget_project() -> void:
+	if _flush_timer:
+		_flush_timer.stop()
+	if not _pending.is_empty():
+		push_warning("Dropped %d move(s) of the last project that were not written" % _pending.size())
+	_pending.clear()
+	setup(null, "")
+	moves = {}
+
+
 func has_unsaved_moves() -> bool:
 	return not _pending.is_empty()
 
@@ -907,7 +919,8 @@ func _target() -> Node3D:
 
 func _update_gizmo() -> void:
 	var node := _target()
-	gizmo.visible = node != null and node.is_visible_in_tree()
+	gizmo.visible = node != null and node.is_visible_in_tree() \
+		and not (node == marker and (marker.get_meta("marker", {}) as Dictionary).get("fixed", false))   # a use point stays put
 	var shape := marker != null and is_instance_valid(marker) and marker.has_meta("shape")
 	gizmo.move_only = marker != null and not shape
 	gizmo.axis_scale = shape

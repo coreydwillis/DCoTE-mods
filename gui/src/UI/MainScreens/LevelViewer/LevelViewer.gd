@@ -81,6 +81,9 @@ var _removed_level := ""
 var _refs_dialog: ConfirmationDialog
 var _refs_pending: Array = []
 var _refs_names := PackedStringArray()
+var _uses := []              # the level's use points (dcotemod level uses), as markers of kind "use"
+var _uses_level := ""
+var _drop_loaded := false    # the project changed while a level loaded: drop it
 var _level_inspected := false   # the Inspector shows the level's summary (refreshed when moves or markers change)
 var _bookmarks_menu: PopupMenu
 var _quality_menu: PopupMenu
@@ -219,6 +222,7 @@ func _ready() -> void:
 	_apply_quality()
 	_view_defaults()
 	Global.explore_changed.connect(func(_on: bool) -> void: _apply_explore())
+	Global.project_changed.connect(_on_project_changed)
 	_apply_explore.call_deferred()
 	for key in _show:
 		var v := Global.cmd_arg(key)
@@ -362,6 +366,15 @@ func _build_markers() -> void:
 		await Global.script_status_changed
 		if lv != level or _scene == null:
 			return
+	if _uses_level != level:   # the spots the player can use come from the level file: read once per level
+		var lv := level
+		editor._run(PackedStringArray(["level", "uses", level]), func(code: int, out: String) -> void:
+			if lv != level or _scene == null:
+				return
+			_uses = _parse_uses(out) if code == 0 else []
+			_uses_level = lv
+			_build_markers())
+		return
 	var work := Global.work_dir()
 	var folders := ScriptMarkers.folders_for(work, level)
 	var touched := false
@@ -374,9 +387,28 @@ func _build_markers() -> void:
 		var lv := level
 		editor._run(PackedStringArray(["originals", "--out", out]) + Global.work_args(), func(_code: int, _o: String) -> void:
 			if lv == level and _scene != null:
-				_make_markers(ScriptMarkers.scan(work, level, Global.modified, out)))
+				_make_markers(ScriptMarkers.scan(work, level, Global.modified, out) + _uses.duplicate(true)))
 	else:
-		_make_markers(ScriptMarkers.scan(work, level))
+		_make_markers(ScriptMarkers.scan(work, level) + _uses.duplicate(true))
+
+
+## "x,y,z<TAB>script" lines (centimetres) from dcotemod level uses, as markers that stay where the game has them.
+func _parse_uses(out: String) -> Array:
+	var r := []
+	for l in out.split("\n", false):
+		var f := l.strip_edges().split("\t")
+		if f.size() < 2:
+			continue
+		var c := f[0].split(",")
+		if c.size() != 3:
+			continue
+		var rel := "src/" + f[1].replace("\\", "/").to_lower()
+		var who := rel.get_file().get_basename()
+		if rel.contains("/playerspeech/"):
+			who = "comment (" + who.trim_prefix("actionnode") + ")"
+		r.append({"pos": Vector3(float(c[0]), float(c[1]), float(c[2])), "kind": "use", "func": "", "tag": "Use",
+			"who": who, "yours": false, "fixed": true, "sources": [[rel, 1]]})
+	return r
 
 
 func _make_markers(points: Array) -> void:
@@ -669,6 +701,9 @@ func _inspect_marker(node: Node3D) -> void:
 	_level_inspected = false
 	var p: Dictionary = node.get_meta("marker")
 	var kind: String = p["kind"]
+	if kind == "use":
+		_inspect_use(p)
+		return
 	var pos: Vector3 = p["pos"]
 	var n := (p["sources"] as Array).size()
 	var set_axis := func(axis: int, t: String) -> void:
@@ -863,6 +898,9 @@ func _refresh_added(select: Array) -> void:
 ## Duplicate (Ctrl+D) on a script marker: a thing added is written again with the same settings, 1 m to the side; a
 ## point of the game's scripts opens Add with its kind and what can be read from it filled in.
 func duplicate_marker(node: Node3D) -> void:
+	if is_instance_valid(node) and (node.get_meta("marker", {}) as Dictionary).get("fixed", false):
+		Global.log_message("A use point is part of the level file: it can't be copied or moved yet.")
+		return
 	if is_instance_valid(node) and node.has_meta("shape"):
 		var sh: Array = _shapes[int(node.get_meta("shape"))]
 		add_shape(sh[0], (sh[1] as Vector3) + Vector3(100, 0, 0), sh[2], sh[3], sh[4])
@@ -1149,6 +1187,18 @@ func _on_shape_handles(node: Node3D) -> void:
 	_shapes[i][3] = snappedf(wrapf(rad_to_deg(node.rotation.y), -180.0, 180.0), 0.1)
 	_write_shape(i)
 	_inspect_shape.call_deferred(node)
+
+
+## A use point: where it is and its script (it stays where the level file has it).
+func _inspect_use(p: Dictionary) -> void:
+	var pos: Vector3 = p["pos"]
+	var rel: String = (p["sources"] as Array)[0][0]
+	var rows := [["Kind", ScriptMarkers.KINDS["use"][0], ScriptMarkers.KINDS["use"][2]], ["Script", rel.get_file(), rel],
+		["X (m)", "%.2f" % (pos.x / 100)], ["Y (m)", "%.2f" % (pos.y / 100)], ["Z (m)", "%.2f" % (pos.z / 100), "Up"]]
+	var sections := [{"name": "Use Point", "rows": rows, "text": ScriptMarkers.CONTEXT["use"]}]
+	if FileAccess.file_exists(Global.work_dir().path_join(rel)):
+		sections.append({"name": "Scripts", "buttons": [["Open %s" % rel.get_file(), func() -> void: Global.open_script(rel, 1), rel]]})
+	Global.inspect_info({"title": marker_label(p), "sections": sections}, self)
 
 
 func _on_marker_moved(node: Node3D, _from: Vector3, to: Vector3) -> void:
@@ -2072,6 +2122,41 @@ func _on_visibility_changed() -> void:
 		load_levels()
 
 
+## Another project (or none): nothing of the last one stays on screen or in memory. The open level closes, its
+## moves, copies, removed props, added things, use points and collision shapes are forgotten, and the list is read
+## again (the new project's game state, and its own converted levels).
+func _on_project_changed() -> void:
+	if _load_thread != null:   # a level still loading: forgotten once it is in
+		_drop_loaded = true
+	_close_level()
+	_levels_loaded = false
+	level_list.clear()
+	if Global.has_project and is_visible_in_tree():
+		load_levels()
+
+
+func _close_level() -> void:
+	if _scene:
+		_scene.queue_free()
+		_scene = null
+	_isolated = null
+	isolate_button.set_pressed_no_signal(false)
+	editor.forget_project()
+	level = ""
+	_shapes = []
+	_shapes_level = ""
+	_collision_level = ""
+	_uses = []
+	_uses_level = ""
+	_triggers = {}
+	ScriptMarkers.clear_all()
+	_level_inspected = false
+	content.clear()
+	map.visible = false
+	_set_loaded(false)
+	status_label.text = ""
+
+
 func load_levels() -> void:
 	if not Global.is_game_valid():
 		status_label.text = "Set the game folder first (Project > Project Settings)."
@@ -2154,6 +2239,11 @@ func _load_work(path: String) -> void:
 func _on_loaded(scene: Node3D, state: GLTFState, err: int) -> void:
 	_load_thread.wait_to_finish()
 	_load_thread = null
+	if _drop_loaded:   # the project changed while it loaded
+		_drop_loaded = false
+		if scene:
+			scene.queue_free()
+		return
 	if _scene:
 		_scene.queue_free()
 		_scene = null

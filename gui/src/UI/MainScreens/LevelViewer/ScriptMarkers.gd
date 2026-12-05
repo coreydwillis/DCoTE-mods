@@ -13,6 +13,7 @@ const KINDS := {
 	"new": ["New spawn (yours)", Color(0.25, 0.9, 1.0), "A character spawn your scripts add or move: not in the game's own scripts"],
 	"path": ["Walk-to point", Color(1.0, 0.6, 0.2), "Where a character is sent to walk or run (MoveToPosition)"],
 	"sound": ["Sound source", Color(0.35, 0.65, 1.0), "Where a sound or a spoken line plays from"],
+	"use": ["Use point", Color(0.65, 1.0, 0.3), "A spot the player can use (the use button): its script runs when they do. From the level file, not the scripts"],
 	"look": ["Look-at point", Color(1.0, 0.9, 0.3), "What a character or the camera turns to face"],
 	"stored": ["Named point", Color(0.75, 0.45, 1.0), "A point stored under a name for other scripts (D_SetGlobalPoint)"],
 	"script": ["Passed to a script", Color(0.9, 0.5, 0.85), "Handed to another script it starts (RunGameScriptEx), which uses it"],
@@ -33,6 +34,7 @@ const CONTEXT := {
 	"maths": "Not a place: a direction or distance added to or taken from another point, so it may show far from anything. Moving it changes the offset.",
 	"unused": "The script makes this point but never reads it: nothing is ever placed, walked to or played here, and moving it changes nothing in the game. The game's compiled scripts keep such leftovers (a point written and then replaced before use, or never passed to anything).",
 	"other": "Used by a call the Studio doesn't sort yet; see the script line.",
+	"use": "The player can use this spot (the use button, up close): look at a picture, press a button, read a note, open the save menu. The game runs this script when they do; many play a line Jack says about it. It comes from the level file (its DOBS chunk), not from a MakePoint, so it can't be moved or copied here yet.",
 }
 ## Event triggers (the spots and volumes that start events when the player walks in) are part of the level file,
 ## not the scripts; the scripts answer them with SetEventResponse("EventName", "script.hfs", delay).
@@ -61,7 +63,7 @@ const TAGS := {
 	"D_PsSetLookAtPosition": "Player looks here", "D_PlayerLookAtPoint": "Player looks here",
 	"CreateGlancePoint": "Glance point", "D_GetAngleForCameraToFacePoint": "Camera faces",
 }
-const KIND_TAGS := {"character": "Spawn", "new": "New spawn", "path": "Walks here", "sound": "Sound", "look": "Looks here",
+const KIND_TAGS := {"use": "Use", "character": "Spawn", "new": "New spawn", "path": "Walks here", "sound": "Sound", "look": "Looks here",
 	"stored": "Named point", "script": "Script point", "maths": "Offset", "unused": "Unused", "other": "Point"}
 
 static var _rx_point := RegEx.create_from_string("(\\w+)\\s*=\\s*MakePoint\\(\\s*(-?[\\d.]+)F?\\s*,\\s*(-?[\\d.]+)F?\\s*,\\s*(-?[\\d.]+)F?\\s*\\)")
@@ -124,6 +126,11 @@ static func triggers_cached(work: String, level: String) -> Dictionary:
 		c = [Time.get_ticks_msec(), triggers(work, level)]
 		_trigger_cache[level.to_lower()] = c
 	return c[1]
+
+
+## Forgets the triggers read for every level (another project's scripts).
+static func clear_all() -> void:
+	_trigger_cache.clear()
 
 
 ## Forgets the triggers read for a level (after the Studio wrote scripts to it).

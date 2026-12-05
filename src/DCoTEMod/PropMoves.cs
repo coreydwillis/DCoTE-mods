@@ -299,6 +299,20 @@ namespace DCoTEMods
             return r;
         }
 
+        /// <summary>The highest node above an item that holds only it: a chain of nodes with one child each and no shape
+        /// of their own, below the prop's root. Moving that moves the same shapes, and keeps a DOBS object named on a
+        /// wrapper node (the save point of an Elder Sign is the node above its symbol) with what it draws.</summary>
+        public static XbdNode Wrapper(XbdObject o, XbdNode item)
+        {
+            var byIndex = o.Nodes.ToDictionary(n => n.Index);
+            var shaped = o.Shapes.Select(o.NodeFor).Where(n => n != null).Select(n => n.Index).ToHashSet();
+            var top = item;
+            while (top.Parent >= 0 && byIndex.TryGetValue(top.Parent, out var up) && up.Parent >= 0 && !shaped.Contains(up.Index)
+                   && o.Nodes.Count(n => n.Parent == up.Index) == 1)
+                top = up;
+            return top;
+        }
+
         /// <summary>A node and every node below it.</summary>
         public static List<XbdNode> Subtree(XbdObject o, XbdNode top)
         {
@@ -390,7 +404,7 @@ namespace DCoTEMods
                 foreach (var item in Items(o))
                 {
                     if (!mine.TryGetValue($"{o.Index}.{item.Index}", out var im)) continue;
-                    var nodes = Subtree(o, item);
+                    var nodes = Subtree(o, Wrapper(o, item));   // with the nodes that only hold it (an Elder Sign's save point)
                     var t = Turn(ItemPivot(o, item, nodes), im);
                     foreach (var n in nodes) { world[n.Index] = world[n.Index] * t; changed.Add(n.Index); }
                 }
