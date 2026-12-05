@@ -5,7 +5,7 @@ extends HSplitContainer
 
 const CONTROLS := "Orbit: middle mouse\nPan: Shift + middle mouse\nZoom: mouse wheel\nFly: hold the right mouse button, W A S D Q E\nFrame the model: F"
 ## Bump when dcotemod converts models differently, so old conversions are not shown.
-const CACHE_VERSION := "v7"
+const CACHE_VERSION := "v8"
 const ViewerCamera := preload("res://src/UI/MainScreens/LevelViewer/ViewerCamera.gd")
 const Links := preload("res://src/Classes/Links.gd")
 
@@ -14,6 +14,7 @@ var _archives: PackedStringArray = []
 var _last_stats: Array = []      # the open object's numbers, to show the Inspector again
 var _moves := {}                 # level -> {prop id: [x, y, z metres, turn degrees]} (dcotemod model moves)
 var _contents := {}              # archive -> [[group, id, label, detail], ...] once read
+var _items := {}                 # archive -> {object id: [[id, label, triangles, tip], ...]} (dcotemod model items)
 var _archive := ""
 var _object := ""                # the id dcotemod model export takes: "5" for a prop
 var _model: Node3D
@@ -34,6 +35,8 @@ const COMMON_NAMES := {
 	"5": ["Empty Marker 5", "A point with no mesh (the game places something here)"],
 	"6": ["Ammunition Box", "The ammunition box the player picks up"],
 }
+## What one item of each common object is called (the files name none): "Weapon 3".
+const COMMON_ITEM_WORDS := {"0": "Part", "1": "Weapon", "2": "Item", "6": "Ammunition"}
 ## Words in the sound files' names for each kind of weapon, for the weapon sounds in the Inspector.
 const WEAPON_SOUND_WORDS := ["gun", "shot", "rifle", "revolver", "pistol", "colt", "tommy", "thompson", "reload",
 	"ammo", "bullet", "knife", "axe", "crowbar", "nightstick", "dynamite"]
@@ -212,15 +215,52 @@ func _load_archives() -> void:
 		_fill_tree()
 		_load_moves()
 		status_label.text = "Open a level on the left and pick a prop or character."
-		if _pending.has("object"):
-			var o: Array = _pending["object"]
-			_pending.erase("object")
-			show_object(o[0], o[1], o[2] if o.size() > 2 else "")
-		var wanted := Global.cmd_arg("model")   # --model=<archive>:<id> (testing)
-		if wanted != "":
-			show_object(wanted.get_slice(":", 0), wanted.get_slice(":", 1))
-		if Global.cmd_arg("model-character") != "":
-			filter_character(Global.cmd_arg("model-character")))
+		# common's items first: an object with items is shown spread out
+		if _contents.has(COMMON):
+			_load_items(COMMON, _open_asked)
+		else:
+			_open_asked())
+
+
+## Opens what was asked for before the lists were read (another screen's link, or a test's --model).
+func _open_asked() -> void:
+	if _pending.has("object"):
+		var o: Array = _pending["object"]
+		_pending.erase("object")
+		show_object(o[0], o[1], o[2] if o.size() > 2 else "")
+	var wanted := Global.cmd_arg("model")   # --model=<archive>:<id> (testing)
+	if wanted != "":
+		show_object(wanted.get_slice(":", 0), wanted.get_slice(":", 1))
+	if Global.cmd_arg("model-character") != "":
+		filter_character(Global.cmd_arg("model-character"))
+
+
+## The items of an archive's objects (the weapons and pickups common.xbd keeps on top of each other), as rows under
+## their object in the list.
+func _load_items(a: String, then: Callable) -> void:
+	_run(PackedStringArray(["model", "items", a]), func(code: int, out: String) -> void:
+		if code != 0:
+			then.call()
+			return
+		var by := {}
+		var counts := {}
+		for l in out.split("\n", false):
+			var f := l.split("\t")
+			if f.size() < 3 or not f[0].contains("."):
+				continue
+			var obj := f[0].get_slice(".", 0)
+			var rest := f[0].ends_with(".rest")
+			var word: String = COMMON_ITEM_WORDS.get(obj, "Item") if a == COMMON else "Item"
+			counts[obj] = counts.get(obj, 0) + (0 if rest else 1)
+			var label := "Everything Else" if rest else "%s %d" % [word, counts[obj]]
+			var tip := ("What the object has besides its items (hands, arms, holders)" if rest
+				else "One %s of object %s, on its own (node %s)" % [word.to_lower(), obj, f[3] if f.size() > 3 else "?"])
+			if not by.has(obj):
+				by[obj] = []
+			by[obj].append([f[0], label, _thousands(int(f[1])), tip + "\nSize: %s m" % f[2].replace(",", " x ")])
+		_items[a] = by
+		_fill_tree()
+		then.call(), )
 
 
 ## One line of dcotemod model list: [group, id, label, triangles, detail], or [] for a note.
@@ -386,6 +426,20 @@ func _fill_tree() -> void:
 			it.set_metadata(0, {"archive": a, "id": e[1], "label": e[2]})
 			if a == _archive and e[1] == _object:
 				it.select(0)
+			var items: Array = _items.get(a, {}).get(e[1], [])
+			if not items.is_empty():
+				it.set_tooltip_text(0, "%s\n\nShown with its %d items side by side: open one to see it alone" % [e[4], items.size()])
+				it.collapsed = not (a == _archive and _object.get_slice(".", 0) == e[1])
+			for ie: Array in items:
+				var c := tree.create_item(it)
+				c.set_text(0, ie[1])
+				c.set_text(1, ie[2])
+				c.set_text_alignment(1, HORIZONTAL_ALIGNMENT_RIGHT)
+				c.set_custom_color(1, Color(1, 1, 1, 0.5))
+				c.set_tooltip_text(0, ie[3])
+				c.set_metadata(0, {"archive": a, "id": ie[0], "label": "%s, %s" % [e[2], ie[1]]})
+				if a == _archive and ie[0] == _object:
+					c.select(0)
 		for g: String in groups:
 			(groups[g][0] as TreeItem).set_text(0, "%s (%d)" % [g, groups[g][1]])
 	if narrowed and _loaded:
@@ -431,6 +485,9 @@ func show_object(archive: String, id: String, title := "") -> void:
 	for e in _contents.get(archive, []):
 		if e[1] == id:
 			_open_object(id, title if title != "" else e[2])
+		for ie: Array in _items.get(archive, {}).get(e[1], []):
+			if ie[0] == id:
+				_open_object(id, title if title != "" else "%s, %s" % [e[2], ie[1]])
 
 
 ## A texture changed: drop the conversions that may show it, and convert the open object again.
@@ -459,7 +516,10 @@ func _open_object(id: String, label: String) -> void:
 		return
 	status_label.text = "Converting %s..." % label
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
-	_run(PackedStringArray(["model", "export", _archive, id, "--out", path]), func(code: int, _out: String) -> void:
+	var args := PackedStringArray(["model", "export", _archive, id, "--out", path])
+	if _items.get(_archive, {}).has(id):
+		args.append("--spread")   # its items side by side, not in a pile
+	_run(args, func(code: int, _out: String) -> void:
 		if code == 0:
 			_load(path)
 		else:
@@ -556,13 +616,13 @@ func _inspect(verts: int, tris: int, meshes: int, textures: int) -> void:
 			get_tree().call_group("textures_screen", "show_file", "Resources\\Xbox\\%s.pc.xbd" % archive, 1, name),
 			"The textures this character uses (skins and normal maps), in %s.pc.xbd" % archive])
 	else:
-		buttons.append(["Textures of Object " + _object, func() -> void:
+		buttons.append(["Textures of Object " + _object.get_slice(".", 0), func() -> void:
 			Global.main_screen_requested.emit("Textures")
-			get_tree().call_group("textures_screen", "show_file", "Resources\\Xbox\\%s.pc.xbd" % archive, 2, "o" + _object),
+			get_tree().call_group("textures_screen", "show_file", "Resources\\Xbox\\%s.pc.xbd" % archive, 2, "o" + _object.get_slice(".", 0)),
 			"The textures this prop uses"])
 	if archive == COMMON:
 		rows[0] = ["Level", "Shared (common)", "common.xbd and common.pc.xbd: loaded with every level"]
-		var name: String = COMMON_NAMES.get(_object, [""])[0]
+		var name: String = COMMON_NAMES.get(_object.get_slice(".", 0), [""])[0]
 		if name.containsn("weapon") or name.containsn("ammunition"):
 			sections.append(_weapon_sounds())
 		sections.append({"name": "Links", "buttons": buttons})
@@ -681,7 +741,9 @@ func _frame() -> void:
 	# where it stands): fit the biggest group of parts that are near each other
 	const REACH := 4.0   # metres
 	var best: Array[AABB] = []
-	for a in boxes:
+	if _archive == COMMON:
+		best = boxes   # its items laid out side by side
+	for a in boxes if best.is_empty() else []:
 		var group: Array[AABB] = []
 		for b in boxes:
 			if a.get_center().distance_to(b.get_center()) <= REACH:

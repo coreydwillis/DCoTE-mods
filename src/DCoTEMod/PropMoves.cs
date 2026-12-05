@@ -210,7 +210,9 @@ namespace DCoTEMods
             string file = Path.Combine(game, "Resources", "Xbox", level + ".xbd");
             if (!File.Exists(file)) throw new ToolException($"no level {level} (dcotemod model list)");
             string id = opts.Arg(2, "prop number");
-            var props = XbdLevel.ParseObjects(Chunk(File.ReadAllBytes(file), "DYNL").ToArray(), level);
+            // common.xbd keeps its objects in DYNC (the weapons and items every level shares)
+            var props = level == "COMMON" ? XbdLevel.Load(game, "common").Objects
+                : XbdLevel.ParseObjects(Chunk(File.ReadAllBytes(file), "DYNL").ToArray(), level);
             var p = id.Split('.');
             var o = int.TryParse(p[0], out int oi) ? props.FirstOrDefault(x => x.Index == oi) : null;
             if (o == null) throw new ToolException($"{level} has no prop {p[0]}");
@@ -307,7 +309,7 @@ namespace DCoTEMods
 
         /// <summary>The corners of the boxes the shapes' vertices fit in (middle plus or minus the shape's scale),
         /// in the level: how much room the nodes' shapes take.</summary>
-        private static List<Vector3> ShapeCorners(XbdObject o, List<XbdNode> nodes)
+        internal static List<Vector3> ShapeCorners(XbdObject o, List<XbdNode> nodes)
         {
             var set = nodes.ToHashSet();
             var r = new List<Vector3>();

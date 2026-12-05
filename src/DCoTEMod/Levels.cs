@@ -52,6 +52,12 @@ namespace DCoTEMods
                 case "moves": return PropMoves.Run(opts, true);
                 case "places": return PropMoves.Places(opts);
                 case "tree": return PropMoves.Tree(opts);
+                case "items":
+                {
+                    string game = Game.Locate(opts);
+                    var xi = XbdLevel.Load(game, ResolveXbd(game, opts.Arg(1, "archive name")));
+                    return ObjectItems.List(xi, opts.Positional.Count > 2 ? int.Parse(opts.Positional[2]) : (int?)null);
+                }
                 default: throw new ToolException($"unknown model command '{sub}' (list, export)");
             }
         }
@@ -202,7 +208,21 @@ namespace DCoTEMods
                 x.Background = NafLevel.Load(NafLevel.Find(game, bg));
             string which = opts.Arg(2, "object number, cN for character N, or all");
             HashSet<int> only = null, chars = null;
-            if (which != "all")
+            var ex = new GltfExporter(Scale(opts), !opts.Flag("no-textures"));
+            // one item of an object (n.node, or n.rest), at the middle; or --spread: the items side by side
+            if (which.Contains('.') && int.TryParse(which.Substring(0, which.IndexOf('.')), out int itemOf))
+            {
+                var o = x.Objects.FirstOrDefault(v => v.Index == itemOf) ?? throw new ToolException($"{x.Name} has no object {itemOf}");
+                var group = ObjectItems.Groups(o).FirstOrDefault(gr => gr.Id == which);
+                if (group.Shapes == null) throw new ToolException($"object {itemOf} has no item {which} (dcotemod model items {x.Name} {itemOf})");
+                var (lo, hi) = ObjectItems.Box(o, group.Shapes);
+                var mid = -(lo + hi) / 2;
+                ex.ShapeFilter = group.Shapes.Contains;
+                ex.ShapeOffset = _ => mid;
+                only = new HashSet<int> { itemOf };
+                chars = new HashSet<int>();
+            }
+            else if (which != "all")
             {
                 var items = which.Split(',').Select(v => v.Trim()).ToList();
                 only = new HashSet<int>(items.Select(v => int.TryParse(v, out int n) ? n : -1));
@@ -212,7 +232,13 @@ namespace DCoTEMods
                     throw new ToolException($"{x.Name} has no object or character {which}. Run 'dcotemod model list {x.Name}'.");
             }
             foreach (var w in x.Warnings) Console.WriteLine("Note: " + w);
-            var ex = new GltfExporter(Scale(opts), !opts.Flag("no-textures"));
+            if (opts.Flag("spread") && only != null && ex.ShapeFilter == null)
+            {
+                var offsets = new Dictionary<XbdShape, Vector3>();
+                foreach (var o in x.Objects.Where(v => only.Contains(v.Index)))
+                    foreach (var kv in ObjectItems.Spread(o, ObjectItems.Groups(o))) offsets[kv.Key] = kv.Value;
+                if (offsets.Count > 0) ex.ShapeOffset = s => offsets.TryGetValue(s, out var v) ? v : Vector3.Zero;
+            }
             ex.AddObjects(x, only);
             ex.AddCharacters(x, chars);
             Write(opts.Get("out") ?? $"{x.Name}_{which.Replace(',', '_')}.glb", ex.Finish(x.Name, "objects"), watch);
@@ -228,6 +254,9 @@ namespace DCoTEMods
         private readonly GltfBuilder g = new GltfBuilder();
         private readonly float scale;
         private readonly bool withTextures;
+        /// <summary>Only these shapes of objects (one item of an object), and where each is moved to (in game units).</summary>
+        public Func<XbdShape, bool> ShapeFilter;
+        public Func<XbdShape, Vector3> ShapeOffset;
         private readonly Dictionary<(string, int), int> textures = new Dictionary<(string, int), int>();
         private readonly Dictionary<(string, int), int> alpha = new Dictionary<(string, int), int>();
         private readonly Dictionary<string, int> materials = new Dictionary<string, int>();
@@ -490,10 +519,12 @@ namespace DCoTEMods
                         ["extras"] = new JsonObject { ["dcote"] = new JsonObject { [key] = o.Index, ["kind"] = "piece" } },
                     }, objectNode);
                 }
-                foreach (var meshGroup in shapesOf(o).Where(s => s.Buffer >= 0 && !pieced.Contains(s)).GroupBy(s => s.Mesh))
+                foreach (var meshGroup in shapesOf(o).Where(s => s.Buffer >= 0 && !pieced.Contains(s) && (characters || ShapeFilter == null || ShapeFilter(s))).GroupBy(s => s.Mesh))
                 {
                     var node = o.NodeFor(meshGroup.First());
                     var world = node?.World ?? Matrix4x4.Identity;
+                    if (!characters && ShapeOffset != null)
+                        world *= Matrix4x4.CreateTranslation(ShapeOffset(meshGroup.First()));
                     var prims = new JsonArray();
                     foreach (var group in meshGroup.GroupBy(s => s.TextureSet >= o.TextureSets.Count ? -1
                                  : !characters && s.Kind == "skinned" && ColourFor("obj", o, o.TextureSets[s.TextureSet]) is NafTextureSet fixedSet

@@ -51,6 +51,7 @@
 |---|---|
 | ✅ | Viewing levels: `dcotemod level export` and the Levels screen convert every level's rooms, props and textures to glTF (all 27 levels convert; checked visually on chapter 1). Animated props are hidden by default (View menu) |
 | ✅ | Models screen: every prop and character of every level, filtered by level, kind and character, in 3D with stats; export to glTF |
+| ✅ | The weapons, items and ammunition of `common.xbd` one at a time, or laid out side by side (`model items`, `model export n.node`, `--spread`) |
 | ✅ | Characters (skinned meshes in `CHAR`) shown in their rest pose |
 | ✅ | Animated props (skinned meshes in `DYNL`) placed by their bones: each vertex goes through its bones' inverse bind matrices and node matrices, blended by its weights (4 bone bytes at 12, 4 weight bytes at 16; a missing last weight is the rest of 255). The car in 02_STREETS_ONE_PT1 (object 13) is right |
 | ✅ | Animated props whose texture set names a normal map as the colour (02_STREETS_ONE_PT1 object 14) get the object's other colour texture; normal maps are told apart by their colours (olive: red and green near the middle, little blue) |
