@@ -827,6 +827,37 @@ func insert_line(rel: String, at: int, text: String) -> String:
 	return ""
 
 
+## Takes one line out of a script (old: what it must still be), in the open editor when the script is open (saved
+## unless it had unsaved changes), else in the file. Returns "" or what went wrong.
+func remove_line(rel: String, line: int, old: String) -> String:
+	rel = rel.replace("\\", "/")
+	if not docs.has(rel):
+		return preload("res://src/UI/MainScreens/LevelViewer/LevelMade.gd").remove_line_in_file(Global.work_dir().path_join(rel), line, old)
+	var ed: CodeEdit = docs[rel]["editor"]
+	if line < 1 or line > ed.get_line_count() or ed.get_line(line - 1) != old:
+		return "line %d of %s has changed" % [line, rel.get_file()]
+	var was_dirty: bool = docs[rel]["dirty"]
+	ed.remove_line_at(line - 1)
+	if not was_dirty:
+		save_script.call_deferred(rel)   # after text_changed, which TextEdit sends deferred, marks it changed
+	return ""
+
+
+## Writes a whole script (a script the Studio made, written again): in the open editor when it is open there (and
+## saved), else the file. Not when the open one has unsaved changes. Returns "" or what went wrong.
+func set_script_text(rel: String, text: String) -> String:
+	rel = rel.replace("\\", "/")
+	if not docs.has(rel):
+		return "" if TextCodec.write_file(Global.work_dir().path_join(rel), text) == OK else "could not write " + rel.get_file()
+	if docs[rel]["dirty"]:
+		return "%s is open on the Scripts screen with changes not saved: save or close it first" % rel.get_file()
+	var ed: CodeEdit = docs[rel]["editor"]
+	ed.text = text.replace("\r\n", "\n")
+	docs[rel]["dirty"] = true
+	save_script.call_deferred(rel)
+	return ""
+
+
 ## The text of a script open in the editor, or "" when it isn't open.
 func open_text(rel: String) -> String:
 	rel = rel.replace("\\", "/")

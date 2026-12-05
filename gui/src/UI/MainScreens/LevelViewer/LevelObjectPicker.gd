@@ -3,6 +3,7 @@
 extends ConfirmationDialog
 
 const PropEditor := preload("res://src/UI/MainScreens/LevelViewer/PropEditor.gd")
+const ModelPreview := preload("res://src/UI/MainScreens/LevelViewer/ModelPreview.gd")
 
 var viewer: Node
 var editor: PropEditor
@@ -11,6 +12,7 @@ var at_m := Vector3.ZERO   # where the copy goes: the game's metres, Z up
 var _filter: LineEdit
 var _list: ItemList
 var _ids: Array[String] = []
+var _preview: ModelPreview
 
 
 static func open(v: Node, point_m: Vector3) -> ConfirmationDialog:
@@ -50,13 +52,22 @@ func _open() -> void:
 	_list.item_activated.connect(func(_i: int) -> void:
 		_place()
 		hide())
-	_list.item_selected.connect(func(_i: int) -> void: get_ok_button().disabled = false)
+	_list.item_selected.connect(func(i: int) -> void:
+		get_ok_button().disabled = false
+		_preview.show_node(editor.pivots.get(_ids[i])))
 	box.add_child(_list)
-	add_child(box)
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 12)
+	h.add_child(box)
+	_preview = ModelPreview.new()
+	_preview.custom_minimum_size = Vector2(300, 300)
+	h.add_child(_preview)
+	add_child(h)
 	_fill()
 	var scale := get_tree().root.content_scale_factor
 	content_scale_factor = scale
-	popup_centered(Vector2i(Vector2(620, 560) * scale))
+	popup_centered(Vector2i(Vector2(940, 560) * scale))
 	_filter.grab_focus.call_deferred()
 
 

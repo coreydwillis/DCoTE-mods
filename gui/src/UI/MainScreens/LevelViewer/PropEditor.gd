@@ -850,6 +850,8 @@ func select_marker(node: Node3D) -> void:
 		selection_changed.emit("")
 	marker = node
 	_update_gizmo()
+	if viewer.has_method("_sync_selection_buttons"):
+		viewer.call("_sync_selection_buttons", "")
 
 
 ## What the handles move: the selected prop's pivot, or a script marker.
@@ -984,7 +986,20 @@ func handle_input(event: InputEvent) -> bool:
 			redo()
 			return true
 		if k.ctrl_pressed and k.keycode == KEY_D:
-			duplicate_selected()
+			if marker != null and is_instance_valid(marker):
+				viewer.call("duplicate_marker", marker)
+			else:
+				duplicate_selected()
+			return true
+		if k.keycode == KEY_DELETE and marker != null and is_instance_valid(marker) and marker.has_meta("shape"):
+			viewer.call("remove_shape", int(marker.get_meta("shape")))
+			return true
+		if k.keycode == KEY_DELETE and marker != null and is_instance_valid(marker):
+			var g: Dictionary = viewer.call("added_of", marker)
+			if g.is_empty():
+				Global.log_message("Only what you added with Add can be removed: this point is in the game's own scripts (drag it, or turn its script line off on the Scripts screen).")
+			else:
+				viewer.call("remove_added", g)
 			return true
 		if k.keycode == KEY_DELETE and selected != "" and marker == null:
 			remove_selection()   # copies are deleted; the game's own things are removed (Ctrl+Z brings them back)

@@ -116,7 +116,7 @@ func _ready() -> void:
 	_project_tools.add_theme_constant_override("v_separation", 8)
 	for t: Array in [["Extract Scripts", "Unpack and decompile all level scripts into the project folder (about half a minute)", Workflow.extract],
 			["Build", "Recompile the changed scripts and rebuild the level bundles in the work folder (Alt+B)", Workflow.build],
-			["Restore Originals", "Remove your installed script bundles, so the game uses its own scripts again", Workflow.restore],
+			["Restore Originals", "The game as it shipped: this project's installed scripts, replaced sounds and textures, edited text, moved props and collision are set aside in the project folder (Put My Changes Back or Install brings them back)", Workflow.restore],
 			["Verify Tool Chain", "Round-trip test on the game's scripts in a temporary folder (under a minute)", Workflow.verify]]:
 		var b := _button(t[0])
 		b.custom_minimum_size.x = 180
@@ -348,6 +348,31 @@ func _on_busy(busy: bool) -> void:
 
 # ---- filling in --------------------------------------------------------------------------------
 
+## The mods folder's files from no project: listed, with Show in Folder and Move to Recycle Bin.
+func _show_unknown(files: Array) -> void:
+	var mods := Global.game_dir().path_join("mods")
+	var d := ConfirmationDialog.new()
+	d.title = "Files in the Mods Folder from No Project"
+	var listed := "\n".join(files.map(func(f: String) -> String: return "mods/" + f.replace("\\", "/")))
+	d.dialog_text = "The game reads these files from its mods folder, but no project of yours and no mod pack made them (an older version of the Studio, another tool, or by hand). Restore Originals and Reset leave them.\n\n%s\n\nMove them to the Recycle Bin? You can restore them from there." % listed
+	d.ok_button_text = "Move to Recycle Bin"
+	d.add_button("Show in Folder", false, "show")
+	d.custom_action.connect(func(a: StringName) -> void:
+		if a == &"show":
+			Global.show_in_file_manager(mods.path_join(String(files[0]).replace("\\", "/"))))
+	d.confirmed.connect(func() -> void:
+		var gone := 0
+		for f: String in files:
+			if OS.move_to_trash(mods.path_join(f.replace("\\", "/"))) == OK:
+				gone += 1
+		Global.log_message("Moved %d file(s) from the mods folder to the Recycle Bin." % gone, Global.LogKind.SUCCESS)
+		Global.settings_changed.emit("game")
+		d.queue_free())
+	d.canceled.connect(d.queue_free)
+	add_child(d)
+	d.popup_centered(Vector2i(720, 0))
+
+
 func _moves_count() -> int:
 	var f := Global.game_dir().path_join("mods/.dcotemod-moves.json")
 	var j = JSON.parse_string(FileAccess.get_file_as_string(f)) if FileAccess.file_exists(f) else null
@@ -423,7 +448,14 @@ func _refresh() -> void:
 			_status.add_child(_chip(true, "Checking for changed scripts...", ""))
 		var installed := Global.has_script_backup()
 		_status.add_child(_chip(true, "Your scripts are installed" if installed else "The game runs its own scripts",
-			"Your built scripts are in the game's mods folder; Restore Originals removes them" if installed else "No scripts of yours are installed yet"))
+			"Your built scripts are in the game's mods folder; Restore Originals puts the game back as it shipped" if installed else "No scripts of yours are installed yet"))
+		if Workflow.changes_set_aside():
+			_status.add_child(_chip(false, "Your changes are set aside: Put Them Back",
+				"Restore Originals set this project's changes to the game aside in the project folder. Click to put them back (Install does it too)", Workflow.put_back_changes))
+	var unknown := Global.unknown_mods_files() if game_ok else []
+	if not unknown.is_empty():
+		_status.add_child(_chip(false, "%d file(s) in the mods folder from no project" % unknown.size(),
+			"The game reads these, but no project or mod pack made them (an older version of the Studio, another tool, or by hand), so Restore Originals leaves them:\n" + "\n".join(unknown.slice(0, 12)) + "\nClick to see them", _show_unknown.bind(unknown)))
 	_project_tools_box.visible = has
 
 	# changes

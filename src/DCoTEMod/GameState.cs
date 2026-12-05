@@ -1,6 +1,7 @@
 // DCoTE-mods - the game's state for one project: what dcotemod changed in the game folder, kept apart per project.
 //
 //   dcotemod state                                what is changed in the game now, and which project it belongs to
+//   dcotemod state unknown                        game files in the mods folder that no project or mod pack owns
 //   dcotemod state reset                          the game as it shipped: installed scripts, replaced sounds and
 //                                                 textures, edited text, moved props and collision all undone
 //   dcotemod state save <dir>                     a copy of those changes in <dir> (a project's game-state folder)
@@ -62,6 +63,9 @@ namespace DCoTEMods
                     SetOwner(game, dir);
                     return 0;
                 }
+                case "unknown":
+                    foreach (string f in Unknown(game)) Console.WriteLine(f);
+                    return 0;
                 case "switch":
                     Switch(game, Path.GetFullPath(opts.Arg(1, "the project's game-state folder")), opts.Get("from"), opts.Flag("fresh"), Console.WriteLine);
                     return 0;
@@ -278,6 +282,31 @@ namespace DCoTEMods
                     foreach (string f in Directory.GetFiles(d, "*", SearchOption.AllDirectories))
                         AddOwn(Path.GetRelativePath(mods, f));
             return owned;
+        }
+
+        private static readonly string[] GameData = { ".xbd", ".naf", ".dds", ".tga", ".bmp", ".bat", ".ogg", ".xml", ".hfs", ".png", ".jpg" };
+
+        /// <summary>Game files in the mods folder that no list knows: not a project's (OwnedModsFiles), not a mod
+        /// pack's (.modpacks.txt, ModPacks\) and not dcotemod's own lists and folders (names starting with a dot).
+        /// Left by an older version, another tool or by hand: nothing resets them, and the game reads them.</summary>
+        public static List<string> Unknown(string game)
+        {
+            string mods = Game.ModsDir(game);
+            var r = new List<string>();
+            if (!Directory.Exists(mods)) return r;
+            var known = new HashSet<string>(OwnedModsFiles(game), StringComparer.OrdinalIgnoreCase);
+            string manifest = Path.Combine(mods, ".modpacks.txt");
+            if (File.Exists(manifest))
+                foreach (string l in File.ReadAllLines(manifest)) known.Add(l.Trim().Replace('/', '\\'));
+            foreach (string f in Directory.GetFiles(mods, "*", SearchOption.AllDirectories))
+            {
+                string rel = Path.GetRelativePath(mods, f);
+                if (rel.Split('\\').Any(part => part.StartsWith("."))) continue;
+                if (rel.StartsWith("ModPacks\\", StringComparison.OrdinalIgnoreCase)) continue;
+                if (!GameData.Any(e => rel.EndsWith(e, StringComparison.OrdinalIgnoreCase))) continue;
+                if (!known.Contains(rel)) r.Add(rel);
+            }
+            return r;
         }
 
         private static void Copy(string from, string to)

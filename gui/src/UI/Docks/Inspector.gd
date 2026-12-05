@@ -117,6 +117,34 @@ func _property(label: String, value: String, tooltip := "", on_set := Callable()
 	content.add_child(row)
 
 
+## A name and a dropdown: picking another choice calls on_pick with its index.
+func _choice(label: String, choices: Array, selected: int, tooltip: String, on_pick: Callable) -> void:
+	var row := HBoxContainer.new()
+	var l := Label.new()
+	l.text = label
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.size_flags_stretch_ratio = 0.8
+	l.clip_text = true
+	l.tooltip_text = tooltip
+	l.mouse_filter = Control.MOUSE_FILTER_PASS
+	l.theme_type_variation = &"DimLabel"
+	row.add_child(l)
+	var o := OptionButton.new()
+	for c in choices:
+		o.add_item(str(c))
+	o.select(clampi(selected, 0, choices.size() - 1))
+	o.tooltip_text = tooltip
+	o.clip_text = true
+	o.fit_to_longest_item = false
+	o.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	o.custom_minimum_size.x = 40
+	o.item_selected.connect(func(i: int) -> void:
+		if i != selected:
+			on_pick.call(i))
+	row.add_child(o)
+	content.add_child(row)
+
+
 func _button(text: String, tex: Texture2D, tooltip: String, action: Callable, disabled := false) -> Button:
 	var b := Button.new()
 	b.text = text
@@ -161,7 +189,10 @@ func _show_info() -> void:
 		if str(sec.get("text", "")) != "":
 			_wrapped("", str(sec["text"]), true)
 		for r: Array in sec.get("rows", []):
-			_property(str(r[0]), str(r[1]), str(r[2]) if r.size() > 2 else "", r[3] if r.size() > 3 and r[3] is Callable else Callable())
+			if r.size() > 5 and r[3] is Callable and r[4] is Array:   # [name, value, tip, on_pick(index), choices, selected]
+				_choice(str(r[0]), r[4], int(r[5]), str(r[2]), r[3])
+			else:
+				_property(str(r[0]), str(r[1]), str(r[2]) if r.size() > 2 else "", r[3] if r.size() > 3 and r[3] is Callable else Callable())
 		for b: Array in sec.get("buttons", []):
 			_button(str(b[0]), null, str(b[2]) if b.size() > 2 else "", b[1])
 

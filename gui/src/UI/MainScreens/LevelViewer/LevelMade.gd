@@ -1,0 +1,613 @@
+## What the Levels screen's Add menu writes into a level's scripts, and how it finds, changes and removes it again.
+## Each thing added is a group of new scripts in <level folder>/dcote (the main one, plus a start script for a
+## spawned character) and one RunScript line that starts the main one, in the level's main script or an event
+## script. Every script it writes starts with HEADER; the main one also keeps its settings on a SETTINGS line (a
+## comment, key=value pairs), so the Inspector can show them and write the scripts again when one is changed.
+extends RefCounted
+
+const ScriptMarkers := preload("res://src/UI/MainScreens/LevelViewer/ScriptMarkers.gd")
+const ScriptRefs := preload("res://src/UI/MainScreens/LevelViewer/ScriptRefs.gd")
+const Links := preload("res://src/Classes/Links.gd")
+
+const HEADER := "// Made by the DCoTE Mod Studio (Levels > Add): %s"
+const HEADER_START := "// Made by the DCoTE Mod Studio (Levels > Add)"
+const SETTINGS := "// DCoTE Mod Studio settings: "
+const MARK := "(DCoTE Mod Studio)"
+const WEAPONS := ["", "coltrevolver", "coltsemi", "tommygun", "shotgundouble", "springfieldrifle", "knife", "axe",
+	"nightstick", "torch", "claws", "fist"]
+## the lines of a character's start script that set it up (copied for "behaves like"); not where it goes or waits
+const SETUP := "^\\s*(RunScript\\w*|SetStatus\\w*|AddWeapon|SelectWeapon|SetEventResponse|SetFaction\\w*|SetTeam\\w*|SetAI\\w*|D_SetAI\\w*|SetHealth\\w*|D_SetCharacter\\w*)\\s*\\("
+
+## kind -> [menu text, what it is (the menu's tooltip and the dialog's title), the marker kind its point shows as]
+const KINDS := {
+	"spawn": ["Character Spawn Here...", "A character of this level appears here", "new"],
+	"sound": ["Positional Sound Here...", "A sound plays from here, heard nearby", "sound"],
+	"player": ["Player Teleport Here...", "The player is moved here (D_PlayerTeleport), keeping where they face", "player"],
+	"look": ["Player Looks Here...", "The player's view turns to face this point (D_PlayerLookAtPoint)", "look"],
+	"path": ["Walk-to Point Here...", "A character of this level walks or runs here (MoveToPositionEx)", "path"],
+	"stored": ["Named Point Here...", "A point stored under a name (D_SetGlobalPoint), for your scripts to read with D_GetGlobalPoint", "stored"],
+	"glance": ["Glance Point Here...", "Something nearby characters glance at when they come close (CreateGlancePoint)", "look"],
+}
+## The order of the kinds in the Add menu.
+const ORDER := ["spawn", "sound", "player", "look", "path", "stored", "glance"]
+
+
+# ---- settings ----------------------------------------------------------------------------------------
+
+## The settings as the SETTINGS comment line: key=value; ... (values URI-encoded, so no quotes reach the script).
+static func settings_line(s: Dictionary) -> String:
+	var parts := []
+	for k: String in s:
+		var v: Variant = s[k]
+		var t := ",".join((v as Array).map(func(x: Variant) -> String: return str(x).uri_encode())) if v is Array else str(v).uri_encode()
+		parts.append("%s=%s" % [k, t])
+	return SETTINGS + "; ".join(parts)
+
+
+## The settings of a SETTINGS line ({} when it isn't one). model comes back as an array.
+static func parse_settings(line: String) -> Dictionary:
+	var t := line.strip_edges()
+	if not t.begins_with(SETTINGS.strip_edges()):
+		return {}
+	var r := {}
+	for part in t.substr(SETTINGS.strip_edges().length()).split(";", false):
+		var kv := part.strip_edges().split("=", true, 1)
+		if kv.size() != 2:
+			continue
+		var k := kv[0].strip_edges()
+		if k == "model":
+			r[k] = Array(kv[1].split(",")).map(func(x: String) -> String: return x.uri_decode())
+		else:
+			r[k] = kv[1].uri_decode()
+	return r
+
+
+static func _f(s: Dictionary, k: String, d: float) -> float:
+	return float(s[k]) if s.has(k) and String(str(s[k])).is_valid_float() else d
+
+
+## What a thing added is, for the Output panel, the RunScript line's comment and the Inspector: "spawn Visitor".
+static func describe(s: Dictionary) -> String:
+	match String(s.get("kind", "")):
+		"spawn":
+			return "spawn %s" % s.get("name", "Visitor")
+		"sound":
+			return "play %s" % String(s.get("sound", "")).get_file()
+		"player":
+			return "teleport the player"
+		"look":
+			return "turn the player to look"
+		"path":
+			return "%s %s here" % [s.get("who", "someone"), "runs" if s.get("run", "0") == "1" else "walks"]
+		"stored":
+			return "named point %s" % s.get("name", "")
+		"glance":
+			return "glance point %s" % s.get("name", "")
+	return "something added"
+
+
+## A name made safe for a file and a script name: letters, digits and _ only.
+static func safe(text: String, fallback: String) -> String:
+	var t := RegEx.create_from_string("[^A-Za-z0-9_]").sub(text, "", true)
+	return t if t != "" else fallback
+
+
+## The file names (without folder) the kind writes: [main, start] for a spawn, [main] for the rest.
+static func base_names(s: Dictionary) -> Array:
+	match String(s.get("kind", "")):
+		"spawn":
+			var n := safe(String(s.get("name", "")), "Visitor")
+			return [n + "Spawn", n + "Start"]
+		"sound":
+			return ["Sound" + safe(String(s.get("sound", "")).get_file().get_basename().capitalize().replace(" ", ""), "Here")]
+		"player":
+			return ["PlayerTeleport"]
+		"look":
+			return ["PlayerLook"]
+		"path":
+			return [safe(String(s.get("who", "")), "Someone") + ("Run" if s.get("run", "0") == "1" else "Walk")]
+		"stored":
+			return ["Point" + safe(String(s.get("name", "")), "Named")]
+		"glance":
+			return ["Glance" + safe(String(s.get("name", "")), "Point")]
+	return ["Added"]
+
+
+# ---- writing -----------------------------------------------------------------------------------------
+
+static func point(cm: Vector3) -> String:
+	return "MakePoint(%sF, %sF, %sF)" % [ScriptMarkers._num(cm.x), ScriptMarkers._num(cm.y), ScriptMarkers._num(cm.z)]
+
+
+## The text of each script of a thing added: rel -> lines. rels: [main rel, start rel (a spawn)]. at: the point (cm).
+static func build(work: String, s: Dictionary, rels: Array, at: Vector3) -> Dictionary:
+	var kind := String(s.get("kind", ""))
+	var main_rel: String = rels[0]
+	var main := PackedStringArray([HEADER % describe(s), settings_line(s), "Print(\"%s\");" % main_rel.get_file()])
+	var delay := _f(s, "delay", 0.0)
+	if delay > 0.0:
+		main.append("Wait(%sF);" % ScriptMarkers._num(delay))
+	var r := {}
+	match kind:
+		"spawn":
+			var shown := String(s.get("name", "Visitor")).replace("\"", "")
+			var model: Array = s.get("model", ["", "0", "1"])
+			var start_rel: String = rels[1]
+			var start := PackedStringArray([HEADER % ("where %s starts" % shown), "Print(\"%s\");" % start_rel.get_file()])
+			var like_rel := String(s.get("like", ""))
+			var setup_rx := RegEx.create_from_string(SETUP)
+			var name_rx := RegEx.create_from_string("SetStatusString\\(\\s*Me\\s*,\\s*\"Name\"\\s*,\\s*\"[^\"]*\"")
+			var has_name := false
+			if like_rel != "" and FileAccess.file_exists(work.path_join(like_rel)):
+				start.append("// Set up like %s" % like_rel.get_file())
+				for l in TextCodec.read_file(work.path_join(like_rel)).split("\n"):
+					if setup_rx.search(l):
+						var t := l.strip_edges()
+						if name_rx.search(t):
+							t = name_rx.sub(t, "SetStatusString(Me, \"Name\", \"%s\"" % shown)
+							has_name = true
+						start.append(t)
+			if not has_name:
+				start.append("SetStatusString(Me, \"Name\", \"%s\");" % shown)
+			var w := String(s.get("weapon", ""))
+			if w != "":
+				start.append("AddWeapon(Me, \"%s\", 100);" % w)
+				start.append("SelectWeapon(Me, \"%s\");" % w)
+			start.append("Point ptStart;")
+			start.append("ptStart = %s;" % point(at))
+			start.append("TeleportToPosition(ptStart);")
+			# as the game does it: a model made once under its own name (or the level's own model of the same kind,
+			# when the level's main script makes it: s["reuse"] = "1"), a character name no other script uses
+			var model_name := String(s.get("model_name", safe(shown, "Visitor") + "Model"))
+			main.append("Character cNew;")
+			if s.get("reuse", "0") != "1":
+				main.append("CreateModel(\"%s\", %d, %d);" % [model_name, int(model[1]), maxi(int(model[2]) - 1, 0)])
+			main.append_array(["cNew = AddCharacter(\"%s\", \"%s\", \"%s\");" % [shown, model_name, script_name(start_rel)],
+				"ActivateCharacter(cNew);"])
+			r[start_rel] = start
+		"sound":
+			main.append_array(["Point ptSound;", "ptSound = %s;" % point(at),
+				"D_PlaySoundPositional(\"%s\", ptSound, %sF, %sF, 1);" % [Links.script_sound(String(s.get("sound", ""))),
+					ScriptMarkers._num(_f(s, "volume", 1.0)), ScriptMarkers._num(_f(s, "range", 50.0) * 100.0)]])
+		"player":
+			main.append_array(["Point ptTo;", "ptTo = %s;" % point(at), "D_PlayerTeleport(ptTo, 0F, 0F, 0F, 0F);"])
+		"look":
+			main.append_array(["Point ptLook;", "ptLook = %s;" % point(at),
+				"D_PlayerLookAtPoint(ptLook, %sF);" % ScriptMarkers._num(_f(s, "time", 0.0))])
+		"path":
+			main.append_array(["Character cWho;", "Point ptTo;", "cWho = GetCharacterByName(\"%s\");" % String(s.get("who", "")).replace("\"", ""),
+				"ptTo = %s;" % point(at), "MoveToPositionEx(cWho, ptTo, %d);" % (1 if s.get("run", "0") == "1" else 0)])
+		"stored":
+			main.append_array(["Point ptNamed;", "ptNamed = %s;" % point(at),
+				"D_SetGlobalPoint(\"%s\", ptNamed);" % String(s.get("name", "")).replace("\"", "")])
+		"glance":
+			main.append_array(["Point ptGlance;", "ptGlance = %s;" % point(at),
+				"CreateGlancePoint(\"%s\", ptGlance, %sF, %sF);" % [String(s.get("name", "")).replace("\"", ""),
+					ScriptMarkers._num(_f(s, "range", 4.0) * 100.0), ScriptMarkers._num(_f(s, "time", 0.7))]])
+	r[main_rel] = main
+	return r
+
+
+## The RunScript line that starts a thing added.
+static func run_line(s: Dictionary, main_rel: String) -> String:
+	return "RunScript(\"%s\", 1F, 3);   // %s %s" % [script_name(main_rel), describe(s), MARK]
+
+
+## How scripts name a script: its path under src/scripts, the level folder in capitals ("01_HOUSE/dcote/x.hfs").
+static func script_name(rel: String) -> String:
+	var p := rel.replace("\\", "/")
+	for top in ["src/scripts/", "src/gamescripts/"]:
+		if p.begins_with(top):
+			p = p.substr(top.length())
+	var parts := p.split("/")
+	parts[0] = parts[0].to_upper()
+	return "/".join(parts)
+
+
+## Where the RunScript line goes in target: after the level is set up (past D_CloseLoadingScreen, or D_SetLevelName)
+## in the level's main script, at the top of an event script. Line index (0: the top).
+static func insert_at(work: String, target: String, when: String) -> int:
+	var at := 0
+	if when == "level":
+		var lines := text_of(work, target).split("\n")
+		for i in lines.size():
+			if lines[i].contains("D_CloseLoadingScreen") or (at == 0 and lines[i].contains("D_SetLevelName")):
+				at = i + 1
+	return at
+
+
+## What can start a thing added: [label, "level" | "script", rel]: the level starting (its main script), then each
+## script of the level that answers an event.
+static func starts(work: String, level: String, folder: String) -> Array:
+	var files := index(work, level)
+	var r := [["When the level starts", "level", main_script(work, folder)]]
+	var seen := {}
+	var trig := ScriptMarkers.triggers_cached(work, level)
+	var more := []
+	for key: String in trig:
+		if not files.has(key) or seen.has(key):
+			continue
+		for e: Dictionary in trig[key]:
+			if e["how"] == "event":
+				seen[key] = true
+				more.append(["When event \"%s\" fires (%s)" % [e["name"], key.get_file()], "script", files[key]])
+				break
+	more.sort_custom(func(a: Array, b: Array) -> bool: return String(a[0]).naturalnocasecmp_to(b[0]) < 0)
+	return r + more
+
+
+## The characters the level's scripts add: [[name, start script rel]], sorted.
+static func characters(work: String, level: String) -> Array:
+	var files := index(work, level)
+	var r := []
+	var seen := {}
+	var trig := ScriptMarkers.triggers_cached(work, level)
+	for key: String in trig:
+		for e: Dictionary in trig[key]:
+			if e["how"] == "character" and files.has(key) and not seen.has(String(e["name"]).to_lower()):
+				seen[String(e["name"]).to_lower()] = true
+				r.append([e["name"], files[key]])
+	r.sort_custom(func(a: Array, b: Array) -> bool: return String(a[0]).naturalnocasecmp_to(b[0]) < 0)
+	return r
+
+
+## Every script of the level: script key -> work-relative path.
+static func index(work: String, level: String) -> Dictionary:
+	var r := {}
+	for f: String in ScriptMarkers.folders_for(work, level):
+		_index(work, f, r)
+	return r
+
+
+static func _index(work: String, rel: String, r: Dictionary) -> void:
+	for d in DirAccess.get_directories_at(work.path_join(rel)):
+		_index(work, rel.path_join(d), r)
+	for f in DirAccess.get_files_at(work.path_join(rel)):
+		if f.get_extension().to_lower() == "hfs":
+			r[ScriptMarkers.script_key(rel.path_join(f))] = rel.path_join(f)
+
+
+## The level's own script folder: under src/scripts when it has one there, else under src/gamescripts.
+static func level_folder(work: String, lvl: String) -> String:
+	var all := ScriptMarkers.folders_for(work, lvl)
+	for f: String in all:
+		if f.begins_with("src/scripts/"):
+			return f
+	return all[0] if not all.is_empty() else ""
+
+
+## The level's main script: the one that adds the most characters (house1.hfs and the like), else the biggest
+## script at the top of the folder.
+static func main_script(work: String, folder: String) -> String:
+	var best := ""
+	var most := 0
+	var stack := [folder]
+	while not stack.is_empty():
+		var rel: String = stack.pop_back()
+		for d in DirAccess.get_directories_at(work.path_join(rel)):
+			if d.to_lower() != "dcote":
+				stack.append(rel.path_join(d))
+		for f in DirAccess.get_files_at(work.path_join(rel)):
+			if f.get_extension().to_lower() != "hfs":
+				continue
+			var n := TextCodec.read_file(work.path_join(rel.path_join(f))).count("AddCharacter(")
+			if n > most:
+				most = n
+				best = rel.path_join(f)
+	if best != "":
+		return best
+	var size := -1
+	for f in DirAccess.get_files_at(work.path_join(folder)):
+		if f.get_extension().to_lower() == "hfs":
+			var s := TextCodec.read_file(work.path_join(folder.path_join(f))).length()
+			if s > size:
+				size = s
+				best = folder.path_join(f)
+	return best
+
+
+## A free script path in folder: base + ".hfs", or base2.hfs, ...; taken: rels already chosen (lower case).
+static func free_rel(work: String, folder: String, base: String, taken := {}) -> String:
+	var n := 1
+	while true:
+		var rel := folder.path_join("%s%s.hfs" % [base, "" if n == 1 else str(n)])
+		if not FileAccess.file_exists(work.path_join(rel)) and not taken.has(rel.to_lower()):
+			return rel
+		n += 1
+	return ""
+
+
+## The script's text: from the Scripts screen when it is open there (it may have changes not saved yet), else the file.
+static func text_of(work: String, rel: String) -> String:
+	var se := _editor()
+	if se and se.has_method("open_text"):
+		var t: String = se.open_text(rel)
+		if t != "":
+			return t
+	return TextCodec.read_file(work.path_join(rel))
+
+
+static func _editor() -> Node:
+	var loop := Engine.get_main_loop()
+	return (loop as SceneTree).get_first_node_in_group("script_editor") if loop is SceneTree else null
+
+
+## Writes a whole script: in the Scripts screen when it is open there, else the file. "" or what went wrong.
+static func write(work: String, rel: String, lines: PackedStringArray) -> String:
+	var text := "\r\n".join(lines) + "\r\n"
+	var se := _editor()
+	if se and se.has_method("set_script_text"):
+		return se.set_script_text(rel, text)
+	return "" if TextCodec.write_file(work.path_join(rel), text) == OK else "could not write " + rel.get_file()
+
+
+## The names the level's scripts use (skip: scripts not to count, a spawn's own when it is written again):
+## {chars: lower-case character names (AddCharacter), models: lower-case model names (CreateModel), main_models:
+## "class/variant" (as CreateModel has them) -> model name, for the models the level's main script makes}.
+static func names_used(work: String, level: String, folder: String, skip: Array) -> Dictionary:
+	var all := {}
+	for f: String in ScriptMarkers.folders_for(work, level):
+		_read_all(work, f, all)
+	var skipped := skip.map(func(x: String) -> String: return x.to_lower())
+	var add_rx := RegEx.create_from_string("AddCharacter\\(\\s*\"([^\"]*)\"")
+	var cm_rx := RegEx.create_from_string("CreateModel\\(\\s*\"([^\"]*)\"\\s*,\\s*(\\d+)\\s*,\\s*(\\d+)\\s*\\)")
+	var main := main_script(work, folder).to_lower()
+	var r := {"chars": {}, "models": {}, "main_models": {}}
+	for rel: String in all:
+		if rel.to_lower() in skipped:
+			continue
+		var t: String = all[rel]
+		for m in add_rx.search_all(t):
+			r["chars"][m.get_string(1).to_lower()] = true
+		for m in cm_rx.search_all(t):
+			r["models"][m.get_string(1).to_lower()] = true
+			if rel.to_lower() == main:
+				var k := "%s/%s" % [m.get_string(2), m.get_string(3)]
+				if not r["main_models"].has(k):
+					r["main_models"][k] = m.get_string(1)
+	return r
+
+
+## The class/variant pairs ("18/0", as CreateModel has them) that the level's scripts make models of.
+static func classes_made(work: String, level: String) -> Dictionary:
+	var all := {}
+	for f: String in ScriptMarkers.folders_for(work, level):
+		_read_all(work, f, all)
+	var cm_rx := RegEx.create_from_string("CreateModel\\(\\s*\"[^\"]*\"\\s*,\\s*(\\d+)\\s*,\\s*(\\d+)\\s*\\)")
+	var r := {}
+	for t: String in all.values():
+		for m in cm_rx.search_all(t):
+			r["%s/%s" % [m.get_string(1), m.get_string(2)]] = true
+	return r
+
+
+## Makes a spawn's names safe to use, as the game's scripts keep them: a character name no other script of the level
+## adds (Visitor, Visitor2, ...), and a model: the one the level's main script makes of the same class and variant
+## (reuse, as the game spawns many characters from one model), else a new one under a name nothing else uses.
+static func unique_names(work: String, level: String, folder: String, s: Dictionary, own: Array) -> void:
+	var used := names_used(work, level, folder, own)
+	var name := String(s.get("name", "")).replace("\"", "").strip_edges()
+	if name == "":
+		name = "Visitor"
+	var base := name
+	var n := 1
+	while used["chars"].has(name.to_lower()):
+		n += 1
+		name = "%s%d" % [base, n]
+	s["name"] = name
+	var model: Array = s.get("model", ["", "0", "1"])
+	var key := "%d/%d" % [int(model[1]), maxi(int(model[2]) - 1, 0)]
+	if used["main_models"].has(key):
+		s["model_name"] = used["main_models"][key]
+		s["reuse"] = "1"
+		return
+	var mname := safe(name, "Visitor") + "Model"
+	var mbase := mname
+	n = 1
+	while used["models"].has(mname.to_lower()):
+		n += 1
+		mname = "%s%d" % [mbase, n]
+	s["model_name"] = mname
+	s["reuse"] = "0"
+
+
+## Adds a thing: writes its scripts and the RunScript line. at: the point (cm). Returns {made: [rels], target, line}
+## or {error}.
+static func add(work: String, level: String, s: Dictionary, at: Vector3) -> Dictionary:
+	var folder := level_folder(work, level)
+	if folder == "":
+		return {"error": "No script folder of %s in the project: extract the scripts first (Scripts screen)." % level}
+	var dcote := folder.path_join("dcote")
+	DirAccess.make_dir_recursive_absolute(work.path_join(dcote))
+	var rels := []
+	var taken := {}
+	for b: String in base_names(s):
+		var rel := free_rel(work, dcote, b, taken)
+		taken[rel.to_lower()] = true
+		rels.append(rel)
+	if String(s.get("kind", "")) == "spawn":
+		unique_names(work, level, folder, s, [])
+	if not s.has("target") or String(s["target"]) == "":
+		var st: Array = starts(work, level, folder)[0]
+		s["target"] = st[2]
+		s["when"] = st[1]
+	var texts := build(work, s, rels, at)
+	for rel: String in rels:
+		var e := write(work, rel, texts[rel])
+		if e != "":
+			return {"error": e}
+	var target := String(s["target"])
+	var line := insert_at(work, target, String(s.get("when", "script")))
+	var e := _insert(work, target, line, run_line(s, rels[0]))
+	if e != "":
+		return {"error": "Adding the RunScript line: " + e, "made": rels}
+	ScriptMarkers.clear_cache(level)
+	return {"made": rels, "target": target, "line": line + 1}
+
+
+static func _insert(work: String, rel: String, at: int, text: String) -> String:
+	var se := _editor()
+	if se and se.has_method("insert_line"):
+		return se.insert_line(rel, at, text)
+	return insert_line_in_file(work.path_join(rel), at, text)
+
+
+## Puts a line into a script file before line index at (0: the top).
+static func insert_line_in_file(path: String, at: int, text: String) -> String:
+	if not FileAccess.file_exists(path):
+		return "%s is missing" % path.get_file()
+	var whole := TextCodec.read_file(path)
+	var eol := "\r\n" if whole.contains("\r\n") else "\n"
+	var lines := whole.split(eol)
+	lines.insert(clampi(at, 0, lines.size()), text)
+	if TextCodec.write_file(path, eol.join(lines)) != OK:
+		return "could not write " + path.get_file()
+	return ""
+
+
+## Takes one line out of a script file that isn't open (old: what it must still be). "" or what went wrong.
+static func remove_line_in_file(path: String, line: int, old: String) -> String:
+	if not FileAccess.file_exists(path):
+		return "%s is missing" % path.get_file()
+	var lines := TextCodec.read_file(path).split("\n")   # keeping each line's own \r: files can mix line endings
+	if line < 1 or line > lines.size() or lines[line - 1].trim_suffix("\r") != old:
+		return "line %d of %s has changed" % [line, path.get_file()]
+	lines.remove_at(line - 1)
+	if TextCodec.write_file(path, "\n".join(lines)) != OK:
+		return "could not write " + path.get_file()
+	return ""
+
+
+static func _remove_line(work: String, rel: String, line: int, old: String) -> String:
+	var se := _editor()
+	if se and se.has_method("remove_line"):
+		return se.remove_line(rel, line, old)
+	return remove_line_in_file(work.path_join(rel), line, old)
+
+
+# ---- finding ------------------------------------------------------------------------------------------
+
+## Everything added to the level: [{main (rel), files: [rels], settings: {} (none for one made before settings were
+## kept), what, at (cm, or null), starts: [[rel, line, text]]}].
+static func groups(work: String, level: String) -> Array:
+	var made := {}   # rel -> text, of every script the Studio made in the level's dcote folders
+	var all := {}    # every script of the level: rel -> text
+	for folder: String in ScriptMarkers.folders_for(work, level):
+		_read_all(work, folder, all)
+	for rel: String in all:
+		var parts := rel.to_lower().split("/")
+		if parts.size() > 1 and parts[parts.size() - 2] == "dcote" and String(all[rel]).begins_with(HEADER_START):
+			made[rel] = all[rel]
+	# the scripts another made script names (a spawn's start script) belong to that one
+	var owned := {}
+	var r := []
+	for rel: String in made:
+		for other: String in made:
+			if other != rel and String(made[rel]).to_lower().contains(script_name(other).to_lower()):
+				owned[other] = rel
+	for rel: String in made:
+		if owned.has(rel):
+			continue
+		var text: String = made[rel]
+		var lines := text.split("\n")
+		var s := parse_settings(lines[1]) if lines.size() > 1 else {}
+		var g := {"main": rel, "files": [rel], "settings": s, "starts": []}
+		for other: String in owned:
+			if owned[other] == rel:
+				g["files"].append(other)
+		var first := lines[0].strip_edges()
+		g["what"] = first.substr(first.find(":") + 1).strip_edges() if first.contains(":") else rel.get_file()
+		g["at"] = null
+		for f: String in g["files"]:
+			var m := ScriptMarkers._rx_make.search(String(made[f]))
+			if m:
+				g["at"] = Vector3(float(m.get_string(1)), float(m.get_string(2)), float(m.get_string(3)))
+		var call := "runscript(\"%s\"" % script_name(rel).to_lower()
+		for src: String in all:
+			var sl := String(all[src]).split("\n")
+			for i in sl.size():
+				var t := sl[i].trim_suffix("\r")
+				if t.contains(MARK) and t.to_lower().replace(" ", "").contains(call.replace(" ", "")):
+					g["starts"].append([src, i + 1, t])
+		r.append(g)
+	r.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return String(a["main"]).naturalnocasecmp_to(b["main"]) < 0)
+	return r
+
+
+static func _read_all(work: String, rel: String, out: Dictionary) -> void:
+	for d in DirAccess.get_directories_at(work.path_join(rel)):
+		_read_all(work, rel.path_join(d), out)
+	for f in DirAccess.get_files_at(work.path_join(rel)):
+		if f.get_extension().to_lower() == "hfs":
+			var p := rel.path_join(f)
+			out[p] = text_of(work, p)
+
+
+## The thing added that a script belongs to (any of its scripts), or {}.
+static func group_of(work: String, level: String, rel: String) -> Dictionary:
+	rel = rel.replace("\\", "/").to_lower()
+	for g: Dictionary in groups(work, level):
+		for f: String in g["files"]:
+			if f.to_lower() == rel:
+				return g
+	return {}
+
+
+# ---- changing and removing ---------------------------------------------------------------------------
+
+## Takes a thing added out of the level: its RunScript line(s) and its scripts. Returns the errors.
+static func remove(work: String, g: Dictionary) -> Array:
+	var errors := []
+	var starts_: Array = (g["starts"] as Array).duplicate()
+	starts_.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0] or (a[0] == b[0] and int(a[1]) > int(b[1])))
+	for st: Array in starts_:   # bottom up in each script, so the line numbers above stay right
+		var e := _remove_line(work, st[0], st[1], st[2])
+		if e != "":
+			errors.append(e)
+	var se := _editor()
+	for f: String in g["files"]:
+		if se and se.has_method("close_script"):
+			se.close_script(f, true)
+		if FileAccess.file_exists(work.path_join(f)) and DirAccess.remove_absolute(work.path_join(f)) != OK:
+			errors.append("could not delete " + f.get_file())
+	var dir := work.path_join(String(g["main"]).get_base_dir())
+	if DirAccess.dir_exists_absolute(dir) and DirAccess.get_files_at(dir).is_empty() and DirAccess.get_directories_at(dir).is_empty():
+		DirAccess.remove_absolute(dir)
+	return errors
+
+
+## Writes a thing added again with changed settings (its point stays where it is now). A changed trigger moves the
+## RunScript line. Returns the errors.
+static func change(work: String, level: String, g: Dictionary, s: Dictionary) -> Array:
+	var old: Dictionary = g["settings"]
+	var rels: Array = (g["files"] as Array).duplicate()
+	if String(s.get("kind", "")) == "spawn" and rels.size() < 2:
+		rels.append(free_rel(work, String(rels[0]).get_base_dir(), base_names(s)[1]))
+	var at: Vector3 = g["at"] if g["at"] != null else Vector3.ZERO
+	if String(s.get("kind", "")) == "spawn":
+		unique_names(work, level, level_folder(work, level), s, rels)
+	var texts := build(work, s, rels, at)
+	var errors := []
+	for rel: String in texts:
+		var e := write(work, rel, texts[rel])
+		if e != "":
+			errors.append(e)
+	var line := run_line(s, rels[0])
+	if String(s.get("target", "")) != String(old.get("target", "")) or (g["starts"] as Array).is_empty():
+		var gone := {"starts": g["starts"], "files": [], "main": g["main"]}
+		errors.append_array(remove(work, gone))
+		var target := String(s.get("target", ""))
+		if target != "":
+			var e := _insert(work, target, insert_at(work, target, String(s.get("when", "script"))), line)
+			if e != "":
+				errors.append(e)
+	else:
+		for st: Array in g["starts"]:
+			if st[2] != line:
+				var se := _editor()
+				var e: String = se.replace_line(st[0], st[1], st[2], line) if se and se.has_method("replace_line") \
+					else ScriptRefs.replace_line_in_file(work.path_join(st[0]), st[1], st[2], line)
+				if e != "":
+					errors.append(e)
+	ScriptMarkers.clear_cache(level)
+	return errors

@@ -10,6 +10,7 @@ const ScriptMarkers := preload("res://src/UI/MainScreens/LevelViewer/ScriptMarke
 const PropEditor := preload("res://src/UI/MainScreens/LevelViewer/PropEditor.gd")
 const LevelMap := preload("res://src/UI/MainScreens/LevelViewer/LevelMap.gd")
 const LevelAdd := preload("res://src/UI/MainScreens/LevelViewer/LevelAdd.gd")
+const LevelMade := preload("res://src/UI/MainScreens/LevelViewer/LevelMade.gd")
 const LevelObjectPicker := preload("res://src/UI/MainScreens/LevelViewer/LevelObjectPicker.gd")
 const Gizmo := preload("res://src/UI/MainScreens/LevelViewer/Gizmo.gd")
 const ScriptRefs := preload("res://src/UI/MainScreens/LevelViewer/ScriptRefs.gd")
@@ -64,6 +65,8 @@ var _redo_button: Button
 var _triggers := {}          # script key -> what starts it (ScriptMarkers.triggers)
 var _pending_point := {}     # show_point waiting for a level: {folder, pos (cm), tried: [level names]}
 var _collision: MeshInstance3D   # the collision points of the level (View > Collision Points)
+var _shapes := []                # the collision shapes you added: [kind, pos (cm, bottom middle), size (cm), yaw (degrees), surface]
+var _shapes_level := ""
 var _collision_level := ""
 var _removed_seen := {}        # ids removed when last looked: what changed is what was just removed or brought back
 var _removed_level := ""
@@ -254,9 +257,14 @@ func _build_collision() -> void:
 func _on_collision_menu(id: int) -> void:
 	if level == "":
 		return
+	if id >= 10 and id < 10 + SHAPES.size():
+		add_shape(SHAPES[id - 10][0], view_point_cm())
+		return
 	if id == 2:
-		Global.confirm.call("Use the game's own collision for %s again, dropping the collision you imported?" % level, "Use the Game's", func() -> void:
-			editor._run(PackedStringArray(["level", "collision", level, "--reset"]), _after_collision))
+		Global.confirm.call("Use the game's own collision for %s again, dropping the collision you imported and the %d shape(s) you added?" % [level, _shapes.size()], "Use the Game's", func() -> void:
+			editor._run(PackedStringArray(["level", "collision", level, "--reset"]), func(code: int, out: String) -> void:
+				_after_collision(code, out)
+				_load_shapes()))
 		return
 	var fd := FileDialog.new()
 	fd.access = FileDialog.ACCESS_FILESYSTEM
@@ -545,13 +553,29 @@ func select_marker_node(m: Node3D) -> void:
 
 ## Picks the marker the mouse ray passes nearest, within its size; false if there is none.
 func _pick_marker(at: Vector2) -> bool:
-	var top := _group_node("markers")
-	if top == null or not top.is_visible_in_tree():
-		return false
 	var from := camera.project_ray_origin(at)
 	var dir := camera.project_ray_normal(at)
+	var shape_t := INF
+	var shape: Node3D = null
+	var sn := _group_node("collisionshapes")
+	if sn and sn.is_visible_in_tree():
+		for mi: MeshInstance3D in sn.find_children("*", "MeshInstance3D", true, false):
+			var local_from := mi.global_transform.affine_inverse() * from
+			var local_dir := (mi.global_transform.affine_inverse().basis * dir).normalized()
+			var hit = mi.get_aabb().grow(0.05).intersects_ray(local_from, local_dir)
+			if hit != null:
+				var t := from.distance_to(mi.global_transform * (hit as Vector3))
+				if t < shape_t:
+					shape_t = t
+					shape = mi
+	var top := _group_node("markers")
+	if top == null or not top.is_visible_in_tree():
+		if shape:
+			select_shape(shape)
+			return true
+		return false
 	var best: Node3D = null
-	var best_t := INF
+	var best_t := shape_t
 	for mi in top.find_children("*", "MeshInstance3D", true, false):
 		var m := mi as MeshInstance3D
 		if not m.is_visible_in_tree():
@@ -564,6 +588,9 @@ func _pick_marker(at: Vector2) -> bool:
 			best_t = t
 			best = m
 	if best == null:
+		if shape:
+			select_shape(shape)
+			return true
 		return false
 	editor.select("")
 	var it := content.get_root()
@@ -627,11 +654,384 @@ func _inspect_marker(node: Node3D) -> void:
 		var line: int = s[1]
 		buttons.append(["%s, line %d" % [rel.get_file(), line], func() -> void: Global.open_script(rel, line), rel])
 	var move_text := "Drag it with the move handles (W) or type X, Y and Z above: the MakePoint on %s rewritten, and the scripts saved. Build to try it in the game." % ("its script line is" if n == 1 else "all %d script lines is" % n)
-	var sections := [{"name": "Script Marker", "rows": rows, "text": ScriptMarkers.CONTEXT.get(kind, "")},
+	var sections := [{"name": "Script Marker", "rows": rows, "text": ScriptMarkers.CONTEXT.get(kind, "")}]
+	var g := added_of(node)
+	if not g.is_empty():
+		sections.append(_added_section(node, g))
+	else:
+		sections.append({"name": "Copy It", "text": "Duplicate (Ctrl+D) opens Add with this point's kind and settings filled in, 1 m to the side.",
+			"buttons": [["Duplicate  (Ctrl+D)", duplicate_marker.bind(node), "A new point like this one, written into the scripts as Add does"]]})
+	sections.append_array([
 		{"name": "Moving It", "text": move_text, "buttons": [["Put Back", put_back_marker.bind(node), "Where the game's own script has it, in every script line above (Ctrl+Z undoes it)"]] if p.has("orig") else []},
 		{"name": "What Runs It", "text": ScriptMarkers.TRIGGER_NOTE if not runs.is_empty() else "Nothing in this level's scripts starts the script with this point: it may run when the level loads, or be started by the game itself.", "buttons": runs.slice(0, 10)},
-		{"name": "Scripts (%d)" % n, "buttons": buttons}]
+		{"name": "Scripts (%d)" % n, "buttons": buttons}])
 	Global.inspect_info({"title": _label(node), "sections": sections}, self)
+
+
+# ---- things added with Add ---------------------------------------------------------------------------
+
+## The thing added with Add (LevelMade) that a marker's point belongs to, or {}.
+func added_of(node: Node3D) -> Dictionary:
+	if not is_instance_valid(node) or not node.has_meta("marker") or not Global.has_project:
+		return {}
+	var p: Dictionary = node.get_meta("marker")
+	for src: Array in p["sources"]:
+		if String(src[0]).to_lower().contains("/dcote/"):
+			var g := LevelMade.group_of(Global.work_dir(), level, src[0])
+			if not g.is_empty():
+				return g
+	return {}
+
+
+## The Inspector's section for a thing added: its settings (each change writes its scripts again), Duplicate, Remove.
+func _added_section(node: Node3D, g: Dictionary) -> Dictionary:
+	var s: Dictionary = g["settings"]
+	var buttons := [["Remove It  (Delete)", remove_added.bind(g), "Delete its scripts (%s) and the RunScript line that starts it" % ", ".join((g["files"] as Array).map(func(f: String) -> String: return f.get_file()))]]
+	if s.is_empty():
+		return {"name": "Added by You", "text": "Made with Add (%s) before the Studio kept its settings: remove it and add it again to change them." % g["what"], "buttons": buttons}
+	buttons.push_front(["Duplicate  (Ctrl+D)", duplicate_marker.bind(node), "Another with the same settings, 1 m to the side"])
+	var work := Global.work_dir()
+	var folder := LevelMade.level_folder(work, level)
+	var set_s := func(key: String, value: Variant) -> void:
+		var ns: Dictionary = s.duplicate(true)
+		ns[key] = value
+		_change_added(g, ns)
+	var rows := [["What", String(LevelMade.KINDS.get(s.get("kind", ""), ["?"])[0]).trim_suffix(" Here..."), LevelMade.KINDS.get(s.get("kind", ""), ["", ""])[1]]]
+	var starts := LevelMade.starts(work, level, folder)
+	var labels := starts.map(func(st: Array) -> String: return st[0])
+	var cur := 0
+	for i in starts.size():
+		if String(starts[i][2]).to_lower() == String(s.get("target", "")).to_lower():
+			cur = i
+	if not (g["starts"] as Array).is_empty() and cur == 0 and String(s.get("target", "")).to_lower() != String(starts[0][2]).to_lower():
+		labels.append("Started from %s" % String(s.get("target", "")).get_file())
+		cur = labels.size() - 1
+	rows.append(["Happens", labels[cur], "What makes it happen: the RunScript line that starts it moves to that script", func(i: int) -> void:
+		if i < starts.size():
+			var ns: Dictionary = s.duplicate(true)
+			ns["target"] = starts[i][2]
+			ns["when"] = starts[i][1]
+			_change_added(g, ns), labels, cur])
+	rows.append(["After (s)", String(s.get("delay", "0")), "A wait before it happens (a Wait line at the top of its script)", func(t: String) -> void:
+		if t.strip_edges().is_valid_float():
+			set_s.call("delay", ScriptMarkers._num(maxf(float(t), 0.0)))])
+	match String(s.get("kind", "")):
+		"spawn", "stored", "glance":
+			rows.append(["Name", String(s.get("name", "")), "What scripts call it" + (" (another name if a script of the level already adds one with this name)" if s["kind"] == "spawn" else ""), func(t: String) -> void:
+				if t.strip_edges() != "":
+					set_s.call("name", t.strip_edges().replace("\"", ""))])
+	match String(s.get("kind", "")):
+		"spawn":
+			var model: Array = s.get("model", ["?", "0", "1"])
+			rows.append(["Character", "%s (class %s)" % [model[0], model[1]], "Add another spawn to pick another character"])
+			if s.get("reuse", "0") == "1":
+				rows.append(["Model", String(s.get("model_name", "")), "The level's own model of this character, made by its main script: many characters can share one, as the game's do"])
+			var weapons := LevelMade.WEAPONS.map(func(w: String) -> String: return w if w != "" else "(none)")
+			rows.append(["Weapon", weapons[maxi(LevelMade.WEAPONS.find(String(s.get("weapon", ""))), 0)], "Given with AddWeapon and SelectWeapon", func(i: int) -> void:
+				set_s.call("weapon", LevelMade.WEAPONS[i]), weapons, maxi(LevelMade.WEAPONS.find(String(s.get("weapon", ""))), 0)])
+			if String(s.get("like", "")) != "":
+				rows.append(["Behaves like", String(s["like"]).get_file(), "Its setup lines are copied from this start script"])
+		"sound":
+			rows.append(["Sound", String(s.get("sound", "")).get_file(), String(s.get("sound", ""))])
+			rows.append(["Heard within (m)", String(s.get("range", "50")), "How far away it can be heard", func(t: String) -> void:
+				if t.strip_edges().is_valid_float():
+					set_s.call("range", ScriptMarkers._num(clampf(float(t), 1, 500)))])
+			rows.append(["Volume", String(s.get("volume", "1")), "1 is the sound's own loudness", func(t: String) -> void:
+				if t.strip_edges().is_valid_float():
+					set_s.call("volume", ScriptMarkers._num(clampf(float(t), 0.05, 4)))])
+		"look":
+			rows.append(["Turn time (s)", String(s.get("time", "0")), "How long the view takes to turn", func(t: String) -> void:
+				if t.strip_edges().is_valid_float():
+					set_s.call("time", ScriptMarkers._num(maxf(float(t), 0)))])
+		"path":
+			var whos := LevelMade.characters(work, level).map(func(c: Array) -> String: return c[0])
+			var wi := maxi(whos.find(String(s.get("who", ""))), 0)
+			if not whos.is_empty():
+				rows.append(["Who", whos[wi], "A character of this level", func(i: int) -> void: set_s.call("who", whos[i]), whos, wi])
+			rows.append(["How", "Runs" if s.get("run", "0") == "1" else "Walks", "Walks or runs there", func(i: int) -> void:
+				set_s.call("run", "1" if i == 1 else "0"), ["Walks", "Runs"], 1 if s.get("run", "0") == "1" else 0])
+		"stored":
+			rows.append(["In your scripts", "D_GetGlobalPoint(\"%s\")" % s.get("name", ""), "What gives this point in a script (copy it from here)"])
+		"glance":
+			rows.append(["Noticed within (m)", String(s.get("range", "4")), "How near a character must come", func(t: String) -> void:
+				if t.strip_edges().is_valid_float():
+					set_s.call("range", ScriptMarkers._num(clampf(float(t), 0.5, 50)))])
+	return {"name": "Added by You", "text": "Made with Add. A change here writes its scripts again (they stay where they are; the marker keeps its place).", "rows": rows, "buttons": buttons}
+
+
+func _change_added(g: Dictionary, s: Dictionary) -> void:
+	var errors := LevelMade.change(Global.work_dir(), level, g, s)
+	if not errors.is_empty():
+		Global.log_error("Changing it: " + "; ".join(errors))
+	else:
+		Global.log_message("Changed: %s (%s)." % [LevelMade.describe(s), String(g["main"]).get_file()], Global.LogKind.SCRIPT)
+	_refresh_added(g["files"])
+
+
+## Removes a thing added with Add: its scripts and its RunScript line.
+func remove_added(g: Dictionary) -> void:
+	var errors := LevelMade.remove(Global.work_dir(), g)
+	if not errors.is_empty():
+		Global.log_error("Removing it: " + "; ".join(errors))
+	Global.log_message("Removed: %s (deleted %s, and the line that started it)." % [g["what"], ", ".join((g["files"] as Array).map(func(f: String) -> String: return f.get_file()))], Global.LogKind.SCRIPT)
+	editor.select_marker(null)
+	_refresh_added([])
+
+
+## Props > Remove All Added: every thing Add wrote into the level's scripts, and every copied prop.
+func remove_all_added() -> void:
+	var errors := []
+	var n := 0
+	for g: Dictionary in LevelMade.groups(Global.work_dir(), level):
+		errors.append_array(LevelMade.remove(Global.work_dir(), g))
+		n += 1
+	var copies := 0
+	for id: String in editor.pivots.keys():
+		if editor.is_copy(id):
+			editor.delete_copy(id, false)
+			copies += 1
+	if not errors.is_empty():
+		Global.log_error("Removing: " + "; ".join(errors))
+	Global.log_message("Removed everything added to %s: %d thing(s) from the scripts, %d copied prop(s)." % [level, n, copies], Global.LogKind.SCRIPT)
+	editor.select_marker(null)
+	_refresh_added([])
+
+
+func _refresh_added(select: Array) -> void:
+	ScriptMarkers.clear_cache(level)
+	scripts_added(select, "", 0)
+	Global.refresh_script_status()
+
+
+## Duplicate (Ctrl+D) on a script marker: a thing added is written again with the same settings, 1 m to the side; a
+## point of the game's scripts opens Add with its kind and what can be read from it filled in.
+func duplicate_marker(node: Node3D) -> void:
+	if is_instance_valid(node) and node.has_meta("shape"):
+		var sh: Array = _shapes[int(node.get_meta("shape"))]
+		add_shape(sh[0], (sh[1] as Vector3) + Vector3(100, 0, 0), sh[2], sh[3], sh[4])
+		return
+	if not is_instance_valid(node) or not Global.has_project or not Global.is_extracted():
+		return
+	var p: Dictionary = node.get_meta("marker")
+	var at: Vector3 = (p["pos"] as Vector3) + Vector3(100, 0, 0)
+	var g := added_of(node)
+	if not g.is_empty() and not (g["settings"] as Dictionary).is_empty():
+		var s: Dictionary = (g["settings"] as Dictionary).duplicate(true)
+		s.erase("model_name")
+		s.erase("reuse")
+		if s.has("name") and s["kind"] != "spawn":
+			s["name"] = LevelAdd._next_name(String(s["name"]))
+		LevelAdd.add_now(self, s, at)
+		return
+	var kinds := {"character": "spawn", "new": "spawn", "sound": "sound", "player": "player", "look": "look", "path": "path", "stored": "stored"}
+	var kind: String = kinds.get(p["kind"], "")
+	if kind == "":
+		Global.alert("Add can't make a point of this kind (%s). Add makes spawns, sounds, player teleports, look-at, walk-to, named and glance points." % ScriptMarkers.KINDS[p["kind"]][0], "Duplicate")
+		return
+	var s := {}
+	match kind:
+		"spawn":
+			s["like"] = (p["sources"] as Array)[0][0]   # its start script: where TeleportToPosition puts it
+			if String(p["who"]) != "":
+				s["name"] = p["who"]
+		"path":
+			s["who"] = p["who"]
+		"stored":
+			s["name"] = p["who"]
+		"sound":
+			if String(p["who"]) != "":
+				s["sound"] = preload("res://src/Classes/Links.gd").sound_rel(String(p["who"]))
+	LevelAdd.open(self, kind, at, s)
+
+
+# ---- collision shapes (dcotemod level collision --shape-...) -----------------------------------------------
+
+## kind -> menu text, tooltip, size (cm)
+const SHAPES := [
+	["box", "Collision Box Here", "A solid box (1 m) where the view is looking, added to the level's collision: pick it to move it with the handles, and to set its size and turn in the Inspector", Vector3(100, 100, 100)],
+	["cylinder", "Collision Cylinder Here", "An upright solid cylinder (0.6 m across, 2 m high) where the view is looking: a post, a pillar", Vector3(60, 60, 200)],
+	["ramp", "Collision Ramp Here", "A ramp rising along its X side (3 m long, 1.5 m wide, 1 m high) where the view is looking: turn it in the Inspector", Vector3(300, 150, 100)],
+	["panel", "Collision Panel Here", "A flat square to stand on (2 x 2 m) where the view is looking: a floor, a ledge, a bridge", Vector3(200, 200, 1)],
+]
+
+
+static func _shape_text(sh: Array) -> String:
+	var p: Vector3 = sh[1]
+	var z: Vector3 = sh[2]
+	return "%s,%s,%s,%s,%s,%s,%s,%s,%d" % [sh[0], ScriptMarkers._num(p.x), ScriptMarkers._num(p.y), ScriptMarkers._num(p.z),
+		ScriptMarkers._num(z.x), ScriptMarkers._num(z.y), ScriptMarkers._num(z.z), ScriptMarkers._num(sh[3]), int(sh[4])]
+
+
+func _load_shapes(select_last := false) -> void:
+	if level == "":
+		return
+	var lv := level
+	editor._run(PackedStringArray(["level", "collision", level, "--shapes"]), func(code: int, out: String) -> void:
+		if lv != level:
+			return
+		_shapes.clear()
+		if code == 0:
+			for l in out.split("\n", false):
+				var t := l.strip_edges().split("\t")
+				if t.size() != 2 or not t[0].is_valid_int():
+					continue
+				var v := t[1].split(",")
+				if v.size() < 9:
+					continue
+				_shapes.append([v[0], Vector3(float(v[1]), float(v[2]), float(v[3])), Vector3(float(v[4]), float(v[5]), float(v[6])), float(v[7]), int(v[8])])
+		_shapes_level = lv
+		_build_shapes()
+		if select_last and not _shapes.is_empty():
+			var sn := _group_node("collisionshapes")
+			if sn and sn.get_child_count() > 0:
+				select_shape(sn.get_child(sn.get_child_count() - 1)))
+
+
+## The shapes as see-through orange solids (a node "CollisionShapes" in the level), each pickable and movable.
+func _build_shapes() -> void:
+	if _scene == null:
+		return
+	var old := _group_node("collisionshapes")
+	var was: int = editor.marker.get_meta("shape", -1) if editor.marker != null and is_instance_valid(editor.marker) and editor.marker.has_meta("shape") else -1
+	if was >= 0:
+		editor.select_marker(null)
+	if old:
+		old.free()
+	if _shapes.is_empty():
+		return
+	var top := Node3D.new()
+	top.name = "CollisionShapes"
+	_scene.add_child(top)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_color = Color(1.0, 0.55, 0.1, 0.45)
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.no_depth_test = false
+	for i in _shapes.size():
+		var sh: Array = _shapes[i]
+		var z: Vector3 = sh[2] / 100.0   # metres: X, Y (game), height
+		var mi := MeshInstance3D.new()
+		var lift := z.z / 2.0
+		match String(sh[0]):
+			"cylinder":
+				var c := CylinderMesh.new()
+				c.top_radius = 0.5
+				c.bottom_radius = 0.5
+				c.height = 1.0
+				c.radial_segments = 16
+				mi.mesh = c
+				mi.scale = Vector3(z.x, z.z, z.y)
+			"ramp":
+				var pr := PrismMesh.new()
+				pr.left_to_right = 1.0
+				pr.size = Vector3(z.x, z.z, z.y)
+				mi.mesh = pr
+			"panel":
+				var pl := BoxMesh.new()
+				pl.size = Vector3(z.x, 0.02, z.y)
+				mi.mesh = pl
+				lift = z.z
+			_:
+				var b := BoxMesh.new()
+				b.size = Vector3(z.x, z.z, z.y)
+				mi.mesh = b
+		mi.material_override = mat
+		var bottom := PropEditor.to_godot((sh[1] as Vector3) / 100.0)
+		top.add_child(mi)
+		mi.position = bottom + Vector3(0, lift, 0)
+		mi.rotation.y = deg_to_rad(float(sh[3]))
+		mi.set_meta("shape", i)
+		mi.set_meta("offset", Vector3(0, lift, 0))
+		mi.set_meta("label", "Collision %s %d" % [sh[0], i + 1])
+		if i == was:
+			editor.select_marker(mi)
+	top.visible = true
+
+
+## Adds a shape of a kind (SHAPES) at a point (cm), written into the level's collision, and picks it.
+func add_shape(kind: String, at_cm: Vector3, size := Vector3.ZERO, yaw := 0.0, surface := -1) -> void:
+	if level == "":
+		return
+	if size == Vector3.ZERO:
+		for sd: Array in SHAPES:
+			if sd[0] == kind:
+				size = sd[3]
+	var sh := [kind, Vector3(snappedf(at_cm.x, 1), snappedf(at_cm.y, 1), snappedf(at_cm.z, 1)), size, yaw, surface]
+	editor._run(PackedStringArray(["level", "collision", level, "--shape-add", _shape_text(sh)]), func(code: int, out: String) -> void:
+		_after_collision(code, out)
+		if code == 0:
+			Global.log_message("Added a collision %s to %s (%s). Build and start a New Game to try it." % [kind, level, out.strip_edges().get_slice("\n", 0)])
+		_load_shapes(true))
+
+
+func _write_shape(i: int) -> void:
+	editor._run(PackedStringArray(["level", "collision", level, "--shape-set", "%d,%s" % [i, _shape_text(_shapes[i])]]), func(code: int, out: String) -> void:
+		_after_collision(code, out)
+		_build_shapes())
+
+
+func remove_shape(i: int) -> void:
+	if i < 0 or i >= _shapes.size():
+		return
+	editor.select_marker(null)
+	editor._run(PackedStringArray(["level", "collision", level, "--shape-remove", str(i)]), func(code: int, out: String) -> void:
+		_after_collision(code, out)
+		_load_shapes())
+
+
+## Picks a collision shape: the move handles, and its size and turn in the Inspector.
+func select_shape(node: Node3D) -> void:
+	editor.select("")
+	content.deselect_all()
+	editor.select_marker(node)
+	_inspect_shape(node)
+
+
+func _inspect_shape(node: Node3D) -> void:
+	_level_inspected = false
+	var i: int = node.get_meta("shape")
+	if i >= _shapes.size():
+		return
+	var sh: Array = _shapes[i]
+	var p: Vector3 = sh[1]
+	var z: Vector3 = sh[2]
+	var set_v := func(slot: int, axis: int, t: String, lo: float) -> void:
+		if not t.strip_edges().is_valid_float():
+			return
+		var v: Vector3 = _shapes[i][slot]
+		v[axis] = maxf(float(t) * 100.0, lo)
+		_shapes[i][slot] = v
+		_write_shape(i)
+		_inspect_shape.call_deferred(node)
+	var kinds := SHAPES.map(func(sd: Array) -> String: return sd[0])
+	var rows := [
+		["Kind", sh[0], "", func(k: int) -> void:
+			_shapes[i][0] = kinds[k]
+			_write_shape(i), kinds, kinds.find(sh[0])],
+		["X (m)", "%.2f" % (p.x / 100), "The middle of its bottom: the game's X", set_v.bind(1, 0, -INF)],
+		["Y (m)", "%.2f" % (p.y / 100), "The game's Y", set_v.bind(1, 1, -INF)],
+		["Z (m)", "%.2f" % (p.z / 100), "Up: where its bottom is", set_v.bind(1, 2, -INF)],
+		["Length X (m)", "%.2f" % (z.x / 100), "Along its own X (the ramp rises this way)", set_v.bind(2, 0, 1.0)],
+		["Width Y (m)", "%.2f" % (z.y / 100), "Along its own Y", set_v.bind(2, 1, 1.0)],
+		["Height (m)", "%.2f" % (z.z / 100), "How high it is (a panel: how far above its point it floats)", set_v.bind(2, 2, 1.0)],
+		["Turn (degrees)", ScriptMarkers._num(sh[3]), "About the vertical", func(t: String) -> void:
+			if t.strip_edges().is_valid_float():
+				_shapes[i][3] = fposmod(float(t), 360.0)
+				_write_shape(i)],
+		["Surface", str(sh[4]), "The surface type (what footsteps on it sound like, as numbered in Collision > Save Collision as OBJ: surface_19 is 19). -1: the level's most common", func(t: String) -> void:
+			if t.strip_edges().is_valid_int():
+				_shapes[i][4] = clampi(int(t), -1, 255)
+				_write_shape(i)],
+	]
+	Global.inspect_info({"title": "Collision %s %d" % [sh[0], i + 1], "sections": [
+		{"name": "Collision Shape", "text": "A solid you added to the level's collision: the player and characters stand on it and bump into it. Drag it with the move handles (W) or type its place and size here. Build, then start a New Game to try it.", "rows": rows},
+		{"name": "Actions", "buttons": [
+			["Duplicate  (Ctrl+D)", func() -> void: add_shape(sh[0], (sh[1] as Vector3) + Vector3(100, 0, 0), sh[2], sh[3], sh[4]), "Another like it, 1 m to the side"],
+			["Remove It  (Delete)", remove_shape.bind(i), "Take it out of the level's collision"],
+			["Show the Collision", func() -> void:
+				if not _show["collision"]:
+					_on_view_menu(ViewMenu.COLLISION), "View > Collision: the level's collision lines, with this shape"]]}]}, self)
 
 
 ## Puts a moved script marker back where the game's own script has it.
@@ -672,6 +1072,13 @@ func put_back_everything(markers := true) -> void:
 ## the Scripts screen, so an open script updates too), then updates the marker.
 func _on_marker_moved(node: Node3D, _from: Vector3, to: Vector3) -> void:
 	if not is_instance_valid(node):
+		return
+	if node.has_meta("shape"):
+		var i: int = node.get_meta("shape")
+		if i < _shapes.size():
+			var cm := PropEditor.to_game(to - (node.get_meta("offset", Vector3.ZERO) as Vector3)) * 100.0
+			_shapes[i][1] = Vector3(snappedf(cm.x, 1), snappedf(cm.y, 1), snappedf(cm.z, 1))
+			_write_shape(i)
 		return
 	var p: Dictionary = node.get_meta("marker")
 	var at := to - (node.get_meta("offset", Vector3.ZERO) as Vector3)
@@ -723,6 +1130,7 @@ func _setup_editing() -> void:
 		if _show["collision"]:
 			_build_collision())
 	editor.built.connect(func() -> void:
+		_load_shapes()
 		_removed_seen = _removed_now()
 		_removed_level = level
 		_fill_tree()
@@ -794,6 +1202,8 @@ func _setup_editing() -> void:
 	pp.set_item_tooltip(pp.get_item_index(3), "Every moved prop, item, room part and piece where the game has it, copies deleted, removed things back, and every moved script marker back in its script")
 	pp.add_item("Put Back All Props and Parts...", 0)
 	pp.add_item("Put Back All Script Markers...", 4)
+	pp.add_item("Remove All Added...", 7)
+	pp.set_item_tooltip(pp.get_item_index(7), "Everything you added to this level: the spawns, sounds and points Add wrote into the scripts (their scripts and RunScript lines) and every copy of a prop")
 	pp.add_separator()
 	pp.add_item("Remove Selected from the Level  (Delete)", 5)
 	pp.set_item_tooltip(pp.get_item_index(5), "Takes the selected props, items, room parts or pieces out of the game's level (they show in red in the list); copies are deleted")
@@ -810,10 +1220,14 @@ func _setup_editing() -> void:
 	add_menu.tooltip_text = "Add a character, a sound or any object of this level, where the view is looking"
 	var ap := add_menu.get_popup()
 	Global.drop_below(ap, add_menu)
-	ap.add_item("Character Spawn Here...", 0)
-	ap.set_item_tooltip(0, "A character of this level appears at the point in the middle of the view: when the level starts or when an event fires. Written into the level's scripts")
-	ap.add_item("Positional Sound Here...", 1)
-	ap.set_item_tooltip(1, "A sound plays from the point in the middle of the view, heard nearby. Written into the level's scripts")
+	for ki in LevelMade.ORDER.size():
+		var k: String = LevelMade.ORDER[ki]
+		ap.add_item(LevelMade.KINDS[k][0], 10 + ki)
+		ap.set_item_tooltip(ap.get_item_index(10 + ki), "%s, at the point in the middle of the view: when the level starts or when an event fires, as you choose. Written into the level's scripts; pick its marker to change or remove it" % LevelMade.KINDS[k][1])
+	ap.add_separator()
+	for si in SHAPES.size():
+		ap.add_item(SHAPES[si][1], 30 + si)
+		ap.set_item_tooltip(ap.get_item_index(30 + si), SHAPES[si][2])
 	ap.add_separator()
 	ap.add_item("Object from This Level Here...", 3)
 	ap.set_item_tooltip(ap.get_item_index(3), "Pick any object or item this level places (a door, a lamp, a crate) from a searchable list: a copy goes where the view is looking (experimental: drawn, without collision)")
@@ -831,12 +1245,30 @@ func _setup_editing() -> void:
 	cp.add_item("Import Collision OBJ...", 1)
 	cp.set_item_tooltip(1, "Your collision for the level, written into its copy in the mods folder. Moving corners keeps the game's tree; adding or removing triangles builds a new one (experimental: check it in game)")
 	cp.add_item("Use the Game's Collision", 2)
+	cp.set_item_tooltip(cp.get_item_index(2), "Drops the collision you imported and the shapes you added")
+	cp.add_separator()
+	for si in SHAPES.size():
+		cp.add_item(SHAPES[si][1], 10 + si)
+		cp.set_item_tooltip(cp.get_item_index(10 + si), SHAPES[si][2])
 	cp.id_pressed.connect(_on_collision_menu)
 	bar.add_child(col_menu)
 	bar.move_child(col_menu, add_menu.get_index() + 1)
-	_dup_button = _tool_button(bar, "res://assets/graphics/icons/Duplicate.svg", "Duplicate (Ctrl+D): a copy of the selected object or item, 1 m to the side, picked so you can move it. Add > Object from This Level Here places any object of the level", func() -> void: editor.duplicate_selected())
+	_dup_button = _tool_button(bar, "res://assets/graphics/icons/Duplicate.svg", "Duplicate (Ctrl+D): a copy of the selected object or item, 1 m to the side, picked so you can move it. Add > Object from This Level Here places any object of the level", func() -> void:
+		if editor.marker != null and is_instance_valid(editor.marker):
+			duplicate_marker(editor.marker)
+		else:
+			editor.duplicate_selected())
 	_dup_button.text = "Duplicate"
-	_remove_button = _tool_button(bar, "res://assets/graphics/icons/godot/Close.svg", "Remove (Delete): take the selected props, items, room parts or pieces out of the level (listed in red; Ctrl+Z or Props > Bring Back Selected returns them). A copy is deleted", func() -> void: editor.remove_selection())
+	_remove_button = _tool_button(bar, "res://assets/graphics/icons/godot/Close.svg", "Remove (Delete): take the selected props, items, room parts or pieces out of the level (listed in red; Ctrl+Z or Props > Bring Back Selected returns them). A copy is deleted", func() -> void:
+		if editor.marker != null and is_instance_valid(editor.marker):
+			if editor.marker.has_meta("shape"):
+				remove_shape(int(editor.marker.get_meta("shape")))
+				return
+			var g := added_of(editor.marker)
+			if not g.is_empty():
+				remove_added(g)
+		else:
+			editor.remove_selection())
 	_remove_button.text = "Remove"
 	_layout_toolbar(bar, [props_menu, add_menu, col_menu])
 	set_tool(Gizmo.Mode.MOVE)
@@ -963,6 +1395,13 @@ func _fit_toolbar() -> void:
 func _sync_selection_buttons(id: String) -> void:
 	if _dup_button == null:
 		return
+	if id == "" and editor.marker != null and is_instance_valid(editor.marker):
+		var added := editor.marker.has_meta("shape") or not added_of(editor.marker).is_empty()
+		_dup_button.disabled = false
+		_dup_button.tooltip_text = "Duplicate (Ctrl+D): another point like this one, 1 m to the side, written into the scripts as Add does"
+		_remove_button.disabled = not added
+		_remove_button.tooltip_text = "Remove (Delete): delete what Add wrote for it (its scripts and RunScript line)" if added else "Only what you added with Add can be removed: this point is in the game's own scripts"
+		return
 	_remove_button.disabled = id == ""
 	_dup_button.disabled = id == "" or editor.is_room(id) or id.contains("/")
 	_dup_button.tooltip_text = ("Duplicate (Ctrl+D): a copy of the selected object or item, 1 m to the side, picked so you can move it" if not _dup_button.disabled
@@ -997,6 +1436,13 @@ func _on_props_menu(id: int) -> void:
 		ask.call("Put %d moved script marker(s) of %s back where the game's scripts have them?" % [moved_markers().size(), level], "Put Back Markers", func() -> void:
 			for n in moved_markers():
 				put_back_marker(n))
+	elif id == 7:
+		var gs := LevelMade.groups(Global.work_dir(), level) if Global.has_project else []
+		var copies := editor.pivots.keys().filter(func(k: String) -> bool: return editor.is_copy(k)).size()
+		if gs.is_empty() and copies == 0:
+			Global.alert("Nothing has been added to %s: no spawns, sounds or points from Add, and no copies of props." % level, "Remove All Added")
+			return
+		Global.confirm.call("Remove everything added to %s: %d thing(s) Add wrote into the scripts (their scripts and RunScript lines are deleted) and %d copied prop(s)? This can't be undone with Ctrl+Z." % [level, gs.size(), copies], "Remove All Added", remove_all_added)
 	elif id == 5:
 		editor.remove_selection(true)
 	elif id == 6:
@@ -1017,10 +1463,14 @@ func _on_add_menu(id: int) -> void:
 	if id == 3:
 		LevelObjectPicker.open(self, view_point_cm() / 100.0)
 		return
+	if id >= 30 and id < 30 + SHAPES.size():
+		_on_collision_menu(id - 20)
+		return
 	if not Global.has_project or not Global.is_extracted():
 		Global.log_error("Adding to the scripts needs a project with the scripts extracted (Scripts screen).")
 		return
-	LevelAdd.open(self, "spawn" if id == 0 else "sound", view_point_cm())
+	var kind: String = "spawn" if id == 0 else ("sound" if id == 1 else LevelMade.ORDER[clampi(id - 10, 0, LevelMade.ORDER.size() - 1)])
+	LevelAdd.open(self, kind, view_point_cm())
 
 
 ## The point in the middle of the view: where the ray from the camera through it first meets the level (a room or an
@@ -1082,8 +1532,33 @@ func _test_add(what: String) -> void:
 		if shot != "":
 			d.get_texture().get_image().save_png(shot.get_basename() + "_pick.png")
 		d._list.select(d._ids.find(what.get_slice(":", 1)))
+		d._list.item_selected.emit(d._ids.find(what.get_slice(":", 1)))
+		await get_tree().create_timer(1.0).timeout
+		if shot != "":
+			d.get_texture().get_image().save_png(shot.get_basename() + "_pick2.png")
 		d._place()
 		print("test pick: ", editor.selected, " ", editor.move_of(editor.selected), " at ", view_point_cm() / 100.0)
+		return
+	if what.begins_with("shape:"):   # --test-add=shape:<kind>: Collision > <kind> Here, resized, then removed unless --keep (testing)
+		add_shape(what.get_slice(":", 1), view_point_cm())
+		await get_tree().create_timer(6.0).timeout
+		print("test shapes: ", _shapes.map(func(x: Array) -> String: return _shape_text(x)), " picked ", editor.marker.get_meta("shape", -1) if editor.marker else "none")
+		if _shapes.is_empty():
+			return
+		_shapes[-1][2] = Vector3(250, 120, 60)
+		_shapes[-1][3] = 30.0
+		_write_shape(_shapes.size() - 1)
+		await get_tree().create_timer(5.0).timeout
+		select_shape(_group_node("collisionshapes").get_child(_shapes.size() - 1))
+		var shot := Global.cmd_arg("screenshot")
+		if shot != "":
+			await get_tree().create_timer(1.0).timeout
+			get_viewport().get_texture().get_image().save_png(shot.get_basename() + "_shape.png")
+		print("test shapes after resize: ", _shapes.map(func(x: Array) -> String: return _shape_text(x)))
+		if Global.cmd_arg("keep") == "":
+			remove_shape(_shapes.size() - 1)
+			await get_tree().create_timer(5.0).timeout
+			print("test shapes after remove: ", _shapes.size())
 		return
 	if what == "dup":
 		var id := editor.duplicate_selected()
@@ -1110,11 +1585,50 @@ func _test_add(what: String) -> void:
 		return
 	if what.begins_with("sound:"):
 		d._set_sound(what.get_slice(":", 1))
-	elif d._like.item_count > 1:
+	elif d._like and d._like.item_count > 1:
 		d._like.select(1)
 		d._weapon.select(1)
+	var shot2 := Global.cmd_arg("screenshot")
+	if shot2 != "":
+		d.get_texture().get_image().save_png(shot2.get_basename() + "_add.png")
 	d._write()
 	print("test add %s at %s" % [what, str(d.at_cm)])
+	if Global.cmd_arg("then") == "":
+		return
+	# --then=change|dup|remove|removeall: what to do with what was added, as the Inspector does it (testing)
+	await get_tree().create_timer(3.0).timeout
+	var gs := LevelMade.groups(Global.work_dir(), level)
+	print("test added groups: ", gs.size(), " ", gs.map(func(g: Dictionary) -> String: return "%s %s starts=%d settings=%s" % [g["main"].get_file(), g["files"].size(), g["starts"].size(), g["settings"].get("kind", "-")]))
+	if gs.is_empty():
+		return
+	var g: Dictionary = gs[-1]
+	match Global.cmd_arg("then"):
+		"change":
+			var ns: Dictionary = g["settings"].duplicate(true)
+			ns["delay"] = "2.5"
+			var st := LevelMade.starts(Global.work_dir(), level, LevelMade.level_folder(Global.work_dir(), level))
+			if st.size() > 1:
+				ns["target"] = st[1][2]
+				ns["when"] = st[1][1]
+			_change_added(g, ns)
+		"dup":
+			var marker: Node3D = null
+			for n: Node in markers_node().find_children("*", "MeshInstance3D", true, false):
+				if n.has_meta("marker") and not added_of(n).is_empty():
+					marker = n
+			if marker:
+				select_marker_node(marker)
+				await get_tree().create_timer(1.0).timeout
+				duplicate_marker(marker)
+			else:
+				print("test then dup: no marker of it")
+		"remove":
+			remove_added(g)
+		"removeall":
+			remove_all_added()
+	await get_tree().create_timer(3.0).timeout
+	gs = LevelMade.groups(Global.work_dir(), level)
+	print("test after then: ", gs.size(), " ", gs.map(func(x: Dictionary) -> String: return "%s starts=%s" % [x["main"].get_file(), str(x["starts"].map(func(t: Array) -> String: return "%s:%d" % [String(t[0]).get_file(), t[1]]))]))
 
 
 func _test_drag(what: String) -> void:

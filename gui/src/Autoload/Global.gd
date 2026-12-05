@@ -90,6 +90,9 @@ var _sound_info_text := ""   # the index as last read, to skip redrawing when a 
 
 
 func _ready() -> void:
+	settings_changed.connect(func(k: String) -> void:
+		if k == "game" or k == "work":
+			_unknown_stale = true)
 	_migrate_old_settings()
 	config.load(SETTINGS_PATH)
 	for a in OS.get_cmdline_user_args():
@@ -349,6 +352,9 @@ func open_project(dir: String, remember := true, fresh := false) -> bool:
 	_switch_game_state(dir, before, fresh)
 	project = cfg
 	has_project = true
+	if bool(cfg.get_value("game", "set_aside", false)):   # opening it put its set-aside changes back in the game
+		cfg.set_value("game", "set_aside", false)
+		cfg.save(dir.path_join(PROJECT_FILE))
 	_sound_info_loaded = false
 	sound_info = {}
 	_sound_info_text = ""
@@ -578,26 +584,46 @@ func installed_changes() -> Dictionary:
 	var backup := sound_dir().path_join(SOUND_BACKUP)
 	if DirAccess.dir_exists_absolute(backup):
 		out["sounds"] = _files_under(backup, "")
-	var mods := g.path_join("mods")
-	for f in _files_under(mods, ""):
-		var low: String = f.to_lower()
-		if low.begins_with("modpacks/") or not (low.ends_with(".dds") or low.ends_with(".tga") or low.ends_with(".bmp")
-				or low.ends_with(".pc.xbd") or low.ends_with(".pc.naf")) or (low.ends_with(".xbd") and not low.ends_with(".pc.xbd")):
-			continue
-		out["textures"].append(f)
+	# replaced textures: the files dcotemod's list names (one line per texture: "file|id"). Mod packs' files and
+	# files no list knows are not this project's (unknown_mods_files lists those)
+	var tex_list := g.path_join("mods/.dcotemod-textures.txt")
+	if FileAccess.file_exists(tex_list):
+		var seen := {}
+		for line in FileAccess.get_file_as_string(tex_list).split("\n", false):
+			var f := line.strip_edges().get_slice("|", 0)
+			if line.contains("|") and f != "" and not seen.has(f.to_lower()):
+				seen[f.to_lower()] = true
+				out["textures"].append(f)
 	var text_list := g.path_join("mods/.dcotemod-text.json")
 	if FileAccess.file_exists(text_list):
 		var t = JSON.parse_string(FileAccess.get_file_as_string(text_list))
 		if t is Dictionary:
 			for k in t:
 				out["text"].append("%s: %s" % [k, t[k]])
-	# A text archive in the mods folder that the list does not know (edited by hand, or the list lost) still counts.
-	if out["text"].is_empty():
-		for f in _files_under(mods, ""):
-			var low: String = f.to_lower()
-			if low.ends_with(".xbd") and not low.ends_with(".pc.xbd") and not low.begins_with("modpacks/"):
-				out["text"].append("%s: edited text archive" % f)
 	return out
+
+
+var _unknown_cache := []   # [game folder, msec, files]
+var _unknown_stale := false
+
+## Game files in the mods folder that no project and no mod pack owns (dcotemod state unknown): left by an older
+## version, another tool or by hand. Nothing resets them, and the game reads them. Read again after 20 s, or
+## when the game's state may have changed (settings_changed "game").
+func unknown_mods_files() -> Array:
+	var g := game_dir()
+	if g == "" or runner.exe_path == "" or not FileAccess.file_exists(runner.exe_path):
+		return []
+	if not _unknown_cache.is_empty() and _unknown_cache[0] == g and Time.get_ticks_msec() - int(_unknown_cache[1]) < 20000 and not _unknown_stale:
+		return _unknown_cache[2]
+	var out := []
+	var files := []
+	if OS.execute(runner.exe_path, PackedStringArray(["state", "unknown"]) + game_args(), out, false) == 0:
+		for line: String in "\n".join(out).split("\n", false):
+			if line.strip_edges() != "":
+				files.append(line.strip_edges())
+	_unknown_cache = [g, Time.get_ticks_msec(), files]
+	_unknown_stale = false
+	return files
 
 
 func _files_under(dir: String, rel: String) -> Array:

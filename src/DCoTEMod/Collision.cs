@@ -7,7 +7,9 @@
 //                                                          own, not your edited collision
 //   dcotemod level collision <LEVEL> --import F.obj        your collision for the level: written into the level's
 //                                                          copy in the mods folder (with its moved props and text)
-//   dcotemod level collision <LEVEL> --reset               the game's own collision again
+//   dcotemod level collision <LEVEL> --reset               the game's own collision again (and no added shapes)
+//   dcotemod level collision <LEVEL> --shapes | --shape-add | --shape-set | --shape-remove
+//                                                          boxes, cylinders, ramps and panels you add (CollisionShapes.cs)
 //   dcotemod level collision <LEVEL> --check               reads and writes the chunk back, which must give the same bytes
 // Layout (docs/formats/levels-and-objects.md, "Collision"): a header, the vertices in blocks of up to 65535 (a
 // triangle's corners are u16 indices into one block), the level's box, then a binary tree of boxes whose leaves hold
@@ -471,6 +473,14 @@ namespace DCoTEMods
             return $"{gone.Count} triangle(s) removed, {e.Added.Count} added; a new tree built";
         }
 
+        /// <summary>Adds collision shapes (CollisionShapes.cs) as new triangles; the tree is built again.</summary>
+        public string AddShapes(List<CollisionShape> shapes)
+        {
+            if (shapes.Count == 0) return "unchanged";
+            int common = Leaves().SelectMany(l => l.Tris).GroupBy(t => t.Surface).OrderByDescending(g => g.Count()).Select(g => (int)g.Key).FirstOrDefault();
+            return Apply(CollisionShapes.Edit(shapes, common));
+        }
+
         // ---- following moved props and room parts (CollisionFollow.cs) ----------------------------------------
 
         /// <summary>Moves the triangles that lie on moved things with them. The tree is kept and its boxes fitted
@@ -574,7 +584,7 @@ namespace DCoTEMods
         {
             string d = Path.Combine(Game.ModsDir(game), Folder);
             return Directory.Exists(d)
-                ? Directory.GetFiles(d).Where(f => f.EndsWith(".obj", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
+                ? Directory.GetFiles(d).Where(f => f.EndsWith(".obj", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".json", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".shapes", StringComparison.OrdinalIgnoreCase))
                     .Select(f => Path.GetFileNameWithoutExtension(f).ToUpperInvariant()).Distinct().OrderBy(l => l, StringComparer.Ordinal)
                 : Enumerable.Empty<string>();
         }
@@ -624,12 +634,14 @@ namespace DCoTEMods
             string level = Path.GetFileNameWithoutExtension(file).ToUpperInvariant();
             string edit = EditFile(game, level), packEdit = PackEditFile(game, level);
             var bodies = File.Exists(edit) || File.Exists(packEdit) ? null : Moved(game, level);
-            if (!File.Exists(edit) && !File.Exists(packEdit) && bodies == null) return null;
+            var shapes = CollisionShapes.Load(game, level);
+            if (!File.Exists(edit) && !File.Exists(packEdit) && bodies == null && shapes.Count == 0) return null;
             int at = ChunkAt(data, "PHYS");
             if (at < 0) return null;
             int size = BitConverter.ToInt32(data, at - 4);
             var c = Read(data.AsSpan(at, size).ToArray());
-            string what = File.Exists(edit) ? c.Import(File.ReadAllText(edit)) : File.Exists(packEdit) ? c.Apply(LoadEdit(packEdit)) : c.Follow(bodies);
+            string what = File.Exists(edit) ? c.Import(File.ReadAllText(edit)) : File.Exists(packEdit) ? c.Apply(LoadEdit(packEdit)) : bodies != null ? c.Follow(bodies) : "unchanged";
+            if (shapes.Count > 0 && c.AddShapes(shapes) != "unchanged") what = "shapes added";
             if (what == "unchanged") return null;
             byte[] phys = c.Write();
             var r = new byte[data.Length - size + phys.Length];
@@ -677,6 +689,7 @@ namespace DCoTEMods
             if (!gameOnly && File.Exists(edit)) c.Import(File.ReadAllText(edit));
             else if (!gameOnly && File.Exists(PackEditFile(game, level))) c.Apply(LoadEdit(PackEditFile(game, level)));
             else if (!gameOnly && Moved(game, level) is List<CollisionBody> b) c.Follow(b);   // following moved things
+            if (!gameOnly) c.AddShapes(CollisionShapes.Load(game, level));   // the shapes you added
             return c;
         }
 
@@ -701,11 +714,13 @@ namespace DCoTEMods
                 string edit = EditFile(game, level);
                 if (File.Exists(edit)) File.Delete(edit);
                 if (File.Exists(PackEditFile(game, level))) File.Delete(PackEditFile(game, level));
+                if (File.Exists(CollisionShapes.File_(game, level))) File.Delete(CollisionShapes.File_(game, level));
                 if (!Edited(game).Any()) ClearEdits(game);
                 PropMoves.Write(game, file);
                 Console.WriteLine($"{level}: the game's own collision again");
                 return 0;
             }
+            if (CollisionShapes.Run(opts, game, level, file)) return 0;
             if (opts.Get("import") is string import)
             {
                 if (!File.Exists(import)) throw new ToolException("no file " + import);

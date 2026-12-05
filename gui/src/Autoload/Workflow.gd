@@ -89,7 +89,7 @@ func _after_build(code: int, _out: String, then_call: Callable) -> void:
 func install() -> void:
 	if not _need_game():
 		return
-	Global.confirm.call("Build, then put the changed script bundles in the game's mods folder?\nThe game's own files are not changed; Restore Originals removes the bundles again.", "Install", _build_then_install.bind(Callable()))
+	Global.confirm.call("Build, then put the changed script bundles in the game's mods folder?\nThe game's own files are not changed; Restore Originals puts the game back as it shipped.", "Install", _build_then_install.bind(Callable()))
 
 
 func _build_then_install(then_call: Callable) -> void:
@@ -99,6 +99,11 @@ func _build_then_install(then_call: Callable) -> void:
 func _install_after_build(ok: bool, then_call: Callable) -> void:
 	if not ok:
 		Global.log_error("Build failed; nothing was installed.")
+		return
+	if changes_set_aside():   # Restore Originals set this project's other changes aside: they come back with it
+		_run_when_free(PackedStringArray(["state", "load", _game_state_dir()]) + Global.game_args(), func(_code: int, _out: String) -> void:
+			_set_aside(false)
+			_run_when_free(PackedStringArray(["install"]) + Global.work_args() + Global.game_args(), _after_install.bind(then_call)))
 		return
 	_run_when_free(PackedStringArray(["install"]) + Global.work_args() + Global.game_args(), _after_install.bind(then_call))
 
@@ -119,18 +124,68 @@ func _after_install(code: int, _out: String, then_call: Callable) -> void:
 		then_call.call()
 
 
+## Home > Restore Originals: the game as it shipped, with this project's changes in it set aside (kept in the
+## project's game-state folder): installed scripts, replaced sounds and textures, edited text, moved props and
+## collision. Put My Changes Back (or Install, or opening the project again) brings them back.
 func restore() -> void:
 	if not _need_game():
 		return
-	Global.confirm.call("Put the game's original script bundles back?", "Restore", _do_restore)
+	var ch := Global.installed_changes()
+	var n: int = (ch["scripts"] as Array).size() + (ch["sounds"] as Array).size() + (ch["textures"] as Array).size() + (ch["text"] as Array).size()
+	Global.confirm.call("Put the game back as it shipped?\n\nThis project's changes in the game (installed scripts, replaced sounds and textures, edited text, moved props, collision) are set aside in the project folder, not lost: Put My Changes Back or Install brings them back.%s" % (
+		"" if n > 0 or Global.has_script_backup() else "\n\n(The game has few or none of this project's changes now.)"), "Restore", _do_restore)
 
 
 func _do_restore() -> void:
-	Global.run(PackedStringArray(["restore"]) + Global.game_args(), _after_restore)
+	if not Global.has_project:
+		Global.run(PackedStringArray(["restore"]) + Global.game_args(), _after_restore)
+		return
+	Global.run(PackedStringArray(["state", "save", _game_state_dir()]) + Global.game_args(), func(code: int, _out: String) -> void:
+		if code != 0:
+			Global.log_error("Could not set this project's changes aside, so the game was not reset. See the Output panel.")
+			return
+		_set_aside(true)
+		_run_when_free(PackedStringArray(["state", "reset"]) + Global.game_args(), _after_restore))
 
 
-func _after_restore(_code: int, _out: String) -> void:
+func _after_restore(code: int, _out: String) -> void:
 	Global.settings_changed.emit("game")
+	Global.sounds_changed.emit()
+	Global.textures_changed.emit("Resources/Xbox/common.pc.xbd")   # every cached picture and level again
+	if code == 0:
+		var left := Global.unknown_mods_files()
+		Global.log_message("The game is as it shipped%s." % (
+			"; this project's changes are set aside (Home > Put My Changes Back)" if changes_set_aside() else ""), Global.LogKind.SUCCESS)
+		if not left.is_empty():
+			Global.log_message("%d file(s) in the game's mods folder belong to no project or mod pack, so they were left: %s. Home shows them." % [left.size(), ", ".join(left.slice(0, 5))])
+
+
+## Home > Put My Changes Back: what Restore Originals set aside, back in the game.
+func put_back_changes() -> void:
+	if not _need_game() or not Global.has_project:
+		return
+	Global.run(PackedStringArray(["state", "load", _game_state_dir()]) + Global.game_args(), func(code: int, _out: String) -> void:
+		if code == 0:
+			_set_aside(false)
+			Global.log_message("This project's changes are back in the game.", Global.LogKind.SUCCESS)
+		Global.settings_changed.emit("game")
+		Global.sounds_changed.emit()
+		Global.textures_changed.emit("Resources/Xbox/common.pc.xbd"))
+
+
+func changes_set_aside() -> bool:
+	return Global.has_project and bool(Global.project.get_value("game", "set_aside", false))
+
+
+func _set_aside(on: bool) -> void:
+	if not Global.has_project:
+		return
+	Global.project.set_value("game", "set_aside", on)
+	Global.save_project()
+
+
+func _game_state_dir() -> String:
+	return Global.work_dir().path_join(Global.GAME_STATE).replace("/", "\\")
 
 
 ## Project > Reset Game to Original: the game as it shipped (dcotemod state reset). Mod packs the launcher put in
