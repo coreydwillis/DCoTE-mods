@@ -426,6 +426,10 @@ namespace DCoTEMods
         {
             var extra = new List<byte>();
             int added = 0;
+            // node ids are one space for the whole level (shapes find their node by id, DOBS names nodes by id): a copy
+            // that kept the original's ids had its shapes placed by the original's nodes, so it was drawn on top of
+            // the original and never seen. Each copy's nodes get new ids, above every id the level uses
+            int nextId = props.SelectMany(p => p.Nodes).Where(n => n.Id != 0xFFFF).Select(n => n.Id).DefaultIfEmpty(0).Max() + 1;
             foreach (var (key, m) in copies)
             {
                 IsCopy(key, out int of, out int itemIndex, out _);
@@ -452,6 +456,24 @@ namespace DCoTEMods
                     else if (n.Parent >= 0) local = n.Local;
                     Put(rec, rel, local);
                     Put(rec, rel + 64, w);
+                }
+                var ids = new Dictionary<int, int>();
+                foreach (var n in o.Nodes)
+                {
+                    if (n.LocalAt < 0 || n.Id == 0xFFFF || ids.ContainsKey(n.Id)) continue;
+                    if (nextId >= 0xFFFF) throw new ToolException("too many copies in this level: the game's node ids have run out");
+                    ids[n.Id] = nextId++;
+                }
+                foreach (var n in o.Nodes)
+                    if (n.LocalAt >= 0 && ids.TryGetValue(n.Id, out int nid))
+                        BitConverter.GetBytes((ushort)nid).CopyTo(rec, n.LocalAt - 4 - o.StartAt);   // u16 id, u16, then Local
+                foreach (var s in o.Shapes)
+                {
+                    if (s.MeshAt >= 0 && ids.TryGetValue(s.Mesh, out int mid))
+                        BitConverter.GetBytes(mid).CopyTo(rec, s.MeshAt - o.StartAt);
+                    for (int b = 0; b < s.BoneNodeAt.Count; b++)
+                        if (ids.TryGetValue(s.BoneNodes[b], out int bid))
+                            BitConverter.GetBytes(bid).CopyTo(rec, s.BoneNodeAt[b] - o.StartAt);
                 }
                 extra.AddRange(rec);
                 added++;

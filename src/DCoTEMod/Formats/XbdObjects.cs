@@ -24,6 +24,8 @@ namespace DCoTEMods.Formats
         public float[] Center = new float[4]; // vertices are Center.xyz + raw / 32767 * Center.w
         public int CenterAt;                  // where Center is in the DYNL chunk (PropPieces rewrites it)
         public int TextureSet, VertexCount, VertexFormat, VirtualBuffer, FirstVertex, Mesh;
+        public int MeshAt = -1;                // DYNL only: where Mesh is in the chunk (PropMoves gives copies new ids)
+        public readonly List<int> BoneNodeAt = new List<int>();   // DYNL only: where each of BoneNodes is
         public bool Strip;
         public ushort[] Indices;
         public int Bones;
@@ -106,7 +108,7 @@ namespace DCoTEMods.Formats
         public static XbdLevel Load(string game, string name, bool unmoved = false)
         {
             string dir = Dir(game);
-            var x = new XbdLevel { Name = name };
+            var x = new XbdLevel { Name = name, gameDir = game };
             string xbd = Path.Combine(dir, name + ".xbd");
             x.ReadChunks(File.ReadAllBytes(unmoved ? xbd : ModCopy(game, xbd)));   // with moved props, unless unmoved
             string res = Path.Combine(dir, name + ".pc.xbd"), resCopy = ModCopy(game, res);
@@ -376,6 +378,7 @@ namespace DCoTEMods.Formats
             int count = s.Strip ? prims : prims * 3;
             s.Indices = new ushort[count];
             for (int k = 0; k < count; k++) s.Indices[k] = (ushort)r.U16();
+            s.MeshAt = r.Pos;
             s.Mesh = r.I32();
             if (r.U8() != 0)
                 SkipMorphs(r);   // vertex morph targets (faces, flags): skipped, the base shape is shown
@@ -395,6 +398,7 @@ namespace DCoTEMods.Formats
                 for (int k = 0; k < s.Bones; k++)
                 {
                     s.InverseBind.Add(Matrix(r));   // the bone's inverse bind matrix
+                    s.BoneNodeAt.Add(r.Pos);
                     s.BoneNodes.Add(r.I32());       // and the node it follows
                 }
                 r.Skip(72);
@@ -596,7 +600,69 @@ namespace DCoTEMods.Formats
                 int index = levelTexture.TryGetValue(id, out int k) ? k : id - LevelTextureBase;
                 return Textures.TryGetValue(index, out var t) ? new ReadOnlySpan<byte>(Resources, t.Offset, t.Size) : default;
             }
-            return CommonTextures.TryGetValue(CommonIndex(id), out var c) ? new ReadOnlySpan<byte>(CommonResources, c.Offset, c.Size) : default;
+            if (!CommonTextures.TryGetValue(CommonIndex(id), out var c)) return default;
+            var own = new ReadOnlySpan<byte>(CommonResources, c.Offset, c.Size);
+            return gameDir != null && FullTexture(gameDir, CommonIndex(id)) is byte[] full ? full : own;
+        }
+
+        private string gameDir;
+
+        // common.pc.xbd holds most weapon and item textures only as 4x4 stand-ins (entries 2 to 28: DXT5, three mip
+        // levels); the real ones are in the levels' .pc.xbd files, among the textures nothing in the level names, for
+        // the weapons that level has. Nothing found so far says which is which, so this table was made by matching:
+        // each stand-in's colours against the 4x4 mip level of every such texture, keeping only clear winners (a best
+        // match well ahead of the next). It holds numbers only: the entry of common.pc.xbd, and the level file and
+        // entry its full texture was found at. A stand-in not listed stays as it is.
+        private static readonly Dictionary<int, (string Level, int Index)> CommonSources = new Dictionary<int, (string, int)>
+        {
+            { 2, ("03_STREETS_TWO_PT1", 40) }, { 5, ("04_JAIL_BREAK", 39) }, { 6, ("04_JAIL_BREAK", 40) },
+            { 7, ("03_STREETS_TWO_PT1", 32) }, { 8, ("05_STREETS_THREE_PT2", 45) }, { 9, ("03_STREETS_TWO_PT1", 30) },
+            { 11, ("09_REEF", 70) }, { 12, ("09_REEF", 70) }, { 16, ("09_REEF", 72) },
+            { 20, ("07_ESOTERIC_ORDER_PT2", 54) }, { 21, ("05_STREETS_THREE_PT2", 45) }, { 22, ("03_STREETS_TWO_PT1", 37) },
+            { 23, ("04_JAIL_BREAK", 50) }, { 24, ("04_JAIL_BREAK", 46) }, { 26, ("07_ESOTERIC_ORDER_PT1", 53) },
+            { 28, ("02_STREETS_ONE_PT1", 27) },
+        };
+
+        private static readonly Dictionary<(string, int), byte[]> fullTextures = new Dictionary<(string, int), byte[]>();
+
+        /// <summary>The full texture for a stand-in of common.pc.xbd (a whole DDS file, from the level the table
+        /// names, read from the mods folder's copy when there is one so a replaced texture shows), or null.</summary>
+        internal static byte[] FullTexture(string game, int commonIndex)
+        {
+            if (!CommonSources.TryGetValue(commonIndex, out var src)) return null;
+            string file = Path.Combine(Dir(game), src.Level + ".pc.xbd");
+            if (!File.Exists(file)) return null;
+            lock (fullTextures)
+            {
+                if (fullTextures.TryGetValue((game.ToLowerInvariant(), commonIndex), out var cached)) return cached;
+                byte[] found = null;
+                try
+                {
+                    byte[] d = File.ReadAllBytes(ModCopy(game, file));
+                    int p = 0;
+                    while (p + 10 <= d.Length && found == null)
+                    {
+                        int id = BitConverter.ToUInt16(d, p);
+                        if (d[p + 2] == 'D' && d[p + 3] == 'X')
+                        {
+                            int size = BitConverter.ToInt32(d, p + 10);
+                            if (size < 128 || p + 14 + size > d.Length) break;
+                            if (id == src.Index && BitConverter.ToInt32(d, p + 14 + 16) > 4)   // wider than a stand-in
+                                found = d.AsSpan(p + 14, size).ToArray();
+                            p += 14 + size;
+                        }
+                        else
+                        {
+                            int stride = BitConverter.ToInt32(d, p + 2), size = BitConverter.ToInt32(d, p + 6);
+                            if (stride <= 0 || stride > 256 || size < 0) break;
+                            p += 10 + size;
+                        }
+                    }
+                }
+                catch (IOException) { }
+                fullTextures[(game.ToLowerInvariant(), commonIndex)] = found;
+                return found;
+            }
         }
 
         /// <summary>Who uses which texture: (file, index in that file, "character" or "object", label). File is

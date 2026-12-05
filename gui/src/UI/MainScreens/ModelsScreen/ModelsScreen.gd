@@ -5,7 +5,7 @@ extends HSplitContainer
 
 const CONTROLS := "Orbit: middle mouse\nPan: Shift + middle mouse\nZoom: mouse wheel\nFly: hold the right mouse button, W A S D Q E\nFrame the model: F"
 ## Bump when dcotemod converts models differently, so old conversions are not shown.
-const CACHE_VERSION := "v8"
+const CACHE_VERSION := "v9"
 const ViewerCamera := preload("res://src/UI/MainScreens/LevelViewer/ViewerCamera.gd")
 const Links := preload("res://src/Classes/Links.gd")
 
@@ -21,7 +21,7 @@ var _model: Node3D
 var _object_label := ""
 var _shown: Array[MeshInstance3D] = []   # the parts with a texture: what framing fits
 
-const KINDS := ["Props and Characters", "Props", "Characters"]
+const KINDS := ["Everything", "Props", "Characters", "Weapons", "Items", "Ammunition"]
 const ANY := ""
 ## common.xbd: the objects every level shares, found by looking at them. Its group in the list says what it holds.
 const COMMON := "common"
@@ -35,8 +35,19 @@ const COMMON_NAMES := {
 	"5": ["Empty Marker 5", "A point with no mesh (the game places something here)"],
 	"6": ["Ammunition Box", "The ammunition box the player picks up"],
 }
+## The group each common object is listed in, and what the kind filter calls it.
+const COMMON_GROUPS := {"0": "Player", "1": "Weapons", "2": "Items", "3": "Player", "4": "Markers", "5": "Markers", "6": "Ammunition"}
 ## What one item of each common object is called (the files name none): "Weapon 3".
 const COMMON_ITEM_WORDS := {"0": "Part", "1": "Weapon", "2": "Item", "6": "Ammunition"}
+## Names for common's items, by item id: the files name none, so these were given by looking at each one (with the
+## weapon names of the game's Weapons settings in mind). An item not listed keeps its number.
+const COMMON_ITEM_NAMES := {
+	"1.64": "Colt Revolver", "1.98": "Lightning Gun", "1.169": "Colt 1911 Pistol", "1.185": "Tommy Gun",
+	"1.203": "Knife", "1.205": "Double-Barrelled Shotgun", "1.221": "Crowbar",
+	"1.274": "Bullet 1", "1.275": "Bullet 2", "1.277": "Bullet 3", "1.279": "Bullet 4",
+	"2.3": "Bottle", "2.7": "Welding Kit", "2.13": "Rat", "2.20": "Tommy Gun (Pickup)", "2.28": "Springfield Rifle (Pickup)",
+	"2.36": "Knife (Pickup)", "2.38": "Crowbar (Pickup)", "2.43": "Colt 1911 Pistol (Pickup)",
+}
 ## Words in the sound files' names for each kind of weapon, for the weapon sounds in the Inspector.
 const WEAPON_SOUND_WORDS := ["gun", "shot", "rifle", "revolver", "pistol", "colt", "tommy", "thompson", "reload",
 	"ammo", "bullet", "knife", "axe", "crowbar", "nightstick", "dynamite"]
@@ -204,13 +215,13 @@ func _load_archives() -> void:
 			var a := l.left(tab)
 			var e := _parse(l.substr(tab + 1))
 			if not e.is_empty() and a == COMMON and COMMON_NAMES.has(e[1]):
-				e[0] = "Objects"
+				e[0] = COMMON_GROUPS.get(e[1], "Objects")
 				e[2] = COMMON_NAMES[e[1]][0]
 				e[4] = COMMON_NAMES[e[1]][1] + "\n" + e[4]
 			if not e.is_empty() and _contents.has(a):
 				_contents[a].append(e)
 		for a in _contents:
-			(_contents[a] as Array).sort_custom(func(x: Array, y: Array) -> bool: return x[0] > y[0] if x[0] != y[0] else x[1].naturalnocasecmp_to(y[1]) < 0)
+			(_contents[a] as Array).sort_custom(func(x: Array, y: Array) -> bool: return _group_rank(x[0]) < _group_rank(y[0]) if x[0] != y[0] else x[1].naturalnocasecmp_to(y[1]) < 0)
 		_fill_lists()
 		_fill_tree()
 		_load_moves()
@@ -233,6 +244,8 @@ func _open_asked() -> void:
 		show_object(wanted.get_slice(":", 0), wanted.get_slice(":", 1))
 	if Global.cmd_arg("model-character") != "":
 		filter_character(Global.cmd_arg("model-character"))
+	if Global.cmd_arg("model-shots") != "":   # --model-shots=<folder>: a picture of each item of common (testing)
+		_model_shots.call_deferred(Global.cmd_arg("model-shots"))
 
 
 ## The items of an archive's objects (the weapons and pickups common.xbd keeps on top of each other), as rows under
@@ -253,6 +266,8 @@ func _load_items(a: String, then: Callable) -> void:
 			var word: String = COMMON_ITEM_WORDS.get(obj, "Item") if a == COMMON else "Item"
 			counts[obj] = counts.get(obj, 0) + (0 if rest else 1)
 			var label := "Everything Else" if rest else "%s %d" % [word, counts[obj]]
+			if a == COMMON and COMMON_ITEM_NAMES.has(f[0]):
+				label = COMMON_ITEM_NAMES[f[0]]
 			var tip := ("What the object has besides its items (hands, arms, holders)" if rest
 				else "One %s of object %s, on its own (node %s)" % [word.to_lower(), obj, f[3] if f.size() > 3 else "?"])
 			if not by.has(obj):
@@ -261,6 +276,12 @@ func _load_items(a: String, then: Callable) -> void:
 		_items[a] = by
 		_fill_tree()
 		then.call(), )
+
+
+## The order of the list's groups: a level's props, then its characters; common's weapons first.
+static func _group_rank(g: String) -> int:
+	var i := ["Props", "Characters", "Weapons", "Items", "Ammunition", "Player", "Markers"].find(g)
+	return i if i >= 0 else 99
 
 
 ## One line of dcotemod model list: [group, id, label, triangles, detail], or [] for a note.
@@ -766,3 +787,23 @@ func _on_export_file(path: String) -> void:
 		Global.log_message("Saved " + path, Global.LogKind.SUCCESS)
 	else:
 		Global.log_error("Could not save " + path)
+
+
+## --model-shots=<folder> (testing): opens each item of common's objects in turn and saves the view as <id>.png.
+func _model_shots(folder: String) -> void:
+	DirAccess.make_dir_recursive_absolute(folder)
+	_archive = COMMON
+	for obj: String in _items.get(COMMON, {}):
+		for ie: Array in _items[COMMON][obj]:
+			var id: String = ie[0]
+			status_label.text = ""
+			_open_object(id, id)
+			var waited := 0
+			while not status_label.text.begins_with("common, ") and waited < 1200:
+				await get_tree().process_frame
+				waited += 1
+			for k in 8:
+				await get_tree().process_frame
+			viewport.get_texture().get_image().save_png(folder.path_join(id.replace(".", "_") + ".png"))
+			print("model shot ", id)
+	print("model shots done")
