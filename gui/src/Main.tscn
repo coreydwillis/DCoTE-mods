@@ -17,6 +17,7 @@
 [ext_resource type="Script" path="res://src/UI/MainScreens/TexturesScreen/TexturesScreen.gd" id="15"]
 [ext_resource type="Script" path="res://src/UI/MainScreens/ModelsScreen/ModelsScreen.gd" id="16"]
 [ext_resource type="Script" path="res://src/UI/MainScreens/HomeScreen/HomeScreen.gd" id="17"]
+[ext_resource type="Script" path="res://src/UI/MainScreens/CharactersScreen/CharactersScreen.gd" id="18"]
 
 [node name="Main" type="Control"]
 layout_mode = 3
@@ -92,6 +93,13 @@ theme_type_variation = &"DockPanel"
 [node name="Home" type="ScrollContainer" parent="Background/MenuAndUI/UI/Docks/CenterAndRight/MainScreen"]
 layout_mode = 2
 script = ExtResource("17")
+
+[node name="Characters" type="HSplitContainer" parent="Background/MenuAndUI/UI/Docks/CenterAndRight/MainScreen"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 3
+script = ExtResource("18")
 
 [node name="Scripts" parent="Background/MenuAndUI/UI/Docks/CenterAndRight/MainScreen" instance=ExtResource("5")]
 unique_name_in_owner = true

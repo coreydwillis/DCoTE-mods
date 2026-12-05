@@ -53,6 +53,14 @@ toggle_mode = true
 text = "Home"
 icon = ExtResource("90")
 
+[node name="Characters" type="Button" parent="HBox/MainScreens"]
+layout_mode = 2
+tooltip_text = "Pick a character and see its model, levels, textures, voice lines and scripts"
+theme_type_variation = &"MainScreenButton"
+toggle_mode = true
+text = "Characters"
+icon = ExtResource("11")
+
 [node name="Settings" type="Button" parent="HBox/MainScreens"]
 layout_mode = 2
 tooltip_text = "Change the game's built-in settings: weapons, ammo, AI, the player"

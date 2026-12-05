@@ -516,6 +516,10 @@ func _inspect(verts: int, tris: int, meshes: int, textures: int) -> void:
 	if character:
 		var name := character_name(_object_label)
 		var speaker := "Player (Jack)" if name == "Jack" else name
+		buttons.append(["Character Page of " + name, func() -> void:
+			Global.main_screen_requested.emit("Characters")
+			get_tree().call_group("characters_screen", "show_character", name),
+			"Everything about this character in one place: every level, textures, voice lines and scripts"])
 		buttons.append(["Voice Lines of " + speaker, func() -> void: Global.sound_filter_requested.emit("speaker", speaker),
 			"The Sounds screen, filtered to this character's lines (named characters only)"])
 		buttons.append(["%s in Every Level" % name, func() -> void: choose_filter("character", name),

@@ -2,6 +2,7 @@
 extends ScrollContainer
 
 const CARDS := [
+	["Characters", "Pick a character: its model in 3D, the levels it is in, its textures, voice lines and scripts."],
 	["Settings", "Weapons, ammo, AI and the player: the game's built-in settings."],
 	["Difficulty", "Tune damage, enemy stats and AI senses, with presets."],
 	["Sounds", "Browse, play and replace sounds and voice lines, in the order the scripts use them."],
