@@ -50,6 +50,47 @@ var _rx_part := RegEx.create_from_string("^Part (R\\d+)[._](\\d+)$")
 var _rx_piece := RegEx.create_from_string("^Piece (\\d+)[._](\\d+)[/_](\\d+)$")
 var pieced := {}             # item id (4.62) -> true when it is split into pieces (4.62/0, 4.62/1, ...)
 var room_names := {}         # room id (R3) -> the room's name
+var names := {}              # prop or item id -> [[KIND, NAME], ...], the game's own names (dcotemod level names)
+
+## What the game's kinds of dynamic object are (the DOBS chunk), for the Inspector.
+const KINDS := {
+	"DOOR": ["Door", "A door the player can open (scripts lock, unlock and open it by this name)"],
+	"FAKEDOOR": ["Locked Door", "A door that never opens: it only says it is locked"],
+	"MAXPICKUP": ["Pickup", "An item the player can pick up (ammunition, a weapon, a key, a document)"],
+	"STATICPHYSICS": ["Physics Prop", "A loose object that falls and can be knocked about"],
+	"GLASSSHATTER": ["Breakable Glass", "Glass that shatters when shot or hit"],
+	"CORONA": ["Light Glow", "The glow around a lamp"],
+	"SCENERYMORPH": ["Animated Scenery", "Scenery that changes shape (a scripted animation)"],
+	"ANIMATEDUV": ["Moving Texture", "A surface whose texture scrolls (water, fire, smoke)"],
+	"TAGGEDGEOMETRY": ["Tagged Geometry", "Geometry scripts show, hide or move by this name"],
+	"CLOTH": ["Cloth", "Cloth that moves in the wind (curtains, flags)"],
+	"LADDER": ["Ladder", "A ladder the player can climb"],
+	"LIGHTBEAM": ["Light Beam", "A visible beam of light"],
+	"LIGHTCONE": ["Light Cone", "A cone of light"],
+	"HEATHAZE": ["Heat Haze", "A shimmer over a hot surface"],
+	"ELDERSIGN": ["Elder Sign", "An Elder Sign the player can use"],
+	"WATERPATCH": ["Water", "A patch of water"],
+	"ANIMATEDREACHTARGET": ["Reach Target", "Something the player reaches out to (a handle, a lever)"],
+	"ANIMATEDREACHTARGETMULTI": ["Reach Target", "Something the player reaches out to (a handle, a lever)"],
+	"PLAYERARMSANDCAMERA": ["Player Arms", "The player's arms and camera in a scripted moment"],
+	"FLOCK": ["Flock", "A flock of birds or fish"],
+	"PARTICLESYSTEMSTORE": ["Particles", "Smoke, sparks or other particle effects"],
+}
+
+
+## The game's name for a prop or item ("HOUSE BACKDOOR 01"), or "".
+func game_name(id: String) -> String:
+	var n: Array = names.get(copy_of(id), [])
+	return String(n[0][1]).replace("_", " ").strip_edges() if not n.is_empty() else ""
+
+
+## Rows for the Inspector: each game name and kind the prop or item has.
+func name_rows(id: String) -> Array:
+	var r := []
+	for n: Array in names.get(copy_of(id), []):
+		var k: Array = KINDS.get(n[0], [String(n[0]).capitalize(), "A kind of object the game names " + n[0]])
+		r.append([k[0], String(n[1]).replace("_", " "), k[1] + ". Its name in the level's DOBS chunk, which its scripts use."])
+	return r
 var _rx_copy := RegEx.create_from_string("^C(\\d+)-(\\d+)$")
 var _objects: Node3D          # the level's Objects node, where copies go
 
@@ -101,6 +142,7 @@ func setup(objects: Node3D, lvl: String, rooms: Node3D = null) -> void:
 	props.clear()
 	groups.clear()
 	room_names.clear()
+	names.clear()
 	pieced.clear()
 	pivots.clear()
 	base.clear()
@@ -114,6 +156,14 @@ func setup(objects: Node3D, lvl: String, rooms: Node3D = null) -> void:
 		if level != lvl.to_upper() or not is_instance_valid(objects):
 			return
 		_parse(out if code == 0 else "")
+		_run(PackedStringArray(["level", "names", level]), func(c2: int, o2: String) -> void:
+			if c2 == 0:
+				for l in o2.split("\n", false):
+					var f := l.strip_edges().split("\t")
+					if f.size() >= 3:
+						if not names.has(f[0]):
+							names[f[0]] = []
+						names[f[0]].append([f[1], f[2]]))
 		load_moves(func() -> void:
 			if not is_instance_valid(objects):
 				return
@@ -278,7 +328,25 @@ func label(id: String) -> String:
 		var rid := id.get_slice(".", 0)
 		var nm := String(room_names.get(rid, rid)).trim_prefix("NDLRM_").replace("_", " ")
 		return ("Part %s of %s" % [id.get_slice(".", 1), nm]) if id.contains(".") else ("Room " + nm)
-	return ("Item " + id) if id.contains(".") else ("Object " + id)
+	var gn := game_name(id)
+	if gn != "":
+		return gn
+	if id.contains("."):
+		return "Item " + id
+	# a whole prop: what the game names in it, most common first ("Object 3: Doors, Pickups")
+	var kinds := {}
+	for k: String in names:
+		if k.get_slice(".", 0) == id and k.contains("."):
+			var kind: String = KINDS.get(names[k][0][0], [String(names[k][0][0]).capitalize()])[0]
+			kinds[kind] = kinds.get(kind, 0) + 1
+	if kinds.is_empty():
+		return "Object " + id
+	var order := kinds.keys()
+	order.sort_custom(func(a: String, b: String) -> bool: return kinds[a] > kinds[b])
+	var said := []
+	for kind: String in order.slice(0, 2):
+		said.append(kind + ("s" if kinds[kind] > 1 and not kind.ends_with("s") else ""))
+	return "Object %s: %s" % [id, ", ".join(said)]
 
 
 static func is_room(id: String) -> bool:

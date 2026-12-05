@@ -1005,9 +1005,18 @@ func _inspect_prop(id: String) -> void:
 					get_tree().call_group("textures_screen", "show_file", "Backgrounds\\%s\\NifExport.pc.naf" % lv, 0, ""),
 					"The textures of this level's rooms"]]}]}, self)
 		return
+	rows.append_array(editor.name_rows(id))
+	var links := []
+	var gname: String = editor.names.get(PropEditor.copy_of(id), [[ "", ""]])[0][1]
+	if gname != "":
+		rows.append(["Id", id, "The id dcotemod model move uses for it"])
+		links.append(["Find %s in Scripts" % gname, func() -> void:
+			Global.main_screen_requested.emit("Scripts")
+			get_tree().call_group("script_editor", "find_in_files", gname),
+			"Every script line that names it (opening, locking or hiding it)"])
 	Global.inspect_info({"title": _prop_label(id), "sections": [{"name": "Prop", "rows": rows,
 		"text": "Type a value and press Enter, or drag the handles in the view. Moves are saved at once, in the level's copy in the game's mods folder (start a New Game to see them)."},
-		{"name": "Links", "buttons": [
+		{"name": "Links", "buttons": links + [
 			["Object %s in Models" % g, func() -> void:
 				Global.main_screen_requested.emit("Models")
 				get_tree().call_group("models_screen", "show_object", lv, g, "Object %s" % g),
@@ -1372,10 +1381,11 @@ func _label(node: Node) -> String:
 	if node.has_meta("label"):
 		return String(node.get_meta("label"))
 	var n := String(node.name)
+	# props and items: the game's name when it has one (dcotemod level names)
 	if n.begins_with("Item "):
-		return n.replace("-", ".")
-	if n.begins_with("Object"):
-		return n
+		return editor.label(n.substr(5).replace("-", ".")) if editor else n.replace("-", ".")
+	if n.begins_with("Object "):
+		return editor.label(n.substr(7)) if editor and n.substr(7).is_valid_int() else n
 	for prefix in ["NDLRM_", "NDLRM"]:
 		if n.begins_with(prefix):
 			n = n.substr(prefix.length())
