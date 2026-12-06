@@ -274,8 +274,14 @@ and the trigger volumes' shapes comes with it.
 
 ### Camera placement and animation
 
-Cameras are placed and moved by scripts (the camera functions take points made with `MakePoint`, which Levels
-already shows and moves). The plan: a camera marker in Levels showing what it sees (a small view of its own), a
+**Checked.** No script function places a free camera. Cutscenes are animations stored in the level's `.xbd` and
+played by name (`D_PlayDobCutScene`, 324 calls in the game's scripts over 84 names; every name is found in its level's
+`.xbd`). Scripted moments in the player's own view use `D_SetInputMode`, `D_PlayerLookAtPoint` and `D_SetFovOverride`,
+which the Script editor now writes (Edit > Insert Camera Shot, see
+[scripting.md](scripting.md#cameras-and-cutscenes)). The player's camera moves (walk, run, hit, landing) are
+`Development\PlayerCamera\*.anm`, small files of keys at thirds of a second; the arm moves are under
+`Development\ArmAnims`. Decoding those and the cutscene animations in the `.xbd` is what placing and animating
+cameras needs. The plan once they are read: a camera marker in Levels showing what it sees (a small view of its own), a
 path of keys between them with times, and a preview that flies the path; written as the script calls a cutscene
 uses. The cutscene scripts of the game are the model for which calls and in what order.
 

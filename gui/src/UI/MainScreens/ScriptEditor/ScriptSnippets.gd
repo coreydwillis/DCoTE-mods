@@ -114,6 +114,45 @@ const SNIPPETS := [
 ]
 
 
+## First-person shots (Edit > Insert Camera Shot). The game has no free camera a script can place: its cutscenes are
+## animations stored in the level (D_PlayDobCutScene), and its scripted moments in the player's own view take control
+## away (D_SetInputMode 1), turn the view to a point (D_PlayerLookAtPoint), zoom (D_SetFovOverride: on, from, to, seconds;
+## 55 is the normal view) and give control back (D_SetInputMode 0). These are written the way those scripts do it.
+const CAMERA_IDS := 1000   # menu ids of the camera snippets start here
+const CAMERA := [
+	["First-Person Shot: Look at a Point", "Takes the player's control away, turns the view to a point over a second, runs the lines, then gives control back. Move the point with the Levels screen's markers",
+		["0F, 0F, 0F"], {"ptShot": "Point"}, [
+		"D_SetInputMode(1, 2F, 1);",
+		"ptShot = MakePoint(0F, 0F, 0F);",
+		"D_PlayerLookAtPoint(ptShot, 1F);",
+		"Wait(1F);",
+		"BODY",
+		"D_SetInputMode(0, 2F, 1);"]],
+	["No Player Control", "Takes the player's control away while the lines run (a scene plays out in their own view), then gives it back",
+		[], {}, [
+		"D_SetInputMode(1, 2F, 1);",
+		"BODY",
+		"D_SetInputMode(0, 2F, 1);"]],
+	["-"],
+	["Zoom In, Then Back", "Narrows the view from 55 to 30 over 2 seconds while the lines run, then puts it back. Type other numbers over them",
+		["30F, 2F"], {}, [
+		"D_SetFovOverride(1, 55F, 30F, 2F);",
+		"BODY",
+		"D_SetFovOverride(0, 30F, 55F, 0F);"]],
+	["Slow Look Then Zoom", "Turns the view to a point over 2 seconds, then zooms in on it over 3, holds, and puts everything back",
+		["0F, 0F, 0F"], {"ptShot": "Point"}, [
+		"D_SetInputMode(1, 2F, 1);",
+		"ptShot = MakePoint(0F, 0F, 0F);",
+		"D_PlayerLookAtPoint(ptShot, 2F);",
+		"Wait(2F);",
+		"D_SetFovOverride(1, 55F, 25F, 3F);",
+		"Wait(3F);",
+		"BODY",
+		"D_SetFovOverride(0, 25F, 55F, 0F);",
+		"D_SetInputMode(0, 2F, 1);"]],
+]
+
+
 static func titles() -> Array:
 	return SNIPPETS.map(func(s: Array) -> String: return s[0])
 
@@ -121,7 +160,11 @@ static func titles() -> Array:
 ## Puts snippet i around the selected lines (or the caret's line) as one step to undo, declares its variables,
 ## and selects its fields to type over.
 static func insert(ed: CodeEdit, i: int) -> void:
-	var s: Array = SNIPPETS[i]
+	insert_from(ed, SNIPPETS, i)
+
+
+static func insert_from(ed: CodeEdit, list: Array, i: int) -> void:
+	var s: Array = list[i]
 	if s.size() < 5:
 		return
 	var fields: Array = s[2]

@@ -198,6 +198,18 @@ func _setup_menus() -> void:
 	e.add_separator()
 	e.add_submenu_node_item("Insert Safety Check", snip)
 	e.set_item_tooltip(e.get_item_count() - 1, "Put a check around the selected lines (or the caret's line): only if a character is alive, a door is open, once only, a wait with a time limit. See docs/safety.md")
+	# first-person shots: the player's own view, turned and zoomed by script, as the game's scripted moments do it
+	var cam := PopupMenu.new()
+	for i in ScriptSnippets.CAMERA.size():
+		var sn: Array = ScriptSnippets.CAMERA[i]
+		if sn[0] == "-":
+			cam.add_separator()
+		else:
+			cam.add_item(sn[0], ScriptSnippets.CAMERA_IDS + i)
+			cam.set_item_tooltip(cam.get_item_index(ScriptSnippets.CAMERA_IDS + i), sn[1])
+	cam.id_pressed.connect(insert_snippet)
+	e.add_submenu_node_item("Insert Camera Shot", cam)
+	e.set_item_tooltip(e.get_item_count() - 1, "First-person shots around the selected lines: take the player's control away, turn the view to a point, zoom, then give it back. See docs/scripting.md")
 
 	var s: PopupMenu = %Search
 	_menu_item(s, "Find...", SearchMenu.FIND, "find")
@@ -514,7 +526,10 @@ var _snippet_tested := false
 ## --snippet-test=<i>[,<line>] (testing): puts safety snippet i around a line (unsaved), types a name over its
 ## fields, prints the result and what the checker finds in it.
 func _snippet_test() -> void:
-	if _snippet_tested or not docs.has(current):
+	if _snippet_tested:
+		return
+	if not docs.has(current):   # the signatures can load before --open has opened the script: try again
+		get_tree().create_timer(0.5).timeout.connect(_snippet_test)
 		return
 	_snippet_tested = true
 	var ed := _editor()
@@ -959,9 +974,11 @@ func insert_snippet(i: int) -> void:
 	var ed := _editor()
 	if ed == null:
 		return
-	ScriptSnippets.insert(ed, i)
+	var list: Array = ScriptSnippets.CAMERA if i >= ScriptSnippets.CAMERA_IDS else ScriptSnippets.SNIPPETS
+	var k := i - ScriptSnippets.CAMERA_IDS if i >= ScriptSnippets.CAMERA_IDS else i
+	ScriptSnippets.insert_from(ed, list, k)
 	ed.grab_focus()
-	Global.log_message("Inserted \"%s\": type the name over the selected words (Esc leaves one caret)." % ScriptSnippets.SNIPPETS[i][0], Global.LogKind.SCRIPT)
+	Global.log_message("Inserted \"%s\": type over the selected words (Esc leaves one caret)." % list[k][0], Global.LogKind.SCRIPT)
 
 
 func _on_edit_menu(id: int) -> void:

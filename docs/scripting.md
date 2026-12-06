@@ -112,6 +112,25 @@ which you can see in your extracted `work\src`. Search it:
 Get-ChildItem work\src -Recurse -Filter *.hfs | Select-String "D_PlaySoundPositional\(" | Select-Object -First 5
 ```
 
+## Cameras and cutscenes
+
+The game has no free camera a script can place. What scripts can do:
+
+| What | How the game's scripts do it |
+|---|---|
+| Play one of the level's cutscenes | `D_PlayDobCutScene("name")` (324 calls). The cutscene, its camera and its characters' moves are an animation stored in the level's `.xbd`, found by name; `D_WaitUntilCutSceneFrame("name", frame)` waits for a frame of it, `D_SetSkipCutScene(1, "name")` lets the player skip it and `D_SetNextCutScene` chains two. They can be started from any script, but not changed: the stored animation is not decoded yet |
+| A scripted moment in the player's own view | `D_SetInputMode(1, 2F, 1)` takes control away, `D_PlayerLookAtPoint(point, seconds)` turns the view to a point, `D_SetFovOverride(1, from, to, seconds)` zooms (55 is the normal view; `D_SetFovOverride(0, ...)` puts it back), and `D_SetInputMode(0, 2F, 1)` gives control back. `D_PlayerTeleport(point, 0F, 0F, 0F, 0F)` moves the player first if needed |
+| The player's arms and camera in a canned move | `D_PlayerArmsAndCameraPlay("name")` (49 calls), with `D_SetNextPlayerArmsAndCamera` and `D_PlayerArmsAndCameraSkip`. The moves are files under `Development\ArmAnims` and `Development\PlayerCamera` (`.anm`, small key lists) |
+| Shake the view | `D_PlayCameraShake("name")` and `D_StopCameraShake("name")`, with `D_SetCameraShakeOrigin` for a shake that fades with distance |
+| Keep the view pointed one way | `D_RestrictViewAngle(rotation, degrees)` and `D_ReleaseViewRestriction()` |
+
+So a scene "in first person" is made from the second row: take control, turn and zoom the view, play the lines and
+sounds, and give control back. The Script editor writes these for you: **Edit > Insert Camera Shot** puts a
+first-person shot, a zoom, or a plain "no player control" around the selected lines, and selects the point to type
+over (the Levels screen shows the point as a marker you can move). A level's own cutscenes can't be turned into
+first-person ones yet, since their camera is part of the stored animation; a mod can leave one out and stage the
+moment this way instead.
+
 ## Debug scripts
 
 Several levels ship with `$debug` folders of developer test scripts. Some of them spawn creatures, skip to sections
