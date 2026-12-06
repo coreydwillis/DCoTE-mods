@@ -135,6 +135,7 @@ The level geometry itself (rooms, walls, floors) is in `Backgrounds\<LEVEL>\NifE
 | Moving doors, triggers, spawn points | 🧪 | Doors and other named objects are props or items (their `DOBS` node is known), so they move like any prop; spawn and sound points move by dragging their script markers, which rewrites the `MakePoint` | Check in game that a moved door still opens where it is drawn |
 | Adding characters, sounds and prop copies | 🧪 | Built: the Levels screen's Add menu writes the spawn or sound scripts and the `RunScript` line; prop copies are appended to `DYNL` | Check in game; copies have no collision |
 | Editing collision | 🧪 | Built: export the collision as an OBJ, edit it in Blender, import it (the game's tree refitted, or a new tree); mod packs carry it as removed and added triangles | Check in game: walk on a moved corner, through a removed wall, on an added ledge; whether a new tree needs the tags |
+| Moving and removing loose collision | 🧪 | Built: with View > Collision on, the Levels tree lists the game's loose pieces (invisible walls, blockers, steps on nothing drawn) to pick, move, turn or remove, with the shapes you added (`dcotemod level collision --pieces`) | Check in game: walk where a removed invisible wall stood, and against a moved one |
 | Placing things with scripts | ✅ | Possible today | Scripts spawn characters at named points, open doors, move cameras |
 | Hit boxes and collision | ❓ | Possibly, by editing values in place | Grow one bone record in `CHAR` and test shots |
 | Editing walls and floors | 🛠 | Not realistic in place | Would need a level compiler |
@@ -220,9 +221,22 @@ which vertex banks), so the lights must be worked out or placed by hand.
 Both kinds of data can be rewritten in place, as textures already are: a vertex colour is 4 bytes at a known offset in
 `NifExport.pc.naf`, and a lightmap is a DDS of fixed size and format. The plan, in stages:
 
-1. **Contact shadows.** For each moved prop, darken the vertex colours and lightmap texels of the floor under its new
-   place, and lift the old shadow by copying the light of the floor around it. Needs only the prop's footprint (from
-   `model places`) and the room geometry. This alone makes most moved furniture look right.
+1. **Contact shadows. Done** (`ContactShadows.cs`, written with the other level edits by `RoomParts.Write`). Each moved
+   item (one of a prop's single things, as `model places` lists them), copied prop and moved room part has a
+   footprint: the outline of its vertices seen from above, at the height of its lowest one. Where it stood, the floor
+   is lifted to the light of a ring of floor around the outline; where it now stands, the floor is darkened to half
+   its light inside the outline, fading out over a soft edge (12 to 45 cm, a fifth of its size). Only surfaces that
+   face up and lie within 40 cm of the item's bottom are touched, so a hanging lamp casts nothing and walls are left
+   alone; footprints under 8 cm (a removed item) or over 6 m (a whole room) are skipped. A shape with a lightmap is
+   shaded in its lightmap only, its faces drawn in lightmap space so each texel is shaded at the place it lights
+   (the light is vertex colour times lightmap, so doing both would darken it twice); other shapes are shaded in
+   their vertex colours (byte 8 of each vertex). Only the 4x4 blocks of a lightmap that change are encoded again,
+   at every mip level, so the rest keeps the game's own bytes. Every write starts from the game's vertex colours and
+   lightmaps, so resetting the moves takes it all away. A lightmap the player replaced, or made larger, is left as
+   it is and its shapes are shaded by vertex. Checked on 01_HOUSE in the fake game: moving the bed (3.133) lifts
+   its hard-edged old shadow and moving a small table (3.1035) gives a soft round shadow, 1,753 texels in two
+   lightmaps. Not done yet: pieces (`n.k/p`) cast nothing new, a lightmap texel that two faces share takes the
+   first face's shading, and it is not yet checked in the game itself.
 2. **Lights fitted from the bake.** Find the bright spots and their fall-off in the vertex colours and lightmaps (or
    take the lamps and windows the props and room names show) and fit point lights to them. Show them in the Levels
    screen as editable markers.

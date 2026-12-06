@@ -295,6 +295,15 @@ grown by 10 cm, when the thing is at most 5 m across), the smallest thing first.
 in place when no other triangle uses them, else as new vertices in the same block; the tree is kept and refitted, so the
 triangle order stays the game's.
 
+**Loose pieces.** Triangles that share a corner (by place, to the millimetre) make a piece. A piece none of whose
+triangles lies on a prop, item or room part (by the same test, with nothing moved) is collision of its own: an invisible
+wall, a blocker across a street, a step. Most are small (2 to 12 triangles); a level has about 70 to 150
+(`01_HOUSE` 68, `03_STREETS_TWO_PT1` 114, `08_BOAT` 151). Pieces of more than 2000 triangles are the level's ground or
+walls and are not counted. `dcotemod level collision <LEVEL> --pieces` lists them, each named by the number of its first
+triangle in the game's order, which is the same in every copy of the game. A moved, turned or removed piece is found
+again by where the game has its triangles, so the change applies on top of an imported OBJ or moved things too: its
+triangles leave their leaves and the moved copies go on the new branch, as for an imported OBJ.
+
 ### Resources: `<LEVEL>.pc.xbd`
 
 A sequence of entries with no header:
