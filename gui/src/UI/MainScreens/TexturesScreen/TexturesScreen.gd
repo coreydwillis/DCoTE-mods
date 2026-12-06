@@ -19,6 +19,10 @@ var _users := {}                 # texture id -> [[kind, level, label], ...] for
 var _changed := {}               # file -> number of its textures you replaced (dcotemod texture changed)
 var _index := {}                 # file -> {texture id -> [[kind, level, label], ...]} (dcotemod texture index)
 var _shown: Array[int] = []      # grid row -> index into _entries (the filter hides some)
+var _pick_id := -1               # a texture to pick once its file is read (Main Menu Picture)
+const MENU_FILE := "Resources\\Xbox\\common.pc.xbd"
+const MENU_ID := 54              # the main menu background in common.pc.xbd (dcotemod texture index names it)
+const MENU_ROW := "@menu"
 
 var filter_edit: LineEdit
 var files: Tree
@@ -220,6 +224,9 @@ func _parse_changed(code: int, out: String) -> void:
 
 func _after_lists() -> void:
 	_fill_files()
+	if Global.cmd_arg("menu-picture") != "":   # --menu-picture=1: the Main Menu Picture row (testing)
+		open_menu_picture()
+		return
 	var wanted := Global.cmd_arg("texture-file")   # --texture-file=<rel>: open one (testing)
 	if wanted != "":
 		_set_user_filter(Global.cmd_arg("texture-user"), false)   # --texture-user=<name> (testing)
@@ -337,6 +344,14 @@ func _fill_files() -> void:
 	var groups := {}    # group key -> TreeItem
 	var totals := {}    # group key -> matching count (-1: not known)
 	var first: TreeItem = null
+	# the main menu's picture: one texture of the shared file, on top so it is found
+	if _containers.any(func(c: Array) -> bool: return c[1] == MENU_FILE) and (filter_edit.text.strip_edges() == "" or "main menu picture".contains(filter_edit.text.strip_edges().to_lower())):
+		var mi := files.create_item(root)
+		mi.set_text(0, "Main Menu Picture")
+		mi.set_tooltip_text(0, "The picture behind the main menu (texture %d of %s). Replace it with your own: a larger picture stays sharper with Editor Settings > Scripts and Media > Replacement Size > Use the Picture's Size" % [MENU_ID, MENU_FILE])
+		mi.set_metadata(0, MENU_ROW)
+		if _changed.has(MENU_FILE):
+			Global.mark_changed(mi)
 	for c in _containers:
 		var n := _count(c[0], c[1])
 		if n == 0:
@@ -386,8 +401,22 @@ func _on_file_selected() -> void:
 			it.collapsed = false
 			child.select(0)
 		return
+	if String(it.get_metadata(0)) == MENU_ROW:
+		open_menu_picture()
+		return
 	if String(it.get_metadata(0)) != _rel:
 		_open(String(it.get_metadata(0)))
+
+
+## The main menu's picture, picked in the shared file (File > Change the Main Menu Picture, the list's first row).
+func open_menu_picture() -> void:
+	_pick_id = MENU_ID
+	if not _loaded:
+		_load_list()
+	if _rel == MENU_FILE and not _entries.is_empty():
+		_fill_grid()
+	else:
+		_open(MENU_FILE)
 
 
 ## Opens a file with a filter chosen (0 all, 1 characters, 2 props): the Models screen's Inspector links here.
@@ -535,6 +564,10 @@ func _fill_grid() -> void:
 	var n := _entries.filter(func(e: Dictionary) -> bool: return e["replaced"]).size()
 	status_label.text = "%d texture(s)%s%s. * = replaced by you." % [_entries.size(), (", %d shown" % _shown.size()) if _shown.size() != _entries.size() else "", (", %d replaced" % n) if n > 0 else ""]
 	var pick := Global.cmd_arg("texture-pick")   # --texture-pick=<id> (testing)
+	if _pick_id >= 0:
+		pick = str(_pick_id)
+		_pick_id = -1
+		keep = -1
 	if pick != "" and keep < 0:
 		for k in _shown:
 			if int(_entries[k]["id"]) == int(pick):
@@ -542,6 +575,7 @@ func _fill_grid() -> void:
 	var row := _shown.find(keep)
 	if row >= 0:
 		grid.select(row)
+		grid.ensure_current_is_visible.call_deferred()
 		_on_texture_selected(row)
 	elif _shown.size() == 1:
 		grid.select(0)
