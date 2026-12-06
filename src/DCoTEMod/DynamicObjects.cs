@@ -123,13 +123,18 @@ namespace DCoTEMods
             string level = opts.Arg(1, "level").ToUpperInvariant();
             string file = Path.Combine(game, "Resources", "Xbox", level + ".xbd");
             if (!File.Exists(file)) throw new ToolException($"no level {level} (dcotemod model list)");
+            if (UseAdds.Run(opts, game, level, file)) return 0;
             byte[] dobs = Chunk(File.ReadAllBytes(file), "DOBS");
             if (dobs == null) return 0;
             var uses = UsePoints.Read(dobs);
             // --moved: where they are in the mods folder's copy, which has the project's moves in it
-            byte[] moved = null;
             string mod = Path.Combine(Game.ModsDir(game), "Resources", "Xbox", level + ".xbd");
-            if (opts.Flag("moved") && File.Exists(mod)) moved = Chunk(File.ReadAllBytes(mod), "DOBS");
+            List<UsePoints.Use> movedUses = null;   // the same use points in the copy, in the same order (added ones after)
+            if (opts.Flag("moved") && File.Exists(mod) && Chunk(File.ReadAllBytes(mod), "DOBS") is byte[] md)
+            {
+                movedUses = UsePoints.Read(md);
+                if (movedUses.Count < uses.Count) movedUses = null;
+            }
             var boxes = new List<UsePoints.Box>();   // what each use point stands on
             var art = XbdLevel.Load(game, level, true);
             foreach (var o in art.Objects)
@@ -137,14 +142,16 @@ namespace DCoTEMods
             boxes.AddRange(RoomParts.Boxes(game, level, null));
             foreach (var u in uses)
             {
-                var p = u.Place;
-                if (moved != null && u.At[0] + 12 <= moved.Length)
-                    p = new System.Numerics.Vector3(BitConverter.ToSingle(moved, u.At[0]), BitConverter.ToSingle(moved, u.At[0] + 4), BitConverter.ToSingle(moved, u.At[0] + 8));
+                var p = movedUses != null ? movedUses[u.Index].Place : u.Place;
                 bool off = p == UsePoints.Off;
                 if (off) p = u.Place;   // turned off: shown where the game has it
                 string on = UsePoints.On(u, boxes)?.Id ?? "";
                 Console.WriteLine(FormattableString.Invariant($"{p.X:0.#},{p.Y:0.#},{p.Z:0.#}\t{u.Script}\tU{u.Index}\t{u.Name}\t{on}\t{(off ? "off" : "")}"));
             }
+            // the project's own (UseAdds): their name is their id, in a seventh column "added"
+            if (UseAdds.Load(game).TryGetValue(level, out var added))
+                foreach (var a in added)
+                    Console.WriteLine(FormattableString.Invariant($"{a.At.X:0.#},{a.At.Y:0.#},{a.At.Z:0.#}\t{a.Script}\t{a.Name}\t{a.Name}\t\t\tadded"));
             return 0;
         }
 

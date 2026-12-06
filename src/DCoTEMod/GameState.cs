@@ -268,6 +268,13 @@ namespace DCoTEMods
                 catch (System.Text.Json.JsonException) { }
                 Add(".dcotemod-moves.json");
             }
+            string uses = Path.Combine(mods, UseAdds.ListFile);   // added use points: written into the level's .xbd copy
+            if (File.Exists(uses))
+            {
+                try { if (JsonNode.Parse(File.ReadAllText(uses)) is JsonObject o) foreach (var kv in o) levels.Add(kv.Key); }
+                catch (System.Text.Json.JsonException) { }
+                Add(UseAdds.ListFile);
+            }
             string collision = Path.Combine(mods, ".dcotemod-collision");
             if (Directory.Exists(collision))
                 foreach (string f in Directory.GetFiles(collision))

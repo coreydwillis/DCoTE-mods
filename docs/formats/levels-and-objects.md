@@ -252,8 +252,9 @@ centimetres. It has no `DYNL` node, so nothing ties it to the prop it is about. 
 01_HOUSE); the other event 1 hooks belong to an object that has its own place (a pickup, a door).
 `dcotemod level uses <LEVEL>` lists them and the Levels screen shows them as Use point markers. Moving one is a
 same-size patch of those 12 bytes in the level's copy (`dcotemod model move <LEVEL> U<n>`), and dcotemod moves the
-use points standing on a moved item or room part with it. Adding one means a new name and record, which changes the
-chunk's size.
+use points standing on a moved item or room part with it. Adding one is a new name in the table and a copy of a use
+point record with a new id, place and script (`level uses --add`): the name count, the record size and count, and
+the chunk's size grow with it.
 
 ### Collision: `PHYS`
 

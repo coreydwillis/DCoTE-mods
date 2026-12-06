@@ -237,8 +237,13 @@ A use point is not tied to a prop in the level file, so the Studio links it to w
 or room part (up to 5 m across) whose box holds it, give or take 30 cm. The Inspector shows it as **Moves with**.
 Moving, turning or removing that thing takes the use point along (a removed thing's use points are turned off), so
 the comment on a picture you moved is still on the picture. A use point can also be dragged on its own, turned off
-(**Turn Off**: the player can no longer use it) and on again, and put back. Adding new use points is on the
-[roadmap](roadmap.md).
+(**Turn Off**: the player can no longer use it) and on again, and put back.
+
+**Add > Use Point Here** makes a new one where the view is looking (experimental). It runs one of the level's own use
+scripts (**Same as** an existing use point: a comment, a note, a button) or a new script of yours in the level's
+`dcote` folder, which can have the player say a line (`PlayerSay`, by the line's text id; the Text screen finds the
+ids, and a line you recorded or wrote works too). Drag its marker to place it; **Remove** takes it away again. Mod
+packs don't carry added use points yet.
 
 **Save points.** The Elder Signs the player saves at are listed as **Save Point** items. Moving one moves the save
 point with its symbol (the game keeps the save at the node above the symbol, which moves too). Adding a new save

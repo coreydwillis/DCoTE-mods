@@ -407,6 +407,7 @@ namespace DCoTEMods
             byte[] changed = GameText.Rewritten(game, file, data);
             changed = Apply(game, file, changed ?? data) ?? changed;
             changed = Collision.Apply(game, file, changed ?? data) ?? changed;   // your collision for the level
+            changed = UseAdds.Apply(game, Path.GetFileNameWithoutExtension(file).ToUpperInvariant(), changed ?? data) ?? changed;   // new use points: DOBS grows, so last
             string mod = Path.Combine(Game.ModsDir(game), Path.GetRelativePath(game, file));
             if (changed == null) { if (File.Exists(mod)) File.Delete(mod); return; }
             Directory.CreateDirectory(Path.GetDirectoryName(mod));

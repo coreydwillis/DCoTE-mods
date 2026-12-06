@@ -422,8 +422,13 @@ func _parse_uses(out: String) -> Array:
 		var who := name.capitalize() if name != "" else rel.get_file().get_basename()
 		var p := {"pos": Vector3(float(c[0]), float(c[1]), float(c[2])), "kind": "use", "func": "",
 			"tag": "Comment" if comment else "Use", "who": who, "yours": false, "fixed": not Global.has_project or Global.explore,
-			"sources": [[rel, 1]], "use": f[2] if f.size() > 2 else "", "name": name,
-			"on": f[4] if f.size() > 4 else "", "off": f.size() > 5 and f[5] == "off"}
+			"sources": [[rel, 1]], "script": f[1], "use": f[2] if f.size() > 2 else "", "name": name,
+			"on": f[4] if f.size() > 4 else "", "off": f.size() > 5 and f[5] == "off", "added": f.size() > 6 and f[6] == "added"}
+		if p["added"]:   # one of yours (Add > Use Point Here): moved, changed and removed in its own list
+			p["tag"] = "New use point"
+			p["yours"] = true
+			r.append(p)
+			continue
 		var m = own.get(p["use"])
 		if m is Array and (m as Array).size() >= 3:
 			var by := Vector3(float(m[0]), float(m[1]), float(m[2])) * 100.0   # model moves --json gives metres
@@ -443,21 +448,117 @@ func _use_command(p: Dictionary, flag: String, delta := Vector3.ZERO) -> void:
 	else:
 		var mt := delta / 100.0
 		args.append_array(["--by", "%s,%s,%s" % [_m(mt.x), _m(mt.y), _m(mt.z)]])
+	if p.get("added", false):   # one of yours: level uses LEVEL --set NAME --at X,Y,Z (cm) or --drop NAME
+		var to := (p["pos"] as Vector3) + delta
+		if flag == "--remove":
+			args = PackedStringArray(["level", "uses", level, "--drop", String(p["use"])])
+			flag = "--drop"
+		else:
+			args = PackedStringArray(["level", "uses", level, "--set", String(p["use"]), "--at", "%s,%s,%s" % [_m(to.x), _m(to.y), _m(to.z)]])
 	var lv := level
 	editor._run(args, func(code: int, out: String) -> void:
 		if code != 0:
 			Global.log_error("Use point %s: %s" % [p["use"], out.strip_edges()])
 		if lv != level:
 			return
-		editor.load_moves(func() -> void:
-			_refresh_use_places(String(p["use"])))
+		if flag == "--drop":   # its marker goes: read the use points and make the markers again
+			_uses_level = ""
+			_build_markers()
+		else:
+			editor.load_moves(func() -> void:
+				_refresh_use_places(String(p["use"])))
 		var said := {"--remove": "Turned off %s: the player can't use it in the game. Install to try it.",
-			"--restore": "Turned %s on again.", "--reset": "Put %s back where the game has it."}
+			"--restore": "Turned %s on again.", "--reset": "Put %s back where the game has it.",
+			"--drop": "Removed %s (its script stays in the project)."}
 		Global.log_message(String(said.get(flag, "Moved %s. Install to try it.")) % marker_label(p)))
 
 
 static func _m(v: float) -> String:
 	return ("%.4f" % v).rstrip("0").rstrip(".")
+
+
+## Add > Use Point Here: a dialog for a new use point at a point (cm). It runs one of this level's use scripts (the
+## same as an existing use point: a comment, a note, a button) or a new script of yours in the level's dcote folder,
+## which can have the player say a line (PlayerSay, by text id: the Text screen finds the ids). dcotemod writes it
+## into the level file's copy (level uses --add).
+func _add_use_point(at: Vector3) -> void:
+	var d := ConfirmationDialog.new()
+	d.title = "New: Use Point"
+	d.min_size = Vector2i(520, 0)
+	var grid := GridContainer.new()
+	grid.columns = 2
+	d.add_child(grid)
+	var name_edit := LineEdit.new()
+	name_edit.placeholder_text = "MOD_USE_1 (letters, digits, _)"
+	name_edit.custom_minimum_size.x = 300
+	var runs := OptionButton.new()
+	runs.add_item("A new script of mine")
+	var scripts := ["" ]
+	var seen := {}
+	for p: Dictionary in _uses:
+		var rel: String = (p["sources"] as Array)[0][0]
+		var game_path := String(p.get("script", rel.trim_prefix("src/")))   # as the level file spells it
+		if seen.has(game_path.to_lower()):
+			continue
+		seen[game_path.to_lower()] = true
+		runs.add_item("Same as %s (%s)" % [marker_label(p), rel.get_file()])
+		scripts.append(game_path)
+	var line := SpinBox.new()
+	line.min_value = 0
+	line.max_value = 99999
+	line.tooltip_text = "The text id of a line the player says when they use it (PlayerSay), 0 for none. The Text screen lists the ids; a line you recorded or wrote works too"
+	runs.item_selected.connect(func(i: int) -> void: line.editable = i == 0)
+	for row: Array in [["Name", name_edit], ["Runs", runs], ["Player says line", line]]:
+		var l := Label.new()
+		l.text = row[0]
+		grid.add_child(l)
+		grid.add_child(row[1])
+	var note := Label.new()
+	note.text = "At %s, %s, %s cm. Drag its marker afterwards to place it exactly." % [ScriptMarkers._num(at.x), ScriptMarkers._num(at.y), ScriptMarkers._num(at.z)]
+	grid.add_child(Control.new())
+	grid.add_child(note)
+	d.confirmed.connect(func() -> void:
+		var name := name_edit.text.strip_edges().to_upper()
+		var path: String = scripts[runs.selected]
+		var made := []
+		if runs.selected == 0:   # a new script, in the level's dcote folder
+			var work := Global.work_dir()
+			var folder := LevelMade.level_folder(work, level)
+			if folder == "":
+				Global.log_error("No script folder of %s in the project: extract the scripts first." % level)
+				return
+			DirAccess.make_dir_recursive_absolute(work.path_join(folder.path_join("dcote")))
+			var base := "Use" + (name.capitalize().replace(" ", "") if name != "" else "Point")
+			var rel := LevelMade.free_rel(work, folder.path_join("dcote"), base)
+			var lines := PackedStringArray([LevelMade.HEADER % "a use point", "// What happens when the player uses this spot (Levels > Add > Use Point Here)"])
+			if int(line.value) > 0:
+				lines.append("PlayerSay(%d, 0);" % int(line.value))
+			var e := LevelMade.write(work, rel, lines)
+			if e != "":
+				Global.log_error(e)
+				return
+			made.append(rel)
+			path = rel.trim_prefix("src/")
+		var args := PackedStringArray(["level", "uses", level, "--add", "%s,%s,%s" % [_m(at.x), _m(at.y), _m(at.z)], "--script", path.replace("/", "\\")])
+		if name != "":
+			args.append_array(["--name", name])
+		var lv := level
+		editor._run(args, func(code: int, out: String) -> void:
+			if code != 0:
+				Global.log_error("Adding the use point: " + out.strip_edges())
+				return
+			Global.log_message(out.strip_edges().get_slice("\n", 0) + " Build and install to try it.", Global.LogKind.SCRIPT)
+			if lv == level:
+				_uses_level = ""
+				if made.is_empty():
+					_build_markers()
+				else:
+					scripts_added(made, "", 0)
+					Global.refresh_script_status())
+		d.queue_free())
+	d.canceled.connect(d.queue_free)
+	add_child(d)
+	d.popup_centered()
 
 
 ## Reads where the use points are now (after a prop, room part or use point moved) and moves their markers there,
@@ -1670,7 +1771,9 @@ func _inspect_use(p: Dictionary) -> void:
 	var sections := [{"name": "Use Point", "rows": rows, "text": ScriptMarkers.CONTEXT["use"]}]
 	if not p.get("fixed", true):
 		var b := []
-		if p.get("off", false):
+		if p.get("added", false):
+			b.append(["Remove", func() -> void: _use_command(p, "--remove"), "Take this use point out of the level (its script stays in the project)"])
+		elif p.get("off", false):
 			b.append(["Turn On", func() -> void: _use_command(p, "--restore"), "The player can use it again"])
 		else:
 			b.append(["Turn Off", func() -> void: _use_command(p, "--remove"), "The player can no longer use it (a comment you don't want, a button on a removed prop)"])
@@ -1859,6 +1962,8 @@ func _setup_editing() -> void:
 	for si in SHAPES.size():
 		ap.add_item(SHAPES[si][1], 30 + si)
 		ap.set_item_tooltip(ap.get_item_index(30 + si), SHAPES[si][2])
+	ap.add_item("Use Point Here...", 4)
+	ap.set_item_tooltip(ap.get_item_index(4), "A spot the player can use (the use button), at the point in the middle of the view: it runs one of this level's use scripts, or a new script of yours that can have the player say a line. Written into the level file's copy (experimental)")
 	ap.add_separator()
 	ap.add_item("Object from This Level Here...", 3)
 	ap.set_item_tooltip(ap.get_item_index(3), "Pick any object or item this level places (a door, a lamp, a crate) from a searchable list: a copy goes where the view is looking (experimental: drawn, without collision)")
@@ -2094,6 +2199,12 @@ func _on_add_menu(id: int) -> void:
 		return
 	if id == 3:
 		LevelObjectPicker.open(self, view_point_cm() / 100.0)
+		return
+	if id == 4:
+		if not Global.has_project or Global.explore or not Global.is_extracted():
+			Global.log_error("Adding a use point needs a project with the scripts extracted (Scripts screen).")
+			return
+		_add_use_point(view_point_cm())
 		return
 	if id >= 30 and id < 30 + SHAPES.size():
 		_on_collision_menu(id - 20)
