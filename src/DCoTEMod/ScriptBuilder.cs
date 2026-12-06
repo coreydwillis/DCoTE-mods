@@ -241,7 +241,8 @@ namespace DCoTEMods
         /// write them from lists in the mods folder, so here they read lists in outDir instead and write there.</summary>
         public IList<string> BuildLevels(IDictionary<string, IDictionary<string, double[]>> moves, IDictionary<int, string> text,
                                          IList<TextureReplace> textures, IDictionary<string, CollisionEdit> collision,
-                                         IDictionary<string, IList<UseAdd>> uses, IList<TableChange> tables, string outDir, Action<string> log)
+                                         IDictionary<string, IList<UseAdd>> uses, IList<TableChange> tables,
+                                         IDictionary<string, IDictionary<int, double[]>> shaders, string outDir, Action<string> log)
         {
             Directory.CreateDirectory(outDir);
             string before = Game.ModsOverride;
@@ -280,6 +281,9 @@ namespace DCoTEMods
                     PropMoves.Write(game, Collision.LevelFile(game, kv.Key));
                     log($"  collision of {kv.Key}: {kv.Value.Removed.Count} triangle(s) removed, {kv.Value.Added.Count} added");
                 }
+                // changed shader constants: copies of the player's own shaders with the packs' numbers
+                foreach (string note in Shaders.WriteDefs(game, shaders))
+                    log("  " + note);
                 // added use points: the levels nothing above wrote yet
                 foreach (var kv in uses ?? new Dictionary<string, IList<UseAdd>>())
                 {

@@ -213,6 +213,7 @@ namespace DCoTEMods
             p.Collision.Clear();
             p.Uses.Clear();
             p.Tables.Clear();
+            p.Shaders.Clear();
             p.Textures.Clear();
             if (opts.Get("tags") != null)
                 p.Tags = opts.Get("tags").Split(',').Select(t => t.Trim()).Where(t => t.Length > 0).ToList();
@@ -282,6 +283,9 @@ namespace DCoTEMods
                 // changed tuning tables (dcotemod table set): the change, never the game's numbers
                 p.Tables.AddRange(Tables.Plain(game));
                 if (p.Tables.Count > 0) Console.WriteLine($"  {p.Tables.Count} tuning table(s)");
+                // changed shader constants (dcotemod shader def): the numbers; replaced shaders go in files\ below
+                foreach (var kv in Shaders.PlainDefs(game)) p.Shaders[kv.Key] = kv.Value;
+                if (p.Shaders.Count > 0) Console.WriteLine($"  {p.Shaders.Count} shader(s) with changed constants");
                 // added use points (dcotemod level uses --add): where and which script; their scripts go in as scripts
                 foreach (var kv in UseAdds.Plain(game))
                 {
@@ -314,6 +318,17 @@ namespace DCoTEMods
                     Console.WriteLine("  sound " + rel);
                 }
             }
+            // replaced shaders (dcotemod shader replace): the author's own compiled files, in files\Resources\PC\SHADERS
+            string shadersOut = Path.Combine(p.FilesDir, "Resources", "PC", "SHADERS");
+            if (Directory.Exists(shadersOut))
+                Directory.Delete(shadersOut, true);
+            if (!opts.Flag("no-levels"))
+                foreach (string f in Shaders.ReplacedFiles(game))
+                {
+                    Directory.CreateDirectory(shadersOut);
+                    File.Copy(f, Path.Combine(shadersOut, Path.GetFileName(f)), true);
+                    Console.WriteLine("  shader " + Path.GetFileName(f) + " (your own)");
+                }
             // replaced pictures: loose ones (the player's own image) go in files\ at the same path
             foreach (string rel in Textures.LooseReplaced(game))
             {
@@ -346,6 +361,8 @@ namespace DCoTEMods
                 p.Changes.Add($"Text: {p.Text.Count} line{(p.Text.Count == 1 ? "" : "s")} changed");
             foreach (var c in p.Collision)
                 p.Changes.Add($"Collision of {c.Key}: {c.Value.Removed.Count} triangle{(c.Value.Removed.Count == 1 ? "" : "s")} removed, {c.Value.Added.Count} added");
+            foreach (var s in p.Shaders)
+                p.Changes.Add($"Shader {s.Key}: {s.Value.Count} constant{(s.Value.Count == 1 ? "" : "s")} changed");
             foreach (var t in p.Tables)
                 p.Changes.Add($"Tuning table {(t.Name == "" ? t.Index.ToString() : t.Name)} changed");
             foreach (var u in p.Uses)
@@ -362,7 +379,7 @@ namespace DCoTEMods
 
             p.Save();
             Console.WriteLine($"Exported '{p.Name}' to {folder}");
-            if (p.Scripts.Count + p.Settings.Count + p.OverrideFiles().Count + p.Levels.Count + p.Text.Count + p.Textures.Count + p.Collision.Count + p.Uses.Count + p.Tables.Count == 0)
+            if (p.Scripts.Count + p.Settings.Count + p.OverrideFiles().Count + p.Levels.Count + p.Text.Count + p.Textures.Count + p.Collision.Count + p.Uses.Count + p.Tables.Count + p.Shaders.Count == 0)
                 Console.WriteLine("(it is empty: nothing was changed)");
             return 0;
         }

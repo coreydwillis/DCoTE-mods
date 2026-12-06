@@ -14,7 +14,8 @@
 // inside the game's packed files ("textures") and changed collision ("collision"); a pack that uses none of them is
 // still written as format 1, so older launchers read it. Format 3 adds new use points ("uses"); only a pack that has
 // them is written as 3, so older tools refuse it rather than leave the use points out. Format 3 also adds changed
-// tuning tables ("tables"), kept as the change (scale, add, your own points), never the game's numbers.
+// tuning tables ("tables"), kept as the change (scale, add, your own points), never the game's numbers, and changed
+// shader constants ("shaders": shader file -> register -> four numbers; a replaced shader is a file in files\).
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -182,6 +183,7 @@ namespace DCoTEMods.Packs
         IList<string> BuildLevels(IDictionary<string, IDictionary<string, double[]>> moves, IDictionary<int, string> text,
                                   IList<TextureReplace> textures, IDictionary<string, CollisionEdit> collision,
                                   IDictionary<string, IList<UseAdd>> uses, IList<TableChange> tables,
+                                  IDictionary<string, IDictionary<int, double[]>> shaders,
                                   string outDir, Action<string> log);
     }
 
@@ -224,6 +226,8 @@ namespace DCoTEMods.Packs
         public Dictionary<string, List<UseAdd>> Uses = new Dictionary<string, List<UseAdd>>(StringComparer.OrdinalIgnoreCase);
         /// <summary>Changed tuning tables (dcotemod table set).</summary>
         public List<TableChange> Tables = new List<TableChange>();
+        /// <summary>Changed built-in shader constants: shader file name (BlackNWhite.pso) -> register number -> x, y, z, w.</summary>
+        public Dictionary<string, Dictionary<int, double[]>> Shaders = new Dictionary<string, Dictionary<int, double[]>>(StringComparer.OrdinalIgnoreCase);
 
         public string FilesDir { get { return System.IO.Path.Combine(Folder, "files"); } }
 
@@ -365,6 +369,25 @@ namespace DCoTEMods.Packs
                     }
                     p.Tables.Add(tc);
                 }
+            var shs = o.ContainsKey("shaders") ? o["shaders"] as Dictionary<string, object> : null;
+            if (shs != null)
+                foreach (var kv in shs)
+                {
+                    var d = kv.Value as Dictionary<string, object>;
+                    string ext = System.IO.Path.GetExtension(kv.Key).ToLowerInvariant();
+                    if (d == null || !(ext == ".vso" || ext == ".pso") || !SafeName(System.IO.Path.GetFileNameWithoutExtension(kv.Key)))
+                        throw new ModPackException(file + ": shaders \"" + kv.Key + "\" is not a shader file name with its constants");
+                    var m = new Dictionary<int, double[]>();
+                    foreach (var c in d)
+                    {
+                        int reg;
+                        var a = c.Value as List<object>;
+                        if (!c.Key.StartsWith("c") || !int.TryParse(c.Key.Substring(1), out reg) || reg < 0 || a == null || a.Count != 4 || !a.All(v => v is double))
+                            throw new ModPackException(file + ": shaders " + kv.Key + ": a constant is \"cN\": [x, y, z, w]");
+                        m[reg] = a.Select(v => (double)v).ToArray();
+                    }
+                    if (m.Count > 0) p.Shaders[kv.Key] = m;
+                }
             foreach (object to in MiniJson.List(o, "textures"))
             {
                 var d = to as Dictionary<string, object>;
@@ -398,7 +421,7 @@ namespace DCoTEMods.Packs
         public void Save()
         {
             var o = new Dictionary<string, object>();
-            o["format"] = (double)(HasUses || HasTables ? 3 : HasLevels || HasText || HasTextures || HasCollision || Scripts.Any(x => x.New) ? 2 : 1);
+            o["format"] = (double)(HasUses || HasTables || HasShaders ? 3 : HasLevels || HasText || HasTextures || HasCollision || Scripts.Any(x => x.New) ? 2 : 1);
             o["id"] = Id;
             o["name"] = Name;
             o["version"] = Version;
@@ -453,6 +476,17 @@ namespace DCoTEMods.Packs
                         { "added", kv.Value.Added.Select(a => (object)a.Select(v => (object)v).ToList()).ToList() },
                     };
                 o["collision"] = c;
+            }
+            if (HasShaders)
+            {
+                var sh = new Dictionary<string, object>();
+                foreach (var kv in Shaders.OrderBy(x => x.Key, StringComparer.OrdinalIgnoreCase))
+                {
+                    var c = new Dictionary<string, object>();
+                    foreach (var r in kv.Value.OrderBy(x => x.Key)) c["c" + r.Key] = r.Value.Select(v => (object)v).ToList();
+                    sh[kv.Key] = c;
+                }
+                o["shaders"] = sh;
             }
             if (HasTables)
             {
@@ -514,9 +548,10 @@ namespace DCoTEMods.Packs
         public bool HasCollision { get { return Collision.Count > 0; } }
         public bool HasUses { get { return Uses.Count > 0; } }
         public bool HasTables { get { return Tables.Count > 0; } }
+        public bool HasShaders { get { return Shaders.Count > 0; } }
         /// <summary>Applying it needs dcotemod.exe: it edits or adds scripts, moves props, changes text or collision, adds
-        /// use points or tuning tables, or replaces textures inside packed files.</summary>
-        public bool NeedsTool { get { return HasScripts || HasLevels || HasText || HasTextures || HasCollision || HasUses || HasTables; } }
+        /// use points, tuning tables or shader constants, or replaces textures inside packed files.</summary>
+        public bool NeedsTool { get { return HasScripts || HasLevels || HasText || HasTextures || HasCollision || HasUses || HasTables || HasShaders; } }
 
         public static string NormalizeScript(string rel)
         {
@@ -1008,7 +1043,7 @@ namespace DCoTEMods.Packs
             }
 
             // 4. moved props and changed text, in pack order (a later pack's move of the same prop or line wins)
-            var levelPacks = EnabledPacks().Where(p => p.HasLevels || p.HasText || p.HasTextures || p.HasCollision || p.HasUses || p.HasTables).ToList();
+            var levelPacks = EnabledPacks().Where(p => p.HasLevels || p.HasText || p.HasTextures || p.HasCollision || p.HasUses || p.HasTables || p.HasShaders).ToList();
             var levelBuilder = builder as ILevelBuilder;
             if (levelPacks.Count > 0 && levelBuilder == null)
             {
@@ -1023,6 +1058,7 @@ namespace DCoTEMods.Packs
                 var pictures = new Dictionary<string, TextureReplace>(StringComparer.OrdinalIgnoreCase);   // file|id -> the last pack's
                 var collision = new Dictionary<string, CollisionEdit>(StringComparer.OrdinalIgnoreCase);   // every pack's, together
                 var tableChanges = new Dictionary<int, TableChange>();   // a later pack's change of the same table wins
+                var shaderDefs = new Dictionary<string, IDictionary<int, double[]>>(StringComparer.OrdinalIgnoreCase);   // and of the same constant
                 var useAdds = new Dictionary<string, IList<UseAdd>>(StringComparer.OrdinalIgnoreCase);   // every pack's; a later pack's of the same name wins
                 foreach (var p in levelPacks.ToList())
                 {
@@ -1054,6 +1090,16 @@ namespace DCoTEMods.Packs
                         e.Removed.AddRange(kv.Value.Removed);
                         e.Added.AddRange(kv.Value.Added);
                     }
+                    foreach (var kv in p.Shaders)
+                    {
+                        IDictionary<int, double[]> m;
+                        if (!shaderDefs.TryGetValue(kv.Key, out m)) shaderDefs[kv.Key] = m = new Dictionary<int, double[]>();
+                        foreach (var c in kv.Value)
+                        {
+                            if (m.ContainsKey(c.Key)) r.Warnings.Add(p.Name + " changes c" + c.Key + " of shader " + kv.Key + " that an earlier pack changes too: its own is used");
+                            m[c.Key] = c.Value;
+                        }
+                    }
                     foreach (var t in p.Tables)
                     {
                         if (tableChanges.ContainsKey(t.Index)) r.Warnings.Add(p.Name + " changes tuning table " + t.Index + " " + t.Name + " that an earlier pack changes too: its own is used");
@@ -1079,7 +1125,7 @@ namespace DCoTEMods.Packs
                 if (Directory.Exists(tmp)) Directory.Delete(tmp, true);
                 try
                 {
-                    foreach (string rel in levelBuilder.BuildLevels(moves, text, pictures.Values.ToList(), collision, useAdds, tableChanges.Values.ToList(), tmp, log))
+                    foreach (string rel in levelBuilder.BuildLevels(moves, text, pictures.Values.ToList(), collision, useAdds, tableChanges.Values.ToList(), shaderDefs, tmp, log))
                     {
                         if (copies.Remove(rel))
                             r.Warnings.Add(rel + " from a pack's files is replaced by the moved props and text");

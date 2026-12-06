@@ -130,8 +130,8 @@ dcotemod table set Weapons/Recoil --scale 0.6
 ## Shaders
 
 The game's 119 shaders in `Resources\PC\SHADERS` (see [shaders.md](formats/shaders.md)). A changed or replaced one is
-written to `<game>\mods\Resources\PC\SHADERS`, which the game should read instead (not yet checked in the game). Mod
-packs don't carry shaders yet.
+written to `<game>\mods\Resources\PC\SHADERS`, which the game should read instead (not yet checked in the game). `pack
+export` carries them: changed constants as numbers, replaced shaders as your own files.
 
 | Command | What it does |
 |---|---|

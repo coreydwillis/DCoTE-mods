@@ -145,7 +145,7 @@ The level geometry itself (rooms, walls, floors) is in `Backgrounds\<LEVEL>\NifE
 | New areas | 🛠 | Very hard | Geometry, navigation and packed data together |
 | Text in pictures | ✅ | Possible today | Replace the texture |
 | Tuning tables (`IoTables`) | 🧪 | Built for `common.xbd`'s 148 tables (see [io-tables.md](formats/io-tables.md)) | Check in game; then the levels' own tables |
-| Shaders (sepia, black and white, water, heat haze, new looks) | 🧪 | Built: `dcotemod shader` lists and disassembles the 119 shaders, changes their built-in constants and puts your own compiled one in place, in the mods folder (see [shaders.md](formats/shaders.md)) | Check in game that the mods folder's copy is used; then mod packs, a Studio screen, and an assembler |
+| Shaders (sepia, black and white, water, heat haze, new looks) | 🧪 | Built: `dcotemod shader` lists and disassembles the 119 shaders, changes their built-in constants and puts your own compiled one in place, in the mods folder (see [shaders.md](formats/shaders.md)) | Check in game that the mods folder's copy is used; then a Studio screen and an assembler |
 | AI navigation (where characters can walk) | ❓ | Unknown: `Development\*.AI1` is navigation data (`IAVN`), but the archives hold no copy, so the game may build it from elsewhere | Find the nav mesh the exe uses (`m_pNavMesh`, nav cells, waypoints) in the level data |
 | Resource lists (`RESL`, `RESC`) | ❓ | Partly: they hold the tuning tables and probably the animations, as typed sections after a header of counts | Decode the header's counts into the sections' places |
 | `Settings` folder | ❓ | Not looked at | Read it |
@@ -323,8 +323,8 @@ four tables), once the "IOT alias" lookup from a name to a table is found.
 bytecode (`vs_1_1`, `ps_1_1`, one `ps_1_4`) with debug info. The exe loads them by file name from
 `Resources\Pc\Shaders\` (`CoCChunkLoaderShaders`); `common.xbd`'s `SHDR` chunk holds none of their code. `dcotemod
 shader` reads the bytecode itself (its disassembly matches D3DX's), changes the 102 built-in constants in a copy in the
-mods folder, and puts a user's own compiled shader in place. Next: check in the game that a changed `BlackNWhite`
-shows; carry shader changes in mod packs (constants as numbers, replaced shaders as the author's own files); a Shaders
+mods folder, and puts a user's own compiled shader in place. Mod packs carry the changes (constants as numbers, replaced shaders as the author's
+own files). Next: check in the game that a changed `BlackNWhite` shows; a Shaders
 list in the Studio's Media area with the disassembly and the constants as colour and number fields; then an assembler
 for `vs_1_1` and `ps_1_x`, so a shader can be edited as text and written back without old SDK tools. Effects that take
 their strength from constants the game sets while running (the sepia blend's `c7`) need the exe's values found.
@@ -414,7 +414,7 @@ In order of what it unlocks for mods:
 2. **Use points in the game**: moved, turned off and added ones (built), so new props can be used, commented on or used to save (with `D_SaveMenu()`).
 3. **New save points in the game**: that a copied Elder Sign saves there (built).
 4. **Tuning tables in the game**: that fall damage and recoil change (built), then names for more tables.
-5. **Shaders in the game**: that a changed constant shows (built), then packs, a Studio screen and an assembler.
+5. **Shaders in the game**: that a changed constant shows (built, and carried in packs), then a Studio screen and an assembler.
 6. **Lighting stage 1 and 2**: contact shadows for moved props, then point lights at the lamps' glows fitted to the bake.
 7. **Animations**: follow the `CHAR` pairs into `RESL`, then play them in Models.
 8. **Cameras**: camera markers and paths in Levels, written as script calls.

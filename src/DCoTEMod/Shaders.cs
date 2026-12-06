@@ -275,7 +275,7 @@ namespace DCoTEMods
                 if (kv.Value.Defs.Count > 0)
                 {
                     var d = new JsonObject();
-                    foreach (var def in kv.Value.Defs.OrderBy(x => x.Key)) d["c" + def.Key] = new JsonArray(def.Value.Select(v => (JsonNode)(double)v).ToArray());
+                    foreach (var def in kv.Value.Defs.OrderBy(x => x.Key)) d["c" + def.Key] = new JsonArray(def.Value.Select(v => (JsonNode)D(v)).ToArray());
                     c["defs"] = d;
                 }
                 o[kv.Key] = c;
@@ -322,6 +322,36 @@ namespace DCoTEMods
             File.WriteAllBytes(mod, b);
         }
 
+        /// <summary>Copies of the game's shaders with mod packs' constants (ScriptBuilder.BuildLevels, which points the mods
+        /// folder at its output). Returns a line for each, or why it was left out.</summary>
+        public static List<string> WriteDefs(string game, IDictionary<string, IDictionary<int, double[]>> defs)
+        {
+            var notes = new List<string>();
+            if (defs == null) return notes;
+            foreach (var kv in defs)
+            {
+                string file;
+                try { file = Find(game, kv.Key); }
+                catch (ToolException) { notes.Add($"shader {kv.Key}: the game has none of that name; left out"); continue; }
+                var c = new Change();
+                foreach (var d in kv.Value) c.Defs[d.Key] = d.Value.Select(v => (float)v).ToArray();
+                var info = Read(Path.GetFileName(file), File.ReadAllBytes(file));
+                var missing = c.Defs.Keys.Where(r => !info.Defs.Any(x => x.Reg == r)).ToList();
+                if (missing.Count > 0) notes.Add($"shader {kv.Key}: has no built-in {string.Join(", ", missing.Select(r => "c" + r))}; those left out");
+                Write(game, file, c);
+                notes.Add($"shader {Path.GetFileName(file)}: {c.Defs.Count - missing.Count} constant(s)");
+            }
+            return notes;
+        }
+
+        /// <summary>Changed constants as mod packs keep them, and the replaced shaders' files (ModCommands export).</summary>
+        public static Dictionary<string, Dictionary<int, double[]>> PlainDefs(string game) =>
+            Changes(game).Where(kv => !kv.Value.Replaced && kv.Value.Defs.Count > 0)
+                .ToDictionary(kv => kv.Key, kv => kv.Value.Defs.ToDictionary(d => d.Key, d => d.Value.Select(D).ToArray()), StringComparer.OrdinalIgnoreCase);
+
+        public static IEnumerable<string> ReplacedFiles(string game) =>
+            Changes(game).Where(kv => kv.Value.Replaced).Select(kv => Path.Combine(ModDir(game), kv.Key)).Where(File.Exists);
+
         /// <summary>The shader files dcotemod wrote in the mods folder (relative to it), for GameState.</summary>
         public static IEnumerable<string> OwnedFiles(string game)
         {
@@ -333,6 +363,9 @@ namespace DCoTEMods
         }
 
         // ---- commands -----------------------------------------------------------------------------------------
+
+        /// <summary>A float as the double it reads as (0.4, not 0.4000000059604645).</summary>
+        private static double D(float v) => double.Parse(v.ToString("R", CultureInfo.InvariantCulture), CultureInfo.InvariantCulture);
 
         private static string F(float v) => v.ToString("R", CultureInfo.InvariantCulture);
 
@@ -362,8 +395,8 @@ namespace DCoTEMods
                                 ["defs"] = new JsonArray(info.Defs.Select(d => (JsonNode)new JsonObject
                                 {
                                     ["reg"] = "c" + d.Reg,
-                                    ["game"] = new JsonArray(d.Values.Select(v => (JsonNode)(double)v).ToArray()),
-                                    ["value"] = new JsonArray((c != null && c.Defs.TryGetValue(d.Reg, out var mine) ? mine : d.Values).Select(v => (JsonNode)(double)v).ToArray()),
+                                    ["game"] = new JsonArray(d.Values.Select(v => (JsonNode)D(v)).ToArray()),
+                                    ["value"] = new JsonArray((c != null && c.Defs.TryGetValue(d.Reg, out var mine) ? mine : d.Values).Select(v => (JsonNode)D(v)).ToArray()),
                                 }).ToArray()),
                                 ["changed"] = c != null, ["replaced"] = c?.Replaced ?? false,
                             });
