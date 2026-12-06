@@ -1,0 +1,86 @@
+# Textures, sounds, text and shaders
+
+> The Media screens view and replace the game's pictures and sounds, edit its text, and change its shaders.
+
+## Textures
+
+**Media > Textures** lists the game's textures by group: level textures, level objects, shared objects, menus and
+fonts.
+
+1. Pick a file to see its textures as thumbnails, then pick a texture to see it larger.
+2. Select **Replace...** and choose a picture (`.png`, `.jpg`, `.webp`, `.tga` and other common formats).
+3. The picture is encoded in the original's format and written to the `mods` folder.
+
+| Command | What it does |
+|---|---|
+| **Replace...** | Replaces the texture with your picture |
+| **Restore Original** | Puts the game's texture back |
+| **Export PNG...** | Saves the texture as a PNG |
+
+**Main Menu Picture**, the first row, opens the picture behind the main menu. Fonts are view only. Replaced textures
+are marked with `*`.
+
+**Larger textures.** A replacement is scaled to the original's size. To keep a larger picture's size (rounded to a
+power of 2, up to 4096), set **Editor Settings > Scripts and Media > Replacement Size** to **Use the Picture's
+Size**.
+
+Mod packs carry your pictures, never the game's files.
+
+## Sounds
+
+**Media > Sounds** lists the sound effects, voice lines and music, each with a **Description** and, for voice lines,
+the **Speaker**.
+
+- **Search** matches names, descriptions and subtitles. The **Speaker**, **Level** and **Source** lists narrow the
+  results.
+- The Inspector shows the subtitle (**Edit Subtitle**), the scripts that play the sound, and your note.
+
+| Command | What it does |
+|---|---|
+| **Play** | Plays the sound |
+| **Replace...** | Replaces it with an `.ogg`, `.wav`, `.mp3`, `.flac`, `.m4a`, `.wma` or `.aiff` file, converted to the original's format |
+| **Record Over It...** | Records a new voice line from your microphone, with trim and the original for reference |
+| **Play Original**, **Restore Original** | Plays or restores the game's sound |
+
+Tick **Match the original's volume** to bring your sound to the original's loudness. Replacements apply at once,
+without a build.
+
+See [Sounds](../sounds.md) for how sounds are named, converted and described.
+
+## Text
+
+**Media > Text** lists every line the game shows, about 4,500: subtitles, item descriptions, hints and menus.
+
+1. Search by text, id or speaker. Narrow to **Subtitles** or **Shown Only**, to one archive, or to lines you changed.
+2. Pick a line and edit it in the box under the list.
+3. Select **Save** (Ctrl+Enter).
+
+**Use the Game's Text** puts the original back, and **Play Voice Line** plays the recording. The Inspector links the
+line to its voice line, its speaker and the script lines that show it.
+
+> [!NOTE]
+> The game can show only Windows-1252 characters.
+
+## Shaders
+
+**Media > Shaders** lists the game's 119 shaders: vertex shaders that place the scenery and characters, and pixel
+shaders that colour them, including the sepia, black and white, blur, water and heat haze effects.
+
+1. Pick a shader to read its instructions. Tick **With Constants** to list only the 83 that have numbers built in.
+2. Change a constant (`c0`, `c1`, ...) as four numbers, or as a colour with the swatch.
+3. Select **Apply** to write it into the `mods` folder's copy.
+
+| Command | What it does |
+|---|---|
+| **Game's** | Puts the original numbers back in the fields |
+| **Replace...** | Uses your own compiled shader (`.vso` or `.pso` of the same kind) |
+| **Reset** | Puts the game's shader back |
+
+Mod packs carry shader changes. Not yet checked in the game. See [Shaders](../formats/shaders.md).
+
+## Related
+
+- [Sounds](../sounds.md)
+- [Sound catalog](../sound-catalog/README.md)
+- [Text tables](../formats/language-tables.md)
+- [`dcotemod texture`, `sound`, `text` and `shader`](../commands.md)

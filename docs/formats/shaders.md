@@ -1,5 +1,7 @@
 # Shaders (.vso, .pso)
 
+> The layout of the game's Direct3D 9 shaders, and what can be changed in them.
+
 `Resources\PC\SHADERS` holds the game's 119 shaders: 86 vertex shaders (`.vso`, all `vs_1_1`) and 33 pixel shaders
 (`.pso`, 32 `ps_1_1` and the Radeon water's `ps_1_4`). They are Direct3D 9 shader bytecode, compiled from assembly
 (`.vsh`, `.psh`) with debug info kept, so they read back as the instructions they were written as.
@@ -38,3 +40,9 @@ Microsoft's D3DX disassembler (checked on a `ps_1_1`, the `ps_1_4` and a `vs_1_1
 
 Many effects take their strength from constants the game sets while it runs (the sepia pass blends by `c7`), so not
 everything is a built-in constant.
+
+## Related
+
+- [Shaders screen](../studio/media.md#shaders)
+- [Mod packs: shaders](../mod-packs.md#tuning-tables-and-shaders)
+- [Command reference: shaders](../commands.md#shaders)

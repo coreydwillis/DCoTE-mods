@@ -1,13 +1,15 @@
 # The script language
 
-The game's scripts were written in a small C-like language and compiled to the VM described in
-[formats/script-bin.md](formats/script-bin.md). sucklead's decompiler turns them back into source files with the
-`.hfs` extension. Their compiler builds source back into `.bin`, using a C# parser (Roslyn) for the front end. In
-practice this means **the source must be valid C# syntax**, restricted to the subset below.
+> The game's level scripts are written in a small C-like language. This page covers its syntax, how scripts run, and
+> the functions you will use most.
+
+sucklead's decompiler turns the compiled scripts ([`.bin`](formats/script-bin.md)) into `.hfs` source, and their
+compiler builds it back. The compiler's front end is a C# parser, so **the source must be valid C# syntax**, limited to
+the subset below.
 
 ## A minimal script
 
-The following is a made-up example, not from the game:
+This is a made-up example, not from the game:
 
 ```c
 Print("MyScript.hfs");          // debug output
@@ -36,77 +38,58 @@ while (nCount > 0)
 
 ## Rules
 
-- **Types:**
-  - `int`
-  - `Float` (literals need an `F`, e.g. `1F` or `0.25F`)
-  - `String`
-  - `Character`
-  - `Point`, built with `MakePoint(x, y, z)`
-  - `Quaternion`
-- **Declarations:** declare variables before you use them. The decompiler puts every declaration at the top and
-  names them by type: `nVar…`, `fVar…`, `szVar…`, `cVar…`, `ptVar…`. You can rename them, because names are not stored
-  in the `.bin`.
-- **Built-in characters:** `Me` is the character the script runs on, and `Player` is the player.
-- **Statements:** assignment, function calls, `if` / `else`, `while`, and `Exit()` to stop the script. There is no
-  `for`, `switch`, user-defined function, array literal or `#include`.
-- **Operators:** `+ - * /`, the comparisons, `&& || !`, and unary `-`. `+` also joins strings.
-- **Function calls** must name a function from the function table. To list it:
+| Topic | Rule |
+|---|---|
+| Types | `int`, `Float` (literals need `F`: `1F`, `0.25F`), `String`, `Character`, `Point` (from `MakePoint(x, y, z)`), `Quaternion` |
+| Declarations | Declare variables before use. The decompiler puts them all at the top and names them by type (`nVar`, `fVar`, `szVar`, `cVar`, `ptVar`). You can rename them; names are not stored |
+| Built-in characters | `Me` is the character the script runs on; `Player` is the player |
+| Statements | Assignment, function calls, `if` and `else`, `while`, and `Exit()` to stop the script. No `for`, `switch`, `break`, user functions, arrays or `#include` |
+| Operators | `+ - * /`, the comparisons, `&& || !` and unary `-`. `+` also joins strings |
+| Functions | Only functions from the function table. The engine calls them by number, so any other name fails with "Missing function" |
+| Script paths | Relative to the script roots, such as `"04_JAIL_BREAK/Police/x.hfs"` or `"GENERAL/DefaultStatusSettings/x.hfs"`. Either slash and any letter case appear to work |
 
-  ```powershell
-  dcotemod functions                  # all 584
-  dcotemod functions PlaySound        # filter
-  ```
+List the function table with:
 
-  The compiler rejects any other name ("Missing function"), because the engine dispatches calls by number.
-- **Script paths** in calls are written relative to the script roots. Examples:
-  - `"04_JAIL_BREAK/Police/....hfs"` for a game script
-  - `"GENERAL/DefaultStatusSettings/....hfs"` for a shared one
-  - `"GameScripts\\...\\....hfs"` in a few places
+```powershell
+dcotemod functions                  # all 584
+dcotemod functions PlaySound        # filter
+```
 
-  The engine appears to accept either kind of slash and any letter case.
+> [!TIP]
+> The Studio's Scripts screen checks these rules as you type. See [The script checker](safety.md#the-script-checker).
 
 ## How scripts run
 
 Scripts are not one program. Many small scripts run side by side as cooperative tasks.
 
-- **Level setup.** When a level loads, its setup scripts (under `src\scripts\<level>\`) run. They create models,
-  register characters and set global values. A shared general setup script runs first on every level. It reads the
-  difficulty and sets values used everywhere.
-- **Character scripts.** `AddCharacter(name, model, startupScript)` attaches a startup script to a new character.
-  That script sets the character's stats (often by running a shared preset with `RunScript`), its weapons and its
-  behaviour.
-- **Game scripts** (under `src\gamescripts\<level>\`) run in these ways:
-  - from triggers placed in the level data
-  - from other scripts, with `D_RunGameScript` or `RunGameScriptEx`
-  - on timers, with `D_SetScriptTimer(name, script, seconds, repeat)`
-- **Waiting.** `Wait(seconds)` and the various `...Wait` functions suspend only the current script.
-  `BeginSafeBlock()` and `EndSafeBlock()` mark a section that must not be interrupted.
-- **Globals.** Scripts share state through named globals: `D_SetGlobalInt`, `D_GetGlobalFloat`, `D_SetGlobalPoint`,
-  and the array forms (`D_CreateGlobalIntArray` and the others).
-  - The `...Persistent` variants keep a value across level loads.
-  - The globals' names are the main way to see what a level's scripts do.
-- **Checks.** The game's scripts never call a function inside an `if`: they put the result in a variable and test
-  that. Checks for a character being alive, a door's state or a step run once are in [safety.md](safety.md), with
-  ready-made snippets and what to do when a mod makes characters killable or removes objects.
+- **Level setup.** When a level loads, its setup scripts (`src\scripts\<level>\`) create models, register characters
+  and set globals. A shared general setup runs first on every level and reads the difficulty.
+- **Character scripts.** `AddCharacter(name, model, startupScript)` attaches a startup script to a new character. It
+  sets the character's stats, weapons and behaviour.
+- **Game scripts** (`src\gamescripts\<level>\`) run from triggers in the level data, from other scripts
+  (`D_RunGameScript`, `RunGameScriptEx`), or on timers (`D_SetScriptTimer(name, script, seconds, repeat)`).
+- **Waiting.** `Wait(seconds)` and the `...Wait` functions suspend only the current script. `BeginSafeBlock()` and
+  `EndSafeBlock()` mark a section that must not be interrupted.
+- **Globals.** Scripts share state through named globals (`D_SetGlobalInt`, `D_GetGlobalFloat`, `D_SetGlobalPoint`
+  and the array forms). The `...Persistent` variants keep a value across level loads.
+- **Checks.** The game's scripts never call a function inside an `if`: they store the result and test the variable.
+  See [Making scripts safe to change](safety.md).
 
 ## Useful functions
-
-This is a starting list. The function table has all 584.
 
 | Area | Functions |
 |---|---|
 | Debug | `Print` |
 | Flow | `Wait`, `Exit`, `RunScript`, `D_RunGameScript`, `RunGameScriptEx`, `D_SetScriptTimer`, `D_KillScriptTimer` |
-| Globals | `D_Get/SetGlobalInt`, `…Float`, `…Point`, the array variants, `…Persistent` |
+| Globals | `D_GetGlobalInt`, `D_SetGlobalInt` and the `Float`, `Point`, array and `Persistent` forms |
 | Characters | `CreateModel`, `AddCharacter`, `ActivateCharacter`, `DeactivateCharacter`, `Kill`, `SetStatus`, `SetExperience`, `AddWeapon`, `TeleportToPosition`, `GetPositionOfCharacter` |
 | Player | `D_PlayerHealthGet`, `D_PlayerApplyDamage(part, type, amount)`, `D_PlayerKill`, `D_PlayerTeleport`, `D_AddPlayerWeaponItem`, `D_SetPlayerHealthLossMultiplier` |
 | Sanity | `D_SmReduceSanity`, `D_SmSetSanity`, `D_SmGetSanity`, `D_SetSanityLossScale`, `D_EnableSanityLoss` |
-| Sound | `D_PlaySoundAmbient`, `D_PlaySoundPositional`, `D_PlaySoundObject`, and their `…Wait` and `…Fade` forms, `D_MusicPlayBase`, `D_MusicPlayOverlayIndex`, `D_MusicChangeBank` |
+| Sound | `D_PlaySoundAmbient`, `D_PlaySoundPositional`, `D_PlaySoundObject` and their `Wait` and `Fade` forms, `D_MusicPlayBase`, `D_MusicPlayOverlayIndex`, `D_MusicChangeBank` |
 | Levels | `D_LoadLevel`, `D_GetDifficultyLevel` |
 | Maths | `Random`, `RandomInt`, `MakePoint`, `D_ToStringInt`, `D_AppendToString` |
 
-Argument lists are not documented anywhere. The best reference is how the game's own scripts call each function,
-which you can see in your extracted `work\src`. Search it:
+Argument lists are not documented anywhere. The best reference is how the game's own scripts call each function:
 
 ```powershell
 Get-ChildItem work\src -Recurse -Filter *.hfs | Select-String "D_PlaySoundPositional\(" | Select-Object -First 5
@@ -116,22 +99,25 @@ Get-ChildItem work\src -Recurse -Filter *.hfs | Select-String "D_PlaySoundPositi
 
 The game has no free camera a script can place. What scripts can do:
 
-| What | How the game's scripts do it |
+| Goal | How |
 |---|---|
-| Play one of the level's cutscenes | `D_PlayDobCutScene("name")` (324 calls). The cutscene, its camera and its characters' moves are an animation stored in the level's `.xbd`, found by name; `D_WaitUntilCutSceneFrame("name", frame)` waits for a frame of it, `D_SetSkipCutScene(1, "name")` lets the player skip it and `D_SetNextCutScene` chains two. They can be started from any script, but not changed: the stored animation is not decoded yet |
-| A scripted moment in the player's own view | `D_SetInputMode(1, 2F, 1)` takes control away, `D_PlayerLookAtPoint(point, seconds)` turns the view to a point, `D_SetFovOverride(1, from, to, seconds)` zooms (55 is the normal view; `D_SetFovOverride(0, ...)` puts it back), and `D_SetInputMode(0, 2F, 1)` gives control back. `D_PlayerTeleport(point, 0F, 0F, 0F, 0F)` moves the player first if needed |
-| The player's arms and camera in a canned move | `D_PlayerArmsAndCameraPlay("name")` (49 calls), with `D_SetNextPlayerArmsAndCamera` and `D_PlayerArmsAndCameraSkip`. The moves are files under `Development\ArmAnims` and `Development\PlayerCamera` (`.anm`, small key lists) |
-| Shake the view | `D_PlayCameraShake("name")` and `D_StopCameraShake("name")`, with `D_SetCameraShakeOrigin` for a shake that fades with distance |
-| Keep the view pointed one way | `D_RestrictViewAngle(rotation, degrees)` and `D_ReleaseViewRestriction()` |
+| Play one of the level's cutscenes | `D_PlayDobCutScene("name")`. The cutscene is an animation stored in the level's `.xbd`. `D_WaitUntilCutSceneFrame`, `D_SetSkipCutScene` and `D_SetNextCutScene` control it. It can be started from any script, but not changed |
+| A scripted moment in the player's view | `D_SetInputMode(1, 2F, 1)` takes control away, `D_PlayerLookAtPoint(point, seconds)` turns the view, `D_SetFovOverride(1, from, to, seconds)` zooms (55 is normal), and `D_SetInputMode(0, 2F, 1)` gives control back |
+| A canned arms and camera move | `D_PlayerArmsAndCameraPlay("name")`, from files under `Development\ArmAnims` and `Development\PlayerCamera` |
+| Shake the view | `D_PlayCameraShake("name")`, `D_StopCameraShake("name")`, `D_SetCameraShakeOrigin` |
+| Hold the view one way | `D_RestrictViewAngle(rotation, degrees)`, `D_ReleaseViewRestriction()` |
 
-So a scene "in first person" is made from the second row: take control, turn and zoom the view, play the lines and
-sounds, and give control back. The Script editor writes these for you: **Edit > Insert Camera Shot** puts a
-first-person shot, a zoom, or a plain "no player control" around the selected lines, and selects the point to type
-over (the Levels screen shows the point as a marker you can move). A level's own cutscenes can't be turned into
-first-person ones yet, since their camera is part of the stored animation; a mod can leave one out and stage the
-moment this way instead.
+The Scripts screen's **Edit > Insert Camera Shot** writes the second row for you, and the Levels screen shows its
+point as a marker you can move.
 
 ## Debug scripts
 
-Several levels ship with `$debug` folders of developer test scripts. Some of them spawn creatures, skip to sections
-or trigger events. They are useful as working examples of what the engine allows, and as places to hook test code.
+Several levels ship `$debug` folders of developer test scripts that spawn creatures, skip sections or trigger events.
+They are useful examples of what the engine allows.
+
+## Related
+
+- [Making scripts safe to change](safety.md)
+- [Scripts screen](studio/scripts.md)
+- [Compiled scripts (.bin)](formats/script-bin.md)
+- [sucklead's DCoTETools site](https://dcotetools.sucklead.com/): the script functions

@@ -1,5 +1,7 @@
 # Text tables (LNGC, LNGL)
 
+> The layout of the text tables that hold the game's subtitles and on-screen text.
+
 The game's on-screen text is kept in chunks of the `.xbd` archives under `Resources\Xbox\`. This includes subtitles,
 the descriptions of items and objects, and other short lines. `common.xbd` has an `LNGC` chunk with the text used
 everywhere, and each level's `.xbd` has an `LNGL` chunk with that level's text. `dcotemod sound info` reads them to
@@ -60,3 +62,9 @@ The game also ships its original XACT sound projects, `Pc Sound\XACT\<LEVEL>\<LE
 entry names its source file, for example `File = ..\..\Sound\SFX\02190.wav;`, which tells which levels' banks hold a
 sound. The entry names are only the numbers again, so they give no description. About half of the sound effects
 are in a level's bank or named in a script. The others, like `SFX\07529.ogg`, are played by the engine itself.
+
+## Related
+
+- [Text screen](../studio/media.md#text)
+- [Sounds](../sounds.md)
+- [Command reference: game text](../commands.md#game-text)

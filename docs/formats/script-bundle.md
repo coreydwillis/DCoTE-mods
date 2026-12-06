@@ -1,5 +1,7 @@
 # Script bundles (`Scripts\*.bat`)
 
+> The game keeps its level scripts in bundle files in `Scripts\`, one per level or cutscene.
+
 The game keeps its level scripts in bundle files, one per level or cutscene, in the `Scripts\` folder. The extension is
 `.bat`, but these are not Windows batch files. Each one is a binary container of compiled scripts, and the engine
 loads the right one when it loads a level.
@@ -48,3 +50,9 @@ see [script-bin.md](script-bin.md). When you split a bundle, that stored path te
 | `dcotemod batch` | Uses sucklead's SucBatch to join `.bin` files into a bundle, in the order of a `.lst` file |
 
 A `.lst` file is plain text. Each line is the path of one `.bin` relative to the bin folder, in bundle order.
+
+## Related
+
+- [Compiled scripts (.bin)](script-bin.md)
+- [The script language](../scripting.md)
+- [Command reference: low level](../commands.md#low-level)

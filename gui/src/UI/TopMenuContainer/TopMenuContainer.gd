@@ -492,7 +492,7 @@ func _on_editor_menu(id: int) -> void:
 func _on_help_menu(id: int) -> void:
 	match id:
 		HelpMenu.GETTING_STARTED:
-			OS.shell_open(Global.DOCS_URL + "/mod-studio.md#getting-started")
+			OS.shell_open(Global.DOCS_URL + "/getting-started.md")
 		HelpMenu.DOCS:
 			OS.shell_open(Global.DOCS_URL)
 		HelpMenu.SCRIPTING_DOCS:

@@ -1,5 +1,7 @@
 # Tuning tables (IO tables, `.iot`)
 
+> The layout of the tuning tables, the curves the game reads numbers such as fall damage and recoil through.
+
 The game looks many numbers up in small tables: a number goes in (how fast the player hit the ground, how long the
 gun has been firing, how tired the player is) and another comes out (damage, kick, steadiness). The engine calls them
 IO tables (`CoCIoTableManager`, `HfeIoTableResource`). `dcotemod table` and the Difficulty screen's **Tuning Tables**
@@ -55,3 +57,9 @@ A change is kept as what you asked for, never the game's numbers: a scale and an
 own curve as input:output points (straight lines between them, flat beyond the ends), then the scale and add. It is
 written into the mods folder's copy of `common.xbd` in place, so the archive keeps its size. Mod packs carry the
 change the same way (`tables` in [mod-packs.md](../mod-packs.md)). Nothing here has been checked in the game yet.
+
+## Related
+
+- [Tuning Tables tab](../studio/logic.md#tuning-tables)
+- [Difficulty](../difficulty.md)
+- [Command reference: tuning tables](../commands.md#tuning-tables)

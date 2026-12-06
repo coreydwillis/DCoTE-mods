@@ -103,11 +103,12 @@ Workflow (game = the folder that holds Engine\ and Scripts\; found automatically
   dcotemod install [--work W] [--game G]     put the rebuilt .bat files that differ from the game's into
                                              <game>\mods\Scripts (read through the HD Patch or DCoTEHook)
   dcotemod restore [--game G]                remove them again
-  dcotemod state [reset|save D|load D|switch D]   the game's changes per project: reset to the game as it
-                                             shipped, or keep and put back a project's changes (see GameState.cs)
+  dcotemod state [reset|save D|load D|switch D|unknown]
+                                             the game's changes per project: reset to the game as it shipped,
+                                             keep and put back a project's changes, or list files no project made
   dcotemod run     [--game G]                start the game the way the HD Patch launcher does
   dcotemod status  [--work W]                list the scripts you changed
-  dcotemod originals --out DIR [--work W]  write the game's own text of each script you changed to DIR
+  dcotemod originals --out DIR [--work W]    write the game's own text of each script you changed to DIR
   dcotemod safety  [--work W] [--levels L,M] [--skip a.hfs,b.hfs] [--dry-run]
                                              add checks so scripts skip steps on characters who are dead or
                                              gone (and end loops waiting on them) instead of crashing
@@ -132,6 +133,7 @@ Sounds (files under the game's Pc Sound folder; originals kept in Pc Sound\_dcot
   dcotemod sound info [<sound>] [--out F]    a voice line's words, the scripts and sound banks that use a sound,
                                              and your note; without <sound>, all of them as JSON
   dcotemod sound note <sound> [text]         save (or clear) your note for a sound
+  dcotemod sound catalog [--out DIR]         write the public sound catalog (docs\sound-catalog), no game text
 
 Game text (subtitles, descriptions; an edited copy of the archive goes in <game>\mods\Resources\Xbox):
   dcotemod text list [--filter F] [--spoken] [--changed] [--json]
@@ -144,12 +146,15 @@ Mod packs (folders in <game>\mods\ModPacks, see docs/mod-packs.md; the HD Patch 
   dcotemod mods [list]                       the packs found, [x] = enabled
   dcotemod mods enable|disable <id>...       turn packs on or off (later packs in the list win)
   dcotemod mods move <id> up|down            change the order
+  dcotemod mods import <zip>                 add a pack someone shared (left off)
   dcotemod mods apply                        write the enabled packs into <game>\mods (the launcher does this on Play)
   dcotemod mods clear                        remove what apply wrote
   dcotemod pack new <id> [--name N]          an empty pack to fill by hand
-  dcotemod pack export --name N [--id I] [--author A] [--description D] [--version V] [--new-game] [--work W] [--out DIR]
-                                             a pack from your work: changed scripts (as small edits, no game
-                                             scripts included), settings tweaks (xml set) and replaced sounds
+  dcotemod pack export --name N [--id I] [--author A] [--description D] [--version V] [--attribution C]
+                       [--new-game] [--no-scripts|--no-settings|--no-sounds|--no-levels|--no-textures] [--out DIR]
+                                             a pack from your work: script edits, new scripts, settings, sounds,
+                                             textures, moved props, text, collision, use points, tables and
+                                             shaders, never the game's own files
 
 Settings XMLs built into the game's exe (weapons, inventory, AI, ...):
   dcotemod xml list                          their names
@@ -164,7 +169,7 @@ Difficulty and enemies (numbers in the shared scripts of the work folder, see do
   dcotemod tune [list] [--json]              every value: player damage, difficulty steps, enemy stats, AI senses
   dcotemod tune set <id> <value> [<id> <value>...]
   dcotemod tune reset <id>... | --all        back to the game's values
-  dcotemod tune presets                      ready-made sets: story, mythos-plus, glass-cannon, sharp-senses
+  dcotemod tune presets                      ready-made sets: default, story, mythos-plus, glass-cannon, sharp-senses
   dcotemod tune preset <name>                apply one (starting from the game's values)
 
 Tuning tables (the curves in common.xbd the game reads numbers through: fall damage, recoil, aiming, stamina,
@@ -195,6 +200,10 @@ keep them on your own PC):
                                              add a use point of your own, change or remove it
   dcotemod level collision <level> [--points|--obj F|--import F|--reset|--shapes|--pieces|--check]
                                              the collision: list, export, your own, added shapes, loose pieces
+  dcotemod level collision <level> --shape-add KIND,X,Y,Z,SX,SY,SZ[,YAW] | --shape-set N,... | --shape-remove N|all
+                                             add a box, cylinder, ramp, panel or cut (centimetres)
+  dcotemod level collision <level> --piece-set ID,DX,DY,DZ[,YAW] | --piece-remove ID | --piece-reset ID|all
+                                             move, remove or put back a loose collision piece
   dcotemod model list [<archive>]            the object archives, or the objects in one
   dcotemod model export <archive> <n,n|all> [--out F] [--no-textures] [--scale S]
                                              objects as a .glb
@@ -216,13 +225,16 @@ Textures (edited copies go to <game>\mods\<same path>; the game's own files are 
                                              picture in W\textures
   dcotemod texture restore <file> [<id>] | --all
   dcotemod texture changed                   the textures replaced
+  dcotemod texture users <file>              the props and characters that use each texture
 
 Inspection:
   dcotemod disasm <file.bin>                 header, values and opcodes of one compiled script
   dcotemod functions [filter]                the script function table (name, number)
+  dcotemod functions --signatures [--work W] how the extracted scripts call each function, as JSON
   dcotemod verify [--game G]                 round-trip test of the tool chain on the game's scripts
 
-Any command: --verbose shows the sucklead tools' own output.
+Any command: --verbose shows the sucklead tools' own output. dcotemod version prints the version.
+Documentation: https://github.com/coreydwillis/DCoTE-mods/tree/main/docs
 ");
         }
     }

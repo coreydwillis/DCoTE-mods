@@ -1,5 +1,7 @@
 # Level geometry and objects
 
+> The layout of the level geometry, props, characters, named objects and collision that `dcotemod level` and `dcotemod model` read and write.
+
 This page describes the files that `dcotemod level` and `dcotemod model` read. It covers the static level geometry
 (`Backgrounds\<LEVEL>\NifExport.naf` and its resource file), and the props and characters packed into
 `Resources\Xbox\<LEVEL>.xbd`. Everything here was checked against the GOG build. Trololp's
@@ -334,3 +336,9 @@ A sequence of entries with no header:
   coordinates. Characters in `CHAR` are not converted yet.
 - The unknown fields above, the portal planes, and the blocks the exporter skips.
 - The rest of a `DOBS` record (sounds, scripts, positions, and the reach block above); the tags, pairs and physics object shapes of `PHYS`.
+
+## Related
+
+- [Levels screen](../studio/levels.md)
+- [Research notes](../research.md)
+- [Command reference: levels and models](../commands.md#levels-and-models)

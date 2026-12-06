@@ -1,0 +1,45 @@
+# Models and characters
+
+> Look at every object and character in the game in 3D, with the textures, sounds, scripts and levels linked to
+> each.
+
+Both screens use the same camera controls as [Levels](levels.md#move-around).
+
+## Models
+
+**World > Models** shows the objects of each level's archive one at a time: props, doors, machinery and creatures.
+
+- Filter by level, kind and character. The Inspector shows each object's size and statistics.
+- **Weapons and Shared Objects** is `common.xbd`, which every level loads: the guns and melee weapons as the player
+  holds them, the player's arm, items, the ammunition box and the health screen.
+- The game piles a shared set's items in one place. The Studio lays them out side by side and lists each one
+  (**Weapon 1**, **Item 4**, **Ammunition 2**, **Everything Else**) so you can see it alone. Their Inspector lists
+  the **Weapon Sounds**.
+- **Export glTF...** saves the object as a `.glb`.
+
+> [!NOTE]
+> Characters and other skinned bodies show in their rest pose. Animations are not decoded yet.
+
+## Characters
+
+**World > Characters** gathers everything about one character: its model turning in 3D, every level and variant it
+appears in, and five tabs.
+
+| Tab | What it lists |
+|---|---|
+| **Textures** | Its textures. Double-click one to replace it on the Textures screen |
+| **Voice Lines** | Its lines, in the order the game plays them |
+| **Scripts** | The scripts that name it. Double-click to open one |
+| **Sound Effects** | The sounds its scripts and weapons play |
+| **Spawns** | Every place a level creates it, with the start script |
+
+Select a voice line or sound to play it, open it in **Sounds**, record over it, or open the script that plays it.
+Select a spawn to see its point in **Levels**. The character's Inspector lists its weapons, spawns and models in every
+level.
+
+## Related
+
+- [Levels](levels.md)
+- [Textures, sounds, text and shaders](media.md)
+- [Characters and spawning](../characters-and-spawning.md)
+- [`dcotemod model`](../commands.md#levels-and-models)

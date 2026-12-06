@@ -1,0 +1,155 @@
+# Development
+
+> Build DCoTE-mods from source, find your way around the repository, and test the Studio.
+
+To contribute, see [CONTRIBUTING.md](../CONTRIBUTING.md).
+
+## Build from source
+
+**Before you begin**, install:
+
+- the [.NET 9 SDK](https://dotnet.microsoft.com/download);
+- for the Studio, [Godot 4.7](https://godotengine.org/download) (standard or .NET; the app uses only GDScript) and
+  its Windows export templates (**Editor > Manage Export Templates**).
+
+Then run, from the repository root:
+
+```powershell
+.\build.ps1 -Godot "C:\path\to\Godot_v4.7.2-stable_mono_win64.exe"
+```
+
+| Output | What it is |
+|---|---|
+| `dist\dcotemod.exe` | The command-line tool, a single file that runs without .NET installed |
+| `dist\DCoTEModStudio.exe` | The Studio |
+| `dist\CREDITS.md`, license files | The notices that must ship with the tools, including `LICENSE-Godot.txt` |
+
+Without `-Godot`, the script looks for Godot in the usual places. `-NoGui` builds only the command-line tool. Use
+Godot's main exe, not `_console.exe`.
+
+The [HD Patch](https://github.com/coreydwillis/CoC-DCotE-HD-Patch) build bundles this `dist` folder, so its setup
+installs `dcotemod.exe` for the launcher's Mods tab.
+
+## Repository layout
+
+| Path | Contents |
+|---|---|
+| `src/DCoTEMod/` | The `dcotemod` command-line tool (C#, .NET 9) |
+| `src/shared/` | Mod pack code shared with the HD Patch launcher (`ModPacks.cs`, kept to C# 7.3) |
+| `src/sucklead/` | Project files that build sucklead's tool chain on .NET 9 |
+| `gui/` | DCoTE Mod Studio (Godot 4.7, GDScript) |
+| `packs/` | The built-in mod packs, written as edits so they hold no game content |
+| `data/` | Project data, such as the sound descriptions for the catalog |
+| `docs/` | This documentation |
+| `third_party/sucklead/` | sucklead's MIT-licensed repositories, copied unchanged |
+
+> [!NOTE]
+> `src/shared/ModPacks.cs` is also compiled into the launcher, which builds with C# 7.3 on .NET Framework. After
+> changing it, copy it to the launcher's `src/common/ModPacks.cs` and build the launcher.
+
+## Mod Studio
+
+Open `gui/project.godot` in Godot 4.7. The layout follows Pixelorama's:
+
+| Path | Contents |
+|---|---|
+| `src/Main.tscn` | The window |
+| `src/Autoload/` | `Global` (settings, paths, signals, the dcotemod runner) and `Workflow` (extract, build, install, run) |
+| `src/UI/` | One scene per part: `TopMenuContainer`, `Docks`, `MainScreens`, `BottomPanel`, `Dialogs` |
+| `src/Classes/` | `DcoteRunner`, which runs `dcotemod.exe` on a background thread |
+| `assets/`, `addons/`, `tools/` | The theme, icons and helpers |
+
+Keyboard shortcuts are input actions in **Project Settings > Input Map**.
+
+**To add a screen:** add its node under `MainScreen` in `Main.tscn`, add its name to the area in
+`TopMenuContainer.gd` (`AREAS`) and `HomeScreen.gd`, and add any command that writes to the game to
+`Workflow.writes_game`.
+
+### Theme
+
+The Studio uses the Godot editor's own theme. `gui/assets/themes/editor_theme.tres` is a saved copy of the theme
+Godot 4.7.2 builds for itself. After a Godot update, regenerate it:
+
+```powershell
+.\gui\tools\export_editor_theme.ps1 -Godot "C:\...\Godot_v4.7.2-stable_mono_win64.exe"
+```
+
+The script runs a separate copy of the editor at 100% scale, so your editor settings are untouched. The plugin in
+`gui/addons/editor_theme_export` saves the theme and maps the app's own style names to the matching editor styles.
+The icons in `gui/assets/graphics/icons/godot/` are copied from Godot's source (MIT).
+
+### Testing switches
+
+The Studio takes switches after `--` for automated checks:
+
+```powershell
+DCoTEModStudio.exe -- --section=Settings
+Godot_v4.7.2-stable_mono_win64.exe --path gui -- --section=Settings
+```
+
+**General**
+
+| Switch | Effect |
+|---|---|
+| `--set=game=...`, `--set=work=...`, `--set=dcotemod=...` | Store a setting |
+| `--tool=C:/path/dcotemod.exe` | Use another `dcotemod.exe` for this run only |
+| `--project=C:/path/folder` | Open a project for this run only |
+| `--project-list=1` | Show the project list over the open project |
+| `--section=Sounds` | Open a screen (Scripts, Sounds, Text, Settings, Difficulty, Logs, Levels, Textures, Models, Characters) |
+| `--bottom=0` | Start with the bottom panel closed |
+| `--window-size=1500x1000` | Start with a smaller window |
+| `--layout-check=1` | Print how wide each screen needs the window to be |
+| `--scale=1.5` | Use this interface scale |
+| `--menu=0` | Open a top menu (0 File, 1 Project, 2 Editor, 3 Help) and print where it opens |
+| `--dialog=ProjectSettings` | Open a dialog (ProjectSettings, About, ExportPack, EditorSettings) or the `Editor` menu |
+| `--settings-tab=1` | With `--dialog=EditorSettings`, show a page (0 General, 1 Levels, 2 Scripts and Media) |
+| `--task=verify` | Start Verify Tool Chain, to see the progress bar |
+| `--screenshot=out.png [--wait=6]` | Save a picture of the window (or of the dialog or menu) after loading, then quit |
+
+**Screens**
+
+| Switch | Effect |
+|---|---|
+| `--open=src/scripts/.../x.hfs:120` | Open a script at a line |
+| `--search=text` | Search all scripts |
+| `--sound=05016 [--uses=1]` | Select a sound, and list the scripts that play it |
+| `--sound-speaker="Player (Jack)"`, `--sound-level=01_HOUSE` | Filter the Sounds screen |
+| `--text=77 [--text-edit=words]` | Select a line on the Text screen, and save new words into it |
+| `--texture-file=Resources/Xbox/01_HOUSE.pc.xbd` | Open a file on the Textures screen |
+| `--model=01_HOUSE:5` | Open an object on the Models screen (`common:1` is the weapons) |
+| `--character=Policeman [--char-tab=4]` | Open a character on one of its tabs (0 Textures to 4 Spawns) |
+| `--logs=on\|windows\|copy` | Turn the game's log on, print Windows' reports, or print the crash report |
+| `--scroll=600` | Scroll the Home screen |
+
+**Levels**
+
+| Switch | Effect |
+|---|---|
+| `--level=01_house [--room=MORGUE]` | Open a level, and select the first room whose name contains the text |
+| `--prop=3.1231`, `--props=R31.0,R31.1` | Select a prop, item, room part or copy, or several |
+| `--textures=0`, `--lighting=1`, `--lightmaps=1`, `--objects=0`, `--wireframe=1`, `--markers=0`, `--collision=1` | Set the View options |
+| `--marker-back=1` | After a marker test move, put the marker back and print its state |
+| `--bookmark-test=1` | Keep a camera bookmark, look elsewhere, return and print whether the view matches |
+| `--menu-button=Add` | Open a toolbar menu and save its picture (`long-list`: a 300-item dropdown) |
+| `--test-add=dup\|spawn\|sound:<rel>\|player\|look\|path\|stored\|glance` | Run an Add menu item and confirm it |
+| `--test-add=shape:box` | Add a collision shape (box, cylinder, ramp, panel) and select it |
+| `--test-add=pick:4.62` | Add a copy of an object or item where the view looks |
+| `--test-add=spawn-open [--open-list=2]` | Open the Character Spawn dialog (or `sound-open`) and save its picture |
+| `--then=change\|dup\|remove\|removeall` | After `--test-add`, change, duplicate or remove the added item, or remove everything added |
+| `--refs-test=1\|undo` | Remove the selected prop, turning off the script lines that name it, then optionally undo |
+| `--map-strip=1`, `--map-test=1`, `--map-drag=DX,DY` | Test the map's controls, presets and resizing |
+| `--narrow-toolbar=1` | Show the toolbar as on a small screen |
+
+**Script editor**
+
+| Switch | Effect |
+|---|---|
+| `--diff-test=1\|revert` | With `--open`, change lines, print the changes from the game's script, and optionally put them back |
+| `--lint-test=1` | With `--open`, add one line per kind of mistake and print what the checker finds |
+| `--snippet-test=<i>,<line>` | With `--open`, insert safety snippet i around a line and print the result |
+
+## Related
+
+- [CONTRIBUTING.md](../CONTRIBUTING.md)
+- [Mod Studio overview](mod-studio.md)
+- [Credits](../CREDITS.md)

@@ -1,56 +1,43 @@
 # Game files
 
-This page maps the installed game folder, using the GOG build as the example. It gives no file contents, only what
-each part is for.
+> A map of the installed game folder: what each part is for and which tools read or change it.
 
-| Folder | Contents | Modding status |
+The examples are from the GOG build. This page describes the files; it reproduces none of their contents.
+
+| Folder | Contents | Tools |
 |---|---|---|
-| `Engine\` | `CoCMainWin32.exe` (the game) and the launcher. Also third-party DLLs and fixes, such as the widescreen and HD patches (`.asi` and `.ini`) | The built-in settings XML can be dumped and overridden with DCoTEHook (see below) |
-| `Scripts\` | 17 script bundles (`.bat`) | **Fully moddable with `dcotemod`** |
-| `Backgrounds\<LEVEL>\` | Level geometry: `NifExport.naf` / `.pc.naf`, `rooms.txt`, `PVS.txt`, `PLS.txt`, `trishapes.txt`, `textures.txt`, `banks.inf` and `Bank_*.h` | Read by `dcotemod level` (rooms and DDS textures to glTF and PNG) and the Levels screen; see [levels-and-objects.md](formats/levels-and-objects.md) |
-| `Resources\Xbox\` | Per-level packed data `<LEVEL>.xbd` and `<LEVEL>.pc.xbd`, plus `common.xbd`. These hold character models, textures and animations | Objects (props and skinned meshes in their bind pose) and their DDS textures are read by `dcotemod model` and the Levels screen. Animations are not decoded yet. sucklead's xbdsplit (unlicensed) shows the archives can be taken apart and rebuilt |
-| `Resources\PC\SHADERS` | 119 vertex and pixel shaders (`.vso`, `.pso`): Direct3D 9 bytecode with debug info | The exe loads them by name from `Resources\Pc\Shaders\`, so a shader in the mods folder should replace one. `dcotemod shader` lists, disassembles and changes them; see [shaders.md](formats/shaders.md) |
-| `Pc Sound\` | `SFX`, `Voice`, `Music` and `XACT`, as Ogg Vorbis | Replace files. See [sounds.md](sounds.md) |
-| `Development\` | AI data per level (`.AI1`, `.AI2`, `.AI3`), arm and camera animations (`.anm`, `.exd`), videos (`.wmv`) | `.AI1` starts with `IAVN` (NAVI stored backwards): navigation data. `.AI2` is a list of named entries (mostly `none`). The exe has a nav mesh (`m_pNavMesh`, nav cells, waypoints with a nav mesh index), but no `IAVN` is in the archives, so these may be editor copies. The `.anm` keys are bit packed. Unexplored |
-| `IoTables\` | 54 `.iot` tuning tables (camera, player, weapons, turrets, interface, sound) | The game's own are inside `common.xbd` and the levels' `.xbd`; 21 of these loose files are copies of them. Edited with `dcotemod table` and the Difficulty screen's Tuning Tables tab. See [io-tables.md](formats/io-tables.md) |
-| `MainMenu\`, `Fonts\` | Menu art (`.tga`) and fonts | Images can be replaced |
+| `Engine\` | `CoCMainWin32.exe` (the game), the launcher, DLLs and patches (`.asi`, `.ini`) | The 25 settings XMLs inside the exe: `dcotemod xml`, the Settings screen |
+| `Scripts\` | 17 script bundles (`.bat`) | Fully moddable: `dcotemod extract`, `build`, `install`. See [Script bundles](formats/script-bundle.md) |
+| `Backgrounds\<LEVEL>\` | Level geometry (`NifExport.naf`, `.pc.naf`) and room data (`rooms.txt`, `PVS.txt`, `PLS.txt`, `banks.inf`) | `dcotemod level`, the Levels screen. See [Levels and objects](formats/levels-and-objects.md) |
+| `Resources\Xbox\` | Per-level archives (`<LEVEL>.xbd`, `<LEVEL>.pc.xbd`) and `common.xbd`: props, characters, textures, text, collision, named objects | `dcotemod model`, `level`, `texture`, `text`, `table`. Animations are not decoded yet |
+| `Resources\PC\SHADERS\` | 119 vertex and pixel shaders (`.vso`, `.pso`) | `dcotemod shader`, the Shaders screen. See [Shaders](formats/shaders.md) |
+| `Pc Sound\` | `SFX`, `Voice`, `Music` and `XACT`, as Ogg Vorbis | `dcotemod sound`, the Sounds screen. See [Sounds](sounds.md) |
+| `IoTables\` | 54 loose tuning tables (`.iot`); 21 are copies of tables in `common.xbd` | `dcotemod table`. See [Tuning tables](formats/io-tables.md) |
+| `Development\` | AI data (`.AI1`, `.AI2`, `.AI3`), arm and camera animations (`.anm`), videos | Not read yet. See [Research notes](research.md#ai-navigation) |
+| `MainMenu\`, `Fonts\` | Menu art (`.tga`) and fonts | The main menu picture the game shows is a texture in `common.pc.xbd`; fonts are view only |
+| `mods\` | Created by the tools: files the game reads instead of its own | See [How mods reach the game](getting-started.md#how-mods-reach-the-game) |
 
 ## Levels and bundles
 
-One script bundle can serve several sub-levels. For example, `06_refinery.bat` holds the scripts for all of
-`06_REFINERY_PT1` to `PT5`. Their geometry is in separate `Backgrounds\` and `.xbd` files. Level names in
-`D_LoadLevel("…")` are the upper-case sub-level names.
+One script bundle can serve several sub-levels: `06_refinery.bat` holds the scripts for `06_REFINERY_PT1` to `PT5`,
+whose geometry is in separate `Backgrounds\` and `.xbd` files. `D_LoadLevel("...")` takes the upper-case sub-level
+name.
 
-## `.naf` files
+## The mods folder and DCoTEHook
 
-`NifExport.naf` appears to hold the level geometry and scene graph. The name suggests it was exported from NetImmerse
-`.nif` files, and a few `.NIF` files ship under `Development\`. sucklead's MIT-licensed **nafcheck** (copied in
-`third_party/sucklead/nafcheck`) is a checking tool for `.naf` files, and its source is the best reference for the
-format.
+The HD Patch's `CoCHD.asi` and sucklead's MIT-licensed
+[DCoTEHook](https://github.com/sucklead/DCoTEHook) both hook the game's file opening: when the same relative path
+exists under `<game>\mods`, the game loads that copy instead. Mods never overwrite the original files, and removing
+`mods` undoes them. The Vortex mod manager installs into the same folder (sucklead's Vortex extension needs
+DCoTEHook).
 
-## DCoTEHook and the `mods\` folder
+On its first run, DCoTEHook also writes the settings XMLs from the exe to `mods\Settings\` (such as `settings.xml`,
+`Weapons.xml`, `SoundData.xml` and `MusicData.xml`), and the game loads them from there. DCoTEHook is released on
+[Nexus Mods](https://www.nexusmods.com/callofcthulhudarkcornersoftheearth/mods/3); its README is in
+`third_party/sucklead/DCoTEHook/README.md`.
 
-sucklead's MIT-licensed **DCoTEHook** starts the game with a hook on its file-open calls. Before the game opens any
-file, the hook checks whether the same relative path exists under a `mods\` folder in the game directory, and if so
-loads that copy instead. With it:
+## Related
 
-- mods never overwrite the original files, and removing `mods\` undoes everything
-- the Vortex mod manager can manage mods (sucklead's Vortex extension needs DCoTEHook)
-- on first run it writes the XML settings built into the exe to `mods\Settings\`:
-  - `settings.xml`
-  - `LanguageRemap.xml`
-  - `Weapons.xml`
-  - `SoundData.xml`
-  - `PoolSizes.xml`
-  - `MythosRanking.xml`
-  - `MusicData.xml`
-
-  From then on the game loads them from there, so **weapon stats, sound data and pool sizes can be edited as plain
-  XML**.
-
-To set it up, follow the DCoTEHook README in `third_party/sucklead/DCoTEHook/README.md`. In short, it goes in
-`mods\Engine\`, and you start the game with `mods\Engine\DCoTEHook.exe`. It is released on
-[Nexus Mods](https://www.nexusmods.com/callofcthulhudarkcornersoftheearth/mods/3).
-
-`dcotemod install` writes into `Scripts\` directly, with a backup. It does not need DCoTEHook. A future option could
-install into `mods\Scripts\` instead; see [roadmap.md](roadmap.md).
+- [Getting started](getting-started.md)
+- [File formats](README.md#reference)
+- [Research notes](research.md)

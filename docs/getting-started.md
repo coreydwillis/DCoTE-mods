@@ -1,147 +1,154 @@
 # Getting started
 
-## What you need
+> Set up the tools, make your first mod, and see it in the game.
 
-- An installed copy of Call of Cthulhu: Dark Corners of the Earth for PC. GOG, Steam and retail copies all work.
-  The GOG and Steam builds have the same script files.
-- `dcotemod.exe`. To build it you need the [.NET 9 SDK](https://dotnet.microsoft.com/download). In the repository
-  root, run:
+DCoTE-mods has two programs. **DCoTE Mod Studio** (`DCoTEModStudio.exe`) is the app most people use. **`dcotemod`**
+(`dcotemod.exe`) is the command-line tool that does the work; the Studio runs it for every action, and you can also
+use it on its own. Both work on the copy of the game you own.
 
-  ```powershell
-  .\build.ps1
-  ```
+## Before you begin
 
-  The build writes `dist\dcotemod.exe`, a self-contained single-file exe, plus the license notices. Copy the `dist`
-  folder anywhere you like.
+You need:
 
-## The workflow
+- Windows 10 or 11.
+- Call of Cthulhu: Dark Corners of the Earth for PC (GOG, Steam or retail).
+- The [CoC DCoTE HD Patch](https://github.com/coreydwillis/CoC-DCotE-HD-Patch), installed into the game. Most
+  changes reach the game through the `mods` folder, which the patch makes the game read. See
+  [How mods reach the game](#how-mods-reach-the-game).
+- `DCoTEModStudio.exe` and `dcotemod.exe` in the same folder, from the latest
+  [release](https://github.com/coreydwillis/DCoTE-mods/releases). To build them from source, see
+  [Development](development.md#build-from-source).
 
-```
- game\Scripts\*.bat ──extract──▶ work\src\**\*.hfs ──(you edit)──▶ build ──▶ work\bat\*.bat ──install──▶ game\Scripts
-                                                                                               ▲
-                                                               game\Scripts\_dcotemod_original ┘ restore
-```
+> [!NOTE]
+> If the game is under `Program Files`, Windows may refuse writes to its folder. Start the Studio (or your terminal)
+> as administrator for installing scripts, replacing sounds and exporting mod packs.
 
-### 1. Find the game
+## Make your first mod in the Studio
+
+**1. Create a project**
+
+Open the Studio and select **File > New Project**. Name your mod and describe it. The project folder is created in
+`Documents\DCoTE-mods\projects`. If the game folder was not found, set it in **Project > Project Settings**.
+
+**2. Extract the scripts**
+
+Select **Extract Scripts** on the **Home** screen. The Studio unpacks and decompiles the level scripts into the
+project. This takes a minute or two and is needed once per project.
+
+**3. Make a change**
+
+Pick a screen from the title bar. For a quick first change, open **Logic > Difficulty**, choose the **Story** preset
+and select **Apply**. Other screens let you move props, replace sounds and textures, edit text and edit scripts.
+
+**4. Run the game**
+
+Select **Run** (F5). The Studio builds the changed scripts, installs them and starts the game.
+
+**5. Start a new game**
+
+Script changes, and moved or added props, show only in a new game. A saved game keeps the scripts and props it was
+saved with.
+
+**6. Share it**
+
+Select **Project > Export Mod Pack**. The pack appears on the HD Patch launcher's **Mods** tab. See
+[Mod packs](mod-packs.md).
+
+To put the game back as it shipped, select **Restore Originals** on **Home**. Your project keeps its changes, and
+**Put My Changes Back** returns them.
+
+## Make your first mod from the command line
+
+Run these from the folder that holds `dcotemod.exe`. Each command finds the game by itself; add
+`--game "<folder>"` if yours is somewhere else.
+
+**1. Check the game folder**
 
 ```powershell
 dcotemod game
 ```
 
-This prints the game folder that `dcotemod` will use. It looks in these places:
-
-1. the GOG registry entry
-2. the Steam libraries
-3. the usual install folders
-
-If it finds nothing, or finds the wrong copy, add `--game "D:\Games\Call of Cthulhu"` to any command.
-
-### 2. Extract
+**2. Extract the scripts into a work folder**
 
 ```powershell
 dcotemod extract --work work
 ```
 
-This command does the following:
-
-1. Splits each `Scripts\*.bat` bundle into its compiled scripts.
-2. Decompiles the scripts to source under `work\src\`.
-3. Records a hash of every source file, so `build` can later tell which files you changed.
-
-It takes a minute or two and writes about 5,400 source files. About 30 of them can't be decompiled. Those are
-listed in `work\.dcotemod\failures.txt`, and the game's own compiled versions of them are kept as they are.
-
-If `install` has already been run, extract reads the backed-up originals, not your modded bundles. Running extract
-again on a work folder that already exists needs `--force`, and `--force` throws away the edits in that folder.
-
-The work folder looks like this:
-
-| Folder | Contents |
-|---|---|
-| `src\scripts\<level>\...` | Level setup: the main level script, character setup, difficulty settings, and character behaviour scripts. |
-| `src\gamescripts\<level>\...` | Event scripts: triggers, spawns, cutscenes and puzzles. |
-| `bin\` | Compiled scripts. `build` overwrites the ones you change. |
-| `lists\<bundle>.lst` | Which scripts go into each bundle, in order. |
-| `isolated\<bundle>\` | Bundles whose copy of a shared script differs from the others. These get a separate `bin` and `src`. In the GOG and Steam builds this is only `06_refinery_explosion`, which was built with an older script compiler. |
-| `bat\` | The rebuilt bundles that `build` writes. |
-| `.dcotemod\` | Bookkeeping: hashes, the failure list and scratch files. |
-
-### 3. Edit
-
-Open any `.hfs` file under `work\src` in a text editor. The syntax is close to C; see [scripting.md](scripting.md).
-To find a script, search the source tree. Script file names say what they do, for example `spawn...`,
-`...startup.hfs` and `difficultysettings.hfs`.
+**3. Make a change**
 
 ```powershell
-dcotemod status --work work
+dcotemod tune preset story --work work
 ```
 
-This lists the scripts you have changed or added, and the bundle each one belongs to.
+Or edit any `.hfs` file under `work\src` in a text editor. See [The script language](scripting.md).
 
-### 4. Build
+**4. Build and install**
 
 ```powershell
 dcotemod build --work work
+dcotemod install --work work
 ```
 
-This command does the following:
-
-1. Recompiles each changed source file, and lists the bundles that contain it.
-2. Rebuilds every bundle into `work\bat\`.
-
-If a script doesn't compile, `build` prints the compiler's message and does not rebuild any bundle. The last good
-`.bin` of that script is kept.
-
-New `.hfs` files need to be added to a bundle: `--add-to 04_jail_break`. A script in a level folder is loaded only when
-that level's bundle holds it.
-
-### 5. Install, play, restore
+**5. Undo it**
 
 ```powershell
-dcotemod install --work work     # first run: copies the original bundles to Scripts\_dcotemod_original
-dcotemod restore                 # copies the originals back
+dcotemod restore
 ```
 
-Run these from an administrator terminal if the game is under `C:\Program Files (x86)`.
+See the [Command reference](commands.md) for every command.
 
-`install` copies all the bundles from `work\bat` into the game. Bundles you didn't change are identical to the
-originals, so copying them is harmless.
+## What extract writes
 
-Close the game before you install or restore. The engine reads a level's bundle when it loads that level, so a
-change shows up the next time the level loads, **but not when you load a save**.
+| Folder | Contents |
+|---|---|
+| `src\scripts\<level>\` | Level setup: the main level script, character setup, difficulty settings and character behaviour |
+| `src\gamescripts\<level>\` | Event scripts: triggers, spawns, cutscenes and puzzles |
+| `bin\` | Compiled scripts. `build` replaces the ones you change |
+| `lists\<bundle>.lst` | Which scripts go into each bundle, in order |
+| `isolated\<bundle>\` | Bundles whose copy of a shared script differs. Only `06_refinery_explosion`, built with an older compiler |
+| `bat\` | The rebuilt bundles that `build` writes |
+| `.dcotemod\` | Bookkeeping: hashes, the failure list and scratch files |
 
-A save (`Documents\Bethesda\Call of Cthulhu\<save>\Progress.Data`) holds the state of the scripts that were
-running, including their constants. So does the autosave at the start of a level, which is taken while the level
-setup scripts are still running. Loading such a save probably runs the saved copy, not your modded one. To test a
-change, start a new game, or reach the level from the previous one.
+About 5,400 scripts are extracted. About 30 can't be decompiled; they are listed in `.dcotemod\failures.txt` and
+kept as the game compiled them.
 
-## Checking the tool chain
+## How mods reach the game
+
+The game's own files are never changed, with one exception (sounds, below). Changes go into `<game>\mods`, a folder
+the HD Patch's `CoCHD.asi` makes the game read instead of its own files: when `<game>\mods\Scripts\01_house.bat`
+exists, the game loads it in place of `<game>\Scripts\01_house.bat`. sucklead's DCoTEHook works the same way, and
+the Vortex mod manager installs into the same folder.
+
+| Change | Where it goes |
+|---|---|
+| Scripts and difficulty values | `mods\Scripts`: the rebuilt bundles, written by **Install** |
+| Moved, copied and removed props, collision, use points, text | `mods\Resources\Xbox` and `mods\Backgrounds`: edited copies of the level files, written at once |
+| Textures | `mods\<the game file's path>`, written at once |
+| Tuning tables and shaders | `mods\Resources\Xbox\common.xbd` and `mods\Resources\PC\SHADERS`, written at once |
+| Sounds | `Pc Sound` itself, with the originals kept in `Pc Sound\_dcotemod_original` |
+| Settings XMLs | A mod pack: the launcher writes them to `mods\Settings` when you select **Play** |
+
+> [!IMPORTANT]
+> A save holds the state of the scripts that were running and where the props were. Loading a save shows the old
+> scripts and props. Start a new game, or reach the level from the previous one.
+
+Without the HD Patch or DCoTEHook, `dcotemod install` falls back to copying the bundles into `Scripts\`, after
+backing up the originals to `Scripts\_dcotemod_original`. The other kinds of change need the patch.
+
+## Check the tool chain
 
 ```powershell
 dcotemod verify
 ```
 
-This runs on a temporary copy of the scripts. It splits and rejoins every bundle, then checks that each result is
-byte-identical to the original. It also decompiles and recompiles every script and counts how many come out
-identical.
+`verify` works on a temporary copy. It splits and rejoins every bundle and checks each is byte-identical to the
+original, then decompiles and recompiles every script. On the GOG build, all 17 bundles rejoin byte-identical and
+about 5,260 of 5,380 scripts recompile byte-identical. A script you don't edit is never recompiled, so these numbers
+matter only for scripts you change.
 
-On the GOG build, the results are:
+## Related
 
-- **Bundles:** 17 of 17 rejoin byte-identical.
-- **Scripts:** of about 5,380, about 5,260 recompile byte-identical. About 100 more come out the same size but not
-  identical (usually because constants are ordered differently), and a handful differ. 19 don't decompile.
-
-A script you don't edit is never recompiled, so these numbers matter only for scripts you edit.
-
-## Low-level commands
-
-You can also run the sucklead tools one at a time:
-
-- `unbatch`
-- `batch`
-- `decompile`
-- `compile`
-- `disasm`
-- `functions`
-
-See [commands.md](commands.md).
+- [Mod Studio overview](mod-studio.md)
+- [Command reference](commands.md)
+- [Mod packs](mod-packs.md)
+- [HD Patch and launcher](https://github.com/coreydwillis/CoC-DCotE-HD-Patch)

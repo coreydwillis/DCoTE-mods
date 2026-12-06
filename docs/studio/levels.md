@@ -1,0 +1,162 @@
+# Levels
+
+> View any level in 3D, lit as in the game, and change it: move, copy and remove props, add characters and sounds,
+> and edit collision.
+
+Open **World > Levels** and pick a level. It is converted on first use (about ten seconds) and cached in the project.
+
+> [!IMPORTANT]
+> Moved, copied, removed and added things show only in a **new game**. A saved game keeps where the level's props
+> were.
+
+## Move around
+
+| Action | Control |
+|---|---|
+| Fly | Hold the right mouse button, then W A S D to move and Q E to go down and up |
+| Orbit | Middle mouse button |
+| Pan | Shift + middle mouse button |
+| Zoom | Mouse wheel |
+| Frame the selection | F |
+| Keep a view (bookmark) | Ctrl+1 to Ctrl+9 |
+| Return to a bookmark | 1 to 9 |
+
+Each level opens where you last looked from.
+
+**The tree** lists the rooms and the objects with their items. Tick a row to show or hide it; select it and choose
+**Isolate** to see it alone; tick **Moved** to list only what you changed.
+
+**The View menu** turns textures, baked lighting, lightmaps, untextured surfaces, wireframe, script markers and
+collision on or off. **Quality** (Full, Balanced, Fast, Fastest) and the **FPS Counter** help on slower PCs.
+
+**The map** shows the level from above. Click an item to select it, double-click to go there, use the wheel to zoom
+and drag to pan. Drag its inner corner or edges to resize it. **View > Map** has corner and size presets.
+
+Props carry the game's names where the level has them (doors, pickups, save points, physics props), and an unnamed
+object says what it holds. A named prop's Inspector has **Find NAME in Scripts**.
+
+## Move, turn and scale props
+
+1. Select a prop in the view, on the map or in the tree. Ctrl+click or Shift+click selects several.
+2. Choose a tool: **Q** select, **W** move, **E** turn, **R** scale.
+3. Drag a handle: an arrow moves along an axis, the yellow square slides over the floor, the ring turns, a cube
+   scales. Hold Ctrl, or turn on **Snap**, for steps of 10 cm, 15 degrees and 0.1.
+
+You can also type exact values in the bar under the view or in the Inspector: the move along X, Y and Z (up) in
+metres, the turn, tilt and roll in degrees, and the scale.
+
+| Command | What it does |
+|---|---|
+| **Undo** (Ctrl+Z), **Redo** (Ctrl+Shift+Z) | Each drag or typed value is one step |
+| **Put Back** | Returns the selected props to where the game has them |
+| **Props > Put Back Everything in This Level...** | Returns everything in the level. **Put Back All Props and Parts...** and **Put Back All Script Markers...** return only those |
+| **Duplicate** (Ctrl+D) | Copies the selected object or item 1 m along X. Copies are listed in green with **(1)**, **(2)** and so on |
+| **Remove** (Delete) | Takes the selection out of the level, with its collision. Removed things are listed in red; **Bring Back** returns them |
+| **Add > Object from This Level Here...** | Copies any object or item of the level to where the view is looking |
+
+Rooms come apart too: a room lists its parts (a fence, a rock), and an item that draws several things lists its
+pieces. Both move like props.
+
+Each change is saved at once into the edited copy of the level in the `mods` folder. Moved things show amber, copies
+green and removed things red. A copy has no collision of its own.
+
+> [!TIP]
+> When the level's scripts name something you remove (a door they open, an item they give), the Studio lists those
+> lines and offers to turn off the ones that only act on it. See
+> [Removing an object from a level](../safety.md#removing-an-object-from-a-level).
+
+## Add to a level
+
+The **Add** menu puts something where you are looking and writes the scripts for it in the project.
+
+| Item | What it adds |
+|---|---|
+| **Character Spawn Here...** | A character, with a name, a behaviour copied from one of the level's start scripts, and a weapon. Lines that would change the story are left out of the copy |
+| **Positional Sound Here...** | A sound played at this point, with its range and volume |
+| **Player Teleport Here...**, **Player Looks Here...** | Moves the player here, or turns the view to this point |
+| **Walk-to Point Here...** | A character walks or runs to this point |
+| **Named Point Here...**, **Glance Point Here...** | A point stored for other scripts, or one that draws the player's eye |
+| **Use Point Here** | A spot the player can use, running one of the level's use scripts or a new one (experimental) |
+| **Collision Box Here** (Cylinder, Ramp, Panel) | A collision shape. See [Collision](#collision) |
+| **Object from This Level Here...** | A copy of any object or item of the level |
+
+Each addition runs **when the level starts** or **when a script you pick runs**, after an optional delay. Select its
+marker to change its settings under **Added by You** in the Inspector. **Duplicate** makes another, **Remove** takes it
+out with its scripts, and **Props > Remove All Added...** removes everything you added. Added scripts are built into
+the level's bundle and go into mod packs.
+
+## Collision
+
+**View > Collision** draws the level's collision as green lines. Where there are none, nothing stops the player.
+
+| Command | What it does |
+|---|---|
+| **Collision > Save Collision as OBJ...** | Writes the triangles as an OBJ in metres, Z up (in Blender, set Up Axis to Z and Forward Axis to Y) |
+| **Collision > Import Collision OBJ...** | Brings your edited OBJ back. Moving corners keeps the game's search tree; adding or removing triangles builds a new one (experimental) |
+| **Collision > Use the Game's Collision** | Drops your collision, shapes and moved pieces |
+| **Add > Collision Box Here** (Cylinder, Ramp, Panel) | A simple solid you drag and size like a prop |
+
+**Loose pieces.** With collision shown, the tree's **Collision** group lists your shapes and the game's loose
+pieces: collision that lies on nothing drawn, such as invisible walls and blockers. Move, turn or remove them like
+props.
+
+**Collision follows moved things.** When you move a prop, item, piece or room part, the collision triangles on it
+move too. Once you import your own collision, it is used as it is.
+
+Mod packs carry collision as changes (the game's triangles removed and yours added), never the game's own data.
+
+## Script markers
+
+The Levels screen shows a marker at every point the level's scripts make with `MakePoint(x, y, z)`, coloured by what
+the script does with it.
+
+| Marker | Colour | The point is used to |
+|---|---|---|
+| **Player** | Green, standing | Place or move the player |
+| **Characters placed** | Red, standing | Place a character (spawn points) |
+| **Characters walk to** | Orange | Send a character there |
+| **Sounds** | Blue | Play a sound or line there |
+| **Looked at** | Yellow | Turn a character or the camera toward it |
+| **Named points** | Purple | Store it under a name for other scripts |
+| **Gunfire** | Pink | Aim or fire scripted shots |
+| **Distance checks** | Teal | Measure how far someone is from it |
+| **Pushes** | Peach | Aim a push on the player or an object |
+| **Point maths** | Blue-grey | Feed into another point calculation |
+| **Other points** | Grey | Anything else |
+| **Unused** | Grey | Nothing: the script never reads the point |
+| **Use points** | Lime | A spot the player can use (from the level file, not a script) |
+
+Select a marker to see its point and the script lines that use it, each a button that opens the script there. Drag a
+marker, or type new numbers in the Inspector, to move the point: the `MakePoint` numbers in the script change with
+it. **Put Back** returns it.
+
+Each marker has its own name, such as "Walks here: Guard 1". About 730 of the 4,860 points in the game's scripts are
+unused: moving them changes nothing.
+
+## Use points
+
+Use points are the 1,706 spots where the player can press use: comments on a statue, buttons, notes and two save
+menus. They come from the level file (`dcotemod level uses`), each with the script it runs.
+
+- A use point moves with the item or room part it stands on (shown as **Moves with** in the Inspector). Removing that
+  thing turns the use point off.
+- You can also drag a use point on its own, **Turn Off** it, and put it back.
+- **Add > Use Point Here** adds a new one (experimental). Mod packs carry added use points.
+
+## Save points
+
+The Elder Signs the player saves at are listed as **Save Point** items. Moving one moves the save point with it. A
+copy of an Elder Sign becomes a new save point, named after the original with `_C<k>` added. Not yet checked in the
+game.
+
+## Export
+
+**Export glTF** saves the level as a `.glb` for Blender. The file holds the game's art: keep it on your own computer.
+
+## Related
+
+- [Models and characters](models-and-characters.md)
+- [Making scripts safe to change](../safety.md)
+- [Characters and spawning](../characters-and-spawning.md)
+- [Level formats](../formats/levels-and-objects.md)
+- [`dcotemod level` and `dcotemod model`](../commands.md#levels-and-models)

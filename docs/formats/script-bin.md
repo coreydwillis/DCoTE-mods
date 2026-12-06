@@ -1,5 +1,7 @@
 # Compiled scripts (`.bin`)
 
+> The layout of a compiled script: a small program for the game's stack-based script VM.
+
 Each script in a [bundle](script-bundle.md) is a small program for the game's stack-based script VM. sucklead worked
 out this format; their decompiler and compiler (DCoTETools) implement it. This page describes it independently.
 
@@ -113,3 +115,9 @@ dcotemod disasm work\bin\gamescripts\<level>\<script>.bin
 
 This prints the header, every value (decoded) and every opcode, with function names filled in from the function
 table.
+
+## Related
+
+- [Script bundles (.bat)](script-bundle.md)
+- [The script language](../scripting.md)
+- [Command reference: inspection](../commands.md#inspection)

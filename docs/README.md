@@ -1,29 +1,58 @@
 # DCoTE-mods documentation
 
-- [Getting started](getting-started.md)
-- [DCoTE Mod Studio (the app)](mod-studio.md)
-- [Command reference](commands.md)
-- [Game files](game-files.md)
-- Formats
+> Guides and reference for modding Call of Cthulhu: Dark Corners of the Earth with DCoTE Mod Studio and the
+> `dcotemod` command-line tool.
+
+New here? Start with [Getting started](getting-started.md). To play mods rather than make them, install the
+[HD Patch and launcher](https://github.com/coreydwillis/CoC-DCotE-HD-Patch) and use its **Mods** tab.
+
+## Get started
+
+- [Getting started](getting-started.md): install the tools, make a project and see your first change in the game.
+- [How mods reach the game](getting-started.md#how-mods-reach-the-game): the `mods` folder, the HD Patch, and why
+  some changes need a new game.
+
+## DCoTE Mod Studio
+
+- [Mod Studio overview](mod-studio.md): the window, menus, projects, Explore mode and settings.
+- [Levels](studio/levels.md): view levels in 3D; move, copy and remove props; add characters, sounds and collision.
+- [Models and characters](studio/models-and-characters.md): every object and character, with their textures, voice
+  lines and spawns.
+- [Textures, sounds, text and shaders](studio/media.md): replace pictures and sounds, edit text, change shaders.
+- [Scripts](studio/scripts.md): the script editor, its checker and its snippets.
+- [Settings, difficulty and logs](studio/logic.md): game settings, difficulty values, tuning tables and crash
+  reports.
+
+## Guides
+
+- [The script language](scripting.md): the syntax of the game's scripts and how they run.
+- [Making scripts safe to change](safety.md): guard scripts against killed characters and removed objects.
+- [Difficulty](difficulty.md): where difficulty is decided and how to tune it.
+- [Characters and spawning](characters-and-spawning.md): how levels create enemies, and how to add more.
+- [Sounds](sounds.md): find, replace and convert sounds.
+- [Mod packs](mod-packs.md): share your mod, and the pack format the launcher reads.
+
+## Reference
+
+- [Command reference](commands.md): every `dcotemod` command and option.
+- [Game files](game-files.md): what is in the game folder and what each part is for.
+- [Sound catalog](sound-catalog/README.md): every sound file, with what is known about it.
+- File formats:
   - [Script bundles (.bat)](formats/script-bundle.md)
   - [Compiled scripts (.bin)](formats/script-bin.md)
   - [Levels and objects (.naf, .xbd)](formats/levels-and-objects.md)
   - [Text tables (LNGC, LNGL)](formats/language-tables.md)
   - [Tuning tables (.iot)](formats/io-tables.md)
   - [Shaders (.vso, .pso)](formats/shaders.md)
-- [The script language](scripting.md)
-- [Making scripts safe to change](safety.md)
-- [Characters and spawning](characters-and-spawning.md)
-- [Difficulty](difficulty.md)
-- [Sounds](sounds.md)
-  - [Sound catalog](sound-catalog/README.md)
-- [Roadmap](roadmap.md)
-- [Roadmap](roadmap.md#feature-feasibility): what works, and what is known about level editing, hit boxes, animations
 
-## Ground rules for contributions
+## Project
 
-- **No game content.** Don't commit files from the game, decompiled game scripts, converted models or textures, or
-  long extracts from them. Writing about how the game works is fine. Short identifiers are fine too: function names,
-  global names, file names and numbers. Examples should be your own code.
-- **Respect licenses.** Code from other projects comes in only under a license that allows it, with its notice kept.
-  See [CREDITS.md](../CREDITS.md).
+- [Roadmap](roadmap.md): what works, what still needs checking in the game, and what comes next.
+- [Research notes](research.md): what is known about the game's data for features not built yet.
+- [Development](development.md): build from source, the repository layout and the contribution rules.
+- [Credits](../CREDITS.md): attribution and license notices.
+
+## Related
+
+- [CoC DCoTE HD Patch](https://github.com/coreydwillis/CoC-DCotE-HD-Patch): the patch and launcher that load mods
+  from the `mods` folder and apply mod packs.

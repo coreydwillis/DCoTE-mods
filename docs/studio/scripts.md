@@ -1,0 +1,61 @@
+# Scripts
+
+> Edit the level scripts in a code editor that knows the game's functions, marks your changes and catches the
+> mistakes the compiler misses.
+
+Open **Logic > Scripts**. The **FileSystem** dock lists the extracted scripts; `*` marks a changed one. Several
+scripts can be open at once, as in Godot's script editor.
+
+## Edit
+
+| Action | Shortcut |
+|---|---|
+| Complete a function name | Ctrl+Space |
+| Find, Replace | Ctrl+F, Ctrl+R |
+| Find in Files | Ctrl+Shift+F |
+| Go to Line | Ctrl+L |
+| Toggle comment | Ctrl+K |
+| Next Problem, Previous Problem | F8, Shift+F8 |
+| Next Change, Previous Change | Alt+F5, Shift+Alt+F5 |
+
+**The bar under the code** knows what the caret's line refers to and links to it: a point (show it in its level), a
+sound (play it, open it in Sounds, or pick another from a searchable list), a character, a script, or a line of text
+(**Edit Words** changes the text through the text tables).
+
+## Your changes
+
+Lines that differ from the game's script are marked beside the line numbers: green for added lines, blue for changed
+lines and a red wedge where lines were removed. Click a mark to see the game's lines there, with **Put Back the Game's
+Lines**. The count of changes is in the bar under the code.
+
+## The checker
+
+The compiler accepts most mistakes without a word and builds a script that misbehaves in the game. The editor checks
+as you type and underlines problems: red for errors, amber for warnings, with a dot beside the line number. It
+catches a missing `;`, undeclared names, unknown functions, wrong argument counts, `=` in an `if` and more.
+
+See [The script checker](../safety.md#the-script-checker) for the full list. Turn it off in **Editor Settings >
+Scripts and Media > Check for Mistakes**.
+
+## Snippets
+
+| Command | What it puts around the selected lines |
+|---|---|
+| **Edit > Insert Safety Check** | A check: only if a character is alive, only if a door is open, once only, a wait with a time limit. See [Snippets](../safety.md#snippets-in-the-mod-studio) |
+| **Edit > Insert Camera Shot** | A first-person shot: control taken away, the view turned to a point and zoomed, then given back. See [Cameras and cutscenes](../scripting.md#cameras-and-cutscenes) |
+
+Each insert is one undo step.
+
+## Build and install
+
+Select **Build** (Alt+B) to compile the changed scripts, or **Run** (F5) to build, install and start the game. A
+script that does not compile stops the build, and the compiler's message appears in **Output**.
+
+> [!IMPORTANT]
+> Script changes show only in a new game. A saved game keeps the scripts it was saved with.
+
+## Related
+
+- [The script language](../scripting.md)
+- [Making scripts safe to change](../safety.md)
+- [Script bundles](../formats/script-bundle.md)

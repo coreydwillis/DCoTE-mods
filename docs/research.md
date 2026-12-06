@@ -1,0 +1,158 @@
+# Research notes
+
+> What is known about the game's data for features that are not built, or not finished, yet.
+
+These notes record what was checked, what is a guess, and how hard each feature looks. Everything was checked on the
+GOG build. For the built features and their status, see the [Roadmap](roadmap.md).
+
+## Where things are
+
+A level's `Resources\Xbox\<LEVEL>.xbd` is a chunk archive (see
+[Levels and objects](formats/levels-and-objects.md)). In `01_HOUSE.xbd`:
+
+| Chunk | Size | What it is | Status |
+|---|---|---|---|
+| `RESL` | 12.9 MB | Resource list: tuning tables, and probably the animations | Partly read |
+| `DYNL` | 1.0 MB | The props: node trees and meshes | Read and written |
+| `LNGL` | 57 KB | The level's text | Read and written |
+| `CHAR` | 444 KB | The characters: skeletons and skinned meshes | Read |
+| `DOBS` | 346 KB | Named dynamic objects: doors, triggers, use points, save points, glows | Names, kinds and nodes read; use and save points written |
+| `PHYS` | 141 KB | The collision mesh | Read and written |
+
+The rooms, walls and floors are in `Backgrounds\<LEVEL>\NifExport.naf` and `.pc.naf`, with `PVS.txt` and `PLS.txt`
+(which rooms see and light each other), `rooms.txt` and `banks.inf`.
+
+## Feasibility
+
+| Feature | Feasibility | Next step |
+|---|---|---|
+| Animations | Hard: the keys are not found yet | Follow the pairs at the end of each `CHAR` character into `RESL` |
+| Rebuilding baked lighting | Possible in stages; stage 1 is built | Point lights at the lamps' glows, fitted to the bake |
+| Copying room parts | Needs new shapes written into `NifExport.naf` | Write a copied shape and its vertex bank |
+| Cameras | Possible with scripts today | A camera marker and path editor in Levels that writes script calls |
+| Hit boxes | Possibly, by editing values in place | Enlarge one bone record in `CHAR` and test shots |
+| AI navigation | Unknown | Find the nav mesh the exe uses |
+| Resource lists (`RESL`, `RESC`) | Partly: typed sections after a header of counts | Decode the header's counts |
+| Editing walls and floors | Not realistic in place | Would need a level compiler |
+| New areas | Very hard | Geometry, navigation and packed data together |
+
+## Animations
+
+Characters show in their rest pose. What is known:
+
+- **Skeletons** are read: each `CHAR` character has its bones (a parent and a bind matrix) and 24-byte records per
+  bone that look like hit capsules.
+- **Skinning** is right for every character and animated prop. A skinned shape is drawn in ranges, each with a
+  palette of bone ids, and a vertex's bone byte is a slot in its range's palette.
+- **`RESL`** starts with u32 5, 64, 50 and 897 and is mostly unnamed data. Its few names are effects (`RS_STEAM`,
+  `RS_BLOOD`) and rare animation names, so animations are reached by number, most likely through the pairs of u32 at
+  the end of each character.
+- **Other animation data:** `Development\*.anm` (the player's arms and camera, bit-packed keys), and keyframed doors
+  and scenery in `DOBS` (`KFANIMDOOR`, `SCENERYMORPH`).
+
+**Plan:**
+
+1. Follow a character's pairs into `RESL`. A block whose size is a multiple of the bone count, with values from -1 to
+   1 in fours, is quaternion keys.
+2. Find the time base by matching one animation's length to the game.
+3. Play it in the Models screen with Godot's `Skeleton3D` and an `Animation` track per bone.
+4. Export it to glTF with the model.
+
+## Baked lighting
+
+A level's light and shadow are baked in two places: every level vertex has a colour (RGBA at half brightness), and
+many texture sets add a lightmap (21 lightmaps in `01_HOUSE`, as DXT textures in `NifExport.pc.naf`). Both can be
+rewritten in place.
+
+1. **Contact shadows (built).** Each moved item, copy and room part has a footprint. Its old place is lifted to the
+   light of the floor around it; its new place is darkened inside the outline with a soft edge. Lightmapped surfaces
+   are shaded in the lightmap only, others in their vertex colours. Only changed 4x4 blocks are encoded again, and
+   every write starts from the game's data, so resetting the moves removes it. Not yet checked in the game.
+2. **Lights fitted from the bake.** Every lamp has a glow: a `CORONA` object in `DOBS` (2,243 in the game) on a
+   `DYNL` node, with its size and brightness. A point light at each glow, fitted to the baked colours around it, gives
+   real places to start from. Windows and the moon have no glow and need fitting from the bake alone.
+3. **Rebaking.** Trace those lights against the rooms and moved props, and write new vertex colours and lightmaps.
+
+## Save points
+
+The save symbols are `ELDERSIGN` objects in `DOBS`: 58 in the game. Each names its `DYNL` node (the node above the
+symbol), how near the player must be (80 to 200 cm) and the place name the save list shows. The save logic is the
+object, not a script.
+
+- **Moving a save point** moves its symbol and the node above it. Built.
+- **A new save point** is a copied symbol: the level's copy gets a new `ELDERSIGN` record, `<NAME>_C<k>`. Built, not
+  yet checked in the game.
+- **Today**, a use point or script that calls `D_SaveMenu()` opens the save menu anywhere.
+
+## Use points
+
+A use point is a `DOBS` object (kind 22): a name, a place and the script to run when the player presses use (event
+1). The game has 1,890 event 1 hooks, 401 of them the player's spoken comments. Trigger volumes run scripts the same
+way (events 3 and 6: entering and leaving).
+
+A use point has no `DYNL` node, so dcotemod links it to the smallest item or room part (up to 5 m across) whose box
+holds it, within 30 cm. 117 of the 141 in `01_HOUSE` stand on one.
+
+A new use point is a new name in the table and a copy of one of the level's use point records with the new place and
+script. `DOBS` grows; nothing else in the archive points into it.
+
+**Next:** check in the game that moved and added use points work, and that older saves still load. Then decode the
+other events and the trigger volumes' shapes, to add new triggers the same way.
+
+## Tuning tables and shaders
+
+- **Tuning tables:** 148 in `common.xbd`'s `RESC`, and each level's in its `RESL`. 21 match loose `IoTables` files,
+  which name them. To name more: their sizes and ranges, and the exe's uses (`m_pDamageTable`, the arm stamina
+  tables). The levels' tables are named in `DOBS` (kind 75 is a camera shake with four tables), once the lookup from a
+  name to a table is found. See [Tuning tables](formats/io-tables.md).
+- **Shaders:** the exe loads them by name from `Resources\Pc\Shaders\`. Effects that take their strength from
+  constants the game sets while running (the sepia blend's `c7`) need those values found in the exe. See
+  [Shaders](formats/shaders.md).
+
+## AI navigation
+
+`Development\<LEVEL>.AI1` starts with `IAVN` (NAVI) and holds float points; `.AI2` lists named entries, mostly
+`none`. The exe has a nav mesh with cells and waypoints, and asserts when a character stands outside it. No archive
+contains `IAVN`, so the game's copy is elsewhere or in another form. Finding it would let Levels show where
+characters can walk, and let characters walk around added props.
+
+## Cameras
+
+No script function places a free camera. Cutscenes are animations stored in the level's `.xbd` and played by name
+(`D_PlayDobCutScene`, 324 calls over 84 names). Scripted moments in the player's own view use `D_SetInputMode`,
+`D_PlayerLookAtPoint` and `D_SetFovOverride`, which **Edit > Insert Camera Shot** writes. Placing and animating
+cameras needs the `.anm` and cutscene animations decoded. The plan: camera markers in Levels with a preview, a path
+of keys with times, written as the calls a cutscene script uses.
+
+## Copying room parts
+
+Props are copied by adding a `DYNL` record that draws the same shapes elsewhere. Room parts are shapes of a room in
+`NifExport.naf`, with their own vertex banks and lightmaps. A copy means writing a new shape into the room it lands
+in. Until then, copy a similar prop with **Add > Object from This Level Here**.
+
+## Hit boxes
+
+Level collision is `PHYS` (see [Collision](formats/levels-and-objects.md#collision-phys)). Characters have 24-byte
+records per bone in `CHAR` (a node id and five floats) that look like hit capsules or ragdoll sizes. Enlarging one and
+checking whether shots hit more easily would confirm it.
+
+## How the game loads modded files
+
+The HD Patch redirects files the game opens as `..\X` to `<game>\mods\X` by hooking the exe's `CreateFileA` and
+`GetFileAttributesA`. Pictures loaded through `D3DXCreateTextureFromFile(Ex)A` are opened by `d3dx9_28.dll` itself,
+so the patch hooks those calls too. Any other file type that does not change in the game may be loaded by another DLL
+the same way: check its imports first.
+
+## Other projects
+
+| Project | License | Use here |
+|---|---|---|
+| sucklead's DCoTETools | MIT | The script tool chain, used and credited |
+| sucklead's xbdsplit, DCoTEPatch, DCoTETex, DCoTEIDE | None | Linked only; no code copied |
+| Trololp's [COC_DCoTE_export](https://github.com/Trololp/COC_DCoTE_export) | None | Reference for the level and object formats |
+
+## Related
+
+- [Roadmap](roadmap.md)
+- [Game files](game-files.md)
+- [File formats](README.md#reference)

@@ -1,0 +1,79 @@
+# Settings, difficulty and logs
+
+> The Logic screens change how the game plays and help you find out why it crashed.
+
+## Settings
+
+**Logic > Settings** lists the 25 settings XMLs built into the game's exe: about 5,000 values, such as weapon
+damage, magazine sizes, ammo capacity, pickups, AI health, senses and speeds, and god mode.
+
+1. Find a value. **Game Value** shows the original.
+2. Edit it in the **Value** column.
+3. Export a mod pack to use it in the game.
+
+Changes are kept in the project's `settings.json`. They reach the game only through a [mod pack](../mod-packs.md),
+because the XMLs live inside the exe.
+
+## Difficulty
+
+**Logic > Difficulty** has two tabs.
+
+### Difficulty Values
+
+The values in the shared scripts that decide how hard the game is: the player's damage on each difficulty, the steps
+each difficulty adds to enemies, each enemy class's health, aim, dodging and courage, and the AI's senses.
+
+1. Pick a **Preset** and select **Apply**, or edit values one by one. **Game Value** shows the original.
+2. **Build** and **Install**, or export a mod pack.
+
+| Preset | What it does |
+|---|---|
+| Default | The game's own values |
+| Story | Half the damage to the player; enemies have 25% less health and aim worse |
+| Mythos+ | Twice the damage on Mythos, and twice the difficulty steps |
+| Glass cannon | Three times the damage to the player, half the enemy health |
+| Sharp senses | Enemies see and hear further, search longer and alert more friends |
+
+See [Difficulty](../difficulty.md) for what the values mean.
+
+### Tuning Tables
+
+The curves the game reads numbers through: fall damage, recoil, aiming, arm sway, gamma and camera shakes.
+
+1. Pick a table to see the game's curve and yours on a graph. Hover for the value at a point.
+2. Set **Scale** and **Add**, or type **Points** (`input:output`). Click the graph to add a point.
+3. Select **Apply**. **Reset** puts the game's table back.
+
+The change is written to the `mods` folder at once, and mod packs carry it. Not yet checked in the game. See
+[Tuning tables](../formats/io-tables.md).
+
+## Logs
+
+**Logic > Logs** reads the game's log live while it runs.
+
+**Before you begin.** The HD Patch writes the log to `Engine\scripts\CoCHD.log` when `[Debug] Log=1` is set in
+`CoCHD.ini`. Select **Turn On Logging** to set it.
+
+| View | What it shows |
+|---|---|
+| **Everything** | The whole log |
+| **Script Trace** | The scripts as they start |
+| **Mod Files** | The files the game read from the `mods` folder |
+| **HD Patch** | The patch's own lines |
+| **Crash Report** | What went wrong, when the game crashed |
+
+**Crash reports.** After a crash, a report sits at the top: the exception and where it happened (the game, the HD
+Patch, the graphics driver or the sound library), the scripts that ran last with the ones your project changed
+marked, the files read from the `mods` folder last, and where to look first. **Copy** puts it on the clipboard for a
+bug report.
+
+- The Studio keeps a copy of each run (the last 30). Only the open project's runs are listed; **All Runs** shows the
+  rest.
+- **Windows Reports** lists the crashes Windows recorded for the game, for a crash the log missed.
+- Double-click a line that names a script to open it.
+
+## Related
+
+- [Difficulty](../difficulty.md)
+- [Mod packs](../mod-packs.md#settings)
+- [`dcotemod xml`, `tune` and `table`](../commands.md#settings-xmls)
