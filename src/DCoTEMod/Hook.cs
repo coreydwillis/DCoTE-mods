@@ -23,10 +23,11 @@ namespace DCoTEMods
 
         private static string Short(Version v) => v.ToString(3);
 
-        public enum State { NoBundled, Missing, Older, Current, Newer }
+        public enum State { NoBundled, Missing, Older, Current, Newer, OtherBuild }
 
-        /// <summary>How the game's hook compares with the bundled one. A hook of the same version but other bytes (a
-        /// build between releases) counts as older: the bundled one is the reference.</summary>
+        /// <summary>How the game's hook compares with the bundled one. A hook of the same version but other bytes is
+        /// another build of that version (the bundled one is whatever the launcher repository last built): it is kept,
+        /// and only hook --install replaces it.</summary>
         public static (State State, string Text) Check(string game)
         {
             string mine = Bundled("CoCHD.asi"), theirs = Path.Combine(game, Asi);
@@ -37,17 +38,21 @@ namespace DCoTEMods
                                        $"dcotemod hook --install puts in version {Short(VersionOf(mine))}.");
             Version a = VersionOf(theirs), b = VersionOf(mine);
             if (a > b) return (State.Newer, $"The game's hook {Short(a)} is newer than this dcotemod's {Short(b)}: kept.");
-            if (a < b || !File.ReadAllBytes(theirs).AsSpan().SequenceEqual(File.ReadAllBytes(mine)))
-                return (State.Older, $"The game's hook {Short(a)} is older than this dcotemod's {Short(b)}" + (a == b ? " (an earlier build)" : "") + ".");
+            if (a < b)
+                return (State.Older, $"The game's hook {Short(a)} is older than this dcotemod's {Short(b)}.");
+            if (!File.ReadAllBytes(theirs).AsSpan().SequenceEqual(File.ReadAllBytes(mine)))
+                return (State.OtherBuild, $"The game's hook is version {Short(a)}, another build of the same version as this dcotemod's: kept. " +
+                                          "dcotemod hook --install replaces it.");
             return (State.Current, $"The game's hook is current ({Short(a)}).");
         }
 
         /// <summary>Installs the bundled hook when the game's is older, or missing when missing is true (and the ASI
-        /// loader when the game has none). The old one is kept as CoCHD.asi.bak. Returns what was done, or null.</summary>
-        public static string Update(string game, bool missing)
+        /// loader when the game has none). explicit (hook --install): another build of the same version too. The old
+        /// one is kept as CoCHD.asi.bak. Returns what was done, or null.</summary>
+        public static string Update(string game, bool missing, bool explicitly = false)
         {
             var (state, _) = Check(game);
-            if (state != State.Older && !(missing && state == State.Missing)) return null;
+            if (state != State.Older && !(missing && state == State.Missing) && !(explicitly && state == State.OtherBuild)) return null;
             string theirs = Path.Combine(game, Asi), loader = Path.Combine(game, Loader);
             string was = File.Exists(theirs) ? Short(VersionOf(theirs)) : null;
             try
@@ -78,7 +83,7 @@ namespace DCoTEMods
             string game = Game.Locate(opts);
             if (opts.Flag("install"))
             {
-                string done = Update(game, true);
+                string done = Update(game, true, true);
                 Console.WriteLine(done ?? Check(game).Text);
                 return 0;
             }
