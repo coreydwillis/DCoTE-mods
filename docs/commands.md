@@ -40,7 +40,8 @@ Run `dcotemod help` for a summary in the terminal.
 | `dcotemod build [--add-to <bundle>]` | Compiles changed scripts and rebuilds all bundles into `work\bat`. `--add-to` adds new scripts to that bundle |
 | `dcotemod install` | Copies the rebuilt bundles that differ from the game's into `<game>\mods\Scripts`. Without the Complete Launcher or DCoTEHook, backs up the originals to `Scripts\_dcotemod_original` and copies into `Scripts\` |
 | `dcotemod restore` | Removes the installed bundles, or copies the backed-up originals back |
-| `dcotemod run` | Starts the game the way the Complete Launcher does |
+| `dcotemod run` | Starts the game the way the Complete Launcher does. An older game hook is updated first (see `dcotemod hook`) |
+| `dcotemod hook [--install]` | Says how the game hook (`Engine\scripts\CoCHD.asi`, which makes the game read the mods folder) compares with the one dcotemod carries in `hook\`. `--install` updates an older one, or puts it in, with the ASI loader, when the game has none. A newer one is kept |
 | `dcotemod verify` | Round-trip test of the tool chain on a temporary copy of the scripts |
 | `dcotemod safety [--levels L,M] [--skip a.hfs,b.hfs] [--dry-run]` | Adds character checks to every extracted script. See [A stability pack](#a-stability-pack) |
 

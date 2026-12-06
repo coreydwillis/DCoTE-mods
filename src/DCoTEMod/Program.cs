@@ -26,6 +26,7 @@ namespace DCoTEMods
                 {
                     case "game": return Commands.Game(opts);
                     case "run": return Commands.Run(opts);
+                    case "hook": return Hook.Run(opts);
                     case "worker": return Workers.Worker(args[1]);   // internal: see Workers.cs
                     case "extract": return Commands.Extract(opts);
                     case "build": return Commands.Build(opts);
@@ -108,7 +109,10 @@ Workflow (game = the folder that holds Engine\ and Scripts\; found automatically
   dcotemod state [reset|save D|load D|switch D|unknown]
                                              the game's changes per project: reset to the game as it shipped,
                                              keep and put back a project's changes, or list files no project made
-  dcotemod run     [--game G]                start the game the way the Complete Launcher does
+  dcotemod run     [--game G]                start the game the way the Complete Launcher does (an older game
+                                             hook is updated first: see dcotemod hook)
+  dcotemod hook    [--game G] [--install]    how the game hook (CoCHD.asi, which makes the game read the mods
+                                             folder) compares with the one dcotemod carries; --install puts it in
   dcotemod status  [--work W]                list the scripts you changed
   dcotemod originals --out DIR [--work W]    write the game's own text of each script you changed to DIR
   dcotemod safety  [--work W] [--levels L,M] [--skip a.hfs,b.hfs] [--dry-run]

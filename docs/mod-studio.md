@@ -98,6 +98,20 @@ Explore mode is for looking at the game with nothing to edit and nothing changed
 In Explore mode the Logic screens, the run bar and the Project menu are hidden, every screen is view only, and
 Levels opens lit as in the game. View options and Editor Settings still work.
 
+## The game hook
+
+The game reads your changes from its `mods` folder only through a hook: the Complete Launcher's
+`Engine\scripts\CoCHD.asi`, loaded by the ASI loader (`Engine\dinput8.dll`). The Studio carries its own copy of
+the hook, so a fix to the hook comes with the Studio.
+
+- **Run** updates an older hook in the game before it starts the game, and says so in **Output**. The old one is
+  kept as `CoCHD.asi.bak`.
+- **Home** shows the hook's state. When the game has none, or a different one, click it to install the Studio's.
+- A hook newer than the Studio's is kept.
+
+> [!NOTE]
+> Without the hook (or sucklead's DCoTEHook), the game runs its own scripts and ignores the mods folder.
+
 ## Editor Settings
 
 **Editor > Editor Settings** holds the app's choices for every project. They are saved in

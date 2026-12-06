@@ -454,6 +454,24 @@ func _show_unknown(files: Array) -> void:
 	d.popup_centered(Vector2i(720, 0))
 
 
+## The game hook (CoCHD.asi) is what makes the game read the mods folder. The Studio carries one (hook\ next to
+## dcotemod.exe); Run updates an older one in the game, and this chip says how the game's compares, and installs it.
+func _hook_chip() -> Control:
+	var mine := Global.runner.exe_path.get_base_dir().path_join("hook/CoCHD.asi")
+	var theirs := Global.game_dir().path_join("Engine/scripts/CoCHD.asi")
+	var install := func() -> void:
+		Global.run(PackedStringArray(["hook", "--install"]) + Global.game_args(), func(_code: int, _out: String) -> void: _refresh())
+	if not FileAccess.file_exists(mine):
+		return _chip(true, "Game hook: not checked", "This Studio was built without the game hook (hook\\CoCHD.asi next to dcotemod.exe), so it can't update the game's")
+	if not FileAccess.file_exists(theirs):
+		return _chip(false, "No game hook: Install It",
+			"The game reads the mods folder through the Complete Launcher's hook (Engine\\scripts\\CoCHD.asi), and the game has none. Click to put in the Studio's, with the ASI loader that loads it", install)
+	if FileAccess.get_md5(mine) == FileAccess.get_md5(theirs):
+		return _chip(true, "Game hook up to date", "The game reads the mods folder through Engine\\scripts\\CoCHD.asi, the same one this Studio carries")
+	return _chip(false, "Game hook differs: Update It",
+		"The game's Engine\\scripts\\CoCHD.asi is not the one this Studio carries. Run updates an older one before it starts the game; click to do it now (a newer one is kept)", install)
+
+
 func _moves_count() -> int:
 	var f := Global.game_dir().path_join("mods/.dcotemod-moves.json")
 	var j = JSON.parse_string(FileAccess.get_file_as_string(f)) if FileAccess.file_exists(f) else null
@@ -539,6 +557,8 @@ func _refresh() -> void:
 		Global.native_path(g) if game_ok else ("Set it in Project Settings" if g == "" else g + " has no Scripts/01_house.bat"), settings))
 	if not FileAccess.file_exists(Global.runner.exe_path):
 		_status.add_child(_chip(false, "dcotemod.exe not found", Global.runner.exe_path + "\nSet where it is in Project Settings", settings))
+	elif game_ok and not exploring:
+		_status.add_child(_hook_chip())
 	if has and not exploring:
 		_status.add_child(_chip(extracted, "Scripts extracted" if extracted else "Scripts not extracted",
 			Global.native_path(Global.work_dir()) if extracted else "Click to extract them", Callable() if extracted else Workflow.extract))

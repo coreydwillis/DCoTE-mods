@@ -16,6 +16,9 @@
   Build a small exe that needs the .NET 9 runtime installed instead.
 .PARAMETER Out
   The folder to build into instead of .\dist (for a release built while the Studio runs from dist).
+.PARAMETER Hook
+  The Complete Launcher repository (built), whose game hook and ASI loader go into dist\hook for Run to install.
+  Defaults to ..\CoC-DCotE-HD-Patch2 next to this repository.
 #>
 param(
     [ValidateSet('windows', 'linux', 'macos')]
@@ -25,7 +28,9 @@ param(
     # Godot 4.7 editor used to export the GUI; skipped if not found.
     [string]$Godot = $env:GODOT,
     # Build here instead of .\dist.
-    [string]$Out
+    [string]$Out,
+    # The Complete Launcher repository (built), whose game hook goes into dist\hook. Defaults to ..\CoC-DCotE-HD-Patch2.
+    [string]$Hook
 )
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
@@ -91,6 +96,25 @@ Copy-Item (Join-Path $root 'CREDITS.md') (Join-Path $dist 'CREDITS.md')
 # and the notices of the audio libraries it uses (NAudio, NVorbis, OggVorbisEncoder and libvorbis)
 foreach ($n in Get-ChildItem (Join-Path $root 'third_party/notices') -Filter '*.txt') {
     Copy-Item $n.FullName (Join-Path $dist ('LICENSE-' + $n.Name -replace '-(LICENSE|COPYING)\.txt$', '.txt'))
+}
+
+# The game hook (the Complete Launcher's CoCHD.asi, which makes the game read the mods folder) and the ASI loader
+# that loads it (dinput8.dll), into dist\hook: Run installs or updates them in the game (dcotemod hook). From a
+# build of the launcher repository next to this one (-Hook to name its folder); skipped with a warning without it.
+if ($Platform -eq 'windows') {
+    if (-not $Hook) { $Hook = Join-Path (Split-Path $root -Parent) 'CoC-DCotE-HD-Patch2' }
+    $asi = Join-Path $Hook 'out\obj\CoCHD.asi'
+    $loader = Join-Path $Hook 'payload\Engine\dinput8.dll'
+    if ((Test-Path $asi) -and (Test-Path $loader)) {
+        $hookOut = Join-Path $dist 'hook'
+        New-Item -ItemType Directory -Force $hookOut | Out-Null
+        Copy-Item $asi, $loader $hookOut
+        Copy-Item (Join-Path $Hook 'LICENSE') (Join-Path $hookOut 'LICENSE-CoCHD.txt')
+        Copy-Item (Join-Path $Hook 'payload\licenses\UltimateASILoader-License.txt') (Join-Path $hookOut 'LICENSE-UltimateASILoader.txt')
+        Write-Host "Game hook $((Get-Item $asi).VersionInfo.ProductVersion) bundled from $Hook"
+    } else {
+        Write-Host "Warning: no game hook bundled (build the launcher in $Hook first, or pass -Hook): Run can't install or update it." -ForegroundColor Yellow
+    }
 }
 
 # The GUI (Godot project in .\gui), exported next to dcotemod.exe, which it uses.

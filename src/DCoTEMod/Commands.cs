@@ -34,6 +34,8 @@ namespace DCoTEMods
             string exe = Path.Combine(engine, "CoCMainWin32.exe");
             if (!File.Exists(exe))
                 throw new FileNotFoundException("Game program not found: " + exe);
+            // an older game hook first: the hook is what reads the mods folder, and its fixes come with dcotemod
+            if (Hook.Update(game, false) is string updated) Console.WriteLine(updated);
             // without the Complete Launcher, sucklead's DCoTEHook (as Vortex sets it up) is what makes the game read the mods folder
             string hook = Path.Combine(DCoTEMods.Game.ModsDir(game), "Engine", "DCoTEHook.exe");
             if (!File.Exists(Path.Combine(engine, "scripts", "CoCHD.asi")) && File.Exists(hook))
