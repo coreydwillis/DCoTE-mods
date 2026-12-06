@@ -282,6 +282,11 @@ namespace DCoTEMods
             string xbox = Path.Combine(mods, "Resources", "Xbox");
             bool text = File.Exists(Path.Combine(mods, ".dcotemod-text.json"));
             if (text) Add(".dcotemod-text.json");
+            if (File.Exists(Path.Combine(mods, Shaders.ListFile)))   // changed or replaced shaders
+            {
+                Add(Shaders.ListFile);
+                foreach (string f in Shaders.OwnedFiles(game)) AddOwn(f);
+            }
             if (File.Exists(Path.Combine(mods, Tables.ListFile)))   // changed tuning tables: common.xbd's copy and loose copies
             {
                 Add(Tables.ListFile);

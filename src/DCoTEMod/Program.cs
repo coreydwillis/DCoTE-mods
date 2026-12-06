@@ -51,6 +51,7 @@ namespace DCoTEMods
                     case "text": return GameText.Run(opts);
                     case "tune": return Tuning.Run(opts);
                     case "table": return Tables.Run(opts);
+                    case "shader": return Shaders.Run(opts);
                     case "safety": return Safety.Run(opts);
                     case "version": Console.WriteLine(Version); return 0;
                     default:
@@ -173,6 +174,13 @@ bleeding, gamma, camera shakes; see docs/formats/io-tables.md):
   dcotemod table set <table> [--scale K] [--add A] [--points X:Y,X:Y] [--work W]
                                              change its outputs, or give your own curve
   dcotemod table reset <table> | --all       the game's table again
+
+Shaders (Resources\PC\SHADERS: vs_1_1, ps_1_1, ps_1_4; a copy in the mods folder replaces one):
+  dcotemod shader list [--json]              each shader, its model, size and built-in constants
+  dcotemod shader show <name>                its instructions (for reading on your own PC)
+  dcotemod shader def <name> c<N> X,Y,Z,W    change a built-in constant, e.g. BlackNWhite c0 (the grey weights)
+  dcotemod shader replace <name> <file>      your own compiled shader in its place
+  dcotemod shader reset <name> | --all       the game's shader again
 
 Levels and models (converted to glTF .glb for Blender or any glTF viewer; the files hold the game's art, so
 keep them on your own PC):

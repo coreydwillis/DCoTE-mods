@@ -127,6 +127,27 @@ dcotemod table set PlayerImpactDamage --scale 0.5
 dcotemod table set Weapons/Recoil --scale 0.6
 ```
 
+## Shaders
+
+The game's 119 shaders in `Resources\PC\SHADERS` (see [shaders.md](formats/shaders.md)). A changed or replaced one is
+written to `<game>\mods\Resources\PC\SHADERS`, which the game should read instead (not yet checked in the game). Mod
+packs don't carry shaders yet.
+
+| Command | What it does |
+|---|---|
+| `dcotemod shader list [--json]` | Each shader: name, model (`vs_1_1`, `ps_1_1`, `ps_1_4`), instruction count and built-in constants. `*` marks a changed one |
+| `dcotemod shader show <name>` | Its instructions, disassembled (the changed copy when there is one). For reading on your own PC: it is the game's code |
+| `dcotemod shader def <name> c<N> X,Y,Z,W [--work W]` | Changes a built-in constant (`def cN`) in a copy of the shader |
+| `dcotemod shader replace <name> <file> [--work W]` | Puts your own compiled shader (same kind) in its place |
+| `dcotemod shader reset <name> \| --all` | The game's shader again |
+
+`<name>` is the file name, with or without `.vso`/`.pso` (add it when both exist, as for `Fresnel`). For example, a
+warmer black and white:
+
+```powershell
+dcotemod shader def BlackNWhite c0 0.45,0.45,0.1,1
+```
+
 ## Levels and models
 
 These convert the game's level geometry, props and textures to glTF binary (`.glb`) files that Blender and other 3D
