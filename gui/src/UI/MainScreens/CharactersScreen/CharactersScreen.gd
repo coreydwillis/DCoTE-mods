@@ -40,6 +40,25 @@ var sfx_list: ItemList
 var spawn_list: ItemList
 var _weapons := {}   # weapons the picked character's spawns are given (AddWeapon in their start scripts)
 
+# Picking a character searched every script on disk twice (5000 files), freezing the screen each time. The scripts'
+# text is read once per project into memory, and each character's search runs on a worker thread.
+var _texts := {}          # work-relative path -> the script's text
+var _texts_work := ""     # the work folder _texts was read from ("" : read again)
+var _texts_lock := Mutex.new()
+var _scan_id := 0         # the latest search: older results are dropped
+
+# The model view: Turntable (the model turns), fixed views, and a free camera (drag to orbit, right or middle drag
+# to pan, wheel to zoom). Dragging in any view switches to the free camera.
+const VIEWS := ["Turntable", "Front", "Face Close-Up", "Three Quarter", "Side", "Back", "Top", "Free Camera"]
+var view_menu: OptionButton
+var _view := 0
+var _box := AABB()        # the framed part of the model, centred on the origin
+var _yaw := 0.0
+var _pitch := 0.0
+var _dist := 3.0
+var _target := Vector3.ZERO
+var _dragging := 0        # the mouse button held over the view
+
 
 func _ready() -> void:
 	add_to_group("characters_screen")
@@ -75,12 +94,28 @@ func _ready() -> void:
 	top.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	top.custom_minimum_size.y = 220 * sc
 	split.add_child(top)
+	var view_box := VBoxContainer.new()
+	view_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(view_box)
+	var bar := HBoxContainer.new()
+	view_box.add_child(bar)
+	var vl := Label.new()
+	vl.text = "View"
+	bar.add_child(vl)
+	view_menu = OptionButton.new()
+	for v: String in VIEWS:
+		view_menu.add_item(v)
+	view_menu.tooltip_text = "How the model is shown. Drag in the view to turn it freely, right or middle drag to move, wheel to zoom"
+	view_menu.item_selected.connect(_set_view)
+	bar.add_child(view_menu)
 	var vpc := SubViewportContainer.new()
 	vpc.stretch = true
 	vpc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vpc.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	vpc.custom_minimum_size = Vector2(160, 160) * sc
-	vpc.tooltip_text = "The model of the variant picked on the right. Double-click a variant to open it in the Models screen"
-	top.add_child(vpc)
+	vpc.tooltip_text = "The model of the variant picked on the right. Drag to turn it, right or middle drag to move, wheel to zoom. Double-click a variant to open it in the Models screen"
+	vpc.gui_input.connect(_view_input)
+	view_box.add_child(vpc)
 	viewport = SubViewport.new()
 	viewport.own_world_3d = true
 	viewport.msaa_3d = Viewport.MSAA_4X
@@ -156,12 +191,102 @@ func _ready() -> void:
 	tabs.move_child(script_list, 2)   # Textures, Voice Lines, Scripts, Sound Effects, Spawns
 	visibility_changed.connect(func() -> void: if visible and not _loaded: _load())
 	Global.textures_changed.connect(func(_r: String) -> void: if _current != "": _load_changed(true))
-	Global.project_changed.connect(func() -> void: _loaded = false)
+	Global.project_changed.connect(func() -> void:
+		_loaded = false
+		_texts_work = "")
+	Global.script_status_changed.connect(func() -> void: _texts_work = "")   # a script was saved or extracted again
 
 
 func _process(delta: float) -> void:
-	if is_visible_in_tree() and _model != null:
+	if _view == 0 and is_visible_in_tree() and _model != null:
 		spin.rotate_y(delta * 0.5)
+
+
+## A view from the View menu: the turntable, a fixed view or the free camera.
+func _set_view(i: int) -> void:
+	_view = i
+	if view_menu.selected != i:
+		view_menu.select(i)
+	if _box.size == Vector3.ZERO:
+		return
+	var h := _box.size.y
+	var r := maxf(_box.size.length() * 0.5, 0.3)
+	var far := r / tan(deg_to_rad(20.0)) * 1.1
+	_target = Vector3.ZERO
+	if i != 7:
+		spin.rotation = Vector3.ZERO
+	match VIEWS[i]:
+		"Turntable", "Front":
+			_yaw = 0.0
+			_pitch = -0.1
+			_dist = far
+		"Face Close-Up":
+			# the head: near the top of the body, about a tenth of its height
+			_target = Vector3(0, h * 0.5 - h * 0.08, 0)
+			_yaw = 0.0
+			_pitch = 0.0
+			_dist = maxf(h * 0.18, 0.15) / tan(deg_to_rad(20.0))
+		"Three Quarter":
+			_yaw = deg_to_rad(40.0)
+			_pitch = -0.15
+			_dist = far
+		"Side":
+			_yaw = deg_to_rad(90.0)
+			_pitch = 0.0
+			_dist = far
+		"Back":
+			_yaw = PI
+			_pitch = -0.1
+			_dist = far
+		"Top":
+			_yaw = 0.0
+			_pitch = deg_to_rad(-89.0)
+			_dist = far
+	_place_camera()
+
+
+func _place_camera() -> void:
+	camera.fov = 40.0
+	var dir := Vector3(sin(_yaw) * cos(_pitch), -sin(_pitch), cos(_yaw) * cos(_pitch))
+	camera.position = _target + dir * _dist
+	camera.look_at(_target, Vector3.UP if absf(_pitch) < 1.5 else Vector3.FORWARD)
+	camera.near = maxf(_dist * 0.01, 0.01)
+
+
+## Drag: turn about the model; right or middle drag: move; wheel: zoom. Any of these makes it the free camera.
+func _view_input(event: InputEvent) -> void:
+	if _box.size == Vector3.ZERO:
+		return
+	var mb := event as InputEventMouseButton
+	if mb:
+		if mb.pressed and mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+			_to_free()
+			_dist = clampf(_dist * (0.88 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else 1 / 0.88), 0.05, 500.0)
+			_place_camera()
+		elif mb.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE]:
+			_dragging = mb.button_index if mb.pressed else 0
+		return
+	var mm := event as InputEventMouseMotion
+	if mm and _dragging != 0:
+		_to_free()
+		if _dragging == MOUSE_BUTTON_LEFT:
+			_yaw -= mm.relative.x * 0.01
+			_pitch = clampf(_pitch + mm.relative.y * 0.01, deg_to_rad(-89.0), deg_to_rad(89.0))
+		else:
+			var b := camera.global_transform.basis
+			_target += (-b.x * mm.relative.x + b.y * mm.relative.y) * _dist * 0.002
+		_place_camera()
+
+
+## The free camera, from where the camera is now (the turntable's turn folded into the camera's angle).
+func _to_free() -> void:
+	if _view == 7:
+		return
+	if _view == 0:
+		_yaw -= spin.rotation.y
+		spin.rotation = Vector3.ZERO
+	_view = 7
+	view_menu.select(7)
 
 
 var _queue: Array = []   # [args, on_done] waiting for dcotemod to be free
@@ -310,8 +435,7 @@ func show_character(name: String) -> void:
 		if first == null:
 			first = it
 	_fill_voice(name)
-	_fill_scripts(name)
-	_fill_spawns()
+	_scan_character(name)
 	_load_changed()
 	if first:
 		first.select(0)   # loads its model and textures
@@ -359,35 +483,129 @@ func _fill_voice(name: String) -> void:
 	tabs.set_tab_title(1, "Voice Lines (%d)" % rows.size())
 
 
-## The scripts that name the character: its name as a word in a string or identifier.
-func _fill_scripts(name: String) -> void:
+## The scripts that name the character, where they spawn it, and the sounds they play: searched on a worker thread
+## (the scripts' text read once per project), shown when done.
+func _scan_character(name: String) -> void:
+	_scan_id += 1
 	script_list.clear()
-	var hits := 0
-	var sounds := {}   # SFX rel -> a script that plays it
-	if Global.is_extracted():
-		var work := Global.work_dir()
-		var re := RegEx.create_from_string("(?i)\\b" + name.replace(" ", "\\s*") + "\\w*")
+	spawn_list.clear()
+	sfx_list.clear()
+	_weapons.clear()
+	if not Global.is_extracted():
+		script_list.add_item("Extract the scripts to see which ones name this character.")
+		spawn_list.add_item("Extract the scripts to see where this character is spawned.")
+		tabs.set_tab_title(2, "Scripts (0)")
+		tabs.set_tab_title(4, "Spawns (0)")
+		_script_sounds = {}
+		_fill_sfx()
+		return
+	script_list.add_item("Searching the scripts...")
+	spawn_list.add_item("Searching the scripts...")
+	var classes := {}
+	var crx := RegEx.create_from_string("class (\\d+)")
+	for v: Array in _chars[name]["variants"]:
+		var m := crx.search(String(v[4]))
+		if m:
+			classes[int(m.get_string(1))] = true
+	WorkerThreadPool.add_task(_scan.bind(_scan_id, name, classes, Global.work_dir()))
+
+
+## The scripts' text, read once per work folder (on the worker thread).
+func _scripts_text(work: String) -> Dictionary:
+	_texts_lock.lock()
+	if _texts_work != work:
+		var texts := {}
 		for rel: String in _scripts_under(work, ""):
-			var text := TextCodec.decode_1252(FileAccess.get_file_as_bytes(work.path_join(rel)))
-			var m := re.search(text)
-			if m == null:
-				continue
-			var line := text.left(m.get_start()).count("\n") + 1
-			var n := re.search_all(text).size()
-			var i := script_list.add_item("%s  (%d)" % [rel.get_file(), n])
-			script_list.set_item_metadata(i, [rel, line])
-			script_list.set_item_tooltip(i, "%s\nFirst at line %d. Double-click to open it there" % [rel, line])
-			if Global.modified.has(rel):
-				Global.mark_changed_item(script_list, i)
-			hits += 1
-			for sm in _rx_sound.search_all(text):
+			texts[rel] = TextCodec.decode_1252(FileAccess.get_file_as_bytes(work.path_join(rel)))
+		_texts = texts
+		_texts_work = work
+	var t := _texts
+	_texts_lock.unlock()
+	return t
+
+
+## On a worker thread: everything the lists need, as plain data, handed to _scan_done.
+func _scan(id: int, name: String, classes: Dictionary, work: String) -> void:
+	var texts := _scripts_text(work)
+	var out := {"scripts": [], "sounds": {}, "spawns": [], "weapons": {}}
+	var re := RegEx.create_from_string("(?i)\\b" + name.replace(" ", "\\s*") + "\\w*")
+	var rx_sound := RegEx.create_from_string(_rx_sound.get_pattern())
+	var rx_create := RegEx.create_from_string(_rx_create.get_pattern())
+	var rx_add := RegEx.create_from_string(_rx_add.get_pattern())
+	var rx_weapon := RegEx.create_from_string(_rx_weapon.get_pattern())
+	var rels := texts.keys()
+	rels.sort()
+	for rel: String in rels:
+		if id != _scan_id:
+			return   # another character was picked
+		var text: String = texts[rel]
+		var m := re.search(text)
+		if m != null:
+			out["scripts"].append([rel, text.left(m.get_start()).count("\n") + 1, re.search_all(text).size()])
+			for sm in rx_sound.search_all(text):
 				var srel := Links.sound_rel(sm.get_string(1))
 				if srel.begins_with("SFX/"):
-					sounds[srel] = rel
-	else:
-		script_list.add_item("Extract the scripts to see which ones name this character.")
-	tabs.set_tab_title(2, "Scripts (%d)" % hits)
-	_script_sounds = sounds
+					out["sounds"][srel] = rel
+		if classes.is_empty() or not text.contains("AddCharacter("):
+			continue
+		var models := {}
+		for cm in rx_create.search_all(text):
+			models[cm.get_string(1)] = int(cm.get_string(2))
+		for am in rx_add.search_all(text):
+			if not classes.has(int(models.get(am.get_string(2), -1))):
+				continue
+			var who := am.get_string(1)
+			var start := Links.script_path(am.get_string(3))
+			var level := Markers.level_folder_of(rel)
+			var found := false
+			if start != "":
+				var st: String = texts.get(start, "")
+				for w in rx_weapon.search_all(st):
+					out["weapons"][w.get_string(1).to_lower()] = true
+				for p: Dictionary in Markers.points_of(st.split("\n"), start):
+					if p["kind"] == "character":
+						out["spawns"].append([who, level, start, p["pos"], p["line"], rel])
+						found = true
+						break
+			if not found:
+				out["spawns"].append([who, level, start, null, 0, rel])
+	_scan_done.call_deferred(id, out)
+
+
+func _scan_done(id: int, out: Dictionary) -> void:
+	if id != _scan_id:
+		return
+	script_list.clear()
+	for r: Array in out["scripts"]:
+		var rel: String = r[0]
+		var i := script_list.add_item("%s  (%d)" % [rel.get_file(), r[2]])
+		script_list.set_item_metadata(i, [rel, r[1]])
+		script_list.set_item_tooltip(i, "%s\nFirst at line %d. Double-click to open it there" % [rel, r[1]])
+		if Global.modified.has(rel):
+			Global.mark_changed_item(script_list, i)
+	tabs.set_tab_title(2, "Scripts (%d)" % out["scripts"].size())
+	_script_sounds = out["sounds"]
+	_weapons = out["weapons"]
+	spawn_list.clear()
+	for r: Array in out["spawns"]:
+		var who: String = r[0]
+		var level: String = r[1]
+		var start: String = r[2]
+		var rel: String = r[5]
+		if r[3] != null:
+			var pos: Vector3 = r[3]
+			var i := spawn_list.add_item("%s  in %s  at %.1f, %.1f, %.1f m" % [who, level, pos.x / 100, pos.y / 100, pos.z / 100])
+			spawn_list.set_item_metadata(i, [start, pos, who, rel])
+			spawn_list.set_item_tooltip(i, "%s is added by %s and starts at this point (%s, line %d). Double-click to see it in the Levels screen" % [who, rel.get_file(), start.get_file(), r[4]])
+			if Global.modified.has(start) or Global.modified.has(rel):
+				Global.mark_changed_item(spawn_list, i)
+		else:
+			var i := spawn_list.add_item("%s  in %s  (no fixed start point)" % [who, level])
+			spawn_list.set_item_metadata(i, [start if start != "" else rel, Vector3.ZERO, who, rel])
+			spawn_list.set_item_tooltip(i, "%s is added by %s; its start script doesn't teleport it to a fixed point" % [who, rel.get_file()])
+	tabs.set_tab_title(4, "Spawns (%d)" % out["spawns"].size())
+	_fill_sfx()
+	_inspect()
 
 
 static var _rx_sound := RegEx.create_from_string("\"((?i:sound)[\\\\/][^\"]+\\.(?i:wav|ogg))\"")
@@ -395,59 +613,6 @@ static var _rx_create := RegEx.create_from_string("CreateModel\\(\\s*\"([^\"]*)\
 static var _rx_add := RegEx.create_from_string("AddCharacter\\(\\s*\"([^\"]*)\"\\s*,\\s*\"([^\"]*)\"\\s*,\\s*\"([^\"]*\\.hfs)\"")
 static var _rx_weapon := RegEx.create_from_string("AddWeapon\\(\\s*\\w+\\s*,\\s*\"([^\"]*)\"")
 var _script_sounds := {}
-
-
-## Where the scripts spawn this character: every AddCharacter whose model was made (CreateModel) with one of the
-## character's classes, and the point its start script teleports it to. Also the weapons those start scripts give.
-func _fill_spawns() -> void:
-	spawn_list.clear()
-	_weapons.clear()
-	var classes := {}
-	var crx := RegEx.create_from_string("class (\\d+)")
-	for v: Array in _chars[_current]["variants"]:
-		var m := crx.search(String(v[4]))
-		if m:
-			classes[int(m.get_string(1))] = true
-	var n := 0
-	if Global.is_extracted() and not classes.is_empty():
-		var work := Global.work_dir()
-		for rel: String in _scripts_under(work, ""):
-			var text := TextCodec.decode_1252(FileAccess.get_file_as_bytes(work.path_join(rel)))
-			if not text.contains("AddCharacter("):
-				continue
-			var models := {}
-			for m in _rx_create.search_all(text):
-				models[m.get_string(1)] = int(m.get_string(2))
-			for m in _rx_add.search_all(text):
-				if not classes.has(int(models.get(m.get_string(2), -1))):
-					continue
-				var who := m.get_string(1)
-				var start := Links.script_path(m.get_string(3))
-				var level := Markers.level_folder_of(rel)
-				var at := -1
-				if start != "":
-					var lines := TextCodec.decode_1252(FileAccess.get_file_as_bytes(work.path_join(start))).split("\n")
-					for w in _rx_weapon.search_all("\n".join(lines)):
-						_weapons[w.get_string(1).to_lower()] = true
-					for p: Dictionary in Markers.points_of(lines, start):
-						if p["kind"] == "character":
-							var i := spawn_list.add_item("%s  in %s  at %.1f, %.1f, %.1f m" % [who, level, p["pos"].x / 100, p["pos"].y / 100, p["pos"].z / 100])
-							spawn_list.set_item_metadata(i, [start, p["pos"], who, rel])
-							spawn_list.set_item_tooltip(i, "%s is added by %s and starts at this point (%s, line %d). Double-click to see it in the Levels screen" % [who, rel.get_file(), start.get_file(), p["line"]])
-							if Global.modified.has(start) or Global.modified.has(rel):
-								Global.mark_changed_item(spawn_list, i)
-							at = i
-							n += 1
-							break
-				if at < 0:
-					var i := spawn_list.add_item("%s  in %s  (no fixed start point)" % [who, level])
-					spawn_list.set_item_metadata(i, [start if start != "" else rel, Vector3.ZERO, who, rel])
-					spawn_list.set_item_tooltip(i, "%s is added by %s; its start script doesn't teleport it to a fixed point" % [who, rel.get_file()])
-					n += 1
-	elif not Global.is_extracted():
-		spawn_list.add_item("Extract the scripts to see where this character is spawned.")
-	tabs.set_tab_title(4, "Spawns (%d)" % n)
-	_fill_sfx()
 
 
 ## The sound effects the character's scripts play, then the sounds of its weapons (by the words of their
@@ -650,10 +815,8 @@ func _frame(boxes: Array[AABB]) -> void:
 		box = box.merge(b)
 	spin.rotation = Vector3.ZERO
 	world_root.position = -box.get_center()
-	var r := maxf(box.size.length() * 0.5, 0.3)
-	camera.fov = 40.0
-	camera.position = Vector3(0, r * 0.2, r / tan(deg_to_rad(20.0)) * 1.1)
-	camera.look_at(Vector3.ZERO)
+	_box = AABB(box.position - box.get_center(), box.size)
+	_set_view(0 if _view == 7 else _view)   # a new model: the free camera starts over from the turntable
 
 
 # ---- the Inspector -----------------------------------------------------------------------------

@@ -20,6 +20,8 @@ because the XMLs live inside the exe.
 
 ### Difficulty Values
 
+![The Difficulty Values tab with the Default preset](../images/difficulty.png)
+
 The values in the shared scripts that decide how hard the game is: the player's damage on each difficulty, the steps
 each difficulty adds to enemies, each enemy class's health, aim, dodging and courage, and the AI's senses.
 

@@ -17,6 +17,8 @@ For the full walkthrough, see [Getting started](getting-started.md).
 
 ## The window
 
+![The Home screen of a project, with its next step and status](images/home.png)
+
 | Area | What it holds |
 |---|---|
 | Menus (title bar, left) | **File**, **View**, **Project**, **Editor** and **Help**. See [Menus](#menus) |
@@ -113,6 +115,8 @@ the hook, so a fix to the hook comes with the Studio.
 > Without the hook (or sucklead's DCoTEHook), the game runs its own scripts and ignores the mods folder.
 
 ## Editor Settings
+
+![Editor Settings, General page](images/editor-settings.png)
 
 **Editor > Editor Settings** holds the app's choices for every project. They are saved in
 `%APPDATA%\DCoTE Mod Studio\settings.cfg`.

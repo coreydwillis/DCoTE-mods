@@ -153,7 +153,10 @@ Asked for and not built yet, roughly in the order they will be worked on.
   no audio conversion.
 - [ ] **Script deep dive**: read through the game's scripts to document what each part does (characters, triggers,
   events, globals) and make the Levels screen's script editing complete and robust.
-- [ ] **Character viewer speed**: the Characters screen is slow and laggy.
+- [x] **Character viewer speed**: the scripts are read once and searched on a worker thread, so picking a
+  character no longer freezes the screen.
+- [x] **Character views**: Turntable (the default), Front, Face Close-Up, Three Quarter, Side, Back, Top and a
+  free camera.
 - [ ] **Collision colours**: collision shapes in a colour of their own, apart from the models' outlines.
 - [ ] **Select and delete any collision shape**, including loose ones not attached to a prop.
 - [ ] **Script search**: searching the Scripts screen also finds and highlights the matches inside the open script.

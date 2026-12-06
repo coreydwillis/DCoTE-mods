@@ -25,6 +25,10 @@ Both screens use the same camera controls as [Levels](levels.md#move-around).
 **World > Characters** gathers everything about one character: its model turning in 3D, every level and variant it
 appears in, and five tabs.
 
+**View**, above the model, picks how it is shown: **Turntable** (it turns, the default), **Front**, **Face Close-Up**,
+**Three Quarter**, **Side**, **Back**, **Top** or **Free Camera**. Drag in the view to turn it, right or middle drag to
+move, and use the wheel to zoom. Any of these switches to **Free Camera**.
+
 | Tab | What it lists |
 |---|---|
 | **Textures** | Its textures. Double-click one to replace it on the Textures screen |
