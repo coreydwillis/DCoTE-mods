@@ -182,6 +182,36 @@ namespace DCoTEMods
             return part < 0 || Find(lvl).Any(p => p.Room == room && p.Index == part);
         }
 
+        /// <summary>Each room part's box, as the game places it, and what the project's moves do to it (its own move
+        /// about its middle, then its room's), for the use points standing on it (UsePoints.On).</summary>
+        public static List<UsePoints.Box> Boxes(string game, string level, IDictionary<string, PropMoves.Move> moves)
+        {
+            var r = new List<UsePoints.Box>();
+            string folder = Folder(game, level);
+            if (folder == null) return r;
+            var parts = Find(NafLevel.Load(folder, true));
+            foreach (var g in parts.GroupBy(p => p.Room))
+            {
+                var whole = default(PropMoves.Move);
+                bool roomMoved = moves != null && moves.TryGetValue($"R{g.Key}", out whole) && !whole.None;
+                var roomMid = (g.Select(p => p.Min).Aggregate(Vector3.Min) + g.Select(p => p.Max).Aggregate(Vector3.Max)) / 2;
+                foreach (var p in g)
+                {
+                    var b = new UsePoints.Box { Id = p.Id, Min = p.Min, Max = p.Max };
+                    var m = default(PropMoves.Move);
+                    bool own = moves != null && moves.TryGetValue(p.Id, out m) && !m.None;
+                    if (own || roomMoved)
+                    {
+                        b.Moved = true;
+                        b.Removed = (own && m.Removed) || (roomMoved && whole.Removed);
+                        b.Delta = (own ? PropMoves.Turn(p.Middle, m) : Matrix4x4.Identity) * (roomMoved ? PropMoves.Turn(roomMid, whole) : Matrix4x4.Identity);
+                    }
+                    r.Add(b);
+                }
+            }
+            return r;
+        }
+
         /// <summary>Writes the level's NifExport copies in the mods folder with its moved room parts (keeping replaced
         /// textures), or takes them away when nothing is moved or replaced. Returns notes for the user.</summary>
         public static List<string> Write(string game, string level, Dictionary<string, PropMoves.Move> moves)

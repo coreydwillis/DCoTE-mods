@@ -103,6 +103,11 @@ namespace DCoTEMods
                     string what = copyItem < 0 ? copyOf.ToString() : $"{copyOf}.{copyItem}";
                     if (!Exists(props, what)) throw new ToolException($"{level} has no prop or item {what} to copy (dcotemod model places {level})");
                 }
+                else if (UsePoints.IsUse(id, out int use))
+                {
+                    var dobs = Chunk(File.ReadAllBytes(file), "DOBS").ToArray();
+                    if (use >= UsePoints.Read(dobs).Count) throw new ToolException($"{level} has no use point {id} (dcotemod level uses {level})");
+                }
                 else if (PropPieces.IsPiece(id))
                 {
                     if (!PropPieces.Exists(game, level, id)) throw new ToolException($"{level} has no piece {id} (dcotemod model places {level} --pieces)");
@@ -313,6 +318,31 @@ namespace DCoTEMods
             return top;
         }
 
+        /// <summary>The box each item of a prop takes in the level, as the game places it (its vertices, read from x,
+        /// the level loaded unmoved; a shape whose vertices can't be read counts by its corners), and the node its move
+        /// starts at (the item's wrapper). Items that draw nothing have no box.</summary>
+        internal static List<(UsePoints.Box Box, int Top)> ItemBoxes(XbdLevel x, XbdObject o)
+        {
+            var r = new List<(UsePoints.Box, int)>();
+            foreach (var item in Items(o))
+            {
+                var top = Wrapper(o, item);
+                var nodes = Subtree(o, top);
+                var set = nodes.ToHashSet();
+                var pts = new List<Vector3>();
+                foreach (var sh in o.Shapes)
+                {
+                    if (o.NodeFor(sh) is not XbdNode n || !set.Contains(n)) continue;
+                    if (sh.Kind == "skinned" || sh.Buffer < 0 || x == null || sh.Buffer >= x.Buffers.Count) { pts.AddRange(ShapeCorners(o, new List<XbdNode> { n })); continue; }
+                    for (int i = 0; i < sh.VertexCount; i++)
+                        pts.Add(Vector3.Transform(PropPieces.Local(x, sh, i), n.World));
+                }
+                if (pts.Count == 0) continue;
+                r.Add((new UsePoints.Box { Id = $"{o.Index}.{item.Index}", Min = pts.Aggregate(Vector3.Min), Max = pts.Aggregate(Vector3.Max) }, top.Index));
+            }
+            return r;
+        }
+
         /// <summary>A node and every node below it.</summary>
         public static List<XbdNode> Subtree(XbdObject o, XbdNode top)
         {
@@ -388,11 +418,15 @@ namespace DCoTEMods
         public static byte[] Apply(string game, string file, byte[] data)
         {
             string level = Path.GetFileNameWithoutExtension(file).ToUpperInvariant();
-            if (!Load(game).TryGetValue(level, out var mine) || !mine.Keys.Any(k => !RoomParts.Parse(k, out _, out _))) return null;
+            if (!Load(game).TryGetValue(level, out var mine) || mine.Count == 0) return null;
+            bool propsMoved = mine.Keys.Any(k => !RoomParts.Parse(k, out _, out _));   // only room parts: the level file changes only if use points move
             var props = XbdLevel.ParseObjects(Chunk(File.ReadAllBytes(file), "DYNL").ToArray(), level);
             byte[] d = (byte[])data.Clone();
             int at = ChunkAt(d, "DYNL");
             if (at < 0) return null;
+            var boxes = new List<UsePoints.Box>();   // every item's box, and the moved ones' moves, for the use points on them
+            var art = XbdLevel.Load(game, level, true);
+            var artOf = art.Objects.GroupBy(a => a.Index).ToDictionary(g => g.Key, g => g.First());
             foreach (var o in props)
             {
                 var root = o.Nodes.FirstOrDefault(n => n.Parent < 0) ?? o.Nodes.FirstOrDefault();
@@ -401,17 +435,27 @@ namespace DCoTEMods
                 // an item's own move first, about its own middle; then the whole prop's, as one piece
                 var world = o.Nodes.ToDictionary(n => n.Index, n => n.World);
                 var changed = new HashSet<int>();
+                var removed = new HashSet<int>();
                 foreach (var item in Items(o))
                 {
                     if (!mine.TryGetValue($"{o.Index}.{item.Index}", out var im)) continue;
                     var nodes = Subtree(o, Wrapper(o, item));   // with the nodes that only hold it (an Elder Sign's save point)
                     var t = Turn(ItemPivot(o, item, nodes), im);
-                    foreach (var n in nodes) { world[n.Index] = world[n.Index] * t; changed.Add(n.Index); }
+                    foreach (var n in nodes) { world[n.Index] = world[n.Index] * t; changed.Add(n.Index); if (im.Removed) removed.Add(n.Index); }
                 }
                 if (mine.TryGetValue(o.Index.ToString(), out var m))
                 {
                     var t = Turn(Pivot(o, root), m);
-                    foreach (var n in o.Nodes) { world[n.Index] = world[n.Index] * t; changed.Add(n.Index); }
+                    foreach (var n in o.Nodes) { world[n.Index] = world[n.Index] * t; changed.Add(n.Index); if (m.Removed) removed.Add(n.Index); }
+                }
+                foreach (var b in artOf.TryGetValue(o.Index, out var ao) ? ItemBoxes(art, ao) : new List<(UsePoints.Box Box, int Top)>())
+                {
+                    boxes.Add(b.Box);
+                    var top = o.Nodes.First(n => n.Index == b.Top);
+                    if (!changed.Contains(top.Index) || !Matrix4x4.Invert(top.World, out var winv)) continue;
+                    b.Box.Delta = winv * world[top.Index];
+                    b.Box.Moved = true;
+                    b.Box.Removed = removed.Contains(top.Index);
                 }
                 foreach (var n in o.Nodes)
                 {
@@ -429,7 +473,10 @@ namespace DCoTEMods
             var copies = mine.Where(kv => IsCopy(kv.Key, out _, out _)).OrderBy(kv => kv.Key, StringComparer.Ordinal).ToList();
             if (copies.Count > 0)
                 d = AddCopies(d, at, Chunk(File.ReadAllBytes(file), "DYNL").ToArray(), props, copies);
-            return d;
+            // the use points of moved props and room parts go with them; moved use points go where they were put
+            if (mine.Keys.Any(k => RoomParts.Parse(k, out _, out _))) boxes.AddRange(RoomParts.Boxes(game, level, mine));
+            bool usesMoved = UsePoints.Apply(d, ChunkAt(d, "DOBS"), Chunk(File.ReadAllBytes(file), "DOBS").ToArray(), mine, boxes);
+            return propsMoved || usesMoved ? d : null;
         }
 
         /// <summary>"C4-2": copy 2 of prop 4; "C4.62-1": copy 1 of item 62 of prop 4.</summary>
@@ -551,7 +598,7 @@ namespace DCoTEMods
         }
 
         // The chunk archive: "KNHC", u32, u32 count, then per chunk its signature (stored reversed), u32 size, data.
-        private static int ChunkAt(byte[] d, string sig)
+        internal static int ChunkAt(byte[] d, string sig)
         {
             if (d.Length < 12 || Encoding.ASCII.GetString(d, 0, 4) != "KNHC") return -1;
             int n = BitConverter.ToInt32(d, 8), p = 12;
@@ -565,7 +612,7 @@ namespace DCoTEMods
             return -1;
         }
 
-        private static ReadOnlySpan<byte> Chunk(byte[] d, string sig)
+        internal static ReadOnlySpan<byte> Chunk(byte[] d, string sig)
         {
             int at = ChunkAt(d, sig);
             if (at < 0) throw new ToolException("the level has no " + sig + " chunk");

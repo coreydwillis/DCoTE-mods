@@ -378,7 +378,7 @@ func _build_markers() -> void:
 			return
 	if _uses_level != level:   # the spots the player can use come from the level file: read once per level
 		var lv := level
-		editor._run(PackedStringArray(["level", "uses", level]), func(code: int, out: String) -> void:
+		editor._run(PackedStringArray(["level", "uses", level, "--moved"]), func(code: int, out: String) -> void:
 			if lv != level or _scene == null:
 				return
 			_uses = _parse_uses(out) if code == 0 else []
@@ -402,9 +402,13 @@ func _build_markers() -> void:
 		_make_markers(ScriptMarkers.scan(work, level) + _uses.duplicate(true))
 
 
-## "x,y,z<TAB>script" lines (centimetres) from dcotemod level uses, as markers that stay where the game has them.
+## Lines of dcotemod level uses --moved: "x,y,z" (centimetres, where it is now), the script, its id (U3), its name in
+## the level file, the item or room part it stands on (and moves with), and "off" when turned off. As markers named
+## for the level file's name ("Use: Store Room Shelves 02", "Comment: Bottom Of Stairs Pic01"); one moved on its own
+## keeps where it was before (orig) for Put Back.
 func _parse_uses(out: String) -> Array:
 	var r := []
+	var own: Dictionary = editor.level_moves() if editor else {}
 	for l in out.split("\n", false):
 		var f := l.strip_edges().split("\t")
 		if f.size() < 2:
@@ -413,12 +417,86 @@ func _parse_uses(out: String) -> Array:
 		if c.size() != 3:
 			continue
 		var rel := "src/" + f[1].replace("\\", "/").to_lower()
-		var who := rel.get_file().get_basename()
-		if rel.contains("/playerspeech/"):
-			who = "comment (" + who.trim_prefix("actionnode") + ")"
-		r.append({"pos": Vector3(float(c[0]), float(c[1]), float(c[2])), "kind": "use", "func": "", "tag": "Use",
-			"who": who, "yours": false, "fixed": true, "sources": [[rel, 1]]})
+		var comment := rel.contains("/playerspeech/")
+		var name := f[3] if f.size() > 3 else ""
+		var who := name.capitalize() if name != "" else rel.get_file().get_basename()
+		var p := {"pos": Vector3(float(c[0]), float(c[1]), float(c[2])), "kind": "use", "func": "",
+			"tag": "Comment" if comment else "Use", "who": who, "yours": false, "fixed": not Global.has_project or Global.explore,
+			"sources": [[rel, 1]], "use": f[2] if f.size() > 2 else "", "name": name,
+			"on": f[4] if f.size() > 4 else "", "off": f.size() > 5 and f[5] == "off"}
+		var m = own.get(p["use"])
+		if m is Array and (m as Array).size() >= 3:
+			var by := Vector3(float(m[0]), float(m[1]), float(m[2])) * 100.0   # model moves --json gives metres
+			if by.length() > 0.5:
+				p["orig"] = (p["pos"] as Vector3) - by   # its own move, on top of what it stands on
+			p["yours"] = by.length() > 0.5 or p["off"]
+		r.append(p)
 	return r
+
+
+## Moves a use point by delta (centimetres) on its own, or turns it off or on (flag "--remove" / "--restore"), or
+## puts it back ("--reset"): dcotemod model move LEVEL U3 ..., then reads the places again.
+func _use_command(p: Dictionary, flag: String, delta := Vector3.ZERO) -> void:
+	var args := PackedStringArray(["model", "move", level, String(p["use"])])
+	if flag != "":
+		args.append(flag)
+	else:
+		var mt := delta / 100.0
+		args.append_array(["--by", "%s,%s,%s" % [_m(mt.x), _m(mt.y), _m(mt.z)]])
+	var lv := level
+	editor._run(args, func(code: int, out: String) -> void:
+		if code != 0:
+			Global.log_error("Use point %s: %s" % [p["use"], out.strip_edges()])
+		if lv != level:
+			return
+		editor.load_moves(func() -> void:
+			_refresh_use_places(String(p["use"])))
+		var said := {"--remove": "Turned off %s: the player can't use it in the game. Install to try it.",
+			"--restore": "Turned %s on again.", "--reset": "Put %s back where the game has it."}
+		Global.log_message(String(said.get(flag, "Moved %s. Install to try it.")) % marker_label(p)))
+
+
+static func _m(v: float) -> String:
+	return ("%.4f" % v).rstrip("0").rstrip(".")
+
+
+## Reads where the use points are now (after a prop, room part or use point moved) and moves their markers there,
+## keeping the rest of the markers as they are. inspect: a use point id to show in the Inspector after.
+func _refresh_use_places(inspect := "") -> void:
+	if _scene == null or not Global.has_project:
+		return
+	var lv := level
+	editor._run(PackedStringArray(["level", "uses", level, "--moved"]), func(code: int, out: String) -> void:
+		if code != 0 or lv != level or _scene == null:
+			return
+		_uses = _parse_uses(out)
+		var by := {}
+		for p: Dictionary in _uses:
+			by[p["use"]] = p
+		var top := markers_node()
+		if top == null:
+			return
+		for n in top.find_children("*", "Node3D", true, false):
+			if not n.has_meta("marker"):
+				continue
+			var old: Dictionary = n.get_meta("marker")
+			if not old.has("use") or not by.has(old["use"]):
+				continue
+			var p: Dictionary = by[old["use"]]
+			p["n"] = old.get("n", 0)
+			var at := PropEditor.to_godot((p["pos"] as Vector3) / 100.0)
+			n.set_meta("marker", p)
+			n.set_meta("point", at)
+			n.set_meta("label", marker_label(p))
+			(n as Node3D).global_position = at + (n.get_meta("offset", Vector3.ZERO) as Vector3)
+			if n is GeometryInstance3D:
+				(n as GeometryInstance3D).transparency = 0.7 if p["off"] else 0.0   # turned off: faded
+			for l in n.get_children():
+				if l is Label3D:
+					(l as Label3D).text = marker_label(p)
+			if p["use"] == inspect:
+				_inspect_marker(n)
+		_mark_tree())
 
 
 func _make_markers(points: Array) -> void:
@@ -447,6 +525,8 @@ func _make_markers(points: Array) -> void:
 			if named.has(key):
 				p["who"] = named[key]
 				break
+	_number_markers(points)
+	for p: Dictionary in points:
 		var at := PropEditor.to_godot(p["pos"] / 100.0)
 		if not area.has_point(at):
 			continue   # another part of the level, or an offset rather than a place
@@ -530,6 +610,8 @@ func _marker(p: Dictionary, at: Vector3) -> MeshInstance3D:
 		mi.mesh = sp
 		mi.position = at
 	mi.material_override = mat
+	if p.get("off", false):
+		mi.transparency = 0.7   # a use point turned off: faded
 	mi.set_meta("label", marker_label(p))
 	mi.set_meta("marker", p)
 	mi.set_meta("point", at)
@@ -550,12 +632,39 @@ func _marker(p: Dictionary, at: Vector3) -> MeshInstance3D:
 	return mi
 
 
-## A marker's name: its tag and who or what ("Spawn: Police3", "New spawn: Guard", "Sound: door_creak").
+## Numbers the markers that would have the same name ("Shot fired from: alley_fight 1", "... 2"), in the order of
+## their script line, so every marker in the list and the Inspector is told apart.
+static func _number_markers(points: Array) -> void:
+	var by := {}
+	for p: Dictionary in points:
+		p.erase("n")
+		var k := marker_label(p)
+		if not by.has(k):
+			by[k] = []
+		(by[k] as Array).append(p)
+	for k: String in by:
+		var same: Array = by[k]
+		if same.size() < 2:
+			continue
+		same.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+			var sa: Array = a.get("sources", [["", 0]])[0]
+			var sb: Array = b.get("sources", [["", 0]])[0]
+			return [String(sa[0]), int(sa[1])] < [String(sb[0]), int(sb[1])])
+		for i in same.size():
+			(same[i] as Dictionary)["n"] = i + 1
+
+
+## A marker's name: its tag and who or what ("Spawn: Police3", "New spawn: Guard", "Sound: door_creak"), with a
+## number when the level has several of the same name.
 static func marker_label(p: Dictionary) -> String:
 	var who: String = p["who"]
 	var t: String = p["tag"]
 	var s := "%s: %s" % [t, who] if who != "" and who != "Player" else t
-	if p.get("yours", false) and p["kind"] != "new":
+	if int(p.get("n", 0)) > 0:
+		s += " %d" % int(p["n"])
+	if p.get("off", false):
+		s += " (off)"
+	elif p.get("yours", false) and p["kind"] != "new":
 		s += " (yours)"
 	return s
 
@@ -927,7 +1036,7 @@ func _refresh_added(select: Array) -> void:
 ## point of the game's scripts opens Add with its kind and what can be read from it filled in.
 func duplicate_marker(node: Node3D) -> void:
 	if is_instance_valid(node) and (node.get_meta("marker", {}) as Dictionary).get("fixed", false):
-		Global.log_message("A use point is part of the level file: it can't be copied or moved yet.")
+		Global.log_message("A use point can't be copied yet: a new one needs a new object in the level file. Move this one instead, or turn it off.")
 		return
 	if is_instance_valid(node) and node.has_meta("piece"):
 		Global.log_message("A loose piece of the game's collision can't be copied: add a collision shape instead (Collision menu).")
@@ -1545,13 +1654,33 @@ func _on_shape_handles(node: Node3D) -> void:
 	_inspect_shape.call_deferred(node)
 
 
-## A use point: where it is and its script (it stays where the level file has it).
+## A use point: its name, script, where it is, what it moves with, and buttons to turn it off or on and put it back.
 func _inspect_use(p: Dictionary) -> void:
 	var pos: Vector3 = p["pos"]
 	var rel: String = (p["sources"] as Array)[0][0]
-	var rows := [["Kind", ScriptMarkers.KINDS["use"][0], ScriptMarkers.KINDS["use"][2]], ["Script", rel.get_file(), rel],
-		["X (m)", "%.2f" % (pos.x / 100)], ["Y (m)", "%.2f" % (pos.y / 100)], ["Z (m)", "%.2f" % (pos.z / 100), "Up"]]
+	var rows := [["Kind", ScriptMarkers.KINDS["use"][0], ScriptMarkers.KINDS["use"][2]], ["Script", rel.get_file(), rel]]
+	if String(p.get("name", "")) != "":
+		rows.append(["Name", p["name"], "Its name in the level file (%s)" % p.get("use", "")])
+	rows.append_array([["X (m)", "%.2f" % (pos.x / 100)], ["Y (m)", "%.2f" % (pos.y / 100)], ["Z (m)", "%.2f" % (pos.z / 100), "Up"]])
+	var on := String(p.get("on", ""))
+	rows.append(["Moves with", _prop_label(on) if on != "" else "nothing (stays put)",
+		"The item or room part it stands on: moving, turning or removing that takes this use point along"])
+	if p.get("off", false):
+		rows.append(["State", "Turned off", "The player can't use it in the game"])
 	var sections := [{"name": "Use Point", "rows": rows, "text": ScriptMarkers.CONTEXT["use"]}]
+	if not p.get("fixed", true):
+		var b := []
+		if p.get("off", false):
+			b.append(["Turn On", func() -> void: _use_command(p, "--restore"), "The player can use it again"])
+		else:
+			b.append(["Turn Off", func() -> void: _use_command(p, "--remove"), "The player can no longer use it (a comment you don't want, a button on a removed prop)"])
+		if p.has("orig") or p.get("off", false):
+			b.append(["Put Back", func() -> void: _use_command(p, "--reset"), "Where the game has it (still moving with what it stands on)"])
+		if on != "":
+			b.append(["Select %s" % _prop_label(on), func() -> void:
+				editor.select(on)
+				frame_selected(), "Pick what it stands on"])
+		sections.append({"name": "Edit", "buttons": b, "text": "Drag it with the move handle to put it somewhere else, such as beside a prop you moved yourself."})
 	if FileAccess.file_exists(Global.work_dir().path_join(rel)):
 		sections.append({"name": "Scripts", "buttons": [["Open %s" % rel.get_file(), func() -> void: Global.open_script(rel, 1), rel]]})
 	Global.inspect_info({"title": marker_label(p), "sections": sections}, self)
@@ -1577,6 +1706,12 @@ func _on_marker_moved(node: Node3D, _from: Vector3, to: Vector3) -> void:
 	var at := to - (node.get_meta("offset", Vector3.ZERO) as Vector3)
 	var cm := PropEditor.to_game(at) * 100.0
 	cm = Vector3(snappedf(cm.x, 0.01), snappedf(cm.y, 0.01), snappedf(cm.z, 0.01))
+	if String(p.get("use", "")) != "":   # a use point: its place is in the level file, moved like a prop
+		var delta := cm - (p["pos"] as Vector3)
+		if delta.length() >= 0.5:
+			node.set_meta("point", at)
+			_use_command(p, "", delta)
+		return
 	var se := get_tree().get_first_node_in_group("script_editor")
 	var errors := []
 	for s: Array in p["sources"]:
@@ -1619,10 +1754,12 @@ func _setup_editing() -> void:
 	editor.marker_moved = _on_marker_moved
 	editor.marker_shaped = _on_shape_handles
 	editor.moves_changed.connect(_on_moves_changed)
-	editor.moves_written.connect(func() -> void:   # the collision follows moved things: read it again
+	editor.moves_written.connect(func() -> void:   # the collision and the use points follow moved things: read them again
 		_collision_level = ""
 		if _show["collision"]:
-			_build_collision())
+			_build_collision()
+		if _uses_level == level:
+			_refresh_use_places())
 	editor.built.connect(func() -> void:
 		_load_shapes()
 		_removed_seen = _removed_now()

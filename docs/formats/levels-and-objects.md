@@ -187,9 +187,19 @@ other.
 ### `DOBS`: dynamic objects
 
 A u32 version (2) and a count, then that many entries of 260 bytes: a name of up to 256 bytes, zero padded, and a u32
-number. Then a u32 size, the count again, and a record per object. Among a record's bytes is the text
-`DOB(KIND){NAME}`, such as `DOB(DOOR){...}`, followed by properties of 16 bytes each: u32 12, u32 key, u32 type, u32
-value. Key 101 with type 4 is the id of the `DYNL` node the object is drawn with; dcotemod maps it to the prop or item
+id. Then a u32 size, a u16 count of records, and a record per object:
+
+| Field | Type | Notes |
+|---|---|---|
+| kind | u32 | a number per kind: 0 doors, 22 use points, 6 glows, ... (the records with a `DOB` text name their kind in it too) |
+| id | u32 | the id of its name in the table |
+| size | u32 | the bytes that follow |
+| count | u16 | its properties, then that many properties |
+
+A property is a u32 size (the bytes after it), a u32 key, a u32 type and size - 8 bytes of value. A property whose
+value is itself a u16 count and properties (type 21 and others) is a group: an object's sounds, scripts and the like.
+Key 100 with type 0 is the text `DOB(KIND){NAME}`, such as `DOB(DOOR){...}`. Key 101 with type 4 is the id of the
+`DYNL` node the object is drawn with; dcotemod maps it to the prop or item
 that holds the node (`dcotemod level names`). The kinds seen: `DOOR`, `FAKEDOOR`, `MAXPICKUP`, `STATICPHYSICS`,
 `GLASSSHATTER`, `CORONA`, `SCENERYMORPH`, `ANIMATEDUV`, `TAGGEDGEOMETRY`, `CLOTH`, `LADDER`, `LIGHTBEAM`,
 `LIGHTCONE`, `HEATHAZE`, `ELDERSIGN`, `WATERPATCH`, `ANIMATEDREACHTARGET`, `ANIMATEDREACHTARGETMULTI`,
@@ -203,9 +213,9 @@ Seen so far: key 0 an int, key 1 a flag, key 2 always 0.0, key 3 90.0 (likely an
 probably the points the hand reaches for; 44100 values elsewhere in the record are sound rates. Changing these would be
 same-size patches of the level's copy, like moved props, once checked in game.
 
-**Properties.** A property is a u32 size (12 for a single value, 20 for three), a u32 key, a u32 type and the value.
-Type 1 is a float, type 4 an int (or a `DYNL` node id), type 5 three floats (a place or a direction, in centimetres
-with Z up). The keys mean different things in each kind.
+**Properties.** Type 0 is text (a u16 length and the characters, no closing zero), type 1 a float, type 2 a byte,
+type 4 an int (or a `DYNL` node id), type 5 three floats (a place or a direction, in centimetres with Z up). The keys
+mean different things in each kind.
 
 **Save points (`ELDERSIGN`).** 58 in all the levels. Each has three properties:
 
@@ -227,8 +237,8 @@ texture. `LIGHTCONE` (car headlights) and `LIGHTBEAM` (visible shafts of light) 
 also holds real-time lights (`RT_LIGHT_HOUSE_01` and so on, 36 in 01_HOUSE) with no `DOB` record: where their data
 is has not been found.
 
-**Script hooks and use points.** After the objects, the chunk holds the scripts the level runs by itself. Each is a
-u32 size (10 plus the path's length), a u32 event, a u32 0, a u16 length and the path (no closing zero). The events:
+**Script hooks and use points.** An object runs scripts through properties whose key is the event and whose value is
+the script's path (type 0), directly or inside a group. The events:
 
 | Event | When | Seen |
 |---|---|---|
@@ -236,10 +246,14 @@ u32 size (10 plus the path's length), a u32 event, a u32 0, a u16 length and the
 | 3 and 6 | the player enters or leaves a trigger volume | 1,466 and 1,177 |
 | 2, 4, 5, 7 to 18 | not known yet | a few hundred |
 
-A use point has its place right before its script: a property of key 0, type 5, three floats in centimetres. 1,706
-use points have one (141 in 01_HOUSE); the others belong to an object that has its own place (a pickup, a door).
-`dcotemod level uses <LEVEL>` lists them and the Levels screen shows them as Use point markers. Moving one would be a
-same-size patch of those 12 bytes; adding one means writing a new hook, which changes the chunk's size.
+A use point is an object of its own (kind 22, 143 in 01_HOUSE), named for what it describes (`STORE_ROOM_SHELVES_02`,
+`BOTTOM_OF_STAIRS_PIC01`), with its place right before its script: a property of key 0, type 5, three floats in
+centimetres. It has no `DYNL` node, so nothing ties it to the prop it is about. 1,706 use points have a place (141 in
+01_HOUSE); the other event 1 hooks belong to an object that has its own place (a pickup, a door).
+`dcotemod level uses <LEVEL>` lists them and the Levels screen shows them as Use point markers. Moving one is a
+same-size patch of those 12 bytes in the level's copy (`dcotemod model move <LEVEL> U<n>`), and dcotemod moves the
+use points standing on a moved item or room part with it. Adding one means a new name and record, which changes the
+chunk's size.
 
 ### Collision: `PHYS`
 

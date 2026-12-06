@@ -75,7 +75,8 @@
 | 🧪 | Moved save points in the game: that the player saves where the symbol now is |
 | 🛠 | New save points: a copied symbol plus a new `ELDERSIGN` record. Until then, a use point whose script calls `D_SaveMenu()` does the same job |
 | ✅ | Use points: the 1,706 spots the player can use (comments on a statue or a wardrobe, buttons, notes) shown in Levels with their scripts (`dcotemod level uses`) |
-| 🛠 | Moving and adding use points, so a new prop can have its own comment or action. See [Use points](#use-points-and-comments) |
+| 🧪 | Moving use points: each moves with the item or room part it stands on (a removed one's are turned off), and can be dragged on its own or turned off (`dcotemod model move <LEVEL> U<n>`). Not yet seen in the game |
+| 🛠 | Adding use points, so a new prop can have its own comment or action. See [Use points](#use-points-and-comments) |
 | 🛠 | Copying room parts (a wall, a barrier, a rock) as props are copied. Room parts live in `NifExport.naf`, whose geometry dcotemod reads but can't add to yet |
 | 🛠 | Placing and animating cameras: cutscene shots and level fly-bys, set in Levels and written as script calls. See [Cameras](#camera-placement-and-animation) |
 | ✅ | Levels on slower PCs: View > Quality (render scale, smoothing, draw distance) and an FPS counter |
@@ -127,7 +128,7 @@ The level geometry itself (rooms, walls, floors) is in `Backgrounds\<LEVEL>\NifE
 | Animations (play them in the Models screen, export them) | ❓ | Hard: the keys are not found yet | Follow the pairs at the end of each `CHAR` character into `RESL` |
 | Moving props in a level | ✅ | Built and seen in the game: `dcotemod model move`, and the Levels screen's handles (move, turn, scale) | Check that a prop moved into another room is drawn there |
 | Save points | ✅ | Found (`ELDERSIGN` in `DOBS`) and moved with their symbol | Write a new `ELDERSIGN` record for a copied symbol |
-| Use points (things the player can use) | ✅ | Read and shown; their places are 12 bytes each | Move them in place, then add new ones |
+| Use points (things the player can use) | 🧪 | Read, shown and moved (with what they stand on, or on their own), and turned off | Check in game, then add new ones (a kind 22 record) |
 | Copying room parts | 🛠 | Needs geometry written into `NifExport.naf` | Write a copied shape and its vertex bank |
 | Cameras: placing and animating | 🛠 | Possible with scripts today | A camera marker and a path editor in Levels that write the script calls |
 | Rebuilding a level's baked lighting after moving props | 🛠 | Possible in stages: the lighting is plain data that can be rewritten in place, and the lamps' places are known from their glows (`CORONA`) | A contact shadow under a moved prop first, then lights at the glows, fitted to the existing bake |
@@ -276,15 +277,22 @@ script (`D_SaveMenu()`), from a use point. So:
 
 ### Use points and comments
 
-**Found.** The things the player can use are hooks at the end of `DOBS`: a place (three floats) and the script to run
-when the player presses use there (event 1). 1,890 in the game, 401 of them the player's spoken comments
-(`GENERAL\PlayerSpeech`: on a statue, a wardrobe, a locked door), the rest buttons, notes, pickups and the two save
-menus. The same block holds the scripts of trigger volumes (events 3 and 6: entering and leaving). Many props that
-look unused are these: the statues and the buttons on their backs in 01_HOUSE are use points.
+**Found and moved.** A use point is an object of its own in `DOBS` (kind 22): a name (`STORE_ROOM_SHELVES_02`), a
+place (three floats) and the script to run when the player presses use there (event 1). 1,890 event 1 hooks in the
+game, 401 of them the player's spoken comments (`GENERAL\PlayerSpeech`: on a statue, a wardrobe, a locked door), the
+rest buttons, notes, pickups and the two save menus. Trigger volumes run their scripts the same way (events 3 and 6:
+entering and leaving). Many props that look unused are these: the statues and the buttons on their backs in 01_HOUSE
+are use points.
 
-Next steps: move a use point (its 12 bytes, in place), then add one (a new hook, so `DOBS` grows) for a new prop's
-comment or action, with the script picked or written in the Studio. Decoding the other events (2, 4, 5, 7 to 18)
-and the trigger volumes' shapes comes with it.
+A use point has no `DYNL` node, so nothing in the file ties it to the thing it describes. dcotemod links it by place:
+the smallest item or room part up to 5 m across whose box holds it (give or take 30 cm). 117 of the 141 in 01_HOUSE
+stand on one; the rest are on large room parts or in the open. When that thing moves, turns or is removed, the use
+point goes with it (or is turned off). It can also be moved on its own or turned off, written as the 12 bytes of its
+place in the level's copy.
+
+Next steps: check in game that the comment is heard where the use point now is; then add one (a new name and kind 22
+record, so `DOBS` grows) for a new prop's comment or action, with the script picked or written in the Studio.
+Decoding the other events (2, 4, 5, 7 to 18) and the trigger volumes' shapes comes with it.
 
 ### Camera placement and animation
 
@@ -360,7 +368,7 @@ In order of what it unlocks for mods:
 1. **Check in the game** what is built but not seen there yet: moved save points, removed props and their collision,
    prop copies (the crash some copies caused should be gone now that each copy gets its own node ids), collision
    shapes and cut openings, text and texture edits.
-2. **Move and add use points**, so new and moved props can be used, commented on or used to save (with `D_SaveMenu()`).
+2. **Add use points** (moving them is built), so new props can be used, commented on or used to save (with `D_SaveMenu()`).
 3. **New save points** (a new `ELDERSIGN` record for a copied symbol).
 4. **Lighting stage 1 and 2**: contact shadows for moved props, then point lights at the lamps' glows fitted to the bake.
 5. **Animations**: follow the `CHAR` pairs into `RESL`, then play them in Models.

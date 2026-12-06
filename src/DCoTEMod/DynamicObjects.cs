@@ -3,7 +3,7 @@
 //                                  dcotemod model places gives them), its kind (DOOR, MAXPICKUP, STATICPHYSICS, ...)
 //                                  and its name, tab separated. --all also lists the ones on other nodes of a prop
 //                                  (glows, helpers, the save symbols), as prop:node
-//   dcotemod level uses <LEVEL>    the spots the player can use, "x,y,z<TAB>script" in centimetres (see Uses)
+//   dcotemod level uses <LEVEL>    the spots the player can use (see UsePoints.cs)
 // Layout (docs/formats/levels-and-objects.md, "Dynamic objects"): a u32 version (2) and a count, then that many
 // entries of 260 bytes (a name of up to 256 bytes, zero padded, and a u32 number), then a u32 size and the count
 // again, and a record per object: among its bytes the text DOB(KIND){NAME}, followed by properties of 16 bytes each
@@ -117,40 +117,6 @@ namespace DCoTEMods
             return null;
         }
 
-        /// <summary>A spot the player can use: where it is (centimetres, Z up, the game's own axes) and the script that
-        /// runs when they press use there.</summary>
-        public sealed class Use
-        {
-            public float X, Y, Z;
-            public string Script = "";
-        }
-
-        private static readonly Regex ScriptPath = new Regex(@"(?:game)?scripts\\[A-Za-z0-9_\\/ .-]+\.hfs", RegexOptions.IgnoreCase | RegexOptions.Compiled);
-
-        /// <summary>The use points of a level. After the objects, DOBS holds the level's script hooks: each a u32 size
-        /// (10 + the path's length), a u32 event (1: used; 3 and 6: entering and leaving a trigger volume; others not
-        /// known), a u32 0, a u16 length and the path. A use point has its place just before: a property of 20 bytes
-        /// (u32 20, u32 key, u32 type 5, three floats). The ones without a place belong to an object (a pickup, a
-        /// door) and are left out. The same spot and script listed twice is shown once.</summary>
-        public static List<Use> Uses(byte[] dobs)
-        {
-            var r = new List<Use>();
-            var seen = new HashSet<string>();
-            string text = Encoding.Latin1.GetString(dobs);
-            foreach (Match m in ScriptPath.Matches(text))
-            {
-                int at = m.Index, len = m.Length;
-                if (at < 38 || BitConverter.ToUInt16(dobs, at - 2) != len) continue;
-                if (BitConverter.ToInt32(dobs, at - 14) != len + 10 || BitConverter.ToInt32(dobs, at - 10) != 1) continue;
-                if (BitConverter.ToInt32(dobs, at - 38) != 20 || BitConverter.ToInt32(dobs, at - 30) != 5) continue;
-                var u = new Use { X = BitConverter.ToSingle(dobs, at - 26), Y = BitConverter.ToSingle(dobs, at - 22),
-                    Z = BitConverter.ToSingle(dobs, at - 18), Script = m.Value };
-                if (!float.IsFinite(u.X) || !float.IsFinite(u.Y) || !float.IsFinite(u.Z)) continue;
-                if (seen.Add(FormattableString.Invariant($"{u.X:0} {u.Y:0} {u.Z:0} {u.Script.ToLowerInvariant()}"))) r.Add(u);
-            }
-            return r;
-        }
-
         public static int RunUses(Options opts)
         {
             string game = Game.Locate(opts);
@@ -159,8 +125,26 @@ namespace DCoTEMods
             if (!File.Exists(file)) throw new ToolException($"no level {level} (dcotemod model list)");
             byte[] dobs = Chunk(File.ReadAllBytes(file), "DOBS");
             if (dobs == null) return 0;
-            foreach (var u in Uses(dobs))
-                Console.WriteLine(FormattableString.Invariant($"{u.X:0.#},{u.Y:0.#},{u.Z:0.#}\t{u.Script}"));
+            var uses = UsePoints.Read(dobs);
+            // --moved: where they are in the mods folder's copy, which has the project's moves in it
+            byte[] moved = null;
+            string mod = Path.Combine(Game.ModsDir(game), "Resources", "Xbox", level + ".xbd");
+            if (opts.Flag("moved") && File.Exists(mod)) moved = Chunk(File.ReadAllBytes(mod), "DOBS");
+            var boxes = new List<UsePoints.Box>();   // what each use point stands on
+            var art = XbdLevel.Load(game, level, true);
+            foreach (var o in art.Objects)
+                boxes.AddRange(PropMoves.ItemBoxes(art, o).Select(b => b.Box));
+            boxes.AddRange(RoomParts.Boxes(game, level, null));
+            foreach (var u in uses)
+            {
+                var p = u.Place;
+                if (moved != null && u.At[0] + 12 <= moved.Length)
+                    p = new System.Numerics.Vector3(BitConverter.ToSingle(moved, u.At[0]), BitConverter.ToSingle(moved, u.At[0] + 4), BitConverter.ToSingle(moved, u.At[0] + 8));
+                bool off = p == UsePoints.Off;
+                if (off) p = u.Place;   // turned off: shown where the game has it
+                string on = UsePoints.On(u, boxes)?.Id ?? "";
+                Console.WriteLine(FormattableString.Invariant($"{p.X:0.#},{p.Y:0.#},{p.Z:0.#}\t{u.Script}\tU{u.Index}\t{u.Name}\t{on}\t{(off ? "off" : "")}"));
+            }
             return 0;
         }
 

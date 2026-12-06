@@ -195,9 +195,23 @@ make with `MakePoint(x, y, z)`, coloured by what the script does with it next:
 | **Sounds** | blue | play a sound or a spoken line there |
 | **Looked at** | yellow | turn a character or the camera to face it |
 | **Named points** | purple | store it under a name for other scripts (`D_SetGlobalPoint`) |
+| **Gunfire** | pink | aim scripted shots or fire them from there (`D_FireTracerBullet`, `D_FireBullet`): "Shot aimed here" or "Shot fired from" |
+| **Distance checks** | teal | measure how far the player or a character is from there (`PointLength`), to act when they come close |
+| **Pushes** | peach | aim a push on the player or an object (impulses and forces): "Push toward" or "Push from" |
+| **Point maths** | blue-grey | taken from or added to another point for a use not sorted yet |
 | **Other points** | grey | anything else |
 | **Unused** | grey | nothing: the script makes the point and never reads it |
 | **Use points** | lime | a spot the player can use (look at a picture, press a button, read a note): from the level file, not a script |
+
+**No offsets.** The game's scripts often take one point from another (`D_PointSubtract`). Every such point in the
+game is a real place more than 5 m from the level's origin, not an offset: the result is the direction of a shot or a
+push, or a distance to check. So these markers are named for what the result is used for (gunfire, a distance check,
+a push), and one whose result is never read counts as unused.
+
+**Every marker has its own name.** A marker is labelled with what it is and who or what it is for: the character, the
+sound, the name in the level file (use points), or else the script it comes from ("Shot aimed here: alley_ambush").
+When a level still has two with the same name, they are numbered in the order of their script lines
+("Walks here: Guard 1", "Walks here: Guard 2"), so each can be told apart in the tree and the Inspector.
 
 **Unused points are really unused.** The script makes the point (`ptVar = MakePoint(...)`) and then never reads that
 variable: it is never passed to a call, or it is made again in the same block before anything reads it. Moving it
@@ -216,8 +230,15 @@ game's numbers. **Props > Put Back All Script Markers** returns every one in the
 
 **Use points** come from the level file itself (`dcotemod level uses`): the 1,706 spots in the game where the player
 can press use, each with the script the game runs then. Many are the comments the player says about a thing (a
-statue, a wardrobe, a picture); others are buttons, notes and, in two places, the save menu. Click one for its
-script. They stay where the level has them: moving and adding them is on the [roadmap](roadmap.md).
+statue, a wardrobe, a picture: labelled **Comment**); others are buttons, notes and, in two places, the save menu.
+Each is labelled with its name in the level file ("Use: Store Room Shelves 02").
+
+A use point is not tied to a prop in the level file, so the Studio links it to what it stands on: the smallest item
+or room part (up to 5 m across) whose box holds it, give or take 30 cm. The Inspector shows it as **Moves with**.
+Moving, turning or removing that thing takes the use point along (a removed thing's use points are turned off), so
+the comment on a picture you moved is still on the picture. A use point can also be dragged on its own, turned off
+(**Turn Off**: the player can no longer use it) and on again, and put back. Adding new use points is on the
+[roadmap](roadmap.md).
 
 **Save points.** The Elder Signs the player saves at are listed as **Save Point** items. Moving one moves the save
 point with its symbol (the game keeps the save at the node above the symbol, which moves too). Adding a new save
