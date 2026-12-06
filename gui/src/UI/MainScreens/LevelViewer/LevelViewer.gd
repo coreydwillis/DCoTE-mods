@@ -1069,6 +1069,11 @@ func _added_section(node: Node3D, g: Dictionary) -> Dictionary:
 			rows.append(["Volume", String(s.get("volume", "1")), "1 is the sound's own loudness", func(t: String) -> void:
 				if t.strip_edges().is_valid_float():
 					set_s.call("volume", ScriptMarkers._num(clampf(float(t), 0.05, 4)))])
+			var looped := String(s.get("loop", "0")) == "1"
+			rows.append(["Repeat", "Loop" if looped else "Once", "Loop plays it over and over until a script stops it", func(i: int) -> void:
+				set_s.call("loop", str(i)), ["Once", "Loop"], 1 if looped else 0])
+			if looped:
+				rows.append(["Stop with", "D_StopSound(D_GetGlobalInt(\"%s\"), 1F);" % LevelMade.loop_handle(s), "Put this line in a script to stop the loop"])
 		"look":
 			rows.append(["Turn time (s)", String(s.get("time", "0")), "How long the view takes to turn", func(t: String) -> void:
 				if t.strip_edges().is_valid_float():

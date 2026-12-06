@@ -72,7 +72,7 @@ static func describe(s: Dictionary) -> String:
 		"spawn":
 			return "spawn %s" % s.get("name", "Visitor")
 		"sound":
-			return "play %s" % String(s.get("sound", "")).get_file()
+			return "%s %s" % ["loop" if String(s.get("loop", "0")) == "1" else "play", String(s.get("sound", "")).get_file()]
 		"player":
 			return "teleport the player"
 		"look":
@@ -153,6 +153,17 @@ static func build(work: String, s: Dictionary, rels: Array, at: Vector3) -> Dict
 						start.append(t)
 			if not has_name:
 				start.append("SetStatusString(Me, \"Name\", \"%s\");" % shown)
+			# every character the game adds gets a ResourceID (the text id of the name shown for it), often in its
+			# pre-start script: take it from the copied character's scripts when the chosen one has none
+			if not "\n".join(start).contains("\"ResourceID\"") and like_rel != "":
+				var rid_rx := RegEx.create_from_string("SetStatusInt\\(\\s*Me\\s*,\\s*\"ResourceID\"\\s*,\\s*\\d+\\s*\\)\\s*;")
+				for f in DirAccess.get_files_at(work.path_join(like_rel.get_base_dir())):
+					if f.get_extension().to_lower() != "hfs":
+						continue
+					var m := rid_rx.search(TextCodec.read_file(work.path_join(like_rel.get_base_dir().path_join(f))))
+					if m:
+						start.append(m.get_string())
+						break
 			var w := String(s.get("weapon", ""))
 			if w != "":
 				start.append("AddWeapon(Me, \"%s\", 100);" % w)
@@ -171,9 +182,16 @@ static func build(work: String, s: Dictionary, rels: Array, at: Vector3) -> Dict
 				"ActivateCharacter(cNew);"])
 			r[start_rel] = start
 		"sound":
-			main.append_array(["Point ptSound;", "ptSound = %s;" % point(at),
-				"D_PlaySoundPositional(\"%s\", ptSound, %sF, %sF, 1);" % [Links.script_sound(String(s.get("sound", ""))),
-					ScriptMarkers._num(_f(s, "volume", 1.0)), ScriptMarkers._num(_f(s, "range", 50.0) * 100.0)]])
+			# the last argument as the game uses it: 1 plays once; 0 loops, and the game keeps the handle it returns
+			# (in a global) to stop it later with D_StopSound
+			var play := "D_PlaySoundPositional(\"%s\", ptSound, %sF, %sF, %d);" % [Links.script_sound(String(s.get("sound", ""))),
+				ScriptMarkers._num(_f(s, "volume", 1.0)), ScriptMarkers._num(_f(s, "range", 50.0) * 100.0),
+				0 if String(s.get("loop", "0")) == "1" else 1]
+			main.append_array(["Point ptSound;", "ptSound = %s;" % point(at)])
+			if String(s.get("loop", "0")) == "1":
+				main.append_array(["int nSound;", "nSound = " + play, "D_SetGlobalInt(\"%s\", nSound);" % loop_handle(s)])
+			else:
+				main.append(play)
 		"player":
 			main.append_array(["Point ptTo;", "ptTo = %s;" % point(at), "D_PlayerTeleport(ptTo, 0F, 0F, 0F, 0F);"])
 		"look":
@@ -191,6 +209,11 @@ static func build(work: String, s: Dictionary, rels: Array, at: Vector3) -> Dict
 					ScriptMarkers._num(_f(s, "range", 4.0) * 100.0), ScriptMarkers._num(_f(s, "time", 0.7))]])
 	r[main_rel] = main
 	return r
+
+
+## The global int a looping sound's handle is kept in: "Loop04790Handle".
+static func loop_handle(s: Dictionary) -> String:
+	return "Loop%sHandle" % safe(String(s.get("sound", "")).get_file().get_basename(), "Sound")
 
 
 ## The RunScript line that starts a thing added.
@@ -360,7 +383,8 @@ static func main_script(work: String, folder: String) -> String:
 static func free_rel(work: String, folder: String, base: String, taken := {}) -> String:
 	var n := 1
 	while true:
-		var rel := folder.path_join("%s%s.hfs" % [base, "" if n == 1 else str(n)])
+		# lower case: the game finds scripts by lower-case names (see dcotemod build)
+		var rel := folder.path_join(("%s%s.hfs" % [base, "" if n == 1 else str(n)]).to_lower())
 		if not FileAccess.file_exists(work.path_join(rel)) and not taken.has(rel.to_lower()):
 			return rel
 		n += 1

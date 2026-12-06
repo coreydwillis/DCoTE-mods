@@ -39,6 +39,7 @@ var _sound := ""
 var _sound_button: Button
 var _range: SpinBox
 var _volume: SpinBox
+var _loop: CheckBox
 var _time: SpinBox
 var _record: Button
 var _note: Label
@@ -126,6 +127,10 @@ func _open() -> void:
 			_row(grid, "Sound", row, "")
 			_range = _spin(grid, "Heard within", 1, 500, 1, 50, "m", "How far away it can be heard, in metres (the script has centimetres)")
 			_volume = _spin(grid, "Volume", 0.05, 4, 0.05, 1, "", "1 is the sound's own loudness")
+			_loop = CheckBox.new()
+			_loop.text = "Loop"
+			_loop.tooltip_text = "Play it over and over until a script stops it. Its handle is kept in the global int named under Stop With, for D_StopSound"
+			_row(grid, "Repeat", _loop, "")
 			var rec := HBoxContainer.new()
 			_record = Button.new()
 			_record.text = "Record Over It..."
@@ -233,6 +238,8 @@ func _apply_prefill() -> void:
 		_range.value = float(s["range"])
 	if _volume and s.has("volume"):
 		_volume.value = float(s["volume"])
+	if _loop:
+		_loop.button_pressed = String(s.get("loop", "0")) == "1"
 	if _time and s.has("time"):
 		_time.value = float(s["time"])
 	if _who and s.has("who"):
@@ -319,6 +326,7 @@ func settings() -> Dictionary:
 			s["sound"] = _sound
 			s["range"] = ScriptMarkers._num(_range.value)
 			s["volume"] = ScriptMarkers._num(_volume.value)
+			s["loop"] = "1" if _loop.button_pressed else "0"
 		"look":
 			s["time"] = ScriptMarkers._num(_time.value)
 		"path":

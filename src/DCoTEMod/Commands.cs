@@ -150,11 +150,82 @@ namespace DCoTEMods
             }
         }
 
+        /// <summary>The game finds a script in a bundle by its name in lower case: every name in its own bundles is
+        /// lower case, and a script whose name has a capital letter is never found (RunScript and AddCharacter then
+        /// crash the game). So a new script's file, and any new folder it is in, is renamed to lower case before it is
+        /// compiled, and the bundle lists and compiled files of earlier builds follow. Scripts name scripts in any case,
+        /// so nothing that runs it needs changing. Returns the new list of added scripts (paths relative to Root).</summary>
+        internal static List<string> LowerCaseNewScripts(Workspace w, List<string> added)
+        {
+            var known = new HashSet<string>(w.LoadHashes().Keys, StringComparer.OrdinalIgnoreCase);
+            var result = new List<string>();
+            foreach (string a in added)
+            {
+                var (t, rel) = w.Locate(a);
+                string lower = rel.ToLowerInvariant();
+                if (lower == rel) { result.Add(a); continue; }
+                // rename from the top: a folder only when nothing of the game's own is in it
+                string srcRoot = System.IO.Path.GetFullPath(t.Src);
+                var parts = rel.Replace('/', '\\').Split('\\');
+                string at = srcRoot;
+                bool ok = true;
+                for (int i = 0; i < parts.Length; i++)
+                {
+                    string want = parts[i].ToLowerInvariant();
+                    string from = System.IO.Path.Combine(at, parts[i]);
+                    string to = System.IO.Path.Combine(at, want);
+                    if (parts[i] != want)
+                    {
+                        bool isFile = i == parts.Length - 1;
+                        if (!isFile)
+                        {
+                            string folderRel = System.IO.Path.GetRelativePath(w.Root, from);
+                            bool gameOwn = known.Any(k => k.StartsWith(folderRel + "\\", StringComparison.OrdinalIgnoreCase)
+                                                          || k.StartsWith(folderRel + "/", StringComparison.OrdinalIgnoreCase));
+                            if (gameOwn) { ok = false; break; }
+                        }
+                        // a rename that changes only the case goes through a temporary name (Windows and macOS)
+                        string temp = to + ".case-" + Guid.NewGuid().ToString("N").Substring(0, 8);
+                        if (isFile) { System.IO.File.Move(from, temp); System.IO.File.Move(temp, to); }
+                        else { System.IO.Directory.Move(from, temp); System.IO.Directory.Move(temp, to); }
+                    }
+                    at = to;
+                }
+                if (!ok)
+                {
+                    Console.WriteLine($"warning: {a} is in a folder of the game's own scripts whose name has capital letters; the game may not find it. Use lower-case names.");
+                    result.Add(a);
+                    continue;
+                }
+                string newA = System.IO.Path.GetRelativePath(w.Root, System.IO.Path.Combine(srcRoot, lower));
+                Console.WriteLine($"New script {a} renamed to {newA}: the game finds scripts by lower-case names.");
+                // what an earlier build made under the old name
+                string oldBin = System.IO.Path.Combine(t.Bin, System.IO.Path.ChangeExtension(rel, ".bin"));
+                if (System.IO.File.Exists(oldBin)) System.IO.File.Delete(oldBin);
+                string binLine = System.IO.Path.ChangeExtension(lower, ".bin");
+                foreach (string lst in Directory.GetFiles(w.Lists, "*.lst"))
+                {
+                    var lines = File.ReadAllLines(lst);
+                    bool touched = false;
+                    for (int i = 0; i < lines.Length; i++)
+                        if (string.Equals(lines[i].Trim(), binLine, StringComparison.OrdinalIgnoreCase) && lines[i].Trim() != binLine)
+                        {
+                            lines[i] = binLine;
+                            touched = true;
+                        }
+                    if (touched) File.WriteAllLines(lst, lines);
+                }
+                result.Add(newA);
+            }
+            return result;
+        }
+
         public static int Build(Options opts)
         {
             Toolchain.Verbose = opts.Flag("verbose");
             var w = Workspace.From(opts);
             var changed = w.ChangedSources(out var added);
+            added = LowerCaseNewScripts(w, added);
 
             string addTo = opts.Get("add-to");
             if (added.Count > 0)
