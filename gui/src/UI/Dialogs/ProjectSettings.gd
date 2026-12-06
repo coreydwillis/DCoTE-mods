@@ -15,6 +15,8 @@ const MULTILINE := ["description", "attribution"]
 
 @onready var edits := {"game": %GameEdit, "dcotemod": %ToolEdit}
 var details := {}   # key -> LineEdit
+var ai_box: CheckBox     # project value "ai_art": "yes" or "no"
+var ai_note: LineEdit    # project value "ai_note"
 
 
 func _ready() -> void:
@@ -66,6 +68,7 @@ func _add_details() -> void:
 		e.focus_exited.connect(_apply_detail.bind(key))
 		grid.add_child(e)
 		details[key] = e
+	_add_ai_row(grid)
 	var content: VBoxContainer = %GameEdit.get_parent().get_parent()
 	content.add_child(grid)
 	content.move_child(grid, 0)
@@ -74,9 +77,52 @@ func _add_details() -> void:
 	content.move_child(sep, 1)
 
 
+## AI usage: a box the author ticks if AI made any of the mod's art, with an optional note. Packs carry the answer
+## and the launcher shows it.
+func _add_ai_row(grid: GridContainer) -> void:
+	var l := Label.new()
+	l.text = "AI Usage"
+	l.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	grid.add_child(l)
+	var box := VBoxContainer.new()
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ai_box = CheckBox.new()
+	ai_box.text = "AI was used to make art in this mod"
+	ai_box.tooltip_text = "Pictures, textures, models, sounds, voices, music or writing made or changed with generative AI"
+	ai_box.toggled.connect(func(on: bool) -> void:
+		ai_note.editable = on
+		Global.set_project_value("ai_art", "yes" if on else "no"))
+	box.add_child(ai_box)
+	ai_note = LineEdit.new()
+	ai_note.placeholder_text = "What AI was used for (optional), e.g. the new poster textures"
+	ai_note.tooltip_text = "Shown with your answer on the launcher's Mods tab"
+	ai_note.text_submitted.connect(func(_t: String) -> void: _apply_ai_note())
+	ai_note.focus_exited.connect(_apply_ai_note)
+	box.add_child(ai_note)
+	box.add_child(honor_label())
+	grid.add_child(box)
+
+
+## The honor-system reminder shown under the AI usage box here and in Export Mod Pack.
+static func honor_label() -> Label:
+	var h := Label.new()
+	h.text = "This is on the honor system: nobody checks it, so please be honest. Players see your answer on the launcher's Mods tab."
+	h.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	h.custom_minimum_size.x = 300
+	h.add_theme_color_override("font_color", Color(1, 1, 1, 0.6))
+	return h
+
+
+func _apply_ai_note() -> void:
+	Global.set_project_value("ai_note", ai_note.text.strip_edges() if ai_box.button_pressed else "")
+
+
 func _fill_details() -> void:
 	for key in details:
 		details[key].text = str(Global.project_value(key, ""))
+	ai_box.set_pressed_no_signal(str(Global.project_value("ai_art", "")) == "yes")
+	ai_note.text = str(Global.project_value("ai_note", ""))
+	ai_note.editable = ai_box.button_pressed
 
 
 func _apply_detail(key: String) -> void:
@@ -117,6 +163,7 @@ func _apply_all() -> void:
 		_apply(key)
 	for key in details:
 		_apply_detail(key)
+	_apply_ai_note()
 
 
 func _on_settings_changed(key: String) -> void:

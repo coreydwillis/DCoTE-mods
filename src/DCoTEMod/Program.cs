@@ -151,6 +151,7 @@ Mod packs (folders in <game>\mods\ModPacks, see docs/mod-packs.md; the HD Patch 
   dcotemod mods clear                        remove what apply wrote
   dcotemod pack new <id> [--name N]          an empty pack to fill by hand
   dcotemod pack export --name N [--id I] [--author A] [--description D] [--version V] [--attribution C]
+                       [--ai-art yes|no [--ai-note TEXT]]
                        [--new-game] [--no-scripts|--no-settings|--no-sounds|--no-levels|--no-textures] [--out DIR]
                                              a pack from your work: script edits, new scripts, settings, sounds,
                                              textures, moved props, text, collision, use points, tables and

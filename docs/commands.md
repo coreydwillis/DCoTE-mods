@@ -112,6 +112,7 @@ See [Mod packs](mod-packs.md) for the format.
 |---|---|
 | `--id I`, `--version V`, `--author A`, `--description D` | The pack's details |
 | `--attribution C` | Credits: whose work the mod uses, and their licenses |
+| `--ai-art yes\|no`, `--ai-note T` | Whether AI was used to make the mod's art, and for what. The author's own answer, shown on the launcher's Mods tab. Kept from the last export when left out |
 | `--made-with T`, `--tags a,b` | The tool that made it, and free tags |
 | `--new-game` | Marks the pack as needing a new game |
 | `--no-scripts`, `--no-settings`, `--no-sounds`, `--no-levels`, `--no-textures` | Leaves that kind of change out |

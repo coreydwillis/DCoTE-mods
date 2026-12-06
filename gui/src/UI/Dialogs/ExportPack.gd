@@ -17,6 +17,7 @@ const SECTION := "pack"
 @onready var sounds_box: CheckBox = %IncludeSounds
 @onready var enable_box: CheckBox = %EnableAfter
 var levels_box: CheckBox
+var ai_box: CheckBox
 var textures_box: CheckBox
 @onready var summary: Label = %Summary
 
@@ -33,6 +34,17 @@ func _ready() -> void:
 	for b in [textures_box, levels_box]:
 		b.button_pressed = true
 		sounds_box.add_sibling(b)
+	# AI usage: the author's own answer, asked again here so every pack carries one
+	ai_box = CheckBox.new()
+	ai_box.text = "AI was used to make art in this mod"
+	ai_box.tooltip_text = "Pictures, textures, models, sounds, voices, music or writing made or changed with generative AI"
+	var head := Label.new()
+	head.text = "AI Usage"
+	head.theme_type_variation = &"HeaderLabel"
+	enable_box.add_sibling(head)
+	head.add_sibling(ai_box)
+	var honor: Label = preload("res://src/UI/Dialogs/ProjectSettings.gd").honor_label()
+	ai_box.add_sibling(honor)
 	get_ok_button().text = "Export"
 	confirmed.connect(_export)
 	name_edit.text_changed.connect(func(_t: String) -> void: _update())
@@ -68,6 +80,7 @@ func popup_export() -> void:
 	version_edit.text = str(Global.project_value("version", "1.0"))
 	author_edit.text = str(Global.project_value("author", ""))
 	description_edit.text = str(Global.project_value("description", ""))
+	ai_box.button_pressed = str(Global.project_value("ai_art", "")) == "yes"
 	new_game.button_pressed = c.get_value(SECTION, "new_game", false)
 	enable_box.button_pressed = c.get_value(SECTION, "enable", true)
 	var sounds := 0
@@ -115,6 +128,7 @@ func _export() -> void:
 	Global.set_project_value("version", version_edit.text.strip_edges())
 	Global.set_project_value("author", author_edit.text.strip_edges())
 	Global.set_project_value("description", description_edit.text.strip_edges())
+	Global.set_project_value("ai_art", "yes" if ai_box.button_pressed else "no")
 	c.set_value(SECTION, "new_game", new_game.button_pressed)
 	c.set_value(SECTION, "enable", enable_box.button_pressed)
 	c.save(Global.SETTINGS_PATH)
@@ -125,6 +139,8 @@ func _export() -> void:
 		"--version", version_edit.text.strip_edges(), "--author", author_edit.text.strip_edges(),
 		"--description", description_edit.text.strip_edges(),
 		"--attribution", str(Global.project_value("attribution", "")),
+		"--ai-art", "yes" if ai_box.button_pressed else "no",
+		"--ai-note", str(Global.project_value("ai_note", "")),
 		"--made-with", "DCoTE Mod Studio " + str(ProjectSettings.get_setting("application/config/version"))])
 	if new_game.button_pressed:
 		args.append("--new-game")

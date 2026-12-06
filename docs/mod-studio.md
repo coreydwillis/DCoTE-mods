@@ -60,7 +60,7 @@ An area opens on the screen it showed last.
 
 ## Projects
 
-A project is one mod: a folder with a `project.dcotemod` file (name, author, version, description, attribution) and
+A project is one mod: a folder with a `project.dcotemod` file (name, author, version, description, attribution, AI usage) and
 the project's extracted scripts, sound notes, settings edits and difficulty tuning.
 
 | Command | What it does |
@@ -69,7 +69,7 @@ the project's extracted scripts, sound notes, settings edits and difficulty tuni
 | **File > Open Project**, **Open Recent** | Opens another project, offering to save open scripts first |
 | **File > Save Project** | Saves the open scripts and the project file |
 | **File > Close Project** | Returns to the project list |
-| **Project > Project Settings** | The mod's name, version, author, description and attribution, the game folder and the project folder |
+| **Project > Project Settings** | The mod's name, version, author, description, attribution and AI usage, the game folder and the project folder |
 | **Project > Reset Game to Original** | Undoes everything the project changed in the game. The project's own files are kept |
 
 **Each project has its own game.** A new project starts from the game as it shipped. When you open another project,

@@ -14,6 +14,14 @@ applies the packs to their own copy of the game.
 In the Studio, select **Project > Export Mod Pack**. The pack takes its name, description and attribution from
 **Project Settings**, and lists the changes it holds. Tick **Turn it on in the launcher's Mods list** to enable it at once.
 
+Tick **AI was used to make art in this mod** if any of the mod's pictures, textures, models, sounds, voices, music or
+writing were made or changed with generative AI. You can say what it was used for in **Project Settings**. The
+launcher shows your answer with the pack.
+
+> [!IMPORTANT]
+> The AI usage answer is on the honor system. Nothing checks it, so please be honest: players rely on it to choose
+> what they install.
+
 From the command line:
 
 ```powershell
@@ -102,7 +110,9 @@ older `<game>\ModPacks` folder are moved into `mods\ModPacks` the first time the
 | `changes` | What the pack changes, one line each. Written on export |
 | `made_with`, `updated` | The tool that made the pack, and the date (yyyy-MM-dd) |
 | `new_game` | `true` if the changes show only in a new game. The launcher says so |
-| `tags` | Free words, such as `cheat`, `balance` or `sounds` |
+| `tags` | Free words, such as `cheat`, `balance` or `sounds`. Shown on the Mods tab |
+| `ai_art` | `"yes"` if the author says AI was used to make the mod's art, `"no"` if not. Left out when the author did not say. Shown on the Mods tab |
+| `ai_note` | What AI was used for, in the author's words. Only with `"ai_art": "yes"` |
 
 The other fields hold the changes, described below.
 

@@ -211,6 +211,11 @@ namespace DCoTEMods.Packs
         public string MadeWith = "", Updated = "";
         /// <summary>Changes that only take effect when a new game is started (scripts that run once per level, etc.).</summary>
         public bool NewGame;
+        /// <summary>Whether AI was used to make the art in the mod (pictures, models, sounds, voices, writing): "yes",
+        /// "no", or "" when the author did not say. The author states it; nothing checks it.</summary>
+        public string AiArt = "";
+        /// <summary>What the AI was used for, in the author's words (optional).</summary>
+        public string AiNote = "";
         public List<string> Tags = new List<string>();
         public List<ScriptPatch> Scripts = new List<ScriptPatch>();
         public List<SettingEdit> Settings = new List<SettingEdit>();
@@ -228,6 +233,15 @@ namespace DCoTEMods.Packs
         public List<TableChange> Tables = new List<TableChange>();
         /// <summary>Changed built-in shader constants: shader file name (BlackNWhite.pso) -> register number -> x, y, z, w.</summary>
         public Dictionary<string, Dictionary<int, double[]>> Shaders = new Dictionary<string, Dictionary<int, double[]>>(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>"yes", "no" or "" from what an author or a pack file says (yes/no/true/false/1/0).</summary>
+        public static string NormalizeAi(string value)
+        {
+            string v = (value ?? "").Trim().ToLowerInvariant();
+            if (v == "yes" || v == "y" || v == "true" || v == "1") return "yes";
+            if (v == "no" || v == "n" || v == "false" || v == "0") return "no";
+            return "";
+        }
 
         public string FilesDir { get { return System.IO.Path.Combine(Folder, "files"); } }
 
@@ -251,6 +265,8 @@ namespace DCoTEMods.Packs
                 Attribution = MiniJson.Text(o, "attribution") ?? "",
                 MadeWith = MiniJson.Str(o, "made_with", ""),
                 Updated = MiniJson.Str(o, "updated", ""),
+                AiArt = NormalizeAi(MiniJson.Str(o, "ai_art", "")),
+                AiNote = MiniJson.Text(o, "ai_note") ?? "",
             };
             foreach (object c in MiniJson.List(o, "changes"))
                 if (c != null) p.Changes.Add(c.ToString());
@@ -432,6 +448,8 @@ namespace DCoTEMods.Packs
             if (!string.IsNullOrEmpty(MadeWith)) o["made_with"] = MadeWith;
             if (!string.IsNullOrEmpty(Updated)) o["updated"] = Updated;
             o["new_game"] = NewGame;
+            if (!string.IsNullOrEmpty(AiArt)) o["ai_art"] = AiArt;
+            if (!string.IsNullOrEmpty(AiNote)) o["ai_note"] = AiNote;
             o["tags"] = Tags.Cast<object>().ToList();
             var scripts = new List<object>();
             foreach (var s in Scripts)

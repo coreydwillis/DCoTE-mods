@@ -205,6 +205,15 @@ namespace DCoTEMods
             p.MadeWith = opts.Get("made-with", "dcotemod");
             p.Updated = DateTime.Now.ToString("yyyy-MM-dd");
             p.NewGame = opts.Flag("new-game") || p.NewGame;
+            if (opts.Get("ai-art") != null)
+            {
+                p.AiArt = ModPack.NormalizeAi(opts.Get("ai-art"));
+                if (p.AiArt.Length == 0)
+                    throw new ToolException("--ai-art takes yes or no");
+            }
+            p.AiNote = opts.Get("ai-note", p.AiNote ?? "");
+            if (p.AiArt != "yes")
+                p.AiNote = "";
             p.Scripts.Clear();
             p.Settings.Clear();
             p.Changes.Clear();
