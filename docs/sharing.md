@@ -32,7 +32,7 @@ The [`templates`](../templates/README.md) folder holds files to copy:
 | [`templates/mod-sites`](../templates/mod-sites) | Page text for Nexus Mods (BBCode), plain text for ModDB and other sites, and a `README.txt` to put in the pack's zip |
 
 Replace each `{{PLACEHOLDER}}` with your own details. The templates link to the HD Patch launcher, which players need
-to apply mod packs.
+to apply mod packs. They are under MIT No Attribution, so you can use them without credit.
 
 ## Keep your project on GitHub
 

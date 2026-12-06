@@ -39,4 +39,5 @@ The ignore and attributes files have different names here so they don't apply to
 
 ## License
 
-The templates are part of this repository and under its [MIT License](../LICENSE).
+The templates are under the [MIT No Attribution License](LICENSE) (MIT-0). Copy, change and publish them as your
+own, with no credit or license notice needed.

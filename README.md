@@ -89,7 +89,8 @@ notices.
 
 ## License
 
-The code and documentation written for this project are under the [MIT License](LICENSE). Third-party code keeps its
+The code and documentation written for this project are under the [MIT License](LICENSE). The files in `templates/`
+are under [MIT No Attribution](templates/LICENSE), so mods can use them without credit. Third-party code keeps its
 own license; see [CREDITS.md](CREDITS.md).
 
 Call of Cthulhu: Dark Corners of the Earth is a trademark of its owners. This project is not affiliated with or
