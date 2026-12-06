@@ -22,7 +22,7 @@ const TOOLS := [
 	[Gizmo.Mode.SCALE, "res://assets/graphics/icons/ToolScale.svg", "Scale (R): drag a cube, away from the middle to grow. Hold Ctrl to snap (the steps are in Editor Settings)"],
 ]
 
-enum ViewMenu { TEXTURES, LIGHTING, LIGHTMAPS, ROOMS, OBJECTS, WIREFRAME, FRAME, ISOLATE, HELPERS, ANIMATED, MARKERS, COLLISION, FPS }
+enum ViewMenu { TEXTURES, LIGHTING, LIGHTMAPS, ROOMS, OBJECTS, WIREFRAME, FRAME, ISOLATE, HELPERS, ANIMATED, MARKERS, COLLISION, FPS, PATHS }
 
 ## View > Quality: [name, tip, 3D render scale, MSAA, draw distance in m (0: as far as the level goes)]. Lower ones
 ## draw fewer pixels and less far, for big levels on slower graphics cards.
@@ -45,7 +45,7 @@ var _materials: Array[BaseMaterial3D] = []
 var _lightmaps := {}  # material -> Texture2D
 # the baked lighting is very dark without the game's dynamic lights, so it starts off
 var _show := {"textures": true, "lighting": false, "lightmaps": false, "rooms": true, "objects": true, "helpers": false,
-	"wireframe": false, "animated": false, "markers": true, "collision": false, "fps": false}
+	"wireframe": false, "animated": false, "markers": true, "collision": false, "fps": false, "paths": true}
 var _isolated: Node3D
 var _filling := false
 var _load_thread: Thread
@@ -169,6 +169,8 @@ func _ready() -> void:
 	popup.add_check_item("Untextured Surfaces", ViewMenu.HELPERS)
 	popup.add_check_item("Animated Objects (rest pose)", ViewMenu.ANIMATED)
 	popup.add_check_item("Script Markers", ViewMenu.MARKERS)
+	popup.add_check_item("Walk-to Paths", ViewMenu.PATHS)
+	popup.set_item_tooltip(popup.get_item_index(ViewMenu.PATHS), "Dotted lines from each walk-to point to the next one the same character walks to in the same script, in script order, so you can see the way they go. Shown with the script markers")
 	popup.add_check_item("Collision", ViewMenu.COLLISION)
 	popup.set_item_tooltip(popup.get_item_index(ViewMenu.COLLISION), "The level's collision (what the player and characters walk on and bump into), as green lines along its triangles. Where there are none, nothing stops you. Read from the level's PHYS chunk, with your imported collision if you have some. Moved props and room parts take their collision with them")
 	popup.set_item_tooltip(popup.get_item_index(ViewMenu.MARKERS), "Where the level's scripts put the player and characters, play sounds and look: every MakePoint in the project's scripts of this level")
@@ -647,6 +649,7 @@ func _make_markers(points: Array) -> void:
 		top.free()
 		return
 	top.visible = _show["markers"]
+	_build_walk_paths()
 	_fill_tree()
 	if _level_inspected:
 		_inspect_prop("")
@@ -685,6 +688,77 @@ func _make_markers(points: Array) -> void:
 		if Global.cmd_arg("marker-back") != "":   # --marker-back=1: put it back after (testing)
 			put_back_marker(m)
 			print("test marker back: ", (m.get_meta("marker") as Dictionary)["pos"], " ", (m.get_meta("marker") as Dictionary).get("orig", "no orig"), " moved markers ", moved_markers().size())
+
+
+## Dotted lines between each character's walk-to points: the points one script sends the same character to, joined
+## in the order of the lines that use them. Rebuilt when the markers are made or one moves.
+func _build_walk_paths() -> void:
+	var old := _group_node("walkpaths")
+	if old:
+		old.free()
+	var markers := _group_node("markers")
+	if markers == null:
+		return
+	var routes := {}   # "who|file" -> [[use line, position]]
+	for k in markers.get_children():
+		for mk in k.get_children():
+			var p: Dictionary = mk.get_meta("marker", {})
+			if String(p.get("kind", "")) != "path" or marker_is_off(mk):
+				continue
+			for src: Array in p.get("sources", []):
+				var key := "%s|%s" % [String(p.get("who", "")).to_lower(), String(src[0]).to_lower()]
+				if not routes.has(key):
+					routes[key] = []
+				routes[key].append([int(src[2]) if src.size() > 2 else int(src[1]), (mk as Node3D).global_position])
+	var im := ImmediateMesh.new()
+	var drawn := 0
+	for key: String in routes:
+		var stops: Array = routes[key]
+		if stops.size() < 2:
+			continue
+		stops.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+		for i in stops.size() - 1:
+			var a: Vector3 = stops[i][1] + Vector3.UP * 0.1
+			var b: Vector3 = stops[i + 1][1] + Vector3.UP * 0.1
+			var d := a.distance_to(b)
+			if d < 0.05:
+				continue
+			if drawn == 0:
+				im.surface_begin(Mesh.PRIMITIVE_LINES)
+			var dir := (b - a) / d
+			var t := 0.0
+			while t < d:   # 0.35 m dashes, 0.25 m gaps
+				im.surface_add_vertex(a + dir * t)
+				im.surface_add_vertex(a + dir * minf(t + 0.35, d))
+				t += 0.6
+			# a small arrowhead at the far end, so the way they walk shows
+			var side := dir.cross(Vector3.UP)
+			if side.length() < 0.01:
+				side = dir.cross(Vector3.RIGHT)
+			side = side.normalized() * 0.18
+			var tip := b - dir * 0.3
+			for w in [side, -side]:
+				im.surface_add_vertex(tip)
+				im.surface_add_vertex(tip - dir * 0.3 + w)
+			drawn += 1
+	if drawn == 0:
+		return
+	im.surface_end()
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = ScriptMarkers.KINDS["path"][1]
+	mat.no_depth_test = true
+	mat.render_priority = 1
+	var mi := MeshInstance3D.new()
+	mi.name = "Lines"
+	mi.mesh = im
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var top := Node3D.new()
+	top.name = "WalkPaths"
+	top.add_child(mi)
+	top.visible = _show["paths"] and _show["markers"]
+	_scene.add_child(top)
 
 
 func _marker(p: Dictionary, at: Vector3) -> MeshInstance3D:
@@ -1870,6 +1944,8 @@ func _inspect_use(p: Dictionary) -> void:
 func _on_marker_moved(node: Node3D, _from: Vector3, to: Vector3) -> void:
 	if not is_instance_valid(node):
 		return
+	if String((node.get_meta("marker", {}) as Dictionary).get("kind", "")) == "path":
+		_build_walk_paths.call_deferred()
 	if node.has_meta("piece"):
 		var pc := _piece_of(node)
 		if not pc.is_empty():
@@ -3124,6 +3200,9 @@ func _apply_view() -> void:
 	if _fps_label:
 		_fps_label.visible = _show["fps"]
 		_update_fps()
+	var walks := _group_node("walkpaths")
+	if walks:
+		walks.visible = _show["paths"] and _show["markers"]
 	for m in _materials:
 		m.albedo_texture = m.get_meta("albedo_texture") if _show["textures"] else null
 		# additive glows take their strength from the vertex colours, so they always use them; multiply decals carry
@@ -3244,6 +3323,7 @@ func _on_view_menu(id: int) -> void:
 		ViewMenu.HELPERS: _show["helpers"] = not _show["helpers"]
 		ViewMenu.ANIMATED: _show["animated"] = not _show["animated"]
 		ViewMenu.MARKERS: _show["markers"] = not _show["markers"]
+		ViewMenu.PATHS: _show["paths"] = not _show["paths"]
 		ViewMenu.FPS: _show["fps"] = not _show["fps"]
 		ViewMenu.COLLISION:
 			_show["collision"] = not _show["collision"]
@@ -3260,7 +3340,7 @@ func _on_view_menu(id: int) -> void:
 func _sync_view_menu() -> void:
 	var p := view_menu.get_popup()
 	var keys := {ViewMenu.TEXTURES: "textures", ViewMenu.LIGHTING: "lighting", ViewMenu.LIGHTMAPS: "lightmaps",
-		ViewMenu.ROOMS: "rooms", ViewMenu.OBJECTS: "objects", ViewMenu.HELPERS: "helpers", ViewMenu.WIREFRAME: "wireframe", ViewMenu.ANIMATED: "animated", ViewMenu.MARKERS: "markers", ViewMenu.COLLISION: "collision", ViewMenu.FPS: "fps"}
+		ViewMenu.ROOMS: "rooms", ViewMenu.OBJECTS: "objects", ViewMenu.HELPERS: "helpers", ViewMenu.WIREFRAME: "wireframe", ViewMenu.ANIMATED: "animated", ViewMenu.MARKERS: "markers", ViewMenu.COLLISION: "collision", ViewMenu.FPS: "fps", ViewMenu.PATHS: "paths"}
 	for id in keys:
 		p.set_item_checked(p.get_item_index(id), _show[keys[id]])
 
@@ -3285,7 +3365,7 @@ func _tri_text() -> String:
 	var tris := 0
 	var markers := _group_node("markers")
 	for m in _scene.find_children("*", "MeshInstance3D", true, false):
-		if markers and markers.is_ancestor_of(m):
+		if markers and markers.is_ancestor_of(m) or String(m.get_parent().name) == "WalkPaths":
 			continue
 		var mesh: Mesh = (m as MeshInstance3D).mesh
 		for s in mesh.get_surface_count():

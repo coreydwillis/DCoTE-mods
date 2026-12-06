@@ -28,6 +28,8 @@ Each level opens where you last looked from.
 
 **The View menu** turns textures, baked lighting, lightmaps, untextured surfaces, wireframe, script markers and
 collision on or off. **Quality** (Full, Balanced, Fast, Fastest) and the **FPS Counter** help on slower PCs.
+**View > Walk-to Paths** draws dotted orange lines between the points a character walks to in one script, in
+script order, with an arrow at each end, so you can see the way they go.
 
 **The map** shows the level from above. Click an item to select it, double-click to go there, use the wheel to zoom
 and drag to pan. Drag its inner corner or edges to resize it. **View > Map** has corner and size presets.

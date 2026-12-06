@@ -134,7 +134,7 @@ Asked for and not built yet, roughly in the order they will be worked on.
   disappeared from Levels.
 - [ ] **Remove** script markers (use points and the like), and **Duplicate** for props such as barriers.
 - [ ] **Script line links**: the Inspector opens the exact script line of a selected marker.
-- [ ] **Walk-to paths**: dotted lines between a character's walk-to points, with a toggle.
+- [x] **Walk-to paths**: dotted lines between a character's walk-to points, with a toggle.
 - [ ] **Unused labels**: markers named by a script (`police4finalposition`) say Unused when they are used.
 - [ ] **Map speed** in Levels: the map costs most of the frame rate.
 - [ ] **Facing arrows** on objects and characters, and optional vision cones from their settings.
