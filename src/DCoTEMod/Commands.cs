@@ -150,6 +150,29 @@ namespace DCoTEMods
             }
         }
 
+        /// <summary>Puts a new script's line in a bundle list where the game's own lists would have it: right after the
+        /// scripts of the nearest folder (its siblings, else its parent's), in the level's block, never after the shared
+        /// general scripts at the end. A line already there but elsewhere (an older build appended it) is moved.
+        /// Returns whether the list changed.</summary>
+        internal static bool PlaceInList(List<string> lines, string bin)
+        {
+            var rest = lines.Where(l => !string.Equals(l, bin, StringComparison.OrdinalIgnoreCase)).ToList();
+            var x = (Path.GetDirectoryName(bin) ?? "").Split('\\');
+            int best = -1, bestScore = 0;
+            for (int i = 0; i < rest.Count; i++)
+            {
+                var y = (Path.GetDirectoryName(rest[i]) ?? "").Split('\\');
+                int score = 0;
+                while (score < x.Length && score < y.Length && string.Equals(x[score], y[score], StringComparison.OrdinalIgnoreCase)) score++;
+                if (score > 0 && score >= bestScore) { bestScore = score; best = i; }
+            }
+            rest.Insert(best < 0 ? rest.Count : best + 1, bin);
+            if (rest.SequenceEqual(lines)) return false;
+            lines.Clear();
+            lines.AddRange(rest);
+            return true;
+        }
+
         /// <summary>The game finds a script in a bundle by its name in lower case: every name in its own bundles is
         /// lower case, and a script whose name has a capital letter is never found (RunScript and AddCharacter then
         /// crash the game). So a new script's file, and any new folder it is in, is renamed to lower case before it is
@@ -230,6 +253,15 @@ namespace DCoTEMods
             string addTo = opts.Get("add-to");
             if (added.Count > 0)
             {
+                // placed again each build, from scratch, so ones an older build appended at the end of a list move to
+                // their folder's place (PlaceInList), and new scripts in one folder keep their order
+                var newBins = new HashSet<string>(added.Select(a => Path.ChangeExtension(w.Locate(a).rel, ".bin")), StringComparer.OrdinalIgnoreCase);
+                foreach (string lst in Directory.GetFiles(w.Lists, "*.lst"))
+                {
+                    var all = File.ReadAllLines(lst).ToList();
+                    if (all.RemoveAll(l => newBins.Contains(l.Trim())) > 0)
+                        File.WriteAllLines(lst, all);
+                }
                 if (addTo == null)
                 {
                     // each new script goes into the bundle that has the most scripts in its own folder (or the
@@ -258,11 +290,12 @@ namespace DCoTEMods
                         if (best == null) { lost.Add(a); continue; }
                         var lines = File.ReadAllLines(bestLst).ToList();
                         string bin = Path.ChangeExtension(rel, ".bin");
-                        if (!lines.Any(l => string.Equals(l, bin, StringComparison.OrdinalIgnoreCase)))
+                        bool had = lines.Any(l => string.Equals(l, bin, StringComparison.OrdinalIgnoreCase));
+                        if (PlaceInList(lines, bin))
                         {
-                            lines.Add(bin);
                             File.WriteAllLines(bestLst, lines);
-                            Console.WriteLine($"New script {a} goes into bundle {best}.");
+                            if (!had)
+                                Console.WriteLine($"New script {a} goes into bundle {best}.");
                         }
                     }
                     if (lost.Count > 0)
@@ -280,9 +313,7 @@ namespace DCoTEMods
                         var (t, rel) = w.Locate(a);
                         if (!string.Equals(t.Src, tree.Src, StringComparison.OrdinalIgnoreCase))
                             throw new ToolException($"{a} is not in the source tree of bundle {addTo} ({tree.Src})");
-                        string bin = Path.ChangeExtension(rel, ".bin");
-                        if (!lines.Any(l => string.Equals(l, bin, StringComparison.OrdinalIgnoreCase)))
-                            lines.Add(bin);
+                        PlaceInList(lines, Path.ChangeExtension(rel, ".bin"));
                     }
                     File.WriteAllLines(lst, lines);
                 }
