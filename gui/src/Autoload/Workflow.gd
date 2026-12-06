@@ -320,7 +320,7 @@ func launch_game() -> void:
 	# a saved game keeps where every prop was: moved, copied and removed props only show in a New Game
 	if FileAccess.file_exists(Global.game_dir().path_join("mods/.dcotemod-moves.json")):
 		Global.log_message("Moved, copied or removed props and room parts show in a New Game: a saved game keeps where things were.")
-	# dcotemod starts it as the HD Patch launcher does: from its Engine folder, and lets it take the foreground.
+	# dcotemod starts it as the Complete Launcher does: from its Engine folder, and lets it take the foreground.
 	# Started through "cmd /c start", it closed after a few seconds.
 	_run_when_free(PackedStringArray(["run"]) + Global.game_args(), _after_launch)
 

@@ -1,8 +1,8 @@
-## The Logs screen (Logic > Logs): the game's log from the HD Patch (GameLog), read live while the game runs,
+## The Logs screen (Logic > Logs): the game's log from the Complete Launcher (GameLog), read live while the game runs,
 ## a kept copy of each earlier run, and when the game crashed, a report on top: where it crashed, the scripts
 ## that ran last (the ones this project changed are marked, and open in the Script editor), and the files it read
 ## from the mods folder last. Windows' own error reports for the game are a button away, for a crash the log
-## missed (logging off, or the HD Patch not installed).
+## missed (logging off, or the Complete Launcher not installed).
 extends VBoxContainer
 
 const GameLog := preload("res://src/UI/MainScreens/LogsScreen/GameLog.gd")
@@ -55,7 +55,7 @@ func _ready() -> void:
 	bar.add_child(all_runs)
 	show_option = OptionButton.new()
 	show_option.tooltip_text = "Which lines to show"
-	for t in ["Everything", "Script Trace", "Mod Files", "HD Patch", "Crash Report"]:
+	for t in ["Everything", "Script Trace", "Mod Files", "Complete Launcher", "Crash Report"]:
 		show_option.add_item(t)
 	show_option.item_selected.connect(func(_i: int) -> void: _fill())
 	bar.add_child(show_option)
@@ -78,7 +78,7 @@ func _ready() -> void:
 	_button(bar, "Show in Folder", preload("res://assets/graphics/icons/godot/Folder.svg"), "Show the log file", _show_file)
 	var wer := _button(bar, "Windows Reports", preload("res://assets/graphics/icons/godot/StatusError.svg"), "Windows' own error reports for the game's crashes: where it crashed, even with logging off", _windows_reports)
 	wer.visible = OS.has_feature("windows")   # read from Windows' event log
-	logging_button = _button(bar, "Turn On Logging", preload("res://assets/graphics/icons/godot/StatusWarning.svg"), "Set [Debug] Log=1 in the HD Patch's CoCHD.ini, so the game writes its log (and a crash report) from its next start", func() -> void:
+	logging_button = _button(bar, "Turn On Logging", preload("res://assets/graphics/icons/godot/StatusWarning.svg"), "Set [Debug] Log=1 in the Complete Launcher's CoCHD.ini, so the game writes its log (and a crash report) from its next start", func() -> void:
 		if GameLog.set_logging(true):
 			Global.log_message("The game's log is on (CoCHD.ini [Debug] Log=1): it is written from the game's next start.", Global.LogKind.SUCCESS)
 		else:
@@ -205,7 +205,7 @@ func _update_status() -> void:
 	if Global.game_dir() == "":
 		s = "Set the game's folder in Project Settings to read its log."
 	elif state == "":
-		s = "The HD Patch is not installed, so the game writes no log: Windows Reports can still show where it crashed."
+		s = "The Complete Launcher is not installed, so the game writes no log: Windows Reports can still show where it crashed."
 	elif run_option.selected == LIVE and not FileAccess.file_exists(path):
 		s = "No log yet." + ("" if state == "on" else " Logging is off: Turn On Logging, then start the game.")
 	else:

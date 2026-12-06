@@ -17,13 +17,13 @@ This mod works with an existing save.
 [size=4][b]Requirements[/b][/size]
 [list]
 [*]Call of Cthulhu: Dark Corners of the Earth for PC (GOG, Steam or retail), on Windows.
-[*][url=https://github.com/coreydwillis/CoC-DCotE-HD-Patch]CoC DCoTE HD Patch[/url] {{MINIMUM_PATCH_VERSION}} or newer. Its launcher applies mod packs when you play.
+[*][url=https://github.com/coreydwillis/DCotE-Launcher]DCoTE Complete Launcher[/url] {{MINIMUM_PATCH_VERSION}} or newer. Its launcher applies mod packs when you play.
 [/list]
 
 [size=4][b]Installation[/b][/size]
-This mod is a mod pack for the HD Patch launcher. Install it with the launcher, not with a mod manager.
+This mod is a mod pack for the Complete Launcher. Install it with the launcher, not with a mod manager.
 [list=1]
-[*]Install the HD Patch if you have not already.
+[*]Install the Complete Launcher if you have not already.
 [*]Download the zip from the Files tab. Keep it zipped.
 [*]Open the HD Launcher, go to the [b]Mods[/b] tab and select [b]Import...[/b], then choose the zip.
 [*]Tick [b]{{MOD_NAME}}[/b] in the list and select [b]Play[/b].
@@ -39,7 +39,7 @@ No generative AI was used to make this mod's art, sounds, voices or writing.
 Generative AI was used for {{WHAT_IT_WAS_USED_FOR}}.
 
 [size=4][b]Problems and source[/b][/size]
-Please report bugs in the Bugs tab{{, or on GitHub: [url=REPO_URL/issues]REPO_URL/issues[/url]}}. Include the mod's version, the HD Patch version and what happened.
+Please report bugs in the Bugs tab{{, or on GitHub: [url=REPO_URL/issues]REPO_URL/issues[/url]}}. Include the mod's version, the Complete Launcher version and what happened.
 {{Source and version history: [url=REPO_URL]REPO_URL[/url]}}
 
 [size=4][b]Credits[/b][/size]

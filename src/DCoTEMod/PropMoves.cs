@@ -160,7 +160,7 @@ namespace DCoTEMods
                 Console.WriteLine("Note: " + note);
             Console.WriteLine(moves.ContainsKey(level) ? $"{level}: {moves[level].Count} prop(s) or part(s) moved." : $"{level}: no props moved.");
             if (!Game.HasModsHook(game))
-                Console.WriteLine("Note: neither the HD Patch nor DCoTEHook is installed, so the game won't read the mods folder yet.");
+                Console.WriteLine("Note: neither the Complete Launcher nor DCoTEHook is installed, so the game won't read the mods folder yet.");
             return 0;
         }
 

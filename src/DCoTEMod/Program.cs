@@ -101,12 +101,12 @@ Workflow (game = the folder that holds Engine\ and Scripts\; found automatically
   dcotemod build   [--work W] [--add-to B]   recompile changed scripts, rebuild W\bat\*.bat;
                                              --add-to puts new .hfs files into bundle B (e.g. 04_jail_break)
   dcotemod install [--work W] [--game G]     put the rebuilt .bat files that differ from the game's into
-                                             <game>\mods\Scripts (read through the HD Patch or DCoTEHook)
+                                             <game>\mods\Scripts (read through the Complete Launcher or DCoTEHook)
   dcotemod restore [--game G]                remove them again
   dcotemod state [reset|save D|load D|switch D|unknown]
                                              the game's changes per project: reset to the game as it shipped,
                                              keep and put back a project's changes, or list files no project made
-  dcotemod run     [--game G]                start the game the way the HD Patch launcher does
+  dcotemod run     [--game G]                start the game the way the Complete Launcher does
   dcotemod status  [--work W]                list the scripts you changed
   dcotemod originals --out DIR [--work W]    write the game's own text of each script you changed to DIR
   dcotemod safety  [--work W] [--levels L,M] [--skip a.hfs,b.hfs] [--dry-run]
@@ -142,7 +142,7 @@ Game text (subtitles, descriptions; an edited copy of the archive goes in <game>
   dcotemod text set <id> <text> [--work W]   change a line (a voice line's id is its sound's number)
   dcotemod text reset <id> | --all           put the game's text back
 
-Mod packs (folders in <game>\mods\ModPacks, see docs/mod-packs.md; the HD Patch launcher has a Mods tab for these):
+Mod packs (folders in <game>\mods\ModPacks, see docs/mod-packs.md; the Complete Launcher has a Mods tab for these):
   dcotemod mods [list]                       the packs found, [x] = enabled
   dcotemod mods enable|disable <id>...       turn packs on or off (later packs in the list win)
   dcotemod mods move <id> up|down            change the order

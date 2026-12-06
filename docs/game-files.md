@@ -25,7 +25,7 @@ name.
 
 ## The mods folder and DCoTEHook
 
-The HD Patch's `CoCHD.asi` and sucklead's MIT-licensed
+The Complete Launcher's `CoCHD.asi` and sucklead's MIT-licensed
 [DCoTEHook](https://github.com/sucklead/DCoTEHook) both hook the game's file opening: when the same relative path
 exists under `<game>\mods`, the game loads that copy instead. Mods never overwrite the original files, and removing
 `mods` undoes them. The Vortex mod manager installs into the same folder (sucklead's Vortex extension needs

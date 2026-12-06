@@ -15,7 +15,7 @@ body:
   - type: input
     id: patch-version
     attributes:
-      label: HD Patch version
+      label: Complete Launcher version
       description: Shown at the top of the HD Launcher.
       placeholder: "1.3.4"
     validations:

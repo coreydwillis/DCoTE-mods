@@ -134,13 +134,13 @@ namespace DCoTEMods
         /// <summary>The bundles "dcotemod install" put in the mods folder, listed so restore removes only those.</summary>
         public static string InstalledList(string game) => Path.Combine(ModsDir(game), ".dcotemod-installed.txt");
 
-        /// <summary>Whether the game reads the mods folder: the HD Patch's CoCHD.asi, or sucklead's DCoTEHook.</summary>
+        /// <summary>Whether the game reads the mods folder: the Complete Launcher's CoCHD.asi, or sucklead's DCoTEHook.</summary>
         public static bool HasModsHook(string game) =>
             File.Exists(Path.Combine(game, "Engine", "scripts", "CoCHD.asi")) ||
             File.Exists(Path.Combine(ModsDir(game), "Engine", "DCoTEHook.dll"));
 
         /// <summary>Whether the installed hook also redirects pictures the game loads through d3dx9 (the main menu's
-        /// .tga files): HD Patch builds from PR #9 on. Null when the HD Patch is not installed.</summary>
+        /// .tga files): Complete Launcher builds from PR #9 on. Null when the Complete Launcher is not installed.</summary>
         public static bool? HookLoadsPictures(string game)
         {
             string asi = Path.Combine(game, "Engine", "scripts", "CoCHD.asi");

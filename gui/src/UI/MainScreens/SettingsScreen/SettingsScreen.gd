@@ -1,6 +1,6 @@
 ## The Settings main screen: the settings XMLs built into the game's exe (weapons, ammo, AI, the player...),
 ## every value editable. Changes are kept in the work folder's settings.json; Project > Export Mod Pack
-## puts them in a mod pack, which the HD Patch launcher writes into the game when it starts it.
+## puts them in a mod pack, which the Complete Launcher writes into the game when it starts it.
 extends HSplitContainer
 
 const EDITS_FILE := "settings.json"

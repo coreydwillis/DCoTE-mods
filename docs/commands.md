@@ -38,9 +38,9 @@ Run `dcotemod help` for a summary in the terminal.
 | `dcotemod status` | Lists the changed and new scripts, and the bundles that hold them |
 | `dcotemod originals --out DIR` | Writes the game's own text of each script you changed to DIR |
 | `dcotemod build [--add-to <bundle>]` | Compiles changed scripts and rebuilds all bundles into `work\bat`. `--add-to` adds new scripts to that bundle |
-| `dcotemod install` | Copies the rebuilt bundles that differ from the game's into `<game>\mods\Scripts`. Without the HD Patch or DCoTEHook, backs up the originals to `Scripts\_dcotemod_original` and copies into `Scripts\` |
+| `dcotemod install` | Copies the rebuilt bundles that differ from the game's into `<game>\mods\Scripts`. Without the Complete Launcher or DCoTEHook, backs up the originals to `Scripts\_dcotemod_original` and copies into `Scripts\` |
 | `dcotemod restore` | Removes the installed bundles, or copies the backed-up originals back |
-| `dcotemod run` | Starts the game the way the HD Patch launcher does |
+| `dcotemod run` | Starts the game the way the Complete Launcher does |
 | `dcotemod verify` | Round-trip test of the tool chain on a temporary copy of the scripts |
 | `dcotemod safety [--levels L,M] [--skip a.hfs,b.hfs] [--dry-run]` | Adds character checks to every extracted script. See [A stability pack](#a-stability-pack) |
 

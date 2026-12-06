@@ -48,7 +48,7 @@ namespace DCoTEMods
                 var replaced = new HashSet<string>(Sounds.Replaced(game), StringComparer.OrdinalIgnoreCase);
                 foreach (string rel in listed)
                     if (rel.StartsWith("Pc Sound\\", StringComparison.OrdinalIgnoreCase) && replaced.Contains(rel.Substring(9)))
-                        log($"warning: a mod pack that is on puts mods\\{rel} in the game, and the game plays it instead of the sound this project replaced. Turn the pack off (Mods in the HD Patch launcher) to hear yours.");
+                        log($"warning: a mod pack that is on puts mods\\{rel} in the game, and the game plays it instead of the sound this project replaced. Turn the pack off (Mods in the Complete Launcher) to hear yours.");
                 return 0;
             }
             string installedList = Game.InstalledList(game);
@@ -143,7 +143,7 @@ namespace DCoTEMods
             if (r.NewGame)
                 Console.WriteLine("Some of these packs only take effect in a new game.");
             if (r.Files > 0 && !HookPresent(lib.Game))
-                Console.WriteLine("Note: the game reads the mods folder only with the HD Patch launcher's CoCHD.asi (or sucklead's DCoTEHook).");
+                Console.WriteLine("Note: the game reads the mods folder only with the Complete Launcher's CoCHD.asi (or sucklead's DCoTEHook).");
             return r.Errors.Count == 0 ? 0 : 1;
         }
 

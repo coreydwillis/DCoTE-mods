@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
-  - name: HD Patch and launcher issues
-    url: https://github.com/coreydwillis/CoC-DCotE-HD-Patch/issues
-    about: Problems with the HD Patch, the launcher or its Mods tab
+  - name: Complete Launcher issues
+    url: https://github.com/coreydwillis/DCotE-Launcher/issues
+    about: Problems with the Complete Launcher, the launcher or its Mods tab
   - name: Documentation
     url: https://github.com/coreydwillis/DCoTE-mods/tree/main/docs
     about: Guides and reference for DCoTE Mod Studio and dcotemod

@@ -31,7 +31,7 @@ The [`templates`](../templates/README.md) folder holds files to copy:
 | [`templates/github-project`](../templates/github-project) | A README, `.gitignore`, `.gitattributes`, changelog, release notes and a bug report form for a mod's GitHub repository |
 | [`templates/mod-sites`](../templates/mod-sites) | Page text for Nexus Mods (BBCode), plain text for ModDB and other sites, and a `README.txt` to put in the pack's zip |
 
-Replace each `{{PLACEHOLDER}}` with your own details. The templates link to the HD Patch launcher, which players need
+Replace each `{{PLACEHOLDER}}` with your own details. The templates link to the Complete Launcher, which players need
 to apply mod packs. They are under MIT No Attribution, so you can use them without credit.
 
 ## Keep your project on GitHub
@@ -155,7 +155,7 @@ Players download the zip and select **Import...** on the launcher's **Mods** tab
 1. Create the page and upload the same zip you attached to the GitHub release.
 2. Paste the text from `templates/mod-sites` and fill in the placeholders. Nexus Mods takes the BBCode version; ModDB
    and most other sites take the plain text version.
-3. List the [HD Patch](https://github.com/coreydwillis/CoC-DCotE-HD-Patch) as a requirement. On Nexus Mods it is an
+3. List the [Complete Launcher](https://github.com/coreydwillis/DCotE-Launcher) as a requirement. On Nexus Mods it is an
    off-site requirement.
 4. If the site asks whether the mod contains AI-generated content, give the same answer you gave in the Studio.
 5. Link the page and the GitHub repository to each other.
@@ -177,4 +177,4 @@ Mod sites have their own permission settings. Keep them in line with the license
 
 - [Mod packs](mod-packs.md): the pack format and how players import packs.
 - [Templates](../templates/README.md): the files this page refers to.
-- [HD Patch and launcher](https://github.com/coreydwillis/CoC-DCotE-HD-Patch): what players install to use mod packs.
+- [DCoTE Complete Launcher](https://github.com/coreydwillis/DCotE-Launcher): what players install to use mod packs.

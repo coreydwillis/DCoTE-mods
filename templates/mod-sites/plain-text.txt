@@ -19,15 +19,15 @@ This mod works with an existing save.
 REQUIREMENTS
 
 - Call of Cthulhu: Dark Corners of the Earth for PC (GOG, Steam or retail), on Windows.
-- CoC DCoTE HD Patch {{MINIMUM_PATCH_VERSION}} or newer: https://github.com/coreydwillis/CoC-DCotE-HD-Patch
+- DCoTE Complete Launcher {{MINIMUM_PATCH_VERSION}} or newer: https://github.com/coreydwillis/DCotE-Launcher
   Its launcher applies mod packs when you play.
 
 
 INSTALLATION
 
-This mod is a mod pack for the HD Patch launcher. Install it with the launcher, not with a mod manager.
+This mod is a mod pack for the Complete Launcher. Install it with the launcher, not with a mod manager.
 
-1. Install the HD Patch if you have not already.
+1. Install the Complete Launcher if you have not already.
 2. Download the zip. Keep it zipped.
 3. Open the HD Launcher, go to the Mods tab and select Import..., then choose the zip.
 4. Tick {{MOD_NAME}} in the list and select Play.
@@ -50,7 +50,7 @@ Generative AI was used for {{WHAT_IT_WAS_USED_FOR}}.
 
 PROBLEMS AND SOURCE
 
-Please report bugs in the comments{{ or at REPO_URL/issues}}. Include the mod's version, the HD Patch version and
+Please report bugs in the comments{{ or at REPO_URL/issues}}. Include the mod's version, the Complete Launcher version and
 what happened.
 {{Source and version history: REPO_URL}}
 

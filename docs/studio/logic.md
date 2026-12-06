@@ -51,7 +51,7 @@ The change is written to the `mods` folder at once, and mod packs carry it. Not 
 
 **Logic > Logs** reads the game's log live while it runs.
 
-**Before you begin.** The HD Patch writes the log to `Engine\scripts\CoCHD.log` when `[Debug] Log=1` is set in
+**Before you begin.** The Complete Launcher writes the log to `Engine\scripts\CoCHD.log` when `[Debug] Log=1` is set in
 `CoCHD.ini`. Select **Turn On Logging** to set it.
 
 | View | What it shows |
@@ -59,7 +59,7 @@ The change is written to the `mods` folder at once, and mod packs carry it. Not 
 | **Everything** | The whole log |
 | **Script Trace** | The scripts as they start |
 | **Mod Files** | The files the game read from the `mods` folder |
-| **HD Patch** | The patch's own lines |
+| **Complete Launcher** | The patch's own lines |
 | **Crash Report** | What went wrong, when the game crashed |
 
 **Crash reports.** After a crash, a report sits at the top: the exception and where it happened (the game, the HD

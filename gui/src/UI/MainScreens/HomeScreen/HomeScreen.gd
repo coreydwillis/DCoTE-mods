@@ -33,7 +33,7 @@ const STEPS := [
 	["Tune how it plays", "Logic: Difficulty has presets for damage and enemy senses; Settings has the weapons, ammo, AI and player values.", "Open Difficulty", "Difficulty", ""],
 	["Change what happens", "Logic > Scripts: the level scripts say what happens, when and to whom. Build (Alt+B) checks and compiles your changes.", "Open Scripts", "Scripts", ""],
 	["Try it in the game", "Run (top right, F5) builds, installs and starts the game. Start a New Game to see script and level changes. If it crashes, Logic > Logs shows what was running.", "Run the Game", "run", ""],
-	["Share it", "Export Mod Pack saves everything you changed as one pack. The HD Patch launcher's Mods tab installs it on another PC; none of the game's own files are in it.", "Export Mod Pack", "export", ""],
+	["Share it", "Export Mod Pack saves everything you changed as one pack. The Complete Launcher's Mods tab installs it on another PC; none of the game's own files are in it.", "Export Mod Pack", "export", ""],
 ]
 ## Explore mode's tour: where to look.
 const EXPLORE_STEPS := [
@@ -509,7 +509,7 @@ func _refresh() -> void:
 		pack.pressed.connect(func() -> void: get_tree().call_group("export_pack", "popup_export"))
 		var inst: Button
 		inst = _button("Install into Game", true)
-		inst.tooltip_text = "Build, then put your changed scripts in the game's mods folder, where the HD Patch and DCoTEHook make the game read them. The game's own files are not changed.\nStart a New Game to see script changes"
+		inst.tooltip_text = "Build, then put your changed scripts in the game's mods folder, where the Complete Launcher and DCoTEHook make the game read them. The game's own files are not changed.\nStart a New Game to see script changes"
 		inst.pressed.connect(Workflow.install)
 		var gear := _button("Project Settings")
 		gear.tooltip_text = "The mod's name, description and credits, the game folder and where dcotemod.exe is"

@@ -89,7 +89,7 @@ func _ready() -> void:
 	var info := Label.new()
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	info.modulate = Color(1, 1, 1, 0.7)
-	info.text = "Shaders draw everything: the scenery and characters (vertex shaders, .vso) and the colour of each pixel (.pso), including the sepia, black and white, blur and heat haze effects. A changed or replaced one goes into <game>\\mods; the game reads it with the HD Patch. Not yet checked in the game."
+	info.text = "Shaders draw everything: the scenery and characters (vertex shaders, .vso) and the colour of each pixel (.pso), including the sepia, black and white, blur and heat haze effects. A changed or replaced one goes into <game>\\mods; the game reads it with the Complete Launcher. Not yet checked in the game."
 	right.add_child(info)
 	_file_dialog = FileDialog.new()
 	_file_dialog.file_mode = FileDialog.FILE_MODE_OPEN_FILE

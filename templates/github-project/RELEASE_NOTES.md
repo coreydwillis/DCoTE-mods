@@ -6,7 +6,7 @@
 
 ## Install
 
-1. Install the [CoC DCoTE HD Patch](https://github.com/coreydwillis/CoC-DCotE-HD-Patch) {{MINIMUM_PATCH_VERSION}} or
+1. Install the [DCoTE Complete Launcher](https://github.com/coreydwillis/DCotE-Launcher) {{MINIMUM_PATCH_VERSION}} or
    newer.
 2. Download `{{MOD_ID}}-{{VERSION}}.zip` below. Keep it zipped.
 3. In the HD Launcher, open the **Mods** tab, select **Import...** and choose the zip.

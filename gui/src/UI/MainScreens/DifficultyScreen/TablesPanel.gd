@@ -106,7 +106,7 @@ func _ready() -> void:
 	_info = Label.new()
 	_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_info.modulate = Color(1, 1, 1, 0.7)
-	_info.text = "Tuning tables are curves: the game looks a number up in one (a fall's speed, how long you have fired, your stamina) and gets another back (damage, kick, steadiness). Changes go into <game>\\mods at once; the game reads them with the HD Patch. Not yet checked in the game."
+	_info.text = "Tuning tables are curves: the game looks a number up in one (a fall's speed, how long you have fired, your stamina) and gets another back (damage, kick, steadiness). Changes go into <game>\\mods at once; the game reads them with the Complete Launcher. Not yet checked in the game."
 	right.add_child(_info)
 	_set_editing(false)
 

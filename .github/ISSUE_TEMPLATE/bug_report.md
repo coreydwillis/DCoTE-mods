@@ -20,7 +20,7 @@ A clear description of the problem.
 
 - dcotemod / Mod Studio version (`dcotemod version` or Help > About):
 - Game copy (GOG, Steam or retail):
-- HD Patch version, if installed:
+- Complete Launcher version, if installed:
 
 **Output or crash report**
 

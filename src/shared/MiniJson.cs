@@ -1,5 +1,5 @@
 // DCoTE-mods - a small JSON reader and writer (objects, arrays, strings, numbers, true/false/null).
-// Shared with the HD Patch launcher, which builds with C# 7.3 on .NET Framework 4, so this file uses
+// Shared with the Complete Launcher, which builds with C# 7.3 on .NET Framework 4, so this file uses
 // nothing newer. Objects become Dictionary<string, object>, arrays List<object>, numbers double.
 // MIT License - see LICENSE in the DCoTE-mods repository.
 using System;

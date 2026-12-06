@@ -1,6 +1,6 @@
 ## Project > Export Mod Pack: turns your work (changed and new scripts, settings changes, replaced sounds and
 ## textures, moved props, changed text) into a mod
-## pack in <game>\mods\ModPacks\<id>, where the HD Patch launcher's Mods tab finds it. Changed scripts are saved
+## pack in <game>\mods\ModPacks\<id>, where the Complete Launcher's Mods tab finds it. Changed scripts are saved
 ## as small find/replace edits, so the pack holds none of the game's own files.
 extends ConfirmationDialog
 
@@ -161,6 +161,6 @@ func _on_exported(code: int, _out: String, id: String) -> void:
 	if code != 0:
 		Global.log_error("Export failed.")
 		return
-	Global.log_message("Mod pack exported. The HD Patch launcher lists it on its Mods tab.", Global.LogKind.SUCCESS)
+	Global.log_message("Mod pack exported. The Complete Launcher lists it on its Mods tab.", Global.LogKind.SUCCESS)
 	if enable_box.button_pressed:
 		Global.run(PackedStringArray(["mods", "enable", id]) + Global.game_args())

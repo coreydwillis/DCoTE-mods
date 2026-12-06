@@ -12,7 +12,7 @@ them. Common placeholders:
 | `{{MOD_ID}}` | `harder-innsmouth`, the pack's folder name shown in Export Mod Pack |
 | `{{VERSION}}` | 1.0.0 |
 | `{{REPO_URL}}` | `https://github.com/you/harder-innsmouth` |
-| `{{MINIMUM_PATCH_VERSION}}` | The HD Patch version you tested with, such as 1.3.4 |
+| `{{MINIMUM_PATCH_VERSION}}` | The Complete Launcher version you tested with, such as 1.3.4 |
 
 ## For a GitHub repository
 

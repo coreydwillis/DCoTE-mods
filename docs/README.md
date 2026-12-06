@@ -4,12 +4,12 @@
 > `dcotemod` command-line tool.
 
 New here? Start with [Getting started](getting-started.md). To play mods rather than make them, install the
-[HD Patch and launcher](https://github.com/coreydwillis/CoC-DCotE-HD-Patch) and use its **Mods** tab.
+[DCoTE Complete Launcher](https://github.com/coreydwillis/DCotE-Launcher) and use its **Mods** tab.
 
 ## Get started
 
 - [Getting started](getting-started.md): install the tools, make a project and see your first change in the game.
-- [How mods reach the game](getting-started.md#how-mods-reach-the-game): the `mods` folder, the HD Patch, and why
+- [How mods reach the game](getting-started.md#how-mods-reach-the-game): the `mods` folder, the Complete Launcher, and why
   some changes need a new game.
 
 ## DCoTE Mod Studio
@@ -55,5 +55,5 @@ New here? Start with [Getting started](getting-started.md). To play mods rather 
 
 ## Related
 
-- [CoC DCoTE HD Patch](https://github.com/coreydwillis/CoC-DCotE-HD-Patch): the patch and launcher that load mods
+- [DCoTE Complete Launcher](https://github.com/coreydwillis/DCotE-Launcher): the patch and launcher that load mods
   from the `mods` folder and apply mod packs.

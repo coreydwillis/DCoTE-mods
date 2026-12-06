@@ -4,7 +4,7 @@
 > share.
 
 Players turn packs on and off on the **Mods** tab of the
-[HD Patch launcher](https://github.com/coreydwillis/CoC-DCotE-HD-Patch). When they select **Play**, the launcher
+[Complete Launcher](https://github.com/coreydwillis/DCotE-Launcher). When they select **Play**, the launcher
 applies the packs to their own copy of the game.
 
 ## Share a mod
@@ -56,7 +56,7 @@ For hosting on GitHub or a mod site, with templates for the pages, see [Share yo
 | Tuning tables | Scale, add and your own points | 3 |
 | Shader constants | Four numbers per constant | 3 |
 
-The player's `dcotemod.exe` applies changes of format 2 and 3 to their own copy of the game. The HD Patch setup
+The player's `dcotemod.exe` applies changes of format 2 and 3 to their own copy of the game. The Complete Launcher setup
 installs it with the launcher.
 
 ## Where packs live
@@ -77,7 +77,7 @@ installs it with the launcher.
     .modpacks.txt          the files applying wrote, so only those are removed again
 ```
 
-The `mods` folder is shared with other tools. The HD Patch's `CoCHD.asi` and sucklead's DCoTEHook both make the game
+The `mods` folder is shared with other tools. The Complete Launcher's `CoCHD.asi` and sucklead's DCoTEHook both make the game
 read `<game>\mods\X` in place of `<game>\X`, and the Vortex mod manager installs this game's mods there. Packs in the
 older `<game>\ModPacks` folder are moved into `mods\ModPacks` the first time they are read.
 
@@ -200,7 +200,7 @@ path.
   the same name.
 - A single value can also be written as `{ "xml": "settings", "path": "Player/GodMode", "value": "1" }`.
 - When the packs are applied, each changed XML is read from the player's exe, changed, and written to
-  `mods\Settings\<name>.xml`. The HD Patch loads it into the game's memory before the game starts.
+  `mods\Settings\<name>.xml`. The Complete Launcher loads it into the game's memory before the game starts.
 - A changed XML can't be longer than the original. Comments are removed if needed; a pack that still doesn't fit is
   left out with an error.
 
@@ -244,7 +244,7 @@ Steam `CoCMainWin32.exe`.
 
 ## Built-in packs
 
-These ship with the HD Patch and live in [packs/](../packs). They contain only the edits shown.
+These ship with the Complete Launcher and live in [packs/](../packs). They contain only the edits shown.
 
 | Pack | What it changes |
 |---|---|
@@ -271,6 +271,6 @@ See the [Command reference](commands.md#mod-packs) for every option.
 
 ## Related
 
-- [HD Patch and launcher](https://github.com/coreydwillis/CoC-DCotE-HD-Patch)
+- [DCoTE Complete Launcher](https://github.com/coreydwillis/DCotE-Launcher)
 - [Getting started](getting-started.md#how-mods-reach-the-game)
 - [Command reference](commands.md#mod-packs)

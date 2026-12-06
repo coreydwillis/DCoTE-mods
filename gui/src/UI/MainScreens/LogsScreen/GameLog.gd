@@ -1,4 +1,4 @@
-## The game's log, as the HD Patch writes it (Engine\scripts\CoCHD.log, with [Debug] Log=1 in CoCHD.ini):
+## The game's log, as the Complete Launcher writes it (Engine\scripts\CoCHD.log, with [Debug] Log=1 in CoCHD.ini):
 ## the patch's own setup lines, "mods: " and "open: " for the files the game reads, "debug: " for the text the
 ## game prints (each script starts by printing its own file name, "<name>.hfs"), and, when the game crashes,
 ## "CRASH: " lines with where it crashed and the last 48 debug lines before it.
@@ -34,7 +34,7 @@ static func ini_path() -> String:
 	return Global.game_dir().path_join("Engine/scripts/CoCHD.ini")
 
 
-## "on", "off", or "" when the HD Patch is not installed.
+## "on", "off", or "" when the Complete Launcher is not installed.
 static func logging() -> String:
 	var ini := ini_path()
 	if Global.game_dir() == "" or not FileAccess.file_exists(ini):
@@ -192,7 +192,7 @@ static func where(c: Dictionary) -> String:
 	if mod.begins_with("cocmainwin32"):
 		return "in the game's own code"
 	if mod.begins_with("cochd"):
-		return "in the HD Patch (CoCHD.asi): please report it with this log"
+		return "in the Complete Launcher (CoCHD.asi): please report it with this log"
 	if mod.begins_with("d3d") or mod.begins_with("nv") or mod.begins_with("ati") or mod.begins_with("amd") or mod.begins_with("ig"):
 		return "in the graphics driver or DirectX (%s)" % c["module"]
 	if mod.begins_with("fmod"):

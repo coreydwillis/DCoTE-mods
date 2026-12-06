@@ -5,7 +5,7 @@
 //   dcotemod text reset <id> | --all [--work W]                    put the game's text back
 // The text is in the LNGC chunk of Resources\Xbox\common.xbd and the LNGL chunk of each level's .xbd (see
 // docs/formats/language-tables.md). An edit rewrites the first (English) table of every archive that has the line and
-// saves the archive to <game>\mods\Resources\Xbox, which the HD Patch hook or DCoTEHook makes the game read instead.
+// saves the archive to <game>\mods\Resources\Xbox, which the Complete Launcher hook or DCoTEHook makes the game read instead.
 // The game's own files are not changed. Edits are listed in <game>\mods\.dcotemod-text.json, and copied to the work
 // folder's text.json when --work is given (so a project keeps them).
 using System;
@@ -56,7 +56,7 @@ namespace DCoTEMods
                     Save(game, edits, opts.Get("work"));
                     Console.WriteLine(edits.ContainsKey(id) ? $"Changed line {id} ({files} archive(s) in the mods folder)." : $"Line {id} is the game's text again.");
                     if (!Game.HasModsHook(game))
-                        Console.WriteLine("Note: neither the HD Patch nor DCoTEHook is installed, so the game won't read the mods folder yet.");
+                        Console.WriteLine("Note: neither the Complete Launcher nor DCoTEHook is installed, so the game won't read the mods folder yet.");
                     return 0;
                 }
                 case "reset":

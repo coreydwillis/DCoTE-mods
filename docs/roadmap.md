@@ -33,7 +33,7 @@ Everything was checked on the GOG build. For what is known about the game's data
 | 🧪 | `dcotemod tune` and the Difficulty screen: 66 named values, five presets |
 | 🧪 | Tuning tables: the 148 curves in `common.xbd`, 21 named; scale, shift or redraw, carried in packs |
 | 🧪 | More or faster enemies in levels that already spawn waves |
-| 🧪 | **Add > Character Spawn Here**: new characters of a type the level already uses |
+| 🛠 | **Add > Character Spawn Here**: crashes the game today; being rebuilt from how the game's own scripts add characters |
 | ❓ | Enemy types whose art is not in the level's archive |
 | 🛠 | Names for the other 127 tuning tables, and the levels' own tables |
 
@@ -49,11 +49,15 @@ Everything was checked on the GOG build. For what is known about the game's data
 | ✅ | Script markers for every `MakePoint`, movable, with unique names |
 | 🧪 | Contact shadows: a moved prop's old shadow is lifted and a soft one is drawn at its new place |
 | ✅ | Each project has its own game state; Explore mode for looking without changing |
+| ✅ | Adding props and items, with their textures |
 | 🧪 | Removing props, items, room parts and pieces; copies of props and items |
 | 🧪 | Moved and new save points |
 | 🧪 | Moved, turned-off and added use points (added ones carried in packs) |
-| 🧪 | Collision: edit as OBJ, add shapes and cuts, move loose pieces; collision follows moved props |
-| 🧪 | Add menu: spawns, sounds, player teleport and look, walk-to, named and glance points |
+| ✅ | Adding collision shapes |
+| 🧪 | Collision: edit as OBJ, cuts, move loose pieces; collision follows moved props |
+| ✅ | Moving player teleports, walk-to points of characters, shot targets and existing character spawns (nearby) |
+| 🧪 | Add menu: player look, walk-to, named and glance points |
+| 🛠 | Add menu: positional sounds crash the game, like new character spawns |
 | 🛠 | Copying room parts (walls, rocks, barriers) |
 | 🛠 | Placing and animating cameras |
 | 🛠 | Animations |
@@ -66,7 +70,8 @@ Everything was checked on the GOG build. For what is known about the game's data
 | ✅ | Sound browser: play, replace, restore, record over, and find the scripts that play a sound |
 | ✅ | Text: edit any line, with links to its voice line and script lines |
 | ✅ | Textures: view and replace any texture, written to the `mods` folder |
-| 🧪 | Replaced textures and edited text in the game |
+| ✅ | Replaced textures (the main menu picture too) and edited text in the game |
+| ✅ | Recording over a sound and replacing it in the game |
 | 🧪 | Larger textures than the game's |
 | 🧪 | Shaders: change built-in constants or replace a shader, carried in packs |
 | ❓ | A new sound file with a new number |
@@ -86,21 +91,17 @@ Everything was checked on the GOG build. For what is known about the game's data
 | Status | Platform |
 |---|---|
 | ✅ | Windows 10 and 11 (64-bit): the Studio and `dcotemod` |
-| 🛠 | macOS |
-| 🛠 | Linux |
+| 🧪 | macOS (Apple silicon and Intel): `dcotemod` builds; the Studio exports from the same project |
+| 🧪 | Linux (x86-64): `dcotemod` builds; the Studio exports from the same project |
 
 The goal for macOS and Linux is a Studio that reads a copy of the game's files, lets you edit them, and exports mod
 packs. The first versions may leave out what runs the game itself: **Install**, **Run**, the live game log and crash
-reports. Players would still apply the packs on Windows with the HD Patch launcher.
+reports. Players would still apply the packs on Windows with the Complete Launcher.
 
-What stands in the way today:
-
-- `dcotemod` targets `net9.0-windows` and plays sounds with NAudio's Windows audio output. Sound playback needs a
-  replacement that works on every platform, or can move into the Studio.
-- The Studio looks for the tool as `dcotemod.exe`, and starts the game as `CoCMainWin32.exe`, which runs only on
-  Windows.
-- Builds and releases are made on Windows only. `build.ps1` would need macOS and Linux export presets and a
-  `dcotemod` build for each platform.
+What is done: `dcotemod` targets `net9.0` and finds files whatever the case of their names, `build.ps1 -Platform`
+builds for each system, and `tests/portable-cli.sh` runs the modding workflow without the game's files. **Run** and
+**Stop** are turned off outside Windows. What is left: running the test and the Studio exports on macOS and Linux in
+CI, and sound conversion from MP3, AAC and WMA, which uses Windows' decoders.
 
 ## What to work on next
 
@@ -118,6 +119,61 @@ In order of what it unlocks for mods:
 9. **AI navigation**: find the nav mesh the exe uses, then show where characters can walk.
 10. **macOS and Linux**: a Studio that pulls in the game's content, edits it and exports mod packs. See
     [Platforms](#platforms).
+
+## Requested
+
+Asked for and not built yet, roughly in the order they will be worked on.
+
+- [ ] **Character spawns that work**: write a full script set for a new character, the way the game sets up its own
+  (a model, `AddCharacter`, a pre-start and start script, its name, `ResourceID` and event responses), and test it in
+  the game. Highest priority.
+- [ ] **Positional sounds** that don't crash, and an option to loop them.
+- [ ] **Moved character spawns** that crash when moved far: find what else names the character's place (paths,
+  triggers, other scripts) and offer to move it too.
+- [ ] **Use points**: show and edit the radius; find why a moved use point (the police car) stopped working and
+  disappeared from Levels.
+- [ ] **Remove** script markers (use points and the like), and **Duplicate** for props such as barriers.
+- [ ] **Script line links**: the Inspector opens the exact script line of a selected marker.
+- [ ] **Walk-to paths**: dotted lines between a character's walk-to points, with a toggle.
+- [ ] **Unused labels**: markers named by a script (`police4finalposition`) say Unused when they are used.
+- [ ] **Map speed** in Levels: the map costs most of the frame rate.
+- [ ] **Facing arrows** on objects and characters, and optional vision cones from their settings.
+- [ ] **Text**: tell subtitles apart from text only on screen. The Subtitle dialog's buttons say what they do.
+- [ ] **Textures**: the Main Menu Picture group holds only what the main menu uses; the rest goes into groups that
+  fit. Names for textures found by reading their words and what they show.
+- [ ] **Lore** under World: facts about the people and places, gathered from the game's text and from what textures
+  show (newspaper clippings), kept in the user's project.
+- [ ] **Weapon textures**: the textures `common.pc.xbd` holds only as 4x4 stand-ins, found through the resource id
+  tables that Trololp's exporter reads.
+- [ ] **Help links**: each screen links to its page in the docs.
+- [ ] **Explorer edition**: a smaller app with only Explore mode, built from the same project by its own script, with
+  no audio conversion.
+- [ ] **Script deep dive**: read through the game's scripts to document what each part does (characters, triggers,
+  events, globals) and make the Levels screen's script editing complete and robust.
+
+## Needs checking in the game
+
+What is built but has not been checked by playing yet. Tick an item once it has been seen working.
+
+- [x] Replacing a texture, including the main menu picture in `common.pc.xbd`
+- [x] Editing text
+- [x] Recording over a sound and replacing it
+- [x] Moving props, and adding props and items with their textures
+- [x] Moving use points (works for some, see Requested)
+- [x] Adding collision
+- [x] Moving shot targets, player teleports and characters' walk-to points
+- [x] Moving existing character spawns a short way
+- [ ] Removing props, items and room parts, and their collision
+- [ ] Copies of props and items
+- [ ] Collision cuts and moved loose pieces
+- [ ] Moved, turned-off and added save points, and copied Elder Signs
+- [ ] Turned-off and added use points
+- [ ] Add menu: player look, named points, glance points
+- [ ] Tuning tables and the Difficulty presets
+- [ ] Shader changes
+- [ ] Larger textures than the game's
+- [ ] A modded bundle with a new script added (`build --add-to`)
+- [ ] The macOS and Linux builds
 
 ## Related
 

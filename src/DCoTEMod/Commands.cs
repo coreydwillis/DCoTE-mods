@@ -21,7 +21,7 @@ namespace DCoTEMods
             return 0;
         }
 
-        /// <summary>Starts the game as the HD Patch launcher does: from its Engine folder, through the shell, and
+        /// <summary>Starts the game as the Complete Launcher does: from its Engine folder, through the shell, and
         /// lets it take the foreground, which it needs at startup. Started through "cmd /c start", it closed after a
         /// few seconds.</summary>
         public static int Run(Options opts)
@@ -34,7 +34,7 @@ namespace DCoTEMods
             string exe = Path.Combine(engine, "CoCMainWin32.exe");
             if (!File.Exists(exe))
                 throw new FileNotFoundException("Game program not found: " + exe);
-            // without the HD Patch, sucklead's DCoTEHook (as Vortex sets it up) is what makes the game read the mods folder
+            // without the Complete Launcher, sucklead's DCoTEHook (as Vortex sets it up) is what makes the game read the mods folder
             string hook = Path.Combine(DCoTEMods.Game.ModsDir(game), "Engine", "DCoTEHook.exe");
             if (!File.Exists(Path.Combine(engine, "scripts", "CoCHD.asi")) && File.Exists(hook))
             {
@@ -253,7 +253,7 @@ namespace DCoTEMods
             return 0;
         }
 
-        /// <summary>With a hook that reads the mods folder (the HD Patch, or DCoTEHook): copies the changed bundles to
+        /// <summary>With a hook that reads the mods folder (the Complete Launcher, or DCoTEHook): copies the changed bundles to
         /// mods\Scripts, where Vortex and other tools look too, and leaves the game's own files alone. Without one: the
         /// old way, backing up Scripts once and copying the bundles over it.</summary>
         public static int Install(Options opts)
@@ -327,7 +327,7 @@ namespace DCoTEMods
                     Console.WriteLine("  installed (modded) " + name);
                 }
             }
-            Console.WriteLine("No hook reads the mods folder (install the HD Patch or DCoTEHook), so the bundles were copied over Scripts.");
+            Console.WriteLine("No hook reads the mods folder (install the Complete Launcher or DCoTEHook), so the bundles were copied over Scripts.");
             Console.WriteLine(modded == 0
                 ? "Installed: all bundles match the originals."
                 : $"Installed {modded} modded bundle(s). Undo with: dcotemod restore");

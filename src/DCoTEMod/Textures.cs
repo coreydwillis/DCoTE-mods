@@ -11,7 +11,7 @@
 // the shared ones in common.pc.xbd), each a complete DDS file at a known place in the file. A replacement is made in
 // the original's size, format and number of mip levels, so it takes exactly the same bytes and can be written over
 // it; or, with --size picture, in the picture's own size (a power of two, up to 4096): a larger texture (see Bigger).
-// The game's own files are never changed: the edited copy goes to <game>\mods\<same path>, which the HD Patch
+// The game's own files are never changed: the edited copy goes to <game>\mods\<same path>, which the Complete Launcher
 // hook (CoCHD.asi) and DCoTEHook make the game read instead. The menu pictures (MainMenu\*.dds, *.tga) are single
 // files and are replaced the same way. Fonts are listed for viewing only: each is paired with a table of letter
 // positions (.abc).
@@ -252,9 +252,9 @@ namespace DCoTEMods
             Console.WriteLine($"Replaced texture {id} of {rel} ({pic.Width}x{pic.Height} picture) in {dest}");
             if (!rel.EndsWith(".xbd", StringComparison.OrdinalIgnoreCase) && !rel.EndsWith(".naf", StringComparison.OrdinalIgnoreCase)
                 && Game.HookLoadsPictures(game) == false)
-                Console.WriteLine("Note: the installed HD Patch is too old to load replaced menu pictures from the mods folder; install the latest CoCHD_Setup.exe.");
+                Console.WriteLine("Note: the installed Complete Launcher is too old to load replaced menu pictures from the mods folder; install the latest CoCHD_Setup.exe.");
             if (!Game.HasModsHook(game))
-                Console.WriteLine("Note: neither the HD Patch nor DCoTEHook is installed, so the game won't read the mods folder yet.");
+                Console.WriteLine("Note: neither the Complete Launcher nor DCoTEHook is installed, so the game won't read the mods folder yet.");
             return 0;
         }
 

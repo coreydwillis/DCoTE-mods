@@ -10,7 +10,7 @@ Modding tools and documentation for **Call of Cthulhu: Dark Corners of the Earth
 DCoTE Mod Studio lets you change how the game plays, looks and sounds, and share your changes as mod packs. The tools work
 on the copy of the game you own, and this repository contains none of the game's content.
 
-Mods made with DCoTE Mod Studio are played with the [CoC DCoTE HD Patch](https://github.com/coreydwillis/CoC-DCotE-HD-Patch),
+Mods made with DCoTE Mod Studio are played with the [DCoTE Complete Launcher](https://github.com/coreydwillis/DCotE-Launcher),
 whose launcher lists mod packs on its **Mods** tab and applies them when you select **Play**.
 
 ## Features
@@ -35,7 +35,7 @@ It comes as two programs. **The Studio** (`DCoTEModStudio.exe`) is a Windows app
 
 ## Get started
 
-**Before you begin**, install the game and the [HD Patch](https://github.com/coreydwillis/CoC-DCotE-HD-Patch). The
+**Before you begin**, install the game and the [Complete Launcher](https://github.com/coreydwillis/DCotE-Launcher). The
 patch's setup also installs `dcotemod.exe` for the launcher.
 
 1. Download the latest [release](https://github.com/coreydwillis/DCoTE-mods/releases) for Windows, or build the tools (see
