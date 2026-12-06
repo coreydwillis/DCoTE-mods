@@ -234,7 +234,7 @@ static func _scan_dir(work: String, rel: String, merged: Dictionary, changed: Di
 				if not merged.has(key):
 					merged[key] = {"pos": p["pos"], "kind": p["kind"], "func": p["func"], "tag": p["tag"], "who": p["who"],
 						"yours": false, "sources": []}
-				merged[key]["sources"].append([file, p["line"]])
+				merged[key]["sources"].append([file, p["line"], p["use_line"]])
 				if yours:
 					merged[key]["yours"] = true
 					# the game's own place of a moved point: the point in the same place in the game's script
@@ -292,7 +292,7 @@ static func points_of(lines: PackedStringArray, rel: String) -> Array:
 				who = s.get_string(1) if s else ""
 			_:   # gunfire, distance checks, pushes and the rest: named for the script, so each is told apart
 				who = rel.get_file().get_basename()
-		r.append({"pos": pos, "kind": kind, "func": fn, "tag": tag, "who": who, "line": i + 1})
+		r.append({"pos": pos, "kind": kind, "func": fn, "tag": tag, "who": who, "line": i + 1, "use_line": int(use[2]) + 1})
 	return r
 
 
@@ -335,7 +335,10 @@ static func _first_use(lines: PackedStringArray, i: int, v: String) -> Array:
 		if hit == null:
 			continue
 		var s := lines[k].strip_edges()
-		if s.begins_with(v + " =") or s.begins_with("Point " + v):
+		# a declaration sets nothing: the decompiler often declares a point after the line that sets it
+		if s.begins_with("Point " + v):
+			continue
+		if s.begins_with(v + " ="):
 			if k > i and not _block_ends(lines, i + 1, k):
 				break   # set again in the same block before any use: this value is never read
 			continue   # set in another branch (an if's else): a use after the branches may still read this one

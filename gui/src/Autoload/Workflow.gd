@@ -461,8 +461,8 @@ func offer_subtitle(rel: String) -> void:
 		return
 	var d := ConfirmationDialog.new()
 	d.title = "Subtitle"
-	d.ok_button_text = "Save Subtitle"
-	d.cancel_button_text = "Keep It"
+	d.ok_button_text = "Update Subtitle"
+	d.cancel_button_text = "Keep Old Subtitle"
 	var box := VBoxContainer.new()
 	var l := Label.new()
 	l.text = "Did the words change? Edit the subtitle the game shows for this line:"

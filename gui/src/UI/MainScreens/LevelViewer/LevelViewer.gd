@@ -966,6 +966,9 @@ func _inspect_marker(node: Node3D) -> void:
 		rows.append(["Moved from (m)", "%.2f, %.2f, %.2f" % [o.x / 100, o.y / 100, o.z / 100], "Where the game's own script has it"])
 	elif p.get("yours", false):
 		rows.append(["Yours", "Not in the game's own scripts", "Added or changed in this project"])
+	var off := TURN_OFF_KINDS.has(kind) and marker_is_off(node)
+	if off:
+		rows.append(["Turned off", "Its script line is a comment", "Remove turned it off; Turn Back On returns it"])
 	# what makes the scripts with this point run
 	var runs := []
 	var seen := {}
@@ -984,7 +987,12 @@ func _inspect_marker(node: Node3D) -> void:
 		var line: int = s[1]
 		buttons.append(["%s, line %d" % [rel.get_file(), line], func() -> void: Global.open_script(rel, line), rel])
 	var move_text := "Drag it with the move handles (W) or type X, Y and Z above: the MakePoint on %s rewritten, and the scripts saved. Build to try it in the game." % ("its script line is" if n == 1 else "all %d script lines is" % n)
-	var sections := [{"name": "Script Marker", "rows": rows, "text": ScriptMarkers.CONTEXT.get(kind, "")}]
+	var first: Array = (p["sources"] as Array)[0] if n > 0 else ["", 0]
+	var top_buttons := [] if n == 0 else [["Open Script Line (%s, line %d)" % [String(first[0]).get_file(), int(first[1])],
+		func() -> void: Global.open_script(String(first[0]), int(first[1])), "Open the script on the Scripts screen at the line with this point"]]
+	if off:
+		top_buttons.append(["Turn Back On", turn_off_marker.bind(node, true), "Make the script line that uses this point run again"])
+	var sections := [{"name": "Script Marker", "rows": rows, "text": ScriptMarkers.CONTEXT.get(kind, ""), "buttons": top_buttons}]
 	var g := added_of(node)
 	if not g.is_empty():
 		sections.append(_added_section(node, g))
@@ -1104,6 +1112,71 @@ func _change_added(g: Dictionary, s: Dictionary) -> void:
 
 
 ## Removes a thing added with Add: its scripts and its RunScript line.
+## The kinds of the game's own points whose use can be turned off without breaking the script: one call that only
+## plays, looks, walks or teleports. A character's place, a stored point or point maths are read by other lines.
+const TURN_OFF_KINDS := ["sound", "look", "path", "player", "glance"]
+const OFF_NAME := "script point"
+
+
+## The script lines that use a marker's point and can be turned off (or are): [[rel, line, text]]. Only a line that
+## is the call alone (not "n = D_PlaySound...(...)", whose result other lines read).
+func marker_off_lines(node: Node3D) -> Array:
+	var p: Dictionary = node.get_meta("marker", {})
+	var r := []
+	var se := get_tree().get_first_node_in_group("script_editor")
+	for src: Array in p.get("sources", []):
+		if src.size() < 3 or int(src[2]) <= 0:
+			continue
+		var rel: String = src[0]
+		var text: String = se.open_text(rel) if se and se.has_method("open_text") else ""
+		if text == "":
+			text = TextCodec.read_file(Global.work_dir().path_join(rel))
+		var lines := text.replace("\r\n", "\n").split("\n")
+		var i := int(src[2]) - 1
+		if i >= lines.size():
+			continue
+		var code := ScriptRefs.turned_on(lines[i], OFF_NAME).strip_edges()
+		if RegEx.create_from_string("^\\w+\\s*\\(.*\\)\\s*;\\s*(//.*)?$").search(code):
+			r.append([rel, i + 1, lines[i]])
+	return r
+
+
+## Whether the marker's use lines are turned off now.
+func marker_is_off(node: Node3D) -> bool:
+	var lines := marker_off_lines(node)
+	return not lines.is_empty() and lines.all(func(l: Array) -> bool: return String(l[2]).contains(ScriptRefs.mark(OFF_NAME)))
+
+
+## Remove on a point of the game's scripts: its use line turned into a comment, so nothing plays, walks or looks there.
+func turn_off_marker(node: Node3D, on := false) -> void:
+	var se := get_tree().get_first_node_in_group("script_editor")
+	var n := 0
+	for l: Array in marker_off_lines(node):
+		var text: String = l[2]
+		var is_off := text.contains(ScriptRefs.mark(OFF_NAME))
+		if is_off == (not on):
+			continue
+		var new := ScriptRefs.turned_on(text, OFF_NAME) if on else ScriptRefs.turned_off(text, OFF_NAME)
+		var e := _replace_line(se, l[0], l[1], text, new)
+		if e != "":
+			Global.log_error(e)
+			continue
+		n += 1
+	if n == 0:
+		Global.log_error("Nothing to turn %s: the line that uses this point is not one call on its own." % ("on" if on else "off"))
+		return
+	Global.log_message("%s %d script line(s) that use the point. Build to try it." % ["Turned on" if on else "Turned off", n], Global.LogKind.SCRIPT)
+	ScriptMarkers.clear_cache(level)
+	Global.refresh_script_status()
+	_inspect_marker_again(node)
+
+
+func _inspect_marker_again(node: Node3D) -> void:
+	if is_instance_valid(node) and editor.marker == node:
+		_sync_selection_buttons("")
+		_inspect_marker(node)
+
+
 func remove_added(g: Dictionary) -> void:
 	var errors := LevelMade.remove(Global.work_dir(), g)
 	if not errors.is_empty():
@@ -2008,6 +2081,10 @@ func _setup_editing() -> void:
 			var g := added_of(editor.marker)
 			if not g.is_empty():
 				remove_added(g)
+			elif String((editor.marker.get_meta("marker", {}) as Dictionary).get("kind", "")) == "use":
+				_use_command(editor.marker.get_meta("marker"), "--remove")
+			else:
+				turn_off_marker(editor.marker)
 		else:
 			editor.remove_selection())
 	_remove_button.text = "Remove"
@@ -2141,8 +2218,13 @@ func _sync_selection_buttons(id: String) -> void:
 		var added := editor.marker.has_meta("shape") or not added_of(editor.marker).is_empty()
 		_dup_button.disabled = false
 		_dup_button.tooltip_text = "Duplicate (Ctrl+D): another point like this one, 1 m to the side, written into the scripts as Add does"
-		_remove_button.disabled = not added
-		_remove_button.tooltip_text = "Remove (Delete): delete what Add wrote for it (its scripts and RunScript line)" if added else "Only what you added with Add can be removed: this point is in the game's own scripts"
+		var kind := String((editor.marker.get_meta("marker", {}) as Dictionary).get("kind", ""))
+		var can_off := kind == "use" or (TURN_OFF_KINDS.has(kind) and not marker_off_lines(editor.marker).is_empty())
+		_remove_button.disabled = not added and not can_off
+		_remove_button.tooltip_text = ("Remove (Delete): delete what Add wrote for it (its scripts and RunScript line)" if added
+			else "Remove (Delete): turn off the use point, so the player can no longer use it" if kind == "use"
+			else "Remove (Delete): turn off the script line that uses this point (Turn Back On in the Inspector returns it)" if can_off
+			else "This point can't be removed: the script needs it (a character's place or a value other lines read). Move it instead")
 		return
 	_remove_button.disabled = id == ""
 	_dup_button.disabled = id == "" or editor.is_room(id) or id.contains("/")
