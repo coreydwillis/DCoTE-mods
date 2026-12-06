@@ -223,7 +223,9 @@ func _ready() -> void:
 	add_child(tick)
 	Global.settings_changed.connect(func(key: String) -> void:
 		if key == "levels_quality":
-			_apply_quality())
+			_apply_quality()
+		elif key.begins_with("levels_") and _show.has(key.trim_prefix("levels_")) and not Global.explore:
+			_setting_to_view(key.trim_prefix("levels_")))
 	_apply_quality()
 	_view_defaults()
 	Global.explore_changed.connect(func(_on: bool) -> void: _apply_explore())
@@ -617,7 +619,10 @@ func _make_markers(points: Array) -> void:
 	var shown := 0
 	# a thing added with Add is labeled with the name it was given ("New spawn: Visitor1"), not its folder
 	var named := {}
+	var copies := []   # the folders of full copies (police7): their points the original never uses are not shown twice
 	for g: Dictionary in LevelMade.groups(Global.work_dir(), level):
+		if String((g["settings"] as Dictionary).get("clone", "")) == "1":
+			copies.append(String(g["main"]).get_base_dir().to_lower() + "/")
 		var nm := String((g["settings"] as Dictionary).get("name", ""))
 		if nm != "":
 			for f: String in g["files"]:
@@ -628,6 +633,15 @@ func _make_markers(points: Array) -> void:
 			if named.has(key):
 				p["who"] = named[key]
 				break
+	if not copies.is_empty():
+		points = points.filter(func(p: Dictionary) -> bool:
+			if p["kind"] != "unused":
+				return true
+			for src: Array in p.get("sources", []):
+				var f := String(src[0]).replace("\\", "/").to_lower()
+				if not copies.any(func(c: String) -> bool: return f.begins_with(c)):
+					return true
+			return false)
 	_number_markers(points)
 	for p: Dictionary in points:
 		var at := PropEditor.to_godot(p["pos"] / 100.0)
@@ -3111,6 +3125,25 @@ func _on_loaded(scene: Node3D, state: GLTFState, err: int) -> void:
 
 
 ## Editor Settings > Levels: what a level shows when it opens.
+## Editor Settings > Levels changed what the view shows (the FPS Counter, Collision, ...): shown now, not only the
+## next time the app starts.
+func _setting_to_view(k: String) -> void:
+	var default := false
+	for v: Array in preload("res://src/UI/Dialogs/EditorSettings.gd").LEVEL_VIEW:
+		if v[0] == k:
+			default = v[3]
+	var on := Global.get_flag("levels_" + k, default)
+	if _show[k] == on:
+		return
+	_show[k] = on
+	if k == "collision":
+		if on:
+			_build_collision()
+		_refill_keep.call_deferred()
+	_sync_view_menu()
+	_apply_view()
+
+
 func _view_defaults() -> void:
 	for v: Array in preload("res://src/UI/Dialogs/EditorSettings.gd").LEVEL_VIEW:
 		if _show.has(v[0]):

@@ -402,6 +402,8 @@ func open_project(dir: String, remember := true, fresh := false, switch_state :=
 ## resets the game and puts this one's back (dcotemod state switch). fresh: a new project, which starts from the
 ## game as it shipped. before: the project open until now, which owns the game's changes if none is recorded.
 func _switch_game_state(dir: String, before: String, fresh: bool) -> void:
+	if cmd_arg("keep-game") != "":   # testing: --keep-game=1 opens a project without touching the game
+		return
 	if not is_game_valid() or runner.exe_path == "" or not FileAccess.file_exists(runner.exe_path):
 		return
 	var args := PackedStringArray(["state", "switch", native_path(dir.path_join(GAME_STATE))]) + game_args()
@@ -661,6 +663,16 @@ func is_game_valid() -> bool:
 
 func is_extracted() -> bool:
 	return FileAccess.file_exists(work_dir().path_join(".dcotemod/src.sha256"))
+
+
+## Screens that work before the scripts are extracted. The others read the extracted scripts (and what extract
+## unpacks with them), and show empty pages without them.
+const BEFORE_EXTRACT := ["Home", "Logs"]
+
+
+## Whether a project is open whose scripts are not extracted yet: then only Home and Logs open.
+func needs_extract() -> bool:
+	return has_project and not is_extracted()
 
 
 ## Whether modded scripts are installed: in the mods folder (listed by dcotemod install), or over Scripts (an

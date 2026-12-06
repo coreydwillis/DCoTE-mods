@@ -6,6 +6,7 @@ extends Control
 
 var _confirm_action := Callable()
 var _quitting := false
+var _after_extract_screen := ""   # a screen asked for before the scripts were extracted: opened once they are
 var _quit_dialog: ConfirmationDialog
 var _leave_dialog: ConfirmationDialog
 var _leave_next := Callable()
@@ -57,6 +58,12 @@ func _ready() -> void:
 	main_screen.add_child(logs)
 	confirm_dialog.confirmed.connect(_on_confirmed)
 	top_menu.main_screen_selected.connect(show_main_screen)
+	Global.script_status_changed.connect(_open_after_extract)
+	Global.project_changed.connect(func() -> void:
+		_after_extract_screen = ""
+		# a screen opened before the project (--section, or the last one) is checked again now
+		if Global.needs_extract() and Global.current_screen != "" and not Global.current_screen in Global.BEFORE_EXTRACT:
+			show_main_screen.call_deferred(Global.current_screen))
 	Global.main_screen_requested.connect(show_main_screen)
 	Global.explore_changed.connect(func(_on: bool) -> void:
 		if Global.current_screen != "":
@@ -105,6 +112,15 @@ func _first_run_check(_busy: bool) -> void:
 func show_main_screen(screen_name: String) -> void:
 	if screen_name == "Placement":
 		screen_name = "Levels"   # moving props is part of the Levels viewer now
+	# the other screens read the extracted scripts: before that they would be empty, so the first step comes first
+	if Global.needs_extract() and not screen_name in Global.BEFORE_EXTRACT:
+		_after_extract_screen = screen_name
+		if Global.explore and Global.runner.busy:   # Explore mode extracts them by itself
+			Global.log_message("The scripts are being extracted: %s opens when that is done." % screen_name)
+		else:
+			Global.confirm.call("%s needs the game's scripts, and this project has not extracted them yet.\n\nExtract them now? It takes a minute or two, once per project." % screen_name,
+				"Extract Scripts", Workflow.extract)
+		screen_name = "Home"
 	var target := main_screen.get_node_or_null(NodePath(screen_name))
 	if target == null:
 		return
@@ -118,6 +134,14 @@ func show_main_screen(screen_name: String) -> void:
 		Global.set_kept("last_screen", Global.work_dir().md5_text(), screen_name)   # Editor Settings > Reopen the Last Screen
 	Global.replay_selection()
 	_fit_min_width.call_deferred()
+
+
+## Opens the screen asked for before the scripts were extracted, once they are.
+func _open_after_extract() -> void:
+	if _after_extract_screen != "" and Global.has_project and Global.is_extracted():
+		var s := _after_extract_screen
+		_after_extract_screen = ""
+		show_main_screen(s)
 
 
 ## Keeps the window at least as wide as the open screen needs, so a narrow window can't push the screen's edges

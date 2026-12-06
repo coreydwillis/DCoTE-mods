@@ -59,6 +59,9 @@ func _ready() -> void:
 	($HBox/Right as HBoxContainer).move_child(_explore_button, _run_bar.get_index())
 	Global.explore_changed.connect(func(_on: bool) -> void: _apply_explore())
 	Global.project_changed.connect(_apply_explore)
+	Global.project_changed.connect(_apply_extract_gate)
+	Global.script_status_changed.connect(_apply_extract_gate)
+	Global.settings_changed.connect(func(_k: String) -> void: _apply_extract_gate())
 	# File, View, Project, Editor, Help: View is made here, after File
 	view_menu = PopupMenu.new()
 	view_menu.name = "View"
@@ -82,6 +85,7 @@ func _ready() -> void:
 					items.append("|" if pm.is_item_separator(k) else pm.get_item_text(k) + (" >" if pm.get_item_submenu_node(k) != null else ""))
 				print("MENU ", _menu_bar.get_menu_title(i), ": ", ", ".join(items)))
 	_build_areas()
+	_apply_extract_gate.call_deferred()
 	build_button.shortcut = shortcut_for("build_project")
 	run_button.shortcut = shortcut_for("run_project")
 	stop_button.shortcut = shortcut_for("stop_project")
@@ -222,6 +226,17 @@ func _style_sub_tab(b: Button) -> void:
 	b.add_theme_color_override("icon_normal_color", Color(1, 1, 1, 0.55))
 	b.add_theme_color_override("icon_pressed_color", ACCENT)
 	b.add_theme_color_override("icon_hover_pressed_color", ACCENT)
+
+
+## Before the scripts are extracted the areas are dimmed, saying why: clicking one offers to extract them.
+func _apply_extract_gate() -> void:
+	var gated := Global.needs_extract()
+	for a: String in _area_buttons:
+		var b: Button = _area_buttons[a]
+		b.modulate.a = 0.45 if gated else 1.0
+		var tip: String = b.get_meta("tip", b.tooltip_text)
+		b.set_meta("tip", tip)
+		b.tooltip_text = tip + ("\n\nExtract the scripts first (Project > Extract Scripts, or click to be asked)." if gated else "")
 
 
 func area_of(screen: String) -> String:
