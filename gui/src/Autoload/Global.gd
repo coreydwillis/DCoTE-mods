@@ -671,6 +671,9 @@ const BEFORE_EXTRACT := ["Home", "Logs"]
 
 
 ## Whether a project is open whose scripts are not extracted yet: then only Home and Logs open.
+var extracting := false   # dcotemod extract is running (Workflow sets it)
+
+
 func needs_extract() -> bool:
 	return has_project and not is_extracted()
 

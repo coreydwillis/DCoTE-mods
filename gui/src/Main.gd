@@ -115,7 +115,7 @@ func show_main_screen(screen_name: String) -> void:
 	# the other screens read the extracted scripts: before that they would be empty, so the first step comes first
 	if Global.needs_extract() and not screen_name in Global.BEFORE_EXTRACT:
 		_after_extract_screen = screen_name
-		if Global.explore and Global.runner.busy:   # Explore mode extracts them by itself
+		if Global.extracting:
 			Global.log_message("The scripts are being extracted: %s opens when that is done." % screen_name)
 		else:
 			Global.confirm.call("%s needs the game's scripts, and this project has not extracted them yet.\n\nExtract them now? It takes a minute or two, once per project." % screen_name,

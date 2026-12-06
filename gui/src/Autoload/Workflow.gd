@@ -43,6 +43,9 @@ func _on_detected(code: int, out: String) -> void:
 # ---- scripts ------------------------------------------------------------------------------------
 
 func extract() -> void:
+	if Global.extracting:
+		Global.log_message("The scripts are being extracted already.")
+		return
 	if not _need_game():
 		return
 	if Global.is_extracted():
@@ -55,10 +58,11 @@ func _run_extract(force: bool) -> void:
 	var args := PackedStringArray(["extract"]) + Global.game_args() + Global.work_args()
 	if force:
 		args.append("--force")
-	Global.run(args, _after_extract)
+	Global.extracting = Global.run(args, _after_extract)   # false when it could not start
 
 
 func _after_extract(code: int, _out: String) -> void:
+	Global.extracting = false
 	Global.settings_changed.emit("work")
 	Global.refresh_script_status()
 	if code == 0:
