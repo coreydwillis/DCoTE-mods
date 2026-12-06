@@ -9,6 +9,8 @@ Open **World > Levels** and pick a level. It is converted on first use (about te
 > Moved, copied, removed and added things show only in a **new game**. A saved game keeps where the level's props
 > were.
 
+![A level in 3D, with the room list, the map and the Inspector](../images/levels.png)
+
 ## Move around
 
 | Action | Control |

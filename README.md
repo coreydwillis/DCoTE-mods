@@ -1,14 +1,25 @@
-# DCoTE Mod Studio
+<p align="center">
+  <img src="gui/assets/graphics/icon.svg" alt="DCoTE Mod Studio logo" width="128">
+</p>
 
-Modding tools and documentation for **Call of Cthulhu: Dark Corners of the Earth** (2005, PC).
+<h1 align="center">DCoTE Mod Studio</h1>
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-![Platform: Windows](https://img.shields.io/badge/platform-Windows-lightgrey.svg)
-![.NET 9](https://img.shields.io/badge/.NET-9-512bd4.svg)
-![Godot 4.7](https://img.shields.io/badge/Godot-4.7-478cbf.svg)
+<p align="center">Modding tools and documentation for <strong>Call of Cthulhu: Dark Corners of the Earth</strong> (2005, PC).</p>
+
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a>
+  <img src="https://img.shields.io/badge/platform-Windows-lightgrey.svg" alt="Platform: Windows">
+  <img src="https://img.shields.io/badge/.NET-9-512bd4.svg" alt=".NET 9">
+  <img src="https://img.shields.io/badge/Godot-4.7-478cbf.svg" alt="Godot 4.7">
+</p>
+
+<p align="center">
+  <img src="docs/images/levels.png" alt="A level open in DCoTE Mod Studio" width="900">
+</p>
 
 DCoTE Mod Studio lets you change how the game plays, looks and sounds, and share your changes as mod packs. The tools work
-on the copy of the game you own, and this repository contains none of the game's content.
+on the copy of the game you own. This repository contains none of the game's files; the screenshots in the docs show
+the game only to explain the tools.
 
 Mods made with DCoTE Mod Studio are played with the [DCoTE Complete Launcher](https://github.com/coreydwillis/DCotE-Launcher),
 whose launcher lists mod packs on its **Mods** tab and applies them when you select **Play**.

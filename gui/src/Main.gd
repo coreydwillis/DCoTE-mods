@@ -14,6 +14,7 @@ var _base_min_size := Vector2i.ZERO
 
 @onready var top_menu := %TopMenuContainer
 @onready var ui_split: VSplitContainer = %UI
+var _split_before := -200   # where the split was before the bottom panel folded
 @onready var main_screen: PanelContainer = %MainScreen
 @onready var bottom_panel := %BottomPanel
 @onready var script_editor := %Scripts
@@ -194,9 +195,17 @@ func _finish_leaving() -> void:
 		next.call()
 
 
+## The bottom panel folded to its tab bar: the split goes as far down as it can, keeping its gap. (The split's own
+## collapsed mode dropped the gap, so the bar covered the bottom edge, border and padding of the panels above it.)
 func _on_bottom_collapsed(collapsed: bool) -> void:
-	ui_split.collapsed = collapsed
-	ui_split.dragger_visibility = SplitContainer.DRAGGER_HIDDEN_COLLAPSED if collapsed else SplitContainer.DRAGGER_VISIBLE
+	if collapsed:
+		_split_before = ui_split.split_offset
+		ui_split.dragger_visibility = SplitContainer.DRAGGER_HIDDEN
+		ui_split.split_offset = 100000   # the container keeps it within the panels' minimum sizes
+	else:
+		ui_split.dragger_visibility = SplitContainer.DRAGGER_VISIBLE
+		ui_split.split_offset = _split_before
+	ui_split.clamp_split_offset()
 
 
 # ---- confirmation dialog (Global.confirm) -------------------------------------------------------

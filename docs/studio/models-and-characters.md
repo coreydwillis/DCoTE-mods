@@ -7,6 +7,8 @@ Both screens use the same camera controls as [Levels](levels.md#move-around).
 
 ## Models
 
+![The Models screen with a prop picked](../images/models.png)
+
 **World > Models** shows the objects of each level's archive one at a time: props, doors, machinery and creatures.
 
 - Filter by level, kind and character. The Inspector shows each object's size and statistics.
@@ -21,6 +23,8 @@ Both screens use the same camera controls as [Levels](levels.md#move-around).
 > Characters and other skinned bodies show in their rest pose. Animations are not decoded yet.
 
 ## Characters
+
+![The Characters screen, showing a character's spawns](../images/characters.png)
 
 **World > Characters** gathers everything about one character: its model turning in 3D, every level and variant it
 appears in, and five tabs.

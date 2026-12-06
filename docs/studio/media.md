@@ -4,6 +4,8 @@
 
 ## Textures
 
+![The Textures screen with a level's characters and props](../images/textures.png)
+
 **Media > Textures** lists the game's textures by group: level textures, level objects, shared objects, menus and
 fonts.
 
@@ -48,6 +50,8 @@ without a build.
 See [Sounds](../sounds.md) for how sounds are named, converted and described.
 
 ## Text
+
+![The Text screen with a subtitle and its voice line](../images/text.png)
 
 **Media > Text** lists every line the game shows, about 4,500: subtitles, item descriptions, hints and menus.
 

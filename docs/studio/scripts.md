@@ -8,6 +8,8 @@ scripts can be open at once, as in Godot's script editor.
 
 ## Edit
 
+![The script editor with the FileSystem dock and the Inspector](../images/scripts.png)
+
 | Action | Shortcut |
 |---|---|
 | Complete a function name | Ctrl+Space |
