@@ -25,6 +25,9 @@ var _remove_missing: Button
 var _selected := ""            # the selected project's folder
 var _rows := {}                # folder -> its row
 var _group := ButtonGroup.new()
+var _shared_label: Label
+var _shared_button: Button
+var _shared_redo: Button
 
 
 func _ready() -> void:
@@ -135,6 +138,23 @@ func _ready() -> void:
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	side.add_child(spacer)
+	# the game's scripts, extracted once for every project
+	var head := Label.new()
+	head.text = "Game Scripts"
+	side.add_child(head)
+	_shared_label = Label.new()
+	_shared_label.theme_type_variation = &"DimLabel"
+	_shared_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_shared_label.custom_minimum_size.x = 200
+	side.add_child(_shared_label)
+	_shared_button = _tool(side, "Extract Game Scripts", LOAD_ICON, "Decompile the game's scripts once (about half a minute) into a read-only folder. Each project's Extract Scripts then copies them in seconds", func() -> void:
+		Workflow.make_shared(false))
+	_shared_redo = _tool(side, "Extract Again", CLEAR_ICON, "Decompile the game's scripts again, if the shared extraction seems wrong. Projects keep their own copies until they extract again", func() -> void:
+		Global.confirm.call("Decompile the game's scripts again?\nProjects keep their own copies; a project's Extract Scripts copies the new one.", "Extract Again", Workflow.make_shared.bind(true)))
+	side.add_child(HSeparator.new())
+	Global.settings_changed.connect(func(what: String) -> void:
+		if what in ["shared", "work", "game"] and visible:
+			_show_shared())
 	_tool(side, "Quit", null, "Close DCoTE Mod Studio", func() -> void: get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST))
 	count_label = Label.new()
 	count_label.theme_type_variation = &"DimLabel"
@@ -200,10 +220,28 @@ func _fill() -> void:
 		(_rows[_selected] as Button).button_pressed = true
 	var missing := Global.missing_projects().size()
 	_remove_missing.disabled = missing == 0
-	count_label.text = "%d project(s)%s.  %s" % [projects.size(), (", %d missing" % missing) if missing > 0 else "",
-		"The game's scripts are extracted and shared: a project's Extract Scripts copies them in seconds." if Global.has_shared_scripts()
-		else "The first project's Extract Scripts extracts the game's scripts once; the projects after it copy them."]
+	count_label.text = "%d project(s)%s." % [projects.size(), (", %d missing" % missing) if missing > 0 else ""]
+	_show_shared()
 	_update_buttons()
+
+
+## Whether the game's scripts are extracted for every project to copy, and the buttons that make it.
+func _show_shared() -> void:
+	if Global.extracting:
+		_shared_label.text = "Extracting the game's scripts (about half a minute)..."
+		_shared_button.visible = false
+		_shared_redo.visible = false
+		return
+	var st := Global.shared_status()
+	var ready: bool = st.get("ready", false)
+	if st.is_empty():
+		_shared_label.text = "Set the game folder (Project Settings) to extract the game's scripts."
+	elif ready:
+		_shared_label.text = "Extracted: %d scripts, %s. Every project copies them." % [int(st.get("scripts", 0)), st.get("made", "")]
+	else:
+		_shared_label.text = "Not extracted yet. Extract once; every project then copies them in seconds."
+	_shared_button.visible = not ready and not st.is_empty()
+	_shared_redo.visible = ready
 
 
 func _add_row(p: Dictionary) -> void:

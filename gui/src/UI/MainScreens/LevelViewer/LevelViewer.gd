@@ -96,6 +96,7 @@ var _fps_label: Label
 var _kept_camera := []      # the camera's place last kept for this level (_keep_camera)
 var _groups := []   # what Add made in this level (LevelMade.groups), read with the markers
 var _select_sources := []   # scripts LevelAdd just wrote: their marker is picked when the markers are made
+var _select_near = null      # where LevelAdd put it (game cm): of those markers, the nearest is picked
 const SPIN_KEYS := ["x", "y", "z", "turn", "tilt", "roll", "scale"]
 const MOVE_INDEX := {"x": 0, "y": 1, "z": 2, "turn": 3, "scale": 4, "tilt": 5, "roll": 6}
 
@@ -679,15 +680,23 @@ func _make_markers(points: Array) -> void:
 		_inspect_prop("")
 	if not _select_sources.is_empty():
 		var want_src := _select_sources
+		var near = _select_near
 		_select_sources = []
-		# the first one, people first (the kinds are in that order); never an unused point of a full copy
+		_select_near = null
+		# the one nearest where it was added (a copy's scripts have the original's other places too); else the first,
+		# people first (the kinds are in that order). Never an unused point of a full copy
 		var pick: Node3D = null
+		var best := INF
 		for k in top.get_children():
 			for mk in k.get_children():
 				var mp: Dictionary = mk.get_meta("marker", {})
-				if pick == null and mp.get("kind", "") != "unused" \
-						and (mp.get("sources", []) as Array).any(func(src: Array) -> bool: return String(src[0]) in want_src):
+				if mp.get("kind", "") == "unused" \
+						or not (mp.get("sources", []) as Array).any(func(src: Array) -> bool: return String(src[0]) in want_src):
+					continue
+				var d := 0.0 if near == null else (mp.get("pos", Vector3.ZERO) as Vector3).distance_to(near)
+				if pick == null or d < best:
 					pick = mk
+					best = d
 		if pick:
 			select_marker_node(pick)
 		if Global.cmd_arg("test-add") != "":

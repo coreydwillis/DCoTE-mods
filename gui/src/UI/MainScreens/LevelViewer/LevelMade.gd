@@ -673,11 +673,14 @@ static func clone(work: String, level: String, s: Dictionary, at: Vector3) -> Di
 
 ## Other scripts of the level start the original's scripts on it by name: 01_house's RunStartupScripts runs
 ## RunScriptEx(<Cultist1>, ".../Cultist1Start.hfs", ...), the script that puts a cultist where it is seen, arms it and
-## sets its events. Without the same for the copy, the copy never shows up. Each such line gets one after it that
-## runs the copy's script on the copy. Returns an error, or "".
+## sets its events. Without the same for the copy, the copy never shows up. Other scripts also give a character its
+## events by name: SetEventResponseEx(<char>, "<event>", ".../X.hfs", ...). Each such line (a script of the
+## original's folder, run on or given to a character) gets one after it that does the same for the copy with the
+## copy's script. Police worked without this only because their own pre-start scripts start them. Returns an error, or "".
 static func _clone_runs(work: String, level: String, dir: String, rx: RegEx, num: int, name: String, s: Dictionary) -> String:
 	var own := script_name(dir.path_join("x.hfs")).get_base_dir().to_lower() + "/"
-	var run_rx := RegEx.create_from_string("RunScriptEx\\(\\s*\\w+\\s*,\\s*\"([^\"]+)\"\\s*,([^;]*)\\)\\s*;")
+	# 1 the function, 2 the arguments before the script (an event name), 3 the script, 4 the arguments after it
+	var run_rx := RegEx.create_from_string("(?i)\\b(RunScriptEx|SetEventResponseEx)\\(\\s*\\w+\\s*,((?:\\s*(?:\"[^\"]*\"|\\w+)\\s*,)*?)\\s*\"([^\"]+\\.hfs)\"([^;]*)\\)\\s*;")
 	var all := {}
 	for folder: String in ScriptMarkers.folders_for(work, level):
 		_read_all(work, folder, all)
@@ -693,14 +696,16 @@ static func _clone_runs(work: String, level: String, dir: String, rx: RegEx, num
 			if t.contains(MARK):
 				continue
 			for m in run_rx.search_all(t):
-				var path := m.get_string(1).replace("\\", "/")
+				var path := m.get_string(3).replace("\\", "/")
 				if not path.to_lower().begins_with(own) or path.substr(own.length()).contains("/"):
 					continue
 				k += 1
 				var cv := "cDcote%sRun%d" % [safe(name, "Copy"), k]
 				var indent := t.substr(0, t.length() - t.strip_edges(true, false).length())
-				at.append([i + 1, indent + "Character %s; %s = GetCharacterByName(\"%s\"); RunScriptEx(%s, \"%s\",%s);   // start of %s %s" % [
-					cv, cv, name, cv, rx.sub(path, "${1}" + str(num), true), m.get_string(2), describe(s), MARK]])
+				var before := m.get_string(2)
+				at.append([i + 1, indent + "Character %s; %s = GetCharacterByName(\"%s\"); %s(%s,%s \"%s\"%s);   // %s of %s %s" % [
+					cv, cv, name, m.get_string(1), cv, before, rx.sub(path, "${1}" + str(num), true), m.get_string(4),
+					"start" if m.get_string(1).to_lower() == "runscriptex" else "event", describe(s), MARK]])
 		at.reverse()
 		for a: Array in at:
 			var e := _insert(work, rel, int(a[0]), String(a[1]))

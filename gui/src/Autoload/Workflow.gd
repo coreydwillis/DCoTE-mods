@@ -49,9 +49,29 @@ func extract() -> void:
 	if not _need_game():
 		return
 	if Global.is_extracted():
-		Global.confirm.call("The work folder already has extracted scripts.\nExtracting again replaces them and LOSES your script edits.", "Replace", _run_extract.bind(true))
+		Global.confirm.call("This project already has its scripts.\nExtracting again copies them fresh from the shared extraction (the project list's Extract Game Scripts) and LOSES this project's script edits.", "Replace", _run_extract.bind(true))
 	else:
 		_run_extract(false)
+
+
+## Project list > Extract Game Scripts: makes the shared extraction every project copies from (rebuild: makes it
+## again, for when it seems wrong). Projects keep their own copies until they extract again.
+func make_shared(rebuild: bool) -> void:
+	if Global.extracting:
+		Global.log_message("The scripts are being extracted already.")
+		return
+	if not Global.is_game_valid():
+		Global.log_error("Set the game folder first: open a project, then Project > Project Settings.")
+		return
+	var args := PackedStringArray(["shared", "--cache", ProjectSettings.globalize_path(Global.SHARED_SCRIPTS),
+		"--rebuild" if rebuild else "--make"]) + Global.game_args()
+	Global.extracting = Global.run(args, func(code: int, _out: String) -> void:
+		Global.extracting = false
+		Global.shared_status(true)
+		Global.settings_changed.emit("shared")
+		if code == 0:
+			Global.log_message("The game's scripts are extracted. Each project's Extract Scripts now copies them in seconds.", Global.LogKind.SUCCESS))
+	Global.settings_changed.emit("shared")
 
 
 func _run_extract(force: bool) -> void:
@@ -65,6 +85,7 @@ func _run_extract(force: bool) -> void:
 
 func _after_extract(code: int, _out: String) -> void:
 	Global.extracting = false
+	Global.shared_status(true)
 	Global.settings_changed.emit("work")
 	Global.refresh_script_status()
 	if code == 0:

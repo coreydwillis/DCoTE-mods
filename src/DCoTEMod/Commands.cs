@@ -89,7 +89,7 @@ namespace DCoTEMods
                 if (Directory.Exists(d))
                     Directory.Delete(d, true);
             if (opts.Get("cache") is string cache)
-                return ExtractShared(w, scripts, cache);
+                return ExtractShared(w, scripts, cache, opts.Flag("rebuild-cache"));
             return ExtractInto(w, scripts);
         }
 
@@ -97,32 +97,19 @@ namespace DCoTEMods
         private static readonly string[] ExtractedDirs = { "bin", "lists", "src", "bat", "isolated" };
         private static readonly string[] ExtractedMeta = { "src.sha256", "isolated.txt", "failures.txt" };
 
-        /// <summary>extract --cache DIR: the game's scripts are decompiled once per game version and dcotemod version,
-        /// into DIR\&lt;key&gt; (made read-only, so nothing edits it), and each project gets its own copy, which it
-        /// changes freely. Another project, or extracting again, only copies. Older keys are deleted.</summary>
-        private static int ExtractShared(Workspace w, string scripts, string cache)
+        /// <summary>How the shared extraction is made. Raise it only when what extract writes changes (the decompiler,
+        /// the lists): the shared extraction is then made again. It is not dcotemod's version, so a new build of the
+        /// Studio keeps using the extraction it already has.</summary>
+        private const string ExtractFormat = "1";
+
+        /// <summary>extract --cache DIR: the game's scripts are decompiled once per game version into DIR\&lt;key&gt;
+        /// (made read-only, so nothing edits it), and each project gets its own copy, which it changes freely. Another
+        /// project, or extracting again, only copies. --rebuild-cache makes the shared one again first.</summary>
+        private static int ExtractShared(Workspace w, string scripts, string cache, bool rebuild)
         {
             var sw = Stopwatch.StartNew();
-            string key = SharedKey(scripts);
-            string shared = Path.Combine(Path.GetFullPath(cache), key);
-            if (!File.Exists(Path.Combine(shared, ".dcotemod", "complete")))
-            {
-                Console.WriteLine($"Extracting the game's scripts once into the shared folder {shared}; every project copies them from there.");
-                string temp = shared + ".tmp-" + Guid.NewGuid().ToString("N").Substring(0, 8);
-                int code = ExtractInto(new Workspace(temp), scripts);
-                if (code != 0) { DeleteTree(temp); return code; }
-                DeleteTree(Path.Combine(temp, ".dcotemod", "scratch"));
-                File.WriteAllText(Path.Combine(temp, ".dcotemod", "complete"), Program.Version + Environment.NewLine);
-                foreach (string f in Directory.GetFiles(temp, "*", SearchOption.AllDirectories))
-                    File.SetAttributes(f, File.GetAttributes(f) | FileAttributes.ReadOnly);
-                if (Directory.Exists(shared)) DeleteTree(shared);   // a half-made one from an earlier run
-                Directory.Move(temp, shared);
-                // other game or dcotemod versions are not used again
-                foreach (string old in Directory.GetDirectories(Path.GetFullPath(cache)))
-                    if (!string.Equals(Path.GetFullPath(old), Path.GetFullPath(shared), StringComparison.OrdinalIgnoreCase))
-                        DeleteTree(old);
-            }
-            else
+            string shared = EnsureShared(scripts, cache, rebuild, out bool made);
+            if (!made)
                 Console.WriteLine($"Copying the shared extraction of the game's scripts from {shared}.");
             foreach (string d in ExtractedDirs)
                 if (Directory.Exists(Path.Combine(shared, d)))
@@ -138,10 +125,60 @@ namespace DCoTEMods
             return 0;
         }
 
-        /// <summary>What the shared extraction is of: the game's script bundles (names, sizes, times) and this dcotemod.</summary>
+        /// <summary>The shared extraction's folder, made first if it is not there (or rebuild).</summary>
+        private static string EnsureShared(string scripts, string cache, bool rebuild, out bool made)
+        {
+            string shared = Path.Combine(Path.GetFullPath(cache), SharedKey(scripts));
+            made = false;
+            if (!rebuild && File.Exists(Path.Combine(shared, ".dcotemod", "complete")))
+                return shared;
+            Console.WriteLine($"Extracting the game's scripts once into the shared folder {shared}; every project copies them from there.");
+            string temp = shared + ".tmp-" + Guid.NewGuid().ToString("N").Substring(0, 8);
+            int code = ExtractInto(new Workspace(temp), scripts);
+            if (code != 0) { DeleteTree(temp); throw new ToolException("The shared extraction failed."); }
+            DeleteTree(Path.Combine(temp, ".dcotemod", "scratch"));
+            File.WriteAllText(Path.Combine(temp, ".dcotemod", "complete"), Program.Version + Environment.NewLine);
+            foreach (string f in Directory.GetFiles(temp, "*", SearchOption.AllDirectories))
+                File.SetAttributes(f, File.GetAttributes(f) | FileAttributes.ReadOnly);
+            if (Directory.Exists(shared)) DeleteTree(shared);   // the one being made again, or a half-made one
+            Directory.Move(temp, shared);
+            // other game versions or extraction formats are not used again
+            foreach (string old in Directory.GetDirectories(Path.GetFullPath(cache)))
+                if (!string.Equals(Path.GetFullPath(old), Path.GetFullPath(shared), StringComparison.OrdinalIgnoreCase))
+                    DeleteTree(old);
+            made = true;
+            return shared;
+        }
+
+        /// <summary>dcotemod shared --cache C [--make | --rebuild] [--json]: whether the shared extraction is there
+        /// (for this game), and makes it, or makes it again, without a project.</summary>
+        public static int Shared(Options opts)
+        {
+            Toolchain.Verbose = opts.Flag("verbose");
+            string cache = opts.Get("cache") ?? throw new ToolException("shared needs --cache <folder>.");
+            string game = DCoTEMods.Game.Locate(opts);
+            string scripts = DCoTEMods.Game.OriginalScriptsDir(game);
+            bool rebuild = opts.Flag("rebuild");
+            if (rebuild || opts.Flag("make"))
+                EnsureShared(scripts, cache, rebuild, out _);
+            string shared = Path.Combine(Path.GetFullPath(cache), SharedKey(scripts));
+            string done = Path.Combine(shared, ".dcotemod", "complete");
+            bool ready = File.Exists(done);
+            int count = ready && Directory.Exists(Path.Combine(shared, "src"))
+                ? Directory.GetFiles(Path.Combine(shared, "src"), "*.hfs", SearchOption.AllDirectories).Length : 0;
+            string when = ready ? System.IO.File.GetLastWriteTime(done).ToString("yyyy-MM-dd HH:mm") : "";
+            Console.WriteLine(ready ? $"The shared extraction is ready: {count} scripts, made {when}, in {shared}"
+                                    : $"No shared extraction for this game yet (it goes in {shared}).");
+            if (opts.Flag("json"))
+                Console.WriteLine("{\"ready\":" + (ready ? "true" : "false") + ",\"scripts\":" + count +
+                                  ",\"made\":\"" + when + "\",\"path\":\"" + shared.Replace("\\", "\\\\") + "\"}");
+            return 0;
+        }
+
+        /// <summary>What the shared extraction is of: the game's script bundles (names, sizes, times) and the extraction format.</summary>
         private static string SharedKey(string scripts)
         {
-            var sb = new System.Text.StringBuilder(Program.Version);
+            var sb = new System.Text.StringBuilder("format " + ExtractFormat);
             foreach (string f in Directory.GetFiles(scripts).OrderBy(f => f, StringComparer.OrdinalIgnoreCase))
             {
                 var fi = new FileInfo(f);

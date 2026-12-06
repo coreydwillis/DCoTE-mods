@@ -15,7 +15,6 @@ const ARROWS := ["↖", "↗", "↙", "↘"]
 const CHANGED_COLOR := Color("ffd07b")
 
 var editor   # PropEditor
-var _rects := []              # [Rect2 on screen, id]
 var _centre := Vector2.ZERO   # the level point in the middle of the map (game X, Y in metres)
 var _scale := 0.0             # pixels per metre; 0 until fitted
 var _fit_level := ""
@@ -35,9 +34,18 @@ var _hover_grip := false
 var _cam_layer: Control
 var _cam_seen := Transform3D()
 var _hooked = null           # the editor whose signals redraw the map
-var _sorted := []            # the items, largest first (drawn first): sorted once per level
-var _sorted_level := ""
-var _sorted_count := -1
+# Dense levels (the streets) have many thousands of items: their footprints are built once into two meshes in level
+# metres (large items, and small ones shown only when zoomed in), drawn with one call each and a transform, so panning
+# and zooming cost nothing per item. Only the picked items are drawn one by one.
+var _items_cache := []        # the items (not groups), largest first
+var _mesh_big: ArrayMesh
+var _mesh_small: ArrayMesh
+var _mesh_level := ""
+var _mesh_count := -1
+var _mesh_dirty := true
+
+const SMALL := 1.0            # items under this many metres each way are small: drawn only when zoomed in
+const SMALL_SCALE := 6.0      # pixels per metre from which the small items show
 
 const GRIP := 9.0      # how near the inner edge the mouse resizes (pixels)
 const MIN_SIZE := Vector2(160, 120)
@@ -161,7 +169,73 @@ func _cursor_for(g: Vector2i) -> Control.CursorShape:
 
 
 func _items() -> Array:
-	return editor.props.filter(func(p: Dictionary) -> bool: return not p["is_group"])
+	if _mesh_dirty or _mesh_level != editor.level or _mesh_count != editor.props.size():
+		_build_meshes()
+	return _items_cache
+
+
+## The footprints of every item, in level metres: fills and outlines, large and small apart.
+func _build_meshes() -> void:
+	_mesh_dirty = false
+	_mesh_level = editor.level
+	_mesh_count = editor.props.size()
+	_items_cache = editor.props.filter(func(p: Dictionary) -> bool: return not p["is_group"])
+	_items_cache.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["size"].x * a["size"].y > b["size"].x * b["size"].y)
+	var parts := {true: [[], [], [], []], false: [[], [], [], []]}   # fill points, fill colours, line points, line colours
+	var moves: Dictionary = editor.level_moves()
+	for p: Dictionary in _items_cache:
+		var mid: Vector3 = p["mid"]
+		var sz: Vector3 = p["size"]
+		var half := Vector2(maxf(sz.x, 0.05), maxf(sz.y, 0.05)) / 2
+		var a := Vector2(mid.x, mid.y) - half
+		var b := Vector2(mid.x, mid.y) + half
+		var moved: bool = moves.has(p["id"]) or moves.has(p["group"])
+		var col := CHANGED_COLOR if moved else Color(0.55, 0.7, 0.95)
+		var small := sz.x < SMALL and sz.y < SMALL and not moved
+		var w: Array = parts[small]
+		var c1 := Vector2(b.x, a.y)
+		var c3 := Vector2(a.x, b.y)
+		var fill := Color(col, 0.025)
+		var fp: Array = w[0]
+		var fc: Array = w[1]
+		var lp: Array = w[2]
+		var lc: Array = w[3]
+		fp.append_array([a, c1, b, a, b, c3])
+		for i in 6:
+			fc.append(fill)
+		var line := Color(col, 0.7 if moved else 0.28)
+		lp.append_array([a, c1, c1, b, b, c3, c3, a])
+		for i in 8:
+			lc.append(line)
+	_mesh_big = _make_mesh(parts[false])
+	_mesh_small = _make_mesh(parts[true])
+
+
+func _make_mesh(w: Array) -> ArrayMesh:
+	var m := ArrayMesh.new()
+	if w[0].is_empty():
+		return m
+	for k in [[Mesh.PRIMITIVE_TRIANGLES, 0], [Mesh.PRIMITIVE_LINES, 2]]:
+		var arr := []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = PackedVector2Array(w[k[1]])
+		arr[Mesh.ARRAY_COLOR] = PackedColorArray(w[k[1] + 1])
+		m.add_surface_from_arrays(k[0], arr)
+	return m
+
+
+## Level metres to the map, as a transform (the same as _to_screen).
+func _xform() -> Transform2D:
+	return Transform2D(Vector2(_scale, 0), Vector2(0, -_scale), size / 2 + Vector2(-_scale * _centre.x, _scale * _centre.y))
+
+
+## An item's footprint on the map.
+func _screen_rect(p: Dictionary) -> Rect2:
+	var mid: Vector3 = p["mid"]
+	var half := Vector2(p["size"].x, p["size"].y) / 2
+	var a := _to_screen(Vector2(mid.x, mid.y) - half)
+	var b := _to_screen(Vector2(mid.x, mid.y) + half)
+	return Rect2(Vector2(minf(a.x, b.x), minf(a.y, b.y)), (b - a).abs()).grow(1.5)
 
 
 ## Fits the bulk of the items (the middle 90% each way, so a few far-off helpers don't shrink the house).
@@ -197,9 +271,11 @@ func _process(_delta: float) -> void:
 		if editor != null and _hooked != editor:
 			_hooked = editor
 			editor.selection_changed.connect(func(_id: String) -> void: queue_redraw())
-			editor.moves_changed.connect(queue_redraw)
+			editor.moves_changed.connect(func() -> void:
+				_mesh_dirty = true
+				queue_redraw())
 			editor.built.connect(func() -> void:
-				_sorted_count = -1
+				_mesh_dirty = true
 				queue_redraw())
 			queue_redraw()
 		if editor != null and editor.camera != null:
@@ -220,7 +296,6 @@ func _draw() -> void:
 	bg.set_border_width_all(1)
 	bg.set_corner_radius_all(6)
 	draw_style_box(bg, Rect2(Vector2.ZERO, size))
-	_rects.clear()
 	var items := _items()
 	var font := get_theme_default_font()
 	if items.is_empty():
@@ -228,35 +303,36 @@ func _draw() -> void:
 		return
 	if _scale == 0.0 or _fit_level != editor.level:
 		fit()
+	var xf := _xform()
+	draw_mesh(_mesh_big, null, xf)
+	if _scale >= SMALL_SCALE:
+		draw_mesh(_mesh_small, null, xf)
+	# the picked item (or every item of a picked group), and where moved items go
 	var sel: String = editor.selected
 	var sel_group := sel if sel != "" and not sel.contains(".") else ""
-	if _sorted_level != editor.level or _sorted_count != items.size():
-		items.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["size"].x * a["size"].y > b["size"].x * b["size"].y)
-		_sorted = items
-		_sorted_level = editor.level
-		_sorted_count = items.size()
 	var view := Rect2(Vector2.ZERO, size)
-	for p: Dictionary in _sorted:
-		var id: String = p["id"]
-		var mid: Vector3 = p["mid"]
-		var half := Vector2(p["size"].x, p["size"].y) / 2
-		var a := _to_screen(Vector2(mid.x, mid.y) - half)
-		var b := _to_screen(Vector2(mid.x, mid.y) + half)
-		var r := Rect2(Vector2(minf(a.x, b.x), minf(a.y, b.y)), (b - a).abs()).grow(1.5)
-		if not view.intersects(r):
-			continue
-		var moved: bool = editor.is_moved(id) or editor.is_moved(p["group"])
-		var picked: bool = id == sel or p["group"] == sel_group
-		var col := CHANGED_COLOR if moved else Color(0.55, 0.7, 0.95)
-		draw_rect(r, Color(col, 0.35 if picked else 0.025))
-		draw_rect(r, Color(col, 1.0 if picked else (0.7 if moved else 0.28)), false, 2.0 if picked else 1.0)
-		if editor.is_moved(id):
-			var m: Array = editor.move_of(id)
-			var c := _to_screen(Vector2(mid.x, mid.y))
-			var to := _to_screen(Vector2(mid.x + m[0], mid.y + m[1]))
-			draw_line(c, to, CHANGED_COLOR, 1.5)
-			draw_circle(to, 3.0, CHANGED_COLOR)
-		_rects.append([r, id])
+	var moves: Dictionary = editor.level_moves()
+	if sel != "" or not moves.is_empty():
+		for p: Dictionary in items:
+			var id: String = p["id"]
+			var picked: bool = id == sel or (sel_group != "" and p["group"] == sel_group)
+			var moved_self := moves.has(id)
+			if not picked and not moved_self:
+				continue
+			var r := _screen_rect(p)
+			if not view.intersects(r):
+				continue
+			if picked:
+				var col := CHANGED_COLOR if (moved_self or moves.has(p["group"])) else Color(0.55, 0.7, 0.95)
+				draw_rect(r, Color(col, 0.35))
+				draw_rect(r, col, false, 2.0)
+			if moved_self:
+				var mid: Vector3 = p["mid"]
+				var m: Array = editor.move_of(id)
+				var c := _to_screen(Vector2(mid.x, mid.y))
+				var to := _to_screen(Vector2(mid.x + m[0], mid.y + m[1]))
+				draw_line(c, to, CHANGED_COLOR, 1.5)
+				draw_circle(to, 3.0, CHANGED_COLOR)
 	_cam_layer.queue_redraw()
 	# a scale bar
 	var metres := 1.0
@@ -298,13 +374,19 @@ func _draw_grip() -> void:
 
 
 func _item_at(p: Vector2) -> String:
+	var at := _to_level(p)
+	var pad := 1.5 / maxf(_scale, 0.001)
+	var show_small := _scale >= SMALL_SCALE
 	var best := ""
 	var area := INF
-	for x: Array in _rects:
-		var r: Rect2 = x[0]
-		if r.has_point(p) and r.get_area() < area:
-			area = r.get_area()
-			best = x[1]
+	for x: Dictionary in _items():
+		var sz: Vector3 = x["size"]
+		if not show_small and sz.x < SMALL and sz.y < SMALL:
+			continue
+		var mid: Vector3 = x["mid"]
+		if absf(at.x - mid.x) <= sz.x / 2 + pad and absf(at.y - mid.y) <= sz.y / 2 + pad and sz.x * sz.y < area:
+			area = sz.x * sz.y
+			best = x["id"]
 	return best
 
 

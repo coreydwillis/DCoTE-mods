@@ -373,6 +373,7 @@ static func add_now(v: Node, s: Dictionary, at: Vector3) -> Array:
 	if r.has("target"):
 		Global.log_message("Added: %s. New script(s) %s; started from %s, line %d. Build to try it in the game." % [
 			LevelMade.describe(s), ", ".join(made.map(func(x: String) -> String: return x.get_file())), String(r["target"]).get_file(), r["line"]], Global.LogKind.SCRIPT)
+	v.set("_select_near", at)
 	v.call("scripts_added", made, r.get("target", ""), r.get("line", 0))   # waits for the script status, which this refresh brings
 	Global.refresh_script_status()
 	return made

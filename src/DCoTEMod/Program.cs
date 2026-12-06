@@ -27,6 +27,7 @@ namespace DCoTEMods
                     case "game": return Commands.Game(opts);
                     case "run": return Commands.Run(opts);
                     case "hook": return Hook.Run(opts);
+                    case "shared": return Commands.Shared(opts);
                     case "worker": return Workers.Worker(args[1]);   // internal: see Workers.cs
                     case "extract": return Commands.Extract(opts);
                     case "build": return Commands.Build(opts);
@@ -99,7 +100,11 @@ Workflow (game = the folder that holds Engine\ and Scripts\; found automatically
                                              unpack and decompile all level scripts into W (default .\work);
                                              --force replaces an existing work folder (and your edits in it)
                                              --cache C: decompile once into C (read-only, per game version)
-                                             and copy from there; later extracts only copy
+                                             and copy from there; later extracts only copy;
+                                             --rebuild-cache makes C again first
+  dcotemod shared  --cache C [--make|--rebuild] [--json]
+                                             whether the shared extraction in C is there for this game;
+                                             --make makes it, --rebuild makes it again
         ... edit W\src\**\*.hfs ...
   dcotemod build   [--work W] [--add-to B]   recompile changed scripts, rebuild W\bat\*.bat;
                                              --add-to puts new .hfs files into bundle B (e.g. 04_jail_break)

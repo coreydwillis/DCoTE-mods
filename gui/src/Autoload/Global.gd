@@ -495,13 +495,30 @@ const EXPLORE_FOLDER := "user://explore"
 const SHARED_SCRIPTS := "user://shared-scripts"
 
 
-## Whether the shared extraction is there, so a project's Extract Scripts only copies.
+## Whether the shared extraction is there for this game, so a project's Extract Scripts only copies.
 func has_shared_scripts() -> bool:
-	var root := ProjectSettings.globalize_path(SHARED_SCRIPTS)
-	for d in DirAccess.get_directories_at(root):
-		if FileAccess.file_exists(root.path_join(d).path_join(".dcotemod/complete")):
-			return true
-	return false
+	return bool(shared_status().get("ready", false))
+
+
+var _shared_status := {}
+
+## The shared extraction, as dcotemod shared --json says: {ready, scripts, made, path}, or {} when it cannot tell
+## (no game, no dcotemod). Asked once and kept; refresh asks again (after making it, or the game changed).
+func shared_status(refresh := false) -> Dictionary:
+	if not _shared_status.is_empty() and not refresh:
+		return _shared_status
+	_shared_status = {}
+	if not is_game_valid() or runner.exe_path == "" or not FileAccess.file_exists(runner.exe_path):
+		return _shared_status
+	var out := []
+	var args := PackedStringArray(["shared", "--cache", ProjectSettings.globalize_path(SHARED_SCRIPTS), "--json"]) + game_args()
+	if OS.execute(runner.exe_path, args, out, false) == 0:
+		for line: String in "\n".join(out).split("\n", false):
+			if line.strip_edges().begins_with("{"):
+				var j = JSON.parse_string(line.strip_edges())
+				if j is Dictionary:
+					_shared_status = j
+	return _shared_status
 var explore := false
 
 

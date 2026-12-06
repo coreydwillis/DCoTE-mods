@@ -19,6 +19,7 @@ Everything was checked on the GOG build. For what is known about the game's data
 | ✅ | Split and rejoin every bundle byte-identical (`dcotemod verify`) |
 | ✅ | Decompile and recompile scripts; about 98% recompile byte-identical |
 | ✅ | Extract, edit, build, install into the `mods` folder, and restore |
+| ✅ | The game's scripts decompiled once and shared: each project copies them in seconds |
 | ✅ | A script checker for what the compiler accepts silently, checked against every game script |
 | ✅ | Safety snippets that compile and decompile unchanged; [safety.md](safety.md) |
 | ✅ | Removing a prop offers to turn off the script lines that act on it, and turns them on again when it returns |
@@ -33,7 +34,8 @@ Everything was checked on the GOG build. For what is known about the game's data
 | 🧪 | `dcotemod tune` and the Difficulty screen: 66 named values, five presets |
 | 🧪 | Tuning tables: the 148 curves in `common.xbd`, 21 named; scale, shift or redraw, carried in packs |
 | 🧪 | More or faster enemies in levels that already spawn waves |
-| 🛠 | **Add > Character Spawn Here**: crashes the game today; being rebuilt from how the game's own scripts add characters |
+| ✅ | **Add > Character Spawn Here** copying a police officer: no crash, seen in the game |
+| 🧪 | Copies of other characters (cultists): no crash; their start and event scripts now run on the copy too |
 | ❓ | Enemy types whose art is not in the level's archive |
 | 🛠 | Names for the other 127 tuning tables, and the levels' own tables |
 
@@ -57,7 +59,8 @@ Everything was checked on the GOG build. For what is known about the game's data
 | 🧪 | Collision: edit as OBJ, cuts, move loose pieces; collision follows moved props |
 | ✅ | Moving player teleports, walk-to points of characters, shot targets and existing character spawns (nearby) |
 | 🧪 | Add menu: player look, walk-to, named and glance points |
-| 🛠 | Add menu: positional sounds crash the game, like new character spawns |
+| ✅ | Add menu: positional sounds no longer crash the game |
+| 🧪 | Positional sounds heard in the game (volume now kept at the game's 0 to 1) |
 | 🛠 | Copying room parts (walls, rocks, barriers) |
 | 🛠 | Placing and animating cameras |
 | 🛠 | Animations |
@@ -83,6 +86,7 @@ Everything was checked on the GOG build. For what is known about the game's data
 | ✅ | Mod packs applied through the `mods` folder by the launcher's Mods tab, with zip import |
 | ✅ | Packs carry script edits, new scripts, settings, sounds, textures, text, moved props, collision, use points, tuning tables and shaders, never game files |
 | 🧪 | Logs screen: the live game log and crash reports, checked with sample logs |
+| ✅ | The game hook kept current from the Studio, so modded bundles larger than the game's load |
 | 🛠 | Finding what the developer debug menu opens |
 | 🛠 | Loading a mod pack back into a project, to carry on from a clone of a mod's repository |
 
@@ -124,10 +128,9 @@ In order of what it unlocks for mods:
 
 Asked for and not built yet, roughly in the order they will be worked on.
 
-- [ ] **Character spawns that work**: write a full script set for a new character, the way the game sets up its own
-  (a model, `AddCharacter`, a pre-start and start script, its name, `ResourceID` and event responses), and test it in
-  the game. Highest priority.
-- [ ] **Positional sounds** that don't crash, and an option to loop them.
+- [ ] **Character spawns that work**: police copies work in the game. Cultist copies no longer crash; check that
+  they show up now that their start and event scripts run on the copy.
+- [ ] **Positional sounds**: they no longer crash; check they can be heard, and add an option to loop them.
 - [ ] **Moved character spawns** that crash when moved far: find what else names the character's place (paths,
   triggers, other scripts) and offer to move it too.
 - [ ] **Use points**: show and edit the radius; find why a moved use point (the police car) stopped working and
@@ -136,7 +139,7 @@ Asked for and not built yet, roughly in the order they will be worked on.
 - [ ] **Script line links**: the Inspector opens the exact script line of a selected marker.
 - [x] **Walk-to paths**: dotted lines between a character's walk-to points, with a toggle.
 - [ ] **Unused labels**: markers named by a script (`police4finalposition`) say Unused when they are used.
-- [ ] **Map speed** in Levels: the map costs most of the frame rate.
+- [x] **Map speed** in Levels: the map draws every footprint at once and shows small items only when zoomed in.
 - [ ] **Facing arrows** on objects and characters, and optional vision cones from their settings.
 - [ ] **Text**: tell subtitles apart from text only on screen. The Subtitle dialog's buttons say what they do.
 - [ ] **Textures**: the Main Menu Picture group holds only what the main menu uses; the rest goes into groups that
@@ -150,6 +153,27 @@ Asked for and not built yet, roughly in the order they will be worked on.
   no audio conversion.
 - [ ] **Script deep dive**: read through the game's scripts to document what each part does (characters, triggers,
   events, globals) and make the Levels screen's script editing complete and robust.
+- [ ] **Character viewer speed**: the Characters screen is slow and laggy.
+- [ ] **Collision colours**: collision shapes in a colour of their own, apart from the models' outlines.
+- [ ] **Select and delete any collision shape**, including loose ones not attached to a prop.
+- [ ] **Script search**: searching the Scripts screen also finds and highlights the matches inside the open script.
+- [ ] **Shaders**: a simple view with sliders for each value, beside the code view.
+- [ ] **Walk-to series**: add move-to points to a character's path in order, each with its timing, like the
+  points already in that path.
+- [ ] **Pathing**: find how characters find their way around a level, and show that layer in Levels.
+- [ ] **Isolate in place**: show the whole level, but only the script points that belong to one character spawn (or
+  one thing).
+- [ ] **Character models at spawns**: optionally show the character's model at its spawn point, in the Studio only.
+- [ ] **From other levels**: add props, items and characters from another level, loading the files they need the
+  way the game's own levels do.
+- [ ] **Save points**: add Elder Sign save points and remove existing ones.
+- [ ] **Save files**: build a save that starts in any chosen level with the project's changes in it, to jump
+  straight to the spot being tested. Sample saves are on hand to work out the format.
+- [ ] **New files**: create new text, sounds and other files, offered by smart fill in scripts and by the pickers
+  in Levels.
+- [ ] **World view**: every level in one large space, for viewing only. Each level's end lined up with the next
+  one's start (from the player spawn and the ending cutscenes); levels that share ground (the streets) layered
+  without overlapping, and far-off ones (a ship at sea) set apart, with markers giving the order.
 
 ## Needs checking in the game
 
