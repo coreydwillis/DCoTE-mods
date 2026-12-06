@@ -73,7 +73,7 @@ The **Add** menu puts something where you are looking and writes the scripts for
 
 | Item | What it adds |
 |---|---|
-| **Character Spawn Here...** | A character, with a name, a behaviour copied from one of the level's start scripts, and a weapon. Lines that would change the story are left out of the copy |
+| **Character Spawn Here...** | A character. **Behaves like** a character with its own numbered script folder (Police1) makes a full copy: the folder is copied as the next free number (Police7) with every name in it changed to match, it starts where you clicked, and it is added in the level's script right after the one it copies. Other choices copy only the setup lines, with a name and a weapon |
 | **Positional Sound Here...** | A sound played at this point, with its range and volume |
 | **Player Teleport Here...**, **Player Looks Here...** | Moves the player here, or turns the view to this point |
 | **Walk-to Point Here...** | A character walks or runs to this point |

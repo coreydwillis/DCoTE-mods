@@ -496,6 +496,8 @@ static func add(work: String, level: String, s: Dictionary, at: Vector3) -> Dict
 		var rel := free_rel(work, dcote, b, taken)
 		taken[rel.to_lower()] = true
 		rels.append(rel)
+	if String(s.get("kind", "")) == "spawn" and not clone_source(work, String(s.get("like", ""))).is_empty():
+		return clone(work, level, s, at)
 	if String(s.get("kind", "")) == "spawn":
 		unique_names(work, level, folder, s, [])
 	if not s.has("target") or String(s["target"]) == "":
@@ -516,6 +518,153 @@ static func add(work: String, level: String, s: Dictionary, at: Vector3) -> Dict
 	return {"made": rels, "target": target, "line": line + 1}
 
 
+# ---- a full copy of one of the level's characters -------------------------------------------------------
+
+## A character a spawn can be a full copy of: one whose scripts are in a folder named for it with a number
+## (01_HOUSE/Police/Police1): [folder rel, name prefix, number], or [] when like_rel is not one.
+static func clone_source(work: String, like_rel: String) -> Array:
+	if like_rel == "" or not FileAccess.file_exists(work.path_join(like_rel)):
+		return []
+	var dir := like_rel.get_base_dir()
+	if dir.split("/").size() < 4:   # src/scripts/<level>/<character>: not the level's own folder
+		return []
+	var m := RegEx.create_from_string("^([A-Za-z_]*[A-Za-z_])(\\d+)$").search(dir.get_file())
+	if m == null:
+		return []
+	return [dir, m.get_string(1), int(m.get_string(2))]
+
+
+## Where the level adds the character whose entry script is like_rel: {rel, line (index), name, var, model, class,
+## variant, indent} from its AddCharacter line, or {} when no script of the level adds it.
+static func _added_at(work: String, level: String, like_rel: String) -> Dictionary:
+	var want := script_name(like_rel).to_lower().replace("\\", "/")
+	var add_rx := RegEx.create_from_string("^(\\s*)(\\w+)\\s*=\\s*AddCharacter\\(\\s*\"([^\"]+)\"\\s*,\\s*\"([^\"]+)\"\\s*,\\s*\"([^\"]+)\"\\s*\\)")
+	var files := index(work, level)
+	for key: String in files:
+		var rel: String = files[key]
+		var text := text_of(work, rel)
+		if not text.contains("AddCharacter"):
+			continue
+		var lines := text.split("\n")
+		for i in lines.size():
+			var m := add_rx.search(lines[i])
+			if m == null or m.get_string(5).replace("\\", "/").to_lower() != want:
+				continue
+			var r := {"rel": rel, "line": i, "indent": m.get_string(1), "var": m.get_string(2), "name": m.get_string(3),
+				"model": m.get_string(4), "class": -1, "variant": 0}
+			var cm := RegEx.create_from_string("CreateModel\\(\\s*\"" + m.get_string(4) + "\"\\s*,\\s*(\\d+)\\s*,\\s*(\\d+)\\s*\\)").search(text)
+			if cm:
+				r["class"] = int(cm.get_string(1))
+				r["variant"] = int(cm.get_string(2))
+			# after its ActivateCharacter, as the game adds the next one
+			for k in range(i + 1, mini(i + 8, lines.size())):
+				if lines[k].contains("ActivateCharacter(" + m.get_string(2) + ")"):
+					r["line"] = k
+					break
+			return r
+	return {}
+
+
+## Adds a spawn as a full copy of a character of the level: its whole script folder copied under the next free
+## number (police1 -> police7), with the character's name changed everywhere in it (file names, the scripts it runs,
+## the globals it keeps), its start point moved to at, and one line in the script that adds the original, right
+## after it: the copy's globals set as the original's are, then CreateModel, AddCharacter and ActivateCharacter, as
+## the game adds its own. Returns {made, target, line} or {error}.
+static func clone(work: String, level: String, s: Dictionary, at: Vector3) -> Dictionary:
+	var like_rel := String(s.get("like", ""))
+	var src := clone_source(work, like_rel)
+	var dir: String = src[0]
+	var prefix: String = src[1]
+	var n: int = src[2]
+	var added := _added_at(work, level, like_rel)
+	if added.is_empty():
+		return {"error": "No script of %s adds the character that runs %s, so it can't be copied." % [level, like_rel.get_file()]}
+	var parent := dir.get_base_dir()
+	var used := names_used(work, level, level_folder(work, level), [])
+	var num := n + 1
+	while DirAccess.dir_exists_absolute(work.path_join(parent.path_join(prefix.to_lower() + str(num)))) \
+			or used["chars"].has((prefix + str(num)).to_lower()):
+		num += 1
+	var rx := RegEx.create_from_string("(?i)(" + prefix + ")" + str(n) + "(?!\\d)")
+	var new_dir := parent.path_join(prefix.to_lower() + str(num))
+	var name := rx.sub(String(added["name"]), "${1}" + str(num), true)
+	if name == String(added["name"]):
+		name = String(added["name"]) + "_" + str(num)
+	s["name"] = name
+	s["clone"] = "1"
+	s["at"] = "%s,%s,%s" % [ScriptMarkers._num(at.x), ScriptMarkers._num(at.y), ScriptMarkers._num(at.z)]
+	# the copies, renamed
+	var texts := {}
+	var entry := ""
+	for f in DirAccess.get_files_at(work.path_join(dir)):
+		if f.get_extension().to_lower() != "hfs":
+			continue
+		var rel := new_dir.path_join(rx.sub(f, "${1}" + str(num), true).to_lower())
+		texts[rel] = rx.sub(text_of(work, dir.path_join(f)).replace("\r\n", "\n"), "${1}" + str(num), true)
+		if dir.path_join(f).to_lower() == like_rel.to_lower():
+			entry = rel
+	if entry == "":
+		return {"error": "%s is not in %s." % [like_rel.get_file(), dir]}
+	# where it starts: the places its start scripts (pre-start, start) teleport it to, all moved to at. The game
+	# often puts a character at a holding place in pre-start and where it is seen in start. Its event scripts (a
+	# later scene) keep theirs
+	var moved := false
+	var tp_rx := RegEx.create_from_string("TeleportToPosition\\(\\s*(\\w+)\\s*\\)")
+	for rel: String in texts:
+		if not rel.get_file().contains("start"):
+			continue
+		for tm in tp_rx.search_all(texts[rel]):
+			var pm := RegEx.create_from_string("(\\b" + tm.get_string(1) + "\\s*=\\s*)MakePoint\\([^)]*\\)").search(texts[rel])
+			if pm:
+				texts[rel] = String(texts[rel]).replace(pm.get_string(), pm.get_string(1) + point(at))
+				moved = true
+	var start_pt := "moved" if moved else ""
+	var made := []
+	for rel: String in texts:
+		var t: String = texts[rel]
+		var lines := PackedStringArray(t.trim_suffix("\n").split("\n"))
+		if rel == entry:
+			lines.insert(0, settings_line(s))
+			lines.insert(0, HEADER % describe(s))
+			if start_pt == "":
+				lines.append_array(["Point ptDcoteStart;", "ptDcoteStart = %s;" % point(at), "TeleportToPosition(ptDcoteStart);"])
+		DirAccess.make_dir_recursive_absolute(work.path_join(new_dir))
+		var e := write(work, rel, lines)
+		if e != "":
+			return {"error": e, "made": made}
+		made.append(rel)
+	# the line that adds it
+	var main_rel: String = added["rel"]
+	var main_text := text_of(work, main_rel)
+	var parts := []
+	var g_rx := RegEx.create_from_string("^\\s*D_SetGlobal(Int|Float|String)\\(\\s*\"([^\"]*)\"\\s*,\\s*(-?[\\d.]+F?|\"[^\"]*\")\\s*\\)\\s*;")
+	var seen := {}
+	for l in main_text.split("\n"):
+		var gm := g_rx.search(l)
+		if gm and rx.search(gm.get_string(2)) and not seen.has(gm.get_string(2)):
+			seen[gm.get_string(2)] = true
+			parts.append("D_SetGlobal%s(\"%s\", %s);" % [gm.get_string(1), rx.sub(gm.get_string(2), "${1}" + str(num), true), gm.get_string(3)])
+	var model := String(added["model"])
+	if int(added["class"]) >= 0:
+		var mbase := RegEx.create_from_string("\\d+$").sub(model, "") + str(num)
+		model = mbase
+		var k := 2
+		while used["models"].has(model.to_lower()):
+			model = "%s_%d" % [mbase, k]
+			k += 1
+		parts.append("CreateModel(\"%s\", %d, %d);" % [model, int(added["class"]), int(added["variant"])])
+	var cv := "cDcote" + safe(name, "Copy")
+	parts.append_array(["Character %s;" % cv, "%s = AddCharacter(\"%s\", \"%s\", \"%s\");" % [cv, name, model, script_name(entry)],
+		"ActivateCharacter(%s);" % cv])
+	var line := String(added["indent"]) + " ".join(parts) + "   // %s %s" % [describe(s), MARK]
+	var e := _insert(work, main_rel, int(added["line"]) + 1, line)
+	if e != "":
+		return {"error": "Adding the AddCharacter line: " + e, "made": made}
+	s["target"] = main_rel
+	ScriptMarkers.clear_cache(level)
+	return {"made": made, "target": main_rel, "line": int(added["line"]) + 2}
+
+
 static func _insert(work: String, rel: String, at: int, text: String) -> String:
 	var se := _editor()
 	if se and se.has_method("insert_line"):
@@ -528,10 +677,11 @@ static func insert_line_in_file(path: String, at: int, text: String) -> String:
 	if not FileAccess.file_exists(path):
 		return "%s is missing" % path.get_file()
 	var whole := TextCodec.read_file(path)
-	var eol := "\r\n" if whole.contains("\r\n") else "\n"
-	var lines := whole.split(eol)
-	lines.insert(clampi(at, 0, lines.size()), text)
-	if TextCodec.write_file(path, eol.join(lines)) != OK:
+	# split on \n, each line keeping its own \r: a file can mix line endings, and splitting on \r\n then puts the
+	# line at the wrong place (the end)
+	var lines := whole.split("\n")
+	lines.insert(clampi(at, 0, lines.size()), text + ("\r" if whole.contains("\r\n") else ""))
+	if TextCodec.write_file(path, "\n".join(lines)) != OK:
 		return "could not write " + path.get_file()
 	return ""
 
@@ -569,6 +719,12 @@ static func groups(work: String, level: String) -> Array:
 		var parts := rel.to_lower().split("/")
 		if parts.size() > 1 and parts[parts.size() - 2] == "dcote" and String(all[rel]).begins_with(HEADER_START):
 			made[rel] = all[rel]
+	var copies := {}   # a full copy's entry script -> its folder's scripts
+	for rel: String in all:
+		if String(all[rel]).begins_with(HEADER_START) and not made.has(rel):
+			var sl := String(all[rel]).split("\n")
+			if sl.size() > 1 and String(parse_settings(sl[1]).get("clone", "")) == "1":
+				copies[rel] = all.keys().filter(func(o: String) -> bool: return o.get_base_dir() == rel.get_base_dir())
 	# the scripts another made script names (a spawn's start script) belong to that one
 	var owned := {}
 	var r := []
@@ -576,6 +732,8 @@ static func groups(work: String, level: String) -> Array:
 		for other: String in made:
 			if other != rel and String(made[rel]).to_lower().contains(script_name(other).to_lower()):
 				owned[other] = rel
+	for rel: String in copies:
+		made[rel] = all[rel]
 	for rel: String in made:
 		if owned.has(rel):
 			continue
@@ -586,14 +744,21 @@ static func groups(work: String, level: String) -> Array:
 		for other: String in owned:
 			if owned[other] == rel:
 				g["files"].append(other)
+		for other: String in copies.get(rel, []):
+			if other != rel:
+				g["files"].append(other)
 		var first := lines[0].strip_edges()
 		g["what"] = first.substr(first.find(":") + 1).strip_edges() if first.contains(":") else rel.get_file()
 		g["at"] = null
 		for f: String in g["files"]:
-			var m := ScriptMarkers._rx_make.search(String(made[f]))
+			var m := ScriptMarkers._rx_make.search(String(made.get(f, "")))
 			if m:
 				g["at"] = Vector3(float(m.get_string(1)), float(m.get_string(2)), float(m.get_string(3)))
-		var call := "runscript(\"%s\"" % script_name(rel).to_lower()
+		if String(s.get("at", "")).split(",").size() == 3:
+			var a := String(s["at"]).split(",")
+			g["at"] = Vector3(float(a[0]), float(a[1]), float(a[2]))
+		# the line that starts it: RunScript("<it>" for most, AddCharacter(..., "<it>") for a full copy
+		var call := ("\"%s\"" if copies.has(rel) else "runscript(\"%s\"") % script_name(rel).to_lower()
 		for src: String in all:
 			var sl := String(all[src]).split("\n")
 			for i in sl.size():
@@ -651,6 +816,14 @@ static func remove(work: String, g: Dictionary) -> Array:
 ## RunScript line. Returns the errors.
 static func change(work: String, level: String, g: Dictionary, s: Dictionary) -> Array:
 	var old: Dictionary = g["settings"]
+	if String(old.get("clone", "")) == "1" or (String(s.get("kind", "")) == "spawn" and not clone_source(work, String(s.get("like", ""))).is_empty()):
+		var errs := remove(work, g)
+		var at0: Vector3 = g["at"] if g["at"] != null else Vector3.ZERO
+		var r := add(work, level, s, at0)
+		if r.has("error"):
+			errs.append(r["error"])
+		ScriptMarkers.clear_cache(level)
+		return errs
 	var rels: Array = (g["files"] as Array).duplicate()
 	if String(s.get("kind", "")) == "spawn" and rels.size() < 2:
 		rels.append(free_rel(work, String(rels[0]).get_base_dir(), base_names(s)[1]))

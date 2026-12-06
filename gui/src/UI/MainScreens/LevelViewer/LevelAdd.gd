@@ -101,7 +101,7 @@ func _open() -> void:
 			_model.add_item("(reading the level...)")
 			_model.disabled = true
 			_model.item_selected.connect(func(_i: int) -> void: _show_model())
-			_like = _row(grid, "Behaves like", OptionButton.new(), "Copies the setup lines (status values, weapons, the behaviour scripts it starts) of a character the game spawns in this level. Its walks, waits and cutscene lines are not copied") as OptionButton
+			_like = _row(grid, "Behaves like", OptionButton.new(), "A character with a numbered script folder of its own (Police1) is copied whole, as the next free number (Police7): its folder of scripts is copied with every name in it changed to the new one, it starts where you clicked, and it is added in the level's script right after the one it copies, the way the game adds its own. Name and Weapon are then not used.\nOthers: copies the setup lines (status values, weapons, the behaviour scripts it starts). Their walks, waits and cutscene lines are not copied") as OptionButton
 			_like.add_item("(nobody: just stands there)")
 			_likes = [["", ""]]
 			for c: Array in LevelMade.characters(_work, level):
