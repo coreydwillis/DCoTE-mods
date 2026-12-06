@@ -627,21 +627,29 @@ func _make_markers(points: Array) -> void:
 		if nm != "":
 			for f: String in g["files"]:
 				named[f.to_lower()] = nm
+	# a full copy's unused points are the original's again: not shown, and where one shares a place with the
+	# original's, the point is the original's (not "yours", not named after the copy)
+	if not copies.is_empty():
+		var in_copy := func(src: Array) -> bool:
+			var f := String(src[0]).replace("\\", "/").to_lower()
+			return copies.any(func(c: String) -> bool: return f.begins_with(c))
+		var kept := []
+		for p: Dictionary in points:
+			if p["kind"] == "unused":
+				var own: Array = (p.get("sources", []) as Array).filter(func(src: Array) -> bool: return not in_copy.call(src))
+				if own.is_empty():
+					continue
+				if own.size() < (p["sources"] as Array).size():
+					p["sources"] = own
+					p["yours"] = false
+			kept.append(p)
+		points = kept
 	for p: Dictionary in points:
 		for src: Array in p.get("sources", []):
 			var key := String(src[0]).replace("\\", "/").to_lower()
 			if named.has(key):
 				p["who"] = named[key]
 				break
-	if not copies.is_empty():
-		points = points.filter(func(p: Dictionary) -> bool:
-			if p["kind"] != "unused":
-				return true
-			for src: Array in p.get("sources", []):
-				var f := String(src[0]).replace("\\", "/").to_lower()
-				if not copies.any(func(c: String) -> bool: return f.begins_with(c)):
-					return true
-			return false)
 	_number_markers(points)
 	for p: Dictionary in points:
 		var at := PropEditor.to_godot(p["pos"] / 100.0)
@@ -670,12 +678,16 @@ func _make_markers(points: Array) -> void:
 	if not _select_sources.is_empty():
 		var want_src := _select_sources
 		_select_sources = []
+		# the first one, people first (the kinds are in that order); never an unused point of a full copy
+		var pick: Node3D = null
 		for k in top.get_children():
 			for mk in k.get_children():
-				for src: Array in (mk.get_meta("marker", {}) as Dictionary).get("sources", []):
-					if String(src[0]) in want_src:
-						select_marker_node(mk)
-						break
+				var mp: Dictionary = mk.get_meta("marker", {})
+				if pick == null and mp.get("kind", "") != "unused" \
+						and (mp.get("sources", []) as Array).any(func(src: Array) -> bool: return String(src[0]) in want_src):
+					pick = mk
+		if pick:
+			select_marker_node(pick)
 	status_label.text = RegEx.create_from_string("  \\d+ script markers\\.").sub(status_label.text, "") + ("" if Global.explore else "  %d script markers." % shown)
 	var want := Global.cmd_arg("marker")   # --marker=<kind>: pick the first marker of that kind (testing)
 	if want != "" and kinds.has(want) and (kinds[want] as Node3D).get_child_count() > 0:
