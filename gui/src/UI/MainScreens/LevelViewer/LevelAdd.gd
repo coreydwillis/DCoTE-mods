@@ -79,7 +79,7 @@ func _open() -> void:
 		queue_free()
 		return
 	title = "New: " + String(LevelMade.KINDS[kind][0]).trim_suffix(" Here...")
-	ok_button_text = "Add to Scripts"
+	ok_button_text = "Add to Level"
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 10)
@@ -172,7 +172,7 @@ func _open() -> void:
 	_note.theme_type_variation = &"DimLabel"
 	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_note.custom_minimum_size.x = 420
-	_note.text = ("The Studio writes new scripts in %s/dcote and one RunScript line in the script you pick under Happens. Pick its marker to change these settings in the Inspector, or to remove it; Build puts the scripts into the level's bundle." % _folder.trim_prefix("src/"))
+	_note.text = ("Add to Level makes it happen through the level's scripts: it writes new scripts in %s/dcote and adds one RunScript line to the script you pick under Happens. Build puts them into the level's bundle. Pick its marker afterwards to change these settings in the Inspector, or to remove it." % _folder.trim_prefix("src/"))
 	box.add_child(_note)
 	var wide := kind == "spawn"
 	if wide:

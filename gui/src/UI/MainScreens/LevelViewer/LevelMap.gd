@@ -29,6 +29,16 @@ var _resize_from := Vector2.ZERO   # the mouse where the drag started (on screen
 var _resize_rect := Rect2()        # the map where the drag started
 var _hover_grip := false
 
+# Drawing every item each frame cost most of the frame rate on big levels: the items are drawn only when something
+# changes (selection, moves, the level, zoom, size), and the camera marker, which moves every frame, has a layer of
+# its own that redraws when the camera moves.
+var _cam_layer: Control
+var _cam_seen := Transform3D()
+var _hooked = null           # the editor whose signals redraw the map
+var _sorted := []            # the items, largest first (drawn first): sorted once per level
+var _sorted_level := ""
+var _sorted_count := -1
+
 const GRIP := 9.0      # how near the inner edge the mouse resizes (pixels)
 const MIN_SIZE := Vector2(160, 120)
 
@@ -36,6 +46,11 @@ const MIN_SIZE := Vector2(160, 120)
 func _ready() -> void:
 	clip_contents = true
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	_cam_layer = Control.new()
+	_cam_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cam_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_cam_layer.draw.connect(_draw_camera)
+	add_child(_cam_layer)
 	tooltip_text = "The level from above. Click an item to pick it, double-click to go there; wheel: zoom, drag: move. Drag its inner corner or edges to resize it"
 	_build_strip()
 	resized.connect(_on_resized)
@@ -112,6 +127,7 @@ func _place_strip() -> void:
 
 ## A larger map shows more of the level at the same zoom.
 func _on_resized() -> void:
+	queue_redraw()
 	_place_strip()
 
 
@@ -178,7 +194,19 @@ func _to_level(p: Vector2) -> Vector2:
 
 func _process(_delta: float) -> void:
 	if is_visible_in_tree():
-		queue_redraw()   # the camera marker follows the camera
+		if editor != null and _hooked != editor:
+			_hooked = editor
+			editor.selection_changed.connect(func(_id: String) -> void: queue_redraw())
+			editor.moves_changed.connect(queue_redraw)
+			editor.built.connect(func() -> void:
+				_sorted_count = -1
+				queue_redraw())
+			queue_redraw()
+		if editor != null and editor.camera != null:
+			var t: Transform3D = editor.camera.global_transform
+			if not t.is_equal_approx(_cam_seen):
+				_cam_seen = t
+				_cam_layer.queue_redraw()   # the camera marker follows the camera
 		var over := get_global_rect().has_point(get_global_mouse_position()) or _corner_button.get_popup().visible 			or Global.cmd_arg("map-strip") != ""   # --map-strip=1: always show it (testing)
 		if over != _strip.visible:
 			_strip.visible = over
@@ -202,9 +230,13 @@ func _draw() -> void:
 		fit()
 	var sel: String = editor.selected
 	var sel_group := sel if sel != "" and not sel.contains(".") else ""
-	items.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["size"].x * a["size"].y > b["size"].x * b["size"].y)
+	if _sorted_level != editor.level or _sorted_count != items.size():
+		items.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["size"].x * a["size"].y > b["size"].x * b["size"].y)
+		_sorted = items
+		_sorted_level = editor.level
+		_sorted_count = items.size()
 	var view := Rect2(Vector2.ZERO, size)
-	for p: Dictionary in items:
+	for p: Dictionary in _sorted:
 		var id: String = p["id"]
 		var mid: Vector3 = p["mid"]
 		var half := Vector2(p["size"].x, p["size"].y) / 2
@@ -225,17 +257,7 @@ func _draw() -> void:
 			draw_line(c, to, CHANGED_COLOR, 1.5)
 			draw_circle(to, 3.0, CHANGED_COLOR)
 		_rects.append([r, id])
-	# the camera: a dot and the way it looks
-	var cam: Camera3D = editor.camera
-	var cp: Vector3 = editor.to_game(cam.global_position)
-	var fw: Vector3 = editor.to_game(-cam.global_transform.basis.z)
-	var at := _to_screen(Vector2(cp.x, cp.y))
-	var look := Vector2(fw.x, -fw.y)
-	if look.length() > 0.01:
-		look = look.normalized()
-		var side := look.orthogonal() * 9.0
-		draw_colored_polygon(PackedVector2Array([at, at + look * 26 + side, at + look * 26 - side]), Color(1, 1, 1, 0.18))
-	draw_circle(at, 4.5, Color.WHITE)
+	_cam_layer.queue_redraw()
 	# a scale bar
 	var metres := 1.0
 	for m in [1.0, 2.0, 5.0, 10.0, 20.0, 50.0, 100.0]:
@@ -248,6 +270,22 @@ func _draw() -> void:
 
 
 ## Three short diagonal lines in the inner corner: it drags to resize the map.
+## The camera: a dot and the way it looks, on its own layer.
+func _draw_camera() -> void:
+	if editor == null or editor.camera == null or _scale == 0.0:
+		return
+	var cam: Camera3D = editor.camera
+	var cp: Vector3 = editor.to_game(cam.global_position)
+	var fw: Vector3 = editor.to_game(-cam.global_transform.basis.z)
+	var at := _to_screen(Vector2(cp.x, cp.y))
+	var look := Vector2(fw.x, -fw.y)
+	if look.length() > 0.01:
+		look = look.normalized()
+		var side := look.orthogonal() * 9.0
+		_cam_layer.draw_colored_polygon(PackedVector2Array([at, at + look * 26 + side, at + look * 26 - side]), Color(1, 1, 1, 0.18))
+	_cam_layer.draw_circle(at, 4.5, Color.WHITE)
+
+
 func _draw_grip() -> void:
 	var right := corner % 2 == 1
 	var bottom := corner >= 2
@@ -279,6 +317,7 @@ func _gui_input(event: InputEvent) -> void:
 		var at := _to_level(mb.position)
 		_scale *= 1.2 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else 1 / 1.2
 		_centre += at - _to_level(mb.position)   # keep the point under the mouse
+		queue_redraw()
 		accept_event()
 	elif mb and mb.button_index == MOUSE_BUTTON_LEFT and mb.double_click:
 		var id := _item_at(mb.position)
@@ -300,6 +339,7 @@ func _gui_input(event: InputEvent) -> void:
 		if _dragging or mm.position.distance_to(_drag_from) > 4:
 			_dragging = true
 			_centre -= Vector2(mm.relative.x, -mm.relative.y) / _scale
+			queue_redraw()
 		accept_event()
 
 
@@ -328,6 +368,8 @@ func _resize_input(event: InputEvent) -> bool:
 		if mm.button_mask == 0:
 			var g := _grip_at(mm.position)
 			mouse_default_cursor_shape = _cursor_for(g)
+			if _hover_grip != (g != Vector2i.ZERO):
+				queue_redraw()
 			_hover_grip = g != Vector2i.ZERO
 		return false
 	var d := mm.global_position - _resize_from
