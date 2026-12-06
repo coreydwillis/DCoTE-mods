@@ -108,6 +108,12 @@ func _open() -> void:
 				_likes.append(["%s (%s)" % [c[0], String(c[1]).get_file().get_basename()], c[1]])
 			for l: Array in _likes.slice(1):
 				_like.add_item(l[0])
+			# a full copy of one of the level's own characters by default: a bare character with no setup of the
+			# game's (no ResourceID, no behaviour) is the riskiest spawn
+			for i in range(1, _likes.size()):
+				if not LevelMade.clone_source(_work, String(_likes[i][1])).is_empty():
+					_like.select(i)
+					break
 			_weapon = _row(grid, "Weapon", OptionButton.new(), "Given with AddWeapon and SelectWeapon") as OptionButton
 			for w: String in WEAPONS:
 				_weapon.add_item(w if w != "" else "(none, or the one it behaves like has)")

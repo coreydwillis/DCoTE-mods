@@ -277,15 +277,18 @@ static func script_name(rel: String) -> String:
 	return "/".join(parts)
 
 
-## Where the RunScript line goes in target: after the level is set up (past D_CloseLoadingScreen, or D_SetLevelName)
-## in the level's main script, at the top of an event script. Line index (0: the top).
+## Where the RunScript line goes in target: at the end of the level's main script, after all its setup,
+## at the top of an event script. Line index (0: the top).
 static func insert_at(work: String, target: String, when: String) -> int:
 	var at := 0
 	if when == "level":
+		# at the end of the level's main script, after its own setup: its action nodes, its characters, the player.
+		# Run before that (just past D_CloseLoadingScreen), a spawn, a look or a sound reaches things not made yet
+		# and the game crashes. The game starts its own intro there too (RunScript Play_Intro, last)
 		var lines := text_of(work, target).split("\n")
-		for i in lines.size():
-			if lines[i].contains("D_CloseLoadingScreen") or (at == 0 and lines[i].contains("D_SetLevelName")):
-				at = i + 1
+		at = lines.size()
+		while at > 0 and lines[at - 1].strip_edges() == "":
+			at -= 1
 	return at
 
 
