@@ -110,6 +110,43 @@ namespace DCoTEMods
             return 0;
         }
 
+        /// <summary>Scripts that were added (by the Mod Studio or by hand) and later deleted: their bundle list still names
+        /// them and their compiled .bin is still there, so they would keep being bundled and run in the game. A list
+        /// line goes when its source is gone and it was never one of the game's own scripts (extract decompiled those,
+        /// or listed them as failed); its .bin is deleted with it.</summary>
+        internal static void PruneRemoved(Workspace w)
+        {
+            var known = w.LoadHashes();
+            var failed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (File.Exists(w.FailureFile))
+                foreach (string l in File.ReadLines(w.FailureFile))
+                    failed.Add(l.Split('\t')[0]);
+            foreach (string lst in Directory.GetFiles(w.Lists, "*.lst"))
+            {
+                string bundle = Path.GetFileNameWithoutExtension(lst);
+                var tree = w.TreeOfBundle(bundle);
+                string binRoot = Path.GetFullPath(tree.Bin).TrimEnd('\\', '/') + Path.DirectorySeparatorChar;
+                var lines = File.ReadAllLines(lst).ToList();
+                int before = lines.Count;
+                lines.RemoveAll(line =>
+                {
+                    string t = line.Trim();
+                    if (t.Length == 0 || !t.EndsWith(".bin", StringComparison.OrdinalIgnoreCase)) return false;
+                    string binFull = Path.GetFullPath(Path.Combine(tree.Bin, t));
+                    if (!binFull.StartsWith(binRoot, StringComparison.OrdinalIgnoreCase)) return false;
+                    string src = Path.Combine(tree.Src, Path.ChangeExtension(t, ".hfs"));
+                    if (File.Exists(src)) return false;
+                    if (known.ContainsKey(Path.GetRelativePath(w.Root, src)) || failed.Contains(Path.GetRelativePath(w.Root, binFull)))
+                        return false;
+                    if (File.Exists(binFull)) File.Delete(binFull);
+                    Console.WriteLine($"Removed script {Path.GetRelativePath(w.Root, src)} leaves bundle {bundle}.");
+                    return true;
+                });
+                if (lines.Count != before)
+                    File.WriteAllLines(lst, lines);
+            }
+        }
+
         public static int Build(Options opts)
         {
             Toolchain.Verbose = opts.Flag("verbose");
@@ -176,6 +213,8 @@ namespace DCoTEMods
                     File.WriteAllLines(lst, lines);
                 }
             }
+
+            PruneRemoved(w);
 
             var toCompile = changed.Concat(added).ToList();
             int errors = 0;
