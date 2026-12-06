@@ -26,6 +26,9 @@ namespace DCoTEMods
         /// few seconds.</summary>
         public static int Run(Options opts)
         {
+            if (!OperatingSystem.IsWindows())
+                throw new ToolException("dcotemod starts the game only on Windows. On macOS and Linux, start it the way you " +
+                                        "usually do (Steam with Proton, Wine, CrossOver or Lutris): it reads the mods folder there too.");
             string game = DCoTEMods.Game.Locate(opts);
             string engine = Path.Combine(game, "Engine");
             string exe = Path.Combine(engine, "CoCMainWin32.exe");
@@ -551,8 +554,8 @@ namespace DCoTEMods
 
         internal static bool FilesEqual(string a, string b)
         {
-            var fa = new FileInfo(a);
-            var fb = new FileInfo(b);
+            var fa = new FileInfo(PortableIO.Fs.P(a));
+            var fb = new FileInfo(PortableIO.Fs.P(b));
             if (!fa.Exists || !fb.Exists || fa.Length != fb.Length)
                 return false;
             return File.ReadAllBytes(a).AsSpan().SequenceEqual(File.ReadAllBytes(b));

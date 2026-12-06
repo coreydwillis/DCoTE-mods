@@ -966,7 +966,7 @@ func _on_file_menu(id: int) -> void:
 				get_tree().call_group("filesystem_dock", "reveal", "script", current)
 		FileMenu.COPY_PATH:
 			if current != "":
-				DisplayServer.clipboard_set(Global.work_dir().path_join(current).replace("/", "\\"))
+				DisplayServer.clipboard_set(Global.native_path(Global.work_dir().path_join(current)))
 
 
 ## Puts safety snippet i around the selected lines of the open script.

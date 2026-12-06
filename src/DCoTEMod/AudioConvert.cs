@@ -125,6 +125,11 @@ namespace DCoTEMods
                     p = w.ToSampleProvider();
                     owner = w;
                 }
+                else if (!OperatingSystem.IsWindows())
+                {
+                    throw new ToolException($"cannot read {Path.GetFileName(file)} here: on macOS and Linux dcotemod reads " +
+                                            "OGG, AIFF and uncompressed WAV. Convert the file to one of those first.");
+                }
                 else
                 {
                     // Windows' Media Foundation decoders: MP3, AAC/M4A, WMA, FLAC (Windows 10 and later), other WAVs

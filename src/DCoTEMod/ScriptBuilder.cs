@@ -33,7 +33,7 @@ namespace DCoTEMods
             w = new Workspace(Path.Combine(cacheDir, "base"));
             string scripts = Game.OriginalScriptsDir(game);
             baseKey = string.Join("|", Game.Bundles(scripts).Select(b =>
-                Path.GetFileName(b) + ":" + new FileInfo(b).Length + ":" + File.GetLastWriteTimeUtc(b).Ticks));
+                Path.GetFileName(b) + ":" + new FileInfo(PortableIO.Fs.P(b)).Length + ":" + File.GetLastWriteTimeUtc(b).Ticks));
             string keyFile = Path.Combine(w.Meta, "source.txt");
             if (File.Exists(keyFile) && File.ReadAllText(keyFile) == baseKey)
                 return;
@@ -309,7 +309,7 @@ namespace DCoTEMods
 
         private static void Prune(string builtRoot, string keep)
         {
-            var old = new DirectoryInfo(builtRoot).GetDirectories()
+            var old = new DirectoryInfo(PortableIO.Fs.P(builtRoot)).GetDirectories()
                 .Where(d => d.Name != keep).OrderByDescending(d => d.LastWriteTimeUtc).Skip(KeepBuilds - 1);
             foreach (var d in old)
             {

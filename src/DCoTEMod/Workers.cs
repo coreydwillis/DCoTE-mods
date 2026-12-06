@@ -142,7 +142,7 @@ namespace DCoTEMods
                     return new Result(index, "compile", err);
                 string a = Path.Combine(f[0], rel), b = Path.Combine(f[2], rel);
                 string status = Commands.FilesEqual(a, b) ? "identical"
-                    : new FileInfo(a).Length == new FileInfo(b).Length ? "size" : "different";
+                    : new FileInfo(PortableIO.Fs.P(a)).Length == new FileInfo(PortableIO.Fs.P(b)).Length ? "size" : "different";
                 return new Result(index, status, null);
             }
             throw new ToolException("unknown worker job: " + mode);

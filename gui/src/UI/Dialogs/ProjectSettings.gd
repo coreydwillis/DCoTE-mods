@@ -179,7 +179,7 @@ func _browse(key: String, is_dir: bool) -> void:
 	fd.use_native_dialog = true
 	fd.file_mode = FileDialog.FILE_MODE_OPEN_DIR if is_dir else FileDialog.FILE_MODE_OPEN_FILE
 	if not is_dir:
-		fd.filters = PackedStringArray(["dcotemod.exe ; dcotemod"])
+		fd.filters = PackedStringArray(["%s ; dcotemod" % Global.TOOL_NAME])
 	var cur := _current(key)
 	if cur != "":
 		fd.current_dir = cur if is_dir else cur.get_base_dir()

@@ -43,11 +43,44 @@ namespace DCoTEMods
                 foreach (string lib in SteamLibraries(steam))
                     yield return Path.Combine(lib, "steamapps", "common", "Call of Cthulhu");
             }
+            if (!OperatingSystem.IsWindows())
+            {
+                foreach (string dir in UnixCandidates())
+                    yield return dir;
+                yield break;
+            }
             // retail (Bethesda installer) and common defaults
             string pf86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
             yield return Path.Combine(pf86, "Bethesda Softworks", "Call Of Cthulhu DCoTE");
             yield return Path.Combine(pf86, "GOG Galaxy", "Games", "Call of Cthulhu - DCotE");
             yield return Path.Combine(pf86, "GOG Games", "Call of Cthulhu - DCotE");
+        }
+
+        /// <summary>macOS and Linux: Steam's libraries (the game runs there with Proton), and the usual install
+        /// folders inside Wine and CrossOver. Anywhere else, pass --game.</summary>
+        private static IEnumerable<string> UnixCandidates()
+        {
+            string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            var steams = new[]
+            {
+                Path.Combine(home, ".steam", "steam"),
+                Path.Combine(home, ".local", "share", "Steam"),
+                Path.Combine(home, ".var", "app", "com.valvesoftware.Steam", ".local", "share", "Steam"),
+                Path.Combine(home, "Library", "Application Support", "Steam"),
+            };
+            foreach (string steam in steams.Where(System.IO.Directory.Exists))
+                foreach (string lib in SteamLibraries(steam))
+                    yield return Path.Combine(lib, "steamapps", "common", "Call of Cthulhu");
+            var driveCs = new List<string> { Path.Combine(home, ".wine", "drive_c") };
+            string bottles = Path.Combine(home, "Library", "Application Support", "CrossOver", "Bottles");
+            if (System.IO.Directory.Exists(bottles))
+                driveCs.AddRange(System.IO.Directory.GetDirectories(bottles).Select(b => Path.Combine(b, "drive_c")));
+            foreach (string c in driveCs)
+            {
+                yield return Path.Combine(c, "GOG Games", "Call of Cthulhu - DCotE");
+                yield return Path.Combine(c, "Program Files (x86)", "GOG Galaxy", "Games", "Call of Cthulhu - DCotE");
+                yield return Path.Combine(c, "Program Files (x86)", "Bethesda Softworks", "Call Of Cthulhu DCoTE");
+            }
         }
 
         private static IEnumerable<string> SteamLibraries(string steam)
@@ -69,6 +102,8 @@ namespace DCoTEMods
 
         private static string Reg(string key, string value)
         {
+            if (!OperatingSystem.IsWindows())
+                return null;
             try
             {
                 using var k = Registry.LocalMachine.OpenSubKey(key);

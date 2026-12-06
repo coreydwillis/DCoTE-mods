@@ -29,20 +29,18 @@ repository's folder under `third_party/sucklead/`, for example
 DCoTETools, so anyone who redistributes the exe must ship that LICENSE file with it. `build.ps1` copies it into `dist\`
 for this reason.
 
-### Repositories without a license: linked, not copied
+### Repositories without a license, treated as MIT
 
-sucklead also published the repositories below. None of them has a license file. Without a license, all rights stay
-with the author, so nothing from them is copied into this project. Credit for what they made possible goes to
-sucklead. Any similar tool here is a separate implementation, written from the format notes in `docs/`.
+sucklead also published the repositories below without a license file. sucklead's other repositories are MIT
+licensed, so this project treats these the same way: their source is copied unchanged into `third_party/sucklead/`,
+with the same credit, (c) sucklead. If sucklead asks for anything different, it will be done.
 
-| Repository | What it is |
-|---|---|
-| [xbdsplit](https://github.com/sucklead/xbdsplit) | Takes content out of the game's `.xbd` data files and puts it back in; textures can change resolution |
-| [DCoTEPatch](https://github.com/sucklead/DCoTEPatch) | A patch for the game |
-| [DCoTETex](https://github.com/sucklead/DCoTETex) | Takes textures out and puts them back in, at the original resolution |
-| [DCoTEIDE](https://github.com/sucklead/DCoTEIDE) | An Eclipse project for taking DCoTE content out and putting it back in |
-
-If sucklead adds a license to any of these, it may be possible to include it here as well.
+| Repository | What it is | How it is used here |
+|---|---|---|
+| [xbdsplit](https://github.com/sucklead/xbdsplit) | Takes content out of the game's `.xbd` data files and puts it back in; textures can change resolution | Reference for the `.xbd` and `.pc.xbd` layouts |
+| [DCoTEPatch](https://github.com/sucklead/DCoTEPatch) | A patch for the game | Reference only |
+| [DCoTETex](https://github.com/sucklead/DCoTETex) | Takes textures out and puts them back in, at the original resolution | Reference for texture replacement |
+| [DCoTEIDE](https://github.com/sucklead/DCoTEIDE) | An Eclipse project for taking DCoTE content out and putting it back in | Reference only. Its `DxWindow/` folder (DxWnd, by other authors) is not copied |
 
 ## Godot Engine
 
@@ -75,10 +73,10 @@ is used.
 
 - [COC_DCoTE_export](https://github.com/Trololp/COC_DCoTE_export) by Trololp converts levels and objects to glTF.
   Its source was the first public description of the level (`NifExport.naf`) and object (`.xbd`) layouts, and our own
-  exporter (`dcotemod level` and `model`) was written after reading it. It has no license, so none of its code is
-  included or translated here: the exporter is a new implementation, checked against the game's files, and
-  [formats/levels-and-objects.md](docs/formats/levels-and-objects.md) describes the formats in our own words. Thank you,
-  Trololp.
+  exporter (`dcotemod level` and `model`) was written after reading it. It has no license file; this project treats it
+  as MIT licensed, with the credit (c) Trololp, and keeps an unchanged copy in `third_party/trololp/`
+  ([README](third_party/trololp/README.md)). `dcotemod` follows it in reading the object archives' resource id table.
+  Thank you, Trololp.
 
 - [MinHook](https://github.com/TsudaKageyu/minhook) by Tsuda Kageyu (BSD 2-Clause). DCoTEHook uses it; it is not
   included here.

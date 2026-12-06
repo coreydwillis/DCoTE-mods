@@ -64,7 +64,7 @@ func popup_new() -> void:
 func _on_name_changed(_t: String) -> void:
 	if not _folder_by_hand:
 		folder_edit.set_block_signals(true)
-		folder_edit.text = Global.projects_root().path_join(ExportPackScript.make_id(name_edit.text)).replace("/", "\\")
+		folder_edit.text = Global.native_path(Global.projects_root().path_join(ExportPackScript.make_id(name_edit.text)))
 		folder_edit.set_block_signals(false)
 	_update()
 
@@ -93,7 +93,7 @@ func _browse() -> void:
 	fd.file_mode = FileDialog.FILE_MODE_OPEN_DIR
 	fd.title = "Folder for the project"
 	fd.dir_selected.connect(func(d: String) -> void:
-		folder_edit.text = d.replace("/", "\\")
+		folder_edit.text = Global.native_path(d)
 		fd.queue_free())
 	fd.canceled.connect(fd.queue_free)
 	add_child(fd)

@@ -255,6 +255,6 @@ func _on_menu(id: int) -> void:
 		Menu.FIND_USES:
 			Workflow.find_sound_uses(m[1])
 		Menu.COPY_PATH:
-			DisplayServer.clipboard_set(_abs_path(m).replace("/", "\\"))
+			DisplayServer.clipboard_set(Global.native_path(_abs_path(m)))
 		Menu.SHOW_IN_FILE_MANAGER:
 			Global.show_in_file_manager(_abs_path(m))

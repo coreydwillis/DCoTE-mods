@@ -43,6 +43,8 @@ const MODS_INSTALLED := "mods/.dcotemod-installed.txt"
 ## Where mod packs are kept: inside the mods folder, which Vortex and DCoTEHook use too.
 const PACKS_FOLDER := "mods/ModPacks"
 const GAME_EXE := "Engine/CoCMainWin32.exe"
+## The command-line tool's file name on this system.
+var TOOL_NAME := "dcotemod.exe" if OS.has_feature("windows") else "dcotemod"
 const DOCS_URL := "https://github.com/coreydwillis/DCoTE-mods/tree/main/docs"
 const ISSUES_URL := "https://github.com/coreydwillis/DCoTE-mods/issues"
 
@@ -277,14 +279,29 @@ func set_setting(key: String, value: String) -> void:
 func default_dcotemod() -> String:
 	var exe_dir := OS.get_executable_path().get_base_dir()
 	var candidates := [
-		exe_dir.path_join("dcotemod.exe"),
-		exe_dir.path_join("tools/dcotemod.exe"),
-		ProjectSettings.globalize_path("res://").path_join("../dist/dcotemod.exe").simplify_path(),
+		exe_dir.path_join(TOOL_NAME),
+		exe_dir.path_join("tools").path_join(TOOL_NAME),
+		ProjectSettings.globalize_path("res://").path_join("../dist").path_join(TOOL_NAME).simplify_path(),
 	]
+	if OS.has_feature("macos"):
+		# DCoTEModStudio.app/Contents/MacOS: dcotemod sits beside the app, or inside it
+		candidates.insert(1, exe_dir.path_join("../../..").path_join(TOOL_NAME).simplify_path())
+		candidates.insert(2, exe_dir.path_join("../Resources").path_join(TOOL_NAME).simplify_path())
 	for c in candidates:
 		if FileAccess.file_exists(c):
 			return c
 	return candidates[0]
+
+
+## A path written the way this system writes it: backslashes on Windows, slashes elsewhere.
+static func native_path(path: String) -> String:
+	return path.replace("/", "\\") if OS.has_feature("windows") else path.replace("\\", "/")
+
+
+## Whether the Studio can start the game itself. On macOS and Linux players start it with Steam (Proton), Wine,
+## CrossOver or Lutris, which read the same mods folder.
+static func can_run_game() -> bool:
+	return OS.has_feature("windows")
 
 
 func game_dir() -> String:
@@ -376,7 +393,7 @@ func open_project(dir: String, remember := true, fresh := false, switch_state :=
 	_load_sound_notes()
 	refresh_script_status()
 	project_changed.emit()
-	log_message("Opened project %s (%s)" % [project_name(), dir.replace("/", "\\")], LogKind.SUCCESS)
+	log_message("Opened project %s (%s)" % [project_name(), native_path(dir)], LogKind.SUCCESS)
 	return true
 
 
@@ -387,13 +404,13 @@ func open_project(dir: String, remember := true, fresh := false, switch_state :=
 func _switch_game_state(dir: String, before: String, fresh: bool) -> void:
 	if not is_game_valid() or runner.exe_path == "" or not FileAccess.file_exists(runner.exe_path):
 		return
-	var args := PackedStringArray(["state", "switch", dir.path_join(GAME_STATE).replace("/", "\\")]) + game_args()
+	var args := PackedStringArray(["state", "switch", native_path(dir.path_join(GAME_STATE))]) + game_args()
 	if before == "" and fresh:
 		var recent: Array = config.get_value("projects", "recent", [])
 		if not recent.is_empty():
 			before = String(recent[0])
 	if before != "" and before != dir:
-		args += PackedStringArray(["--from", before.path_join(GAME_STATE).replace("/", "\\")])
+		args += PackedStringArray(["--from", native_path(before.path_join(GAME_STATE))])
 	if fresh:
 		args.append("--fresh")
 	var out := []

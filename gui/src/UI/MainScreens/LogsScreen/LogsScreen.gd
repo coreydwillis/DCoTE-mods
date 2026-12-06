@@ -76,7 +76,8 @@ func _ready() -> void:
 		_load())
 	_button(bar, "Copy", preload("res://assets/graphics/icons/godot/ActionCopy.svg"), "Copy the lines shown (and the crash report) to the clipboard, to paste in a bug report", _copy)
 	_button(bar, "Show in Folder", preload("res://assets/graphics/icons/godot/Folder.svg"), "Show the log file", _show_file)
-	_button(bar, "Windows Reports", preload("res://assets/graphics/icons/godot/StatusError.svg"), "Windows' own error reports for the game's crashes: where it crashed, even with logging off", _windows_reports)
+	var wer := _button(bar, "Windows Reports", preload("res://assets/graphics/icons/godot/StatusError.svg"), "Windows' own error reports for the game's crashes: where it crashed, even with logging off", _windows_reports)
+	wer.visible = OS.has_feature("windows")   # read from Windows' event log
 	logging_button = _button(bar, "Turn On Logging", preload("res://assets/graphics/icons/godot/StatusWarning.svg"), "Set [Debug] Log=1 in the HD Patch's CoCHD.ini, so the game writes its log (and a crash report) from its next start", func() -> void:
 		if GameLog.set_logging(true):
 			Global.log_message("The game's log is on (CoCHD.ini [Debug] Log=1): it is written from the game's next start.", Global.LogKind.SUCCESS)

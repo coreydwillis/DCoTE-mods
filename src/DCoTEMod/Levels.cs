@@ -70,7 +70,7 @@ namespace DCoTEMods
             foreach (string name in NafLevel.List(game))
             {
                 var dir = Path.Combine(NafLevel.BackgroundsDir(game), name);
-                long size = new FileInfo(Path.Combine(dir, NafLevel.ResourceFile)).Length;
+                long size = new FileInfo(PortableIO.Fs.P(Path.Combine(dir, NafLevel.ResourceFile))).Length;
                 string objects = XbdLevel.Find(game, name) != null ? "objects" : "";
                 Console.WriteLine($"{name,-32} {size / 1048576.0,6:0.0} MB  {objects}");
             }

@@ -102,7 +102,36 @@ namespace DCoTEMods
                 r.Add(($"{o.Index}.{item.Index}", mine));
             }
             var rest = o.Shapes.Where(s => !taken.Contains(s)).ToHashSet();
-            if (r.Count > 0 && rest.Count > 0) r.Insert(0, ($"{o.Index}.rest", rest));
+            if (r.Count == 0 || rest.Count == 0) return r;
+            // what is left is often more things laid side by side (common's two-handed weapons beside the pile):
+            // each branch that holds no item is a thing of its own, named by the branch's top node
+            var itemNodes = Split(o).SelectMany(i => PropMoves.Subtree(o, i)).Select(n => n.Index).ToHashSet();
+            var byIndex = o.Nodes.ToDictionary(n => n.Index);
+            var hasItem = new Dictionary<int, bool>();
+            bool HoldsItem(XbdNode n)
+            {
+                if (hasItem.TryGetValue(n.Index, out bool h)) return h;
+                h = PropMoves.Subtree(o, n).Any(c => itemNodes.Contains(c.Index));
+                hasItem[n.Index] = h;
+                return h;
+            }
+            var branches = new Dictionary<int, HashSet<XbdShape>>();
+            var left = new HashSet<XbdShape>();
+            foreach (var sh in o.Shapes.Where(rest.Contains))
+            {
+                var n = o.NodeFor(sh);
+                if (n == null || HoldsItem(n))
+                {
+                    left.Add(sh);   // on a node above the items
+                    continue;
+                }
+                while (n.Parent >= 0 && byIndex.TryGetValue(n.Parent, out var up) && !HoldsItem(up)) n = up;
+                if (!branches.TryGetValue(n.Index, out var set)) branches[n.Index] = set = new HashSet<XbdShape>();
+                set.Add(sh);
+            }
+            var extra = branches.OrderBy(b => b.Key).Select(b => ($"{o.Index}.{b.Key}", b.Value)).ToList();
+            if (left.Count > 0) extra.Insert(0, ($"{o.Index}.rest", left));
+            r.InsertRange(0, extra);
             return r;
         }
 

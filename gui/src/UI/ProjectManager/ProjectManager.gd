@@ -210,7 +210,7 @@ func _add_row(p: Dictionary) -> void:
 	b.button_group = _group
 	b.custom_minimum_size.y = 68
 	b.focus_mode = Control.FOCUS_ALL
-	b.tooltip_text = String(p["dir"]).replace("/", "\\")
+	b.tooltip_text = Global.native_path(String(p["dir"]))
 	var dir: String = p["dir"]
 	b.toggled.connect(func(on: bool) -> void:
 		if on:
@@ -247,7 +247,7 @@ func _add_row(p: Dictionary) -> void:
 		d.theme_type_variation = &"DimLabel"
 		text.add_child(d)
 	var path := Label.new()
-	path.text = String(p["dir"]).replace("/", "\\")
+	path.text = Global.native_path(String(p["dir"]))
 	path.clip_text = true
 	path.theme_type_variation = &"DimLabel"
 	path.add_theme_font_size_override("font_size", 12)
@@ -309,7 +309,7 @@ func _scan() -> void:
 	fd.dir_selected.connect(func(d: String) -> void:
 		fd.queue_free()
 		var n := Global.scan_projects(d)
-		Global.log_message("Found %d new project(s) in %s." % [n, d.replace("/", "\\")])
+		Global.log_message("Found %d new project(s) in %s." % [n, Global.native_path(d)])
 		refresh())
 	fd.canceled.connect(fd.queue_free)
 	add_child(fd)

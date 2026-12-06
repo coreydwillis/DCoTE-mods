@@ -91,7 +91,7 @@ namespace DCoTEMods
                 return ScanXbd(File.ReadAllBytes(file), rel);
             if (name.EndsWith(".dds") || name.EndsWith(".tga") || name.EndsWith(".bmp"))
                 // one picture per file: a replacement may be a new file of another size, so measure the copy read
-                return new Dictionary<int, (int, int)> { [0] = (0, (int)new FileInfo(Effective(game, rel)).Length) };
+                return new Dictionary<int, (int, int)> { [0] = (0, (int)new FileInfo(PortableIO.Fs.P(Effective(game, rel))).Length) };
             throw new ToolException(rel + " does not hold textures. Run 'dcotemod texture list'.");
         }
 
@@ -439,7 +439,7 @@ namespace DCoTEMods
         public static byte[] WorkCopy(string game, string rel, byte[] orig)
         {
             foreach (string f in new[] { BasePath(game, rel), Path.Combine(Game.ModsDir(game), rel) })
-                if (File.Exists(f) && new FileInfo(f).Length == orig.Length) return File.ReadAllBytes(f);
+                if (File.Exists(f) && new FileInfo(PortableIO.Fs.P(f)).Length == orig.Length) return File.ReadAllBytes(f);
             return (byte[])orig.Clone();
         }
 

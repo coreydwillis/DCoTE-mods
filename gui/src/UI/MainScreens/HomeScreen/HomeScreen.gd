@@ -536,12 +536,12 @@ func _refresh() -> void:
 	var settings := func() -> void: get_tree().call_group("project_settings", "popup_settings")
 	var g := Global.game_dir()
 	_status.add_child(_chip(game_ok, "Game folder found" if game_ok else ("Game folder not set" if g == "" else "Not the game folder"),
-		g.replace("/", "\\") if game_ok else ("Set it in Project Settings" if g == "" else g + " has no Scripts/01_house.bat"), settings))
+		Global.native_path(g) if game_ok else ("Set it in Project Settings" if g == "" else g + " has no Scripts/01_house.bat"), settings))
 	if not FileAccess.file_exists(Global.runner.exe_path):
 		_status.add_child(_chip(false, "dcotemod.exe not found", Global.runner.exe_path + "\nSet where it is in Project Settings", settings))
 	if has and not exploring:
 		_status.add_child(_chip(extracted, "Scripts extracted" if extracted else "Scripts not extracted",
-			Global.work_dir().replace("/", "\\") if extracted else "Click to extract them", Callable() if extracted else Workflow.extract))
+			Global.native_path(Global.work_dir()) if extracted else "Click to extract them", Callable() if extracted else Workflow.extract))
 		if extracted and not Global.script_status_known:
 			_status.add_child(_chip(true, "Checking for changed scripts...", ""))
 		var installed := Global.has_script_backup()

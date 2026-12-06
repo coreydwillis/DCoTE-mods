@@ -169,6 +169,10 @@ func _ready() -> void:
 
 
 func _on_viewport_input(event: InputEvent) -> void:
+	# a click in the view takes the keyboard from the tree, so W, A, S, D, Q and E fly the camera instead of
+	# jumping the tree to the next name that starts with that letter (as the Levels screen does)
+	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
+		viewport_container.grab_focus()
 	if event is InputEventKey and event.pressed and event.keycode == KEY_F:
 		_frame()
 		return

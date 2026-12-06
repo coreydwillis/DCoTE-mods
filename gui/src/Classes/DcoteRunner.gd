@@ -21,7 +21,7 @@ func run(args: PackedStringArray, on_done: Callable = Callable(), quiet := false
 		line.emit("Another task is still running; wait for it to finish.", true)
 		return false
 	if not FileAccess.file_exists(exe_path):
-		line.emit("dcotemod.exe not found at '%s'. Set its location in the Game section." % exe_path, true)
+		line.emit("dcotemod not found at '%s'. Set its location in Project > Project Settings." % exe_path, true)
 		return false
 	busy = true
 	busy_changed.emit(true)

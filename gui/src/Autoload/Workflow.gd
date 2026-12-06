@@ -250,7 +250,7 @@ func _set_aside(on: bool) -> void:
 
 
 func _game_state_dir() -> String:
-	return Global.work_dir().path_join(Global.GAME_STATE).replace("/", "\\")
+	return Global.native_path(Global.work_dir().path_join(Global.GAME_STATE))
 
 
 ## Project > Reset Game to Original: the game as it shipped (dcotemod state reset). Mod packs the launcher put in
@@ -289,6 +289,9 @@ func _after_verify(code: int, _out: String) -> void:
 
 ## Like Run Project (F5) in Godot: save, build and install changed scripts, then start the game.
 func run_project() -> void:
+	if not Global.can_run_game():
+		Global.log_message("The Studio starts the game only on Windows. Select Install into Game, then start the game the way you usually do (Steam with Proton, Wine, CrossOver or Lutris): it reads the mods folder there too.")
+		return
 	if _exploring() or not _need_game():
 		return
 	if _moves_first(run_project):
@@ -329,7 +332,7 @@ func _after_launch(code: int, _out: String) -> void:
 
 ## Like Stop (F8) in Godot: closes the game.
 func stop_project() -> void:
-	if not game_running:
+	if not game_running or not Global.can_run_game():
 		return
 	OS.execute("taskkill", ["/IM", Global.GAME_EXE.get_file(), "/F"])
 	Global.log_message("> Stopped " + Global.GAME_EXE.get_file(), Global.LogKind.COMMAND)
@@ -337,6 +340,8 @@ func stop_project() -> void:
 
 
 func _poll_game() -> void:
+	if not Global.can_run_game():
+		return
 	var out := []
 	OS.execute("tasklist", ["/FI", "IMAGENAME eq " + Global.GAME_EXE.get_file(), "/NH"], out)
 	if out.is_empty() or not String(out[0]).containsn(Global.GAME_EXE.get_file()):

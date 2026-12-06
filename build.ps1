@@ -1,7 +1,11 @@
 <#
 .SYNOPSIS
-  Builds dcotemod.exe (self-contained, single file, no .NET install needed to run it) and, if Godot 4.7
-  is installed, DCoTE Mod Studio (the GUI) into .\dist.
+  Builds dcotemod (self-contained, single file, no .NET install needed to run it) and, if Godot 4.7
+  is installed, DCoTE Mod Studio (the GUI) into .\dist, or .\dist-linux and .\dist-macos for the other systems.
+  Runs in Windows PowerShell and in PowerShell 7 on macOS and Linux.
+.PARAMETER Platform
+  windows, linux or macos. Defaults to the system the script runs on. dcotemod can be built for any of them
+  from any system; the Studio needs Godot's export templates for that platform.
 .PARAMETER Godot
   Path to a Godot 4.7.x editor exe (the main exe, standard or .NET build, not _console.exe) with its Windows
   export templates, to also export
@@ -14,6 +18,8 @@
   The folder to build into instead of .\dist (for a release built while the Studio runs from dist).
 #>
 param(
+    [ValidateSet('windows', 'linux', 'macos')]
+    [string]$Platform = $(if ($IsLinux) { 'linux' } elseif ($IsMacOS) { 'macos' } else { 'windows' }),
     [switch]$FrameworkDependent,
     [switch]$NoGui,
     # Godot 4.7 editor used to export the GUI; skipped if not found.
@@ -23,48 +29,74 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
-$proj = Join-Path $root 'src\DCoTEMod\DCoTEMod.csproj'
-$dist = if ($Out) { [IO.Path]::GetFullPath($Out) } else { Join-Path $root 'dist' }
+$proj = Join-Path $root 'src/DCoTEMod/DCoTEMod.csproj'
+$dist = if ($Out) { [IO.Path]::GetFullPath($Out) } elseif ($Platform -eq 'windows') { Join-Path $root 'dist' } else { Join-Path $root "dist-$Platform" }
+$tool = if ($Platform -eq 'windows') { 'dcotemod.exe' } else { 'dcotemod' }
+# what each platform gets: the .NET runtime ids for dcotemod, and the Godot export preset and file for the Studio
+$rids = @{ windows = @('win-x64'); linux = @('linux-x64'); macos = @('osx-arm64', 'osx-x64') }[$Platform]
+$preset = @{ windows = 'Windows Desktop'; linux = 'Linux'; macos = 'macOS' }[$Platform]
+$studio = @{ windows = 'DCoTEModStudio.exe'; linux = 'DCoTEModStudio.x86_64'; macos = 'DCoTEModStudio.zip' }[$Platform]
+$temp = [IO.Path]::GetTempPath()
 
 if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) {
     throw 'The .NET 9 SDK is needed: https://dotnet.microsoft.com/download'
 }
 
 # Stop before deleting anything if a program in dist is still running (it would leave dist half emptied).
-$running = Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($dist + '\', 'OrdinalIgnoreCase') }
+$running = Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($dist + [IO.Path]::DirectorySeparatorChar, 'OrdinalIgnoreCase') }
 if ($running) {
     throw "Close $(($running | ForEach-Object { $_.Name + '.exe' } | Sort-Object -Unique) -join ' and ') first: it runs from $dist, which the build replaces."
 }
 if (Test-Path $dist) {
     # -NoGui rebuilds only dcotemod.exe: keep the Studio from the last full build
-    $keep = if ($NoGui) { @('DCoTEModStudio.exe', 'LICENSE-Godot.txt') } else { @() }
+    $keep = if ($NoGui) { @($studio, 'LICENSE-Godot.txt') } else { @() }
     Get-ChildItem $dist | Where-Object { $keep -notcontains $_.Name } | Remove-Item -Recurse -Force
 }
 dotnet clean $proj -c Release -v quiet | Out-Null
 
-$publishArgs = @($proj, '-c', 'Release', '-r', 'win-x64', '-o', $dist, '-p:DebugType=none')
-if ($FrameworkDependent) {
-    $publishArgs += @('--self-contained', 'false')
-} else {
-    $publishArgs += @('--self-contained', 'true', '-p:PublishSingleFile=true', '-p:IncludeNativeLibrariesForSelfExtract=true',
-                     '-p:EnableCompressionInSingleFile=true')
+function Publish-Tool([string]$rid, [string]$to) {
+    $publishArgs = @($proj, '-c', 'Release', '-r', $rid, '-o', $to, '-p:DebugType=none')
+    if ($FrameworkDependent) {
+        $publishArgs += @('--self-contained', 'false')
+    } else {
+        $publishArgs += @('--self-contained', 'true', '-p:PublishSingleFile=true', '-p:IncludeNativeLibrariesForSelfExtract=true',
+                         '-p:EnableCompressionInSingleFile=true')
+    }
+    dotnet publish @publishArgs | Out-Host   # printed, not returned
+    if ($LASTEXITCODE -ne 0) { throw "dotnet publish for $rid failed ($LASTEXITCODE)" }
 }
-dotnet publish @publishArgs
-if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed ($LASTEXITCODE)" }
+if ($rids.Count -eq 1) {
+    Publish-Tool $rids[0] $dist
+} else {
+    # macOS: one build per processor, joined into a universal file with lipo where it is available (on a Mac)
+    New-Item -ItemType Directory -Force $dist | Out-Null
+    $parts = foreach ($rid in $rids) { $d = Join-Path $temp "dcotemod-$rid"; Publish-Tool $rid $d; $d }
+    Copy-Item (Join-Path $parts[0] '*') $dist -Recurse -Force
+    if (Get-Command lipo -ErrorAction SilentlyContinue) {
+        & lipo -create -output (Join-Path $dist $tool) ($parts | ForEach-Object { Join-Path $_ $tool })
+        if ($LASTEXITCODE -ne 0) { throw 'lipo failed' }
+    } else {
+        Write-Host "lipo not found: $tool is for $($rids[0]) only."
+    }
+    $parts | ForEach-Object { Remove-Item $_ -Recurse -Force }
+}
+if ($Platform -ne 'windows' -and ($IsLinux -or $IsMacOS)) {
+    & chmod +x (Join-Path $dist $tool)
+}
 
 # License notices that must travel with the exe (it contains sucklead's MIT-licensed code).
 Copy-Item (Join-Path $root 'LICENSE') (Join-Path $dist 'LICENSE.txt')
-Copy-Item (Join-Path $root 'third_party\sucklead\DCoTETools\LICENSE') (Join-Path $dist 'LICENSE-sucklead-DCoTETools.txt')
+Copy-Item (Join-Path $root 'third_party/sucklead/DCoTETools/LICENSE') (Join-Path $dist 'LICENSE-sucklead-DCoTETools.txt')
 Copy-Item (Join-Path $root 'CREDITS.md') (Join-Path $dist 'CREDITS.md')
 # and the notices of the audio libraries it uses (NAudio, NVorbis, OggVorbisEncoder and libvorbis)
-foreach ($n in Get-ChildItem (Join-Path $root 'third_party\notices') -Filter '*.txt') {
+foreach ($n in Get-ChildItem (Join-Path $root 'third_party/notices') -Filter '*.txt') {
     Copy-Item $n.FullName (Join-Path $dist ('LICENSE-' + $n.Name -replace '-(LICENSE|COPYING)\.txt$', '.txt'))
 }
 
 # The GUI (Godot project in .\gui), exported next to dcotemod.exe, which it uses.
 if ($NoGui) {
     $Godot = $null
-} elseif (-not $Godot) {
+} elseif (-not $Godot -and $Platform -eq 'windows' -and -not ($IsLinux -or $IsMacOS)) {
     # Prefer an editor whose export templates are installed: a standard build uses export_templates\<version>.stable,
     # a .NET build export_templates\<version>.stable.mono.
     $found = @(Get-ChildItem 'C:\Program Files\Godot*', "$env:USERPROFILE\Downloads\Godot_v4.7*" -Recurse -Filter 'Godot_v4.7*_win64.exe' -ErrorAction SilentlyContinue)
@@ -81,8 +113,8 @@ if ($Godot -and (Test-Path $Godot)) {
     # Start-Process -Wait: calling the editor exe directly can return before it has finished writing the export.
     function Invoke-Godot([string[]]$GodotArgs) {
         $quoted = $GodotArgs | ForEach-Object { if ($_ -match '\s') { '"' + $_ + '"' } else { $_ } }
-        $log = Join-Path $env:TEMP 'dcotemod-godot.log'
-        $err = Join-Path $env:TEMP 'dcotemod-godot-errors.log'
+        $log = Join-Path $temp 'dcotemod-godot.log'
+        $err = Join-Path $temp 'dcotemod-godot-errors.log'
         Start-Process -FilePath $Godot -ArgumentList (@('--headless') + $quoted) -Wait -NoNewWindow -RedirectStandardOutput $log -RedirectStandardError $err
         # a script that does not parse is still exported, and fails only when the app runs: stop the build instead
         $scriptErrors = Select-String -Path $log, $err -Pattern 'SCRIPT ERROR|Parse Error|Failed to load script' -ErrorAction SilentlyContinue
@@ -92,18 +124,20 @@ if ($Godot -and (Test-Path $Godot)) {
         }
     }
     Invoke-Godot @('--path', $gui, '--import')
-    Invoke-Godot @('--path', $gui, '--export-release', 'Windows Desktop', (Join-Path $dist 'DCoTEModStudio.exe'))
-    if (-not (Test-Path (Join-Path $dist 'DCoTEModStudio.exe'))) {
+    Invoke-Godot @('--path', $gui, '--export-release', $preset, (Join-Path $dist $studio))
+    if (-not (Test-Path (Join-Path $dist $studio))) {
         throw ("Godot export of the GUI failed. Check that the export templates for this Godot version are installed " +
                "(in the editor: Editor > Manage Export Templates), or pass -NoGui to build only dcotemod.exe.")
     }
     # The exe contains the Godot engine (MIT): its license and third-party notices go with it.
     Invoke-Godot @('--path', $gui, '--script', 'res://tools/write_godot_license.gd', '--', (Join-Path $dist 'LICENSE-Godot.txt'))
-    Write-Host "Built $(Join-Path $dist 'DCoTEModStudio.exe')"
+    Write-Host "Built $(Join-Path $dist $studio)"
 } elseif (-not $NoGui) {
     Write-Host 'Godot 4.7 not found: skipped the GUI (pass -Godot <path to Godot_v4.7.x ... _win64.exe>).'
 }
 
 Write-Host ''
-Write-Host "Built $(Join-Path $dist 'dcotemod.exe')"
-& (Join-Path $dist 'dcotemod.exe') version
+Write-Host "Built $(Join-Path $dist $tool)"
+# run it only where it can run
+$native = @{ windows = (-not ($IsLinux -or $IsMacOS)); linux = [bool]$IsLinux; macos = [bool]$IsMacOS }[$Platform]
+if ($native) { & (Join-Path $dist $tool) version }

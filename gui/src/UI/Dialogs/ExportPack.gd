@@ -114,7 +114,7 @@ func _count_files(dir: String) -> int:
 
 func _update() -> void:
 	var id := make_id(name_edit.text)
-	var dest := Global.game_dir().path_join(Global.PACKS_FOLDER).path_join(id).replace("/", "\\")
+	var dest := Global.native_path(Global.game_dir().path_join(Global.PACKS_FOLDER).path_join(id))
 	id_label.text = id
 	var exists := FileAccess.file_exists(dest.path_join("modpack.json"))
 	summary.text = ("Replaces the pack in " if exists else "Saved to ") + dest

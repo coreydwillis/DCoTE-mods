@@ -73,6 +73,9 @@ namespace DCoTEMods
         public static string Decompile(string binDir, string srcDir, string rel)
         {
             rel = Path.ChangeExtension(Rel(rel), ".bin");
+            // full paths now: Run switches to the tool folder, so a relative folder would point there
+            binDir = Win(binDir);
+            srcDir = Win(srcDir);
             string error = null;
             string log = Run(() =>
             {
@@ -81,8 +84,8 @@ namespace DCoTEMods
                     SucDecompiler.FixTable.LoadFixTable(Path.Combine(ToolDir, "fixtable.csv"));
                     decompiler = new SucDecompiler.DeCompiler();
                 }
-                decompiler.SourceDirectory = Win(binDir);
-                decompiler.TargetDirectory = Win(srcDir);
+                decompiler.SourceDirectory = binDir;
+                decompiler.TargetDirectory = srcDir;
                 try
                 {
                     decompiler.DeCompileFile(rel);
@@ -103,6 +106,9 @@ namespace DCoTEMods
         public static string Compile(string srcDir, string binDir, string rel, string scratchDir)
         {
             rel = Path.ChangeExtension(Rel(rel), ".hfs");
+            srcDir = Win(srcDir);
+            binDir = Win(binDir);
+            scratchDir = Win(scratchDir);
             string binRel = Path.ChangeExtension(rel, ".bin");
             string scratchBin = Path.Combine(scratchDir, binRel);
             if (File.Exists(scratchBin))
@@ -117,8 +123,8 @@ namespace DCoTEMods
                 }
                 var compiler = new CocCompiler.Compiler
                 {
-                    SourceDirectory = Win(srcDir),
-                    TargetDirectory = Win(scratchDir),
+                    SourceDirectory = srcDir,
+                    TargetDirectory = scratchDir,
                 };
                 try
                 {
