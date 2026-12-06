@@ -86,7 +86,96 @@ namespace DCoTEMods
             foreach (string d in new[] { w.Bin, w.Lists, w.Src, w.Bat, w.IsolatedRoot, w.Meta })
                 if (Directory.Exists(d))
                     Directory.Delete(d, true);
+            if (opts.Get("cache") is string cache)
+                return ExtractShared(w, scripts, cache);
+            return ExtractInto(w, scripts);
+        }
 
+        // what a project gets from an extraction: its folders, and the lists of the game's own scripts in .dcotemod
+        private static readonly string[] ExtractedDirs = { "bin", "lists", "src", "bat", "isolated" };
+        private static readonly string[] ExtractedMeta = { "src.sha256", "isolated.txt", "failures.txt" };
+
+        /// <summary>extract --cache DIR: the game's scripts are decompiled once per game version and dcotemod version,
+        /// into DIR\&lt;key&gt; (made read-only, so nothing edits it), and each project gets its own copy, which it
+        /// changes freely. Another project, or extracting again, only copies. Older keys are deleted.</summary>
+        private static int ExtractShared(Workspace w, string scripts, string cache)
+        {
+            var sw = Stopwatch.StartNew();
+            string key = SharedKey(scripts);
+            string shared = Path.Combine(Path.GetFullPath(cache), key);
+            if (!File.Exists(Path.Combine(shared, ".dcotemod", "complete")))
+            {
+                Console.WriteLine($"Extracting the game's scripts once into the shared folder {shared}; every project copies them from there.");
+                string temp = shared + ".tmp-" + Guid.NewGuid().ToString("N").Substring(0, 8);
+                int code = ExtractInto(new Workspace(temp), scripts);
+                if (code != 0) { DeleteTree(temp); return code; }
+                DeleteTree(Path.Combine(temp, ".dcotemod", "scratch"));
+                File.WriteAllText(Path.Combine(temp, ".dcotemod", "complete"), Program.Version + Environment.NewLine);
+                foreach (string f in Directory.GetFiles(temp, "*", SearchOption.AllDirectories))
+                    File.SetAttributes(f, File.GetAttributes(f) | FileAttributes.ReadOnly);
+                if (Directory.Exists(shared)) DeleteTree(shared);   // a half-made one from an earlier run
+                Directory.Move(temp, shared);
+                // other game or dcotemod versions are not used again
+                foreach (string old in Directory.GetDirectories(Path.GetFullPath(cache)))
+                    if (!string.Equals(Path.GetFullPath(old), Path.GetFullPath(shared), StringComparison.OrdinalIgnoreCase))
+                        DeleteTree(old);
+            }
+            else
+                Console.WriteLine($"Copying the shared extraction of the game's scripts from {shared}.");
+            foreach (string d in ExtractedDirs)
+                if (Directory.Exists(Path.Combine(shared, d)))
+                    CopyTree(Path.Combine(shared, d), Path.Combine(w.Root, d));
+            Directory.CreateDirectory(w.Meta);
+            foreach (string m in ExtractedMeta)
+                if (File.Exists(Path.Combine(shared, ".dcotemod", m)))
+                    CopyWritable(Path.Combine(shared, ".dcotemod", m), Path.Combine(w.Meta, m));
+            int failed = File.Exists(w.FailureFile) ? File.ReadAllLines(w.FailureFile).Count(l => l.Trim().Length > 0) : 0;
+            Console.WriteLine($"Done in {sw.Elapsed.TotalSeconds:0}s: {w.SourceFiles().Count()} scripts in {w.Src}" +
+                              (failed > 0 ? $" ({failed} did not decompile; their compiled .bin is used unchanged)" : ""));
+            Console.WriteLine("Edit the .hfs files under src, then run: dcotemod build");
+            return 0;
+        }
+
+        /// <summary>What the shared extraction is of: the game's script bundles (names, sizes, times) and this dcotemod.</summary>
+        private static string SharedKey(string scripts)
+        {
+            var sb = new System.Text.StringBuilder(Program.Version);
+            foreach (string f in Directory.GetFiles(scripts).OrderBy(f => f, StringComparer.OrdinalIgnoreCase))
+            {
+                var fi = new FileInfo(f);
+                sb.Append('\n').Append(fi.Name.ToLowerInvariant()).Append(' ').Append(fi.Length).Append(' ').Append(fi.LastWriteTimeUtc.Ticks);
+            }
+            byte[] h = System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(sb.ToString()));
+            return Convert.ToHexString(h, 0, 8).ToLowerInvariant();
+        }
+
+        private static void CopyTree(string from, string to)
+        {
+            Directory.CreateDirectory(to);
+            foreach (string d in Directory.GetDirectories(from, "*", SearchOption.AllDirectories))
+                Directory.CreateDirectory(Path.Combine(to, Path.GetRelativePath(from, d)));
+            foreach (string f in Directory.GetFiles(from, "*", SearchOption.AllDirectories))
+                CopyWritable(f, Path.Combine(to, Path.GetRelativePath(from, f)));
+        }
+
+        // the project's copy is its own: not read-only like the shared one
+        private static void CopyWritable(string from, string to)
+        {
+            if (File.Exists(to)) File.SetAttributes(to, FileAttributes.Normal);
+            File.Copy(from, to, true);
+            File.SetAttributes(to, File.GetAttributes(to) & ~FileAttributes.ReadOnly);
+        }
+
+        private static void DeleteTree(string dir)
+        {
+            if (!Directory.Exists(dir)) return;
+            foreach (string f in Directory.GetFiles(dir, "*", SearchOption.AllDirectories))
+                File.SetAttributes(f, FileAttributes.Normal);
+            Directory.Delete(dir, true);
+        }
+
+        private static int ExtractInto(Workspace w, string scripts)
+        {
             var sw = Stopwatch.StartNew();
             w.Unpack(scripts, Console.WriteLine);
 

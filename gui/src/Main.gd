@@ -118,7 +118,7 @@ func show_main_screen(screen_name: String) -> void:
 		if Global.extracting:
 			Global.log_message("The scripts are being extracted: %s opens when that is done." % screen_name)
 		else:
-			Global.confirm.call("%s needs the game's scripts, and this project has not extracted them yet.\n\nExtract them now? It takes a minute or two, once per project." % screen_name,
+			Global.confirm.call("%s needs the game's scripts, and this project has not extracted them yet.\n\nExtract them now? %s" % [screen_name, "It takes a few seconds: they are copied from the shared extraction." if Global.has_shared_scripts() else "The first time it takes a minute or two; after that every project copies them in seconds."],
 				"Extract Scripts", Workflow.extract)
 		screen_name = "Home"
 	var target := main_screen.get_node_or_null(NodePath(screen_name))

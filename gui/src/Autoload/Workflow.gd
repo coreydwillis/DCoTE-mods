@@ -55,7 +55,9 @@ func extract() -> void:
 
 
 func _run_extract(force: bool) -> void:
-	var args := PackedStringArray(["extract"]) + Global.game_args() + Global.work_args()
+	# the game's scripts are decompiled once, into a read-only folder every project copies from
+	var args := PackedStringArray(["extract"]) + Global.game_args() + Global.work_args() \
+		+ PackedStringArray(["--cache", ProjectSettings.globalize_path(Global.SHARED_SCRIPTS)])
 	if force:
 		args.append("--force")
 	Global.extracting = Global.run(args, _after_extract)   # false when it could not start

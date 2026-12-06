@@ -200,7 +200,9 @@ func _fill() -> void:
 		(_rows[_selected] as Button).button_pressed = true
 	var missing := Global.missing_projects().size()
 	_remove_missing.disabled = missing == 0
-	count_label.text = "%d project(s)%s" % [projects.size(), (", %d missing" % missing) if missing > 0 else ""]
+	count_label.text = "%d project(s)%s.  %s" % [projects.size(), (", %d missing" % missing) if missing > 0 else "",
+		"The game's scripts are extracted and shared: a project's Extract Scripts copies them in seconds." if Global.has_shared_scripts()
+		else "The first project's Extract Scripts extracts the game's scripts once; the projects after it copy them."]
 	_update_buttons()
 
 

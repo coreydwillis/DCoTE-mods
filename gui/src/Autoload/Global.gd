@@ -489,6 +489,19 @@ func close_project() -> void:
 # Game), in a workspace of its own that is never installed: the game is left as it is.
 
 const EXPLORE_FOLDER := "user://explore"
+
+## The game's scripts, extracted once (per game version) and kept read-only: each project's Extract Scripts copies
+## them into its own work folder, which it then changes.
+const SHARED_SCRIPTS := "user://shared-scripts"
+
+
+## Whether the shared extraction is there, so a project's Extract Scripts only copies.
+func has_shared_scripts() -> bool:
+	var root := ProjectSettings.globalize_path(SHARED_SCRIPTS)
+	for d in DirAccess.get_directories_at(root):
+		if FileAccess.file_exists(root.path_join(d).path_join(".dcotemod/complete")):
+			return true
+	return false
 var explore := false
 
 

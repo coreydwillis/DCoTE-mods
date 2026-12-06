@@ -8,7 +8,7 @@ The Studio does no conversion work itself. Every action runs `dcotemod.exe`, and
 ## Getting started
 
 1. Select **File > New Project**, then name and describe your mod.
-2. Select **Extract Scripts** on **Home**.
+2. Select **Extract Scripts** on **Home**. The first time, the Studio decompiles the game's scripts into a shared, read-only folder (`%APPDATA%\DCoTE Mod Studio\shared-scripts`), which takes a minute or two. Every project, this one included, gets its own copy of that folder in a few seconds, and changes only its copy.
 3. Make your changes on any screen.
 4. Select **Run** (F5) to build, install and start the game.
 5. Start a **New Game** to see script and prop changes.

@@ -34,7 +34,7 @@ Run `dcotemod help` for a summary in the terminal.
 | Command | What it does |
 |---|---|
 | `dcotemod game` | Prints the game folder found |
-| `dcotemod extract [--force]` | Splits and decompiles every bundle into the work folder. `--force` replaces an existing work folder, and the edits in it |
+| `dcotemod extract [--force] [--cache C]` | Splits and decompiles every bundle into the work folder. `--force` replaces an existing work folder, and the edits in it. `--cache C` decompiles once into folder C, read-only and kept per game version, and copies from there; the next extract, for any work folder, only copies |
 | `dcotemod status` | Lists the changed and new scripts, and the bundles that hold them |
 | `dcotemod originals --out DIR` | Writes the game's own text of each script you changed to DIR |
 | `dcotemod build [--add-to <bundle>]` | Compiles changed scripts and rebuilds all bundles into `work\bat`. `--add-to` adds new scripts to that bundle |

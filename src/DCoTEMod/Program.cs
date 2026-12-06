@@ -97,6 +97,8 @@ Workflow (game = the folder that holds Engine\ and Scripts\; found automatically
   dcotemod extract [--game G] [--work W] [--force]
                                              unpack and decompile all level scripts into W (default .\work);
                                              --force replaces an existing work folder (and your edits in it)
+                                             --cache C: decompile once into C (read-only, per game version)
+                                             and copy from there; later extracts only copy
         ... edit W\src\**\*.hfs ...
   dcotemod build   [--work W] [--add-to B]   recompile changed scripts, rebuild W\bat\*.bat;
                                              --add-to puts new .hfs files into bundle B (e.g. 04_jail_break)
