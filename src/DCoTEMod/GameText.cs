@@ -192,6 +192,8 @@ namespace DCoTEMods
                 byte[] changed = edits.Count > 0 ? Rewrite(data, sig, edits) : null;
                 changed = PropMoves.Apply(game, file, changed ?? data) ?? changed;   // a level's moved props go in the same copy
                 changed = Collision.Apply(game, file, changed ?? data) ?? changed;   // and its edited collision
+                if (Path.GetExtension(file).Equals(".xbd", StringComparison.OrdinalIgnoreCase))   // and its added use points: DOBS grows, so last
+                    changed = UseAdds.Apply(game, Path.GetFileNameWithoutExtension(file).ToUpperInvariant(), changed ?? data) ?? changed;
                 if (changed == null)
                 {
                     if (File.Exists(mod)) File.Delete(mod);

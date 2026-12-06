@@ -12,7 +12,8 @@
 //   <game>\ModPacks\                    where packs were kept before; moved into mods\ModPacks when read
 // Format 2 adds new scripts ("new": true), moved props ("levels"), changed text ("text"), pictures for textures
 // inside the game's packed files ("textures") and changed collision ("collision"); a pack that uses none of them is
-// still written as format 1, so older launchers read it.
+// still written as format 1, so older launchers read it. Format 3 adds new use points ("uses"); only a pack that has
+// them is written as 3, so older tools refuse it rather than leave the use points out.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -133,6 +134,29 @@ namespace DCoTEMods.Packs
         public bool Empty { get { return Removed.Count == 0 && Added.Count == 0; } }
     }
 
+    /// <summary>A use point a pack adds to a level: a spot the player can use, which runs a script.</summary>
+    public sealed class UseAdd
+    {
+        /// <summary>Its name in the level (capital letters, digits and "_"), unique in the level.</summary>
+        public string Name;
+        /// <summary>Where it is: X, Y, Z in game units (centimetres, Z up).</summary>
+        public double[] At;
+        /// <summary>The script it runs, as the game names them (gamescripts\01_house\...\x.hfs).</summary>
+        public string Script;
+
+        public static bool GoodName(string n)
+        {
+            return !string.IsNullOrEmpty(n) && n.Length <= 64 && n.All(c => c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == '_');
+        }
+
+        public static bool GoodScript(string s)
+        {
+            if (string.IsNullOrEmpty(s) || !ModPack.SafeRelative(s) || !s.EndsWith(".hfs", StringComparison.OrdinalIgnoreCase)) return false;
+            string r = s.Replace('/', '\\');
+            return r.StartsWith("scripts\\", StringComparison.OrdinalIgnoreCase) || r.StartsWith("gamescripts\\", StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
     /// <summary>Builds the level archives (Resources\Xbox\LEVEL.xbd, and what moved pieces and rooms need) with
     /// moved props and changed text. dcotemod.exe does it; the launcher runs dcotemod.exe instead.</summary>
     public interface ILevelBuilder
@@ -140,11 +164,11 @@ namespace DCoTEMods.Packs
         /// <summary>moves: level -> prop id -> [x, y, z, turn(, scale(, tilt, roll))] in game units and degrees,
         /// as dcotemod model moves --json gives them; text: line id -> text; textures: pictures to encode into packed
         /// files (applied first, so moved pieces and room parts keep them); collision: level -> its changed
-        /// collision. Writes the changed archives under
+        /// collision; uses: level -> the use points added to it. Writes the changed archives under
         /// outDir at their paths in the game folder and returns those paths, relative to outDir.</summary>
         IList<string> BuildLevels(IDictionary<string, IDictionary<string, double[]>> moves, IDictionary<int, string> text,
                                   IList<TextureReplace> textures, IDictionary<string, CollisionEdit> collision,
-                                  string outDir, Action<string> log);
+                                  IDictionary<string, IList<UseAdd>> uses, string outDir, Action<string> log);
     }
 
     /// <summary>One value in one of the game's settings XMLs (path below the root element; [n] picks the n-th of a name, from 1).</summary>
@@ -158,7 +182,9 @@ namespace DCoTEMods.Packs
     public sealed class ModPack
     {
         public const string FileName = "modpack.json";
-        public const int Format = 2;
+        public const int Format = 3;
+        /// <summary>The format modpacks.json (which packs are on) is written as: it has not changed since 2.</summary>
+        public const int ListFormat = 2;
 
         public string Id, Name, Version, Author, Description, Folder;
         /// <summary>Credits: whose work the mod uses or builds on, written by the mod's author.</summary>
@@ -180,6 +206,8 @@ namespace DCoTEMods.Packs
         public List<TextureReplace> Textures = new List<TextureReplace>();
         /// <summary>Level -> its changed collision (dcotemod level collision --import).</summary>
         public Dictionary<string, CollisionEdit> Collision = new Dictionary<string, CollisionEdit>(StringComparer.OrdinalIgnoreCase);
+        /// <summary>Level -> the use points the pack adds to it (dcotemod level uses --add).</summary>
+        public Dictionary<string, List<UseAdd>> Uses = new Dictionary<string, List<UseAdd>>(StringComparer.OrdinalIgnoreCase);
 
         public string FilesDir { get { return System.IO.Path.Combine(Folder, "files"); } }
 
@@ -278,6 +306,24 @@ namespace DCoTEMods.Packs
                     }
                     if (!e.Empty) p.Collision[kv.Key.ToUpperInvariant()] = e;
                 }
+            var uses = o.ContainsKey("uses") ? o["uses"] as Dictionary<string, object> : null;
+            if (uses != null)
+                foreach (var kv in uses)
+                {
+                    if (!SafeName(kv.Key)) throw new ModPackException(file + ": uses \"" + kv.Key + "\" is not a level name");
+                    var l = new List<UseAdd>();
+                    foreach (object x in (kv.Value as List<object>) ?? new List<object>())
+                    {
+                        var d = x as Dictionary<string, object>;
+                        var at = d != null && d.ContainsKey("at") ? d["at"] as List<object> : null;
+                        string name = d != null ? MiniJson.Str(d, "name", "") : "", script = d != null ? MiniJson.Str(d, "script", "").Replace('/', '\\') : "";
+                        if (!UseAdd.GoodName(name) || at == null || at.Count != 3 || !at.All(v => v is double) || !UseAdd.GoodScript(script))
+                            throw new ModPackException(file + ": uses " + kv.Key + ": a use point is a \"name\" (A-Z, 0-9, _), \"at\" (three numbers) and a \"script\" (scripts\\...\\x.hfs)");
+                        if (l.Any(u => u.Name == name)) throw new ModPackException(file + ": uses " + kv.Key + ": " + name + " is there twice");
+                        l.Add(new UseAdd { Name = name, At = at.Select(v => (double)v).ToArray(), Script = script });
+                    }
+                    if (l.Count > 0) p.Uses[kv.Key.ToUpperInvariant()] = l;
+                }
             foreach (object to in MiniJson.List(o, "textures"))
             {
                 var d = to as Dictionary<string, object>;
@@ -311,7 +357,7 @@ namespace DCoTEMods.Packs
         public void Save()
         {
             var o = new Dictionary<string, object>();
-            o["format"] = (double)(HasLevels || HasText || HasTextures || HasCollision || Scripts.Any(x => x.New) ? Format : 1);
+            o["format"] = (double)(HasUses ? 3 : HasLevels || HasText || HasTextures || HasCollision || Scripts.Any(x => x.New) ? 2 : 1);
             o["id"] = Id;
             o["name"] = Name;
             o["version"] = Version;
@@ -367,6 +413,18 @@ namespace DCoTEMods.Packs
                     };
                 o["collision"] = c;
             }
+            if (HasUses)
+            {
+                var u = new Dictionary<string, object>();
+                foreach (var kv in Uses.OrderBy(k => k.Key, StringComparer.Ordinal))
+                    u[kv.Key] = kv.Value.Select(a => (object)new Dictionary<string, object>
+                    {
+                        { "name", a.Name },
+                        { "at", a.At.Select(v => (object)v).ToList() },
+                        { "script", a.Script },
+                    }).ToList();
+                o["uses"] = u;
+            }
             if (HasTextures)
                 o["textures"] = Textures.Select(t => (object)new Dictionary<string, object>
                 {
@@ -400,9 +458,10 @@ namespace DCoTEMods.Packs
         public bool HasText { get { return Text.Count > 0; } }
         public bool HasTextures { get { return Textures.Count > 0; } }
         public bool HasCollision { get { return Collision.Count > 0; } }
-        /// <summary>Applying it needs dcotemod.exe: it edits or adds scripts, moves props, changes text or collision, or
-        /// replaces textures inside packed files.</summary>
-        public bool NeedsTool { get { return HasScripts || HasLevels || HasText || HasTextures || HasCollision; } }
+        public bool HasUses { get { return Uses.Count > 0; } }
+        /// <summary>Applying it needs dcotemod.exe: it edits or adds scripts, moves props, changes text or collision, adds
+        /// use points, or replaces textures inside packed files.</summary>
+        public bool NeedsTool { get { return HasScripts || HasLevels || HasText || HasTextures || HasCollision || HasUses; } }
 
         public static string NormalizeScript(string rel)
         {
@@ -678,7 +737,7 @@ namespace DCoTEMods.Packs
         {
             Directory.CreateDirectory(Root);
             var o = new Dictionary<string, object>();
-            o["format"] = (double)ModPack.Format;
+            o["format"] = (double)ModPack.ListFormat;
             o["enabled"] = Packs.Where(p => IsEnabled(p.Id)).Select(p => (object)p.Id).ToList();
             o["order"] = Packs.Select(p => (object)p.Id).ToList();
             if (!string.IsNullOrEmpty(Tool)) o["tool"] = Tool;
@@ -894,12 +953,12 @@ namespace DCoTEMods.Packs
             }
 
             // 4. moved props and changed text, in pack order (a later pack's move of the same prop or line wins)
-            var levelPacks = EnabledPacks().Where(p => p.HasLevels || p.HasText || p.HasTextures || p.HasCollision).ToList();
+            var levelPacks = EnabledPacks().Where(p => p.HasLevels || p.HasText || p.HasTextures || p.HasCollision || p.HasUses).ToList();
             var levelBuilder = builder as ILevelBuilder;
             if (levelPacks.Count > 0 && levelBuilder == null)
             {
                 foreach (var p in levelPacks)
-                    Fail(r, p, "it moves props, changes text or collision or replaces packed textures, which needs dcotemod.exe (DCoTE-mods) to rebuild the levels");
+                    Fail(r, p, "it moves props, changes text or collision, adds use points or replaces packed textures, which needs dcotemod.exe (DCoTE-mods) to rebuild the levels");
                 levelPacks.Clear();
             }
             if (levelPacks.Count > 0)
@@ -908,6 +967,7 @@ namespace DCoTEMods.Packs
                 var text = new Dictionary<int, string>();
                 var pictures = new Dictionary<string, TextureReplace>(StringComparer.OrdinalIgnoreCase);   // file|id -> the last pack's
                 var collision = new Dictionary<string, CollisionEdit>(StringComparer.OrdinalIgnoreCase);   // every pack's, together
+                var useAdds = new Dictionary<string, IList<UseAdd>>(StringComparer.OrdinalIgnoreCase);   // every pack's; a later pack's of the same name wins
                 foreach (var p in levelPacks.ToList())
                 {
                     var missing = p.Textures.FirstOrDefault(t => !File.Exists(t.Image));
@@ -938,12 +998,27 @@ namespace DCoTEMods.Packs
                         e.Removed.AddRange(kv.Value.Removed);
                         e.Added.AddRange(kv.Value.Added);
                     }
+                    foreach (var kv in p.Uses)
+                    {
+                        IList<UseAdd> l;
+                        if (!useAdds.TryGetValue(kv.Key, out l)) useAdds[kv.Key] = l = new List<UseAdd>();
+                        foreach (var u in kv.Value)
+                        {
+                            var old = l.FirstOrDefault(x => x.Name == u.Name);
+                            if (old != null)
+                            {
+                                r.Warnings.Add(p.Name + " adds use point " + u.Name + " to " + kv.Key + " that an earlier pack adds too: its own is used");
+                                l.Remove(old);
+                            }
+                            l.Add(u);
+                        }
+                    }
                 }
                 string tmp = Path.Combine(CacheDir, "levels-out");
                 if (Directory.Exists(tmp)) Directory.Delete(tmp, true);
                 try
                 {
-                    foreach (string rel in levelBuilder.BuildLevels(moves, text, pictures.Values.ToList(), collision, tmp, log))
+                    foreach (string rel in levelBuilder.BuildLevels(moves, text, pictures.Values.ToList(), collision, useAdds, tmp, log))
                     {
                         if (copies.Remove(rel))
                             r.Warnings.Add(rel + " from a pack's files is replaced by the moved props and text");

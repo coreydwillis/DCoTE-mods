@@ -241,7 +241,7 @@ namespace DCoTEMods
         /// write them from lists in the mods folder, so here they read lists in outDir instead and write there.</summary>
         public IList<string> BuildLevels(IDictionary<string, IDictionary<string, double[]>> moves, IDictionary<int, string> text,
                                          IList<TextureReplace> textures, IDictionary<string, CollisionEdit> collision,
-                                         string outDir, Action<string> log)
+                                         IDictionary<string, IList<UseAdd>> uses, string outDir, Action<string> log)
         {
             Directory.CreateDirectory(outDir);
             string before = Game.ModsOverride;
@@ -256,6 +256,7 @@ namespace DCoTEMods
                 }
                 PropMoves.SaveList(game, moves);
                 GameText.SaveList(game, text);
+                UseAdds.SaveList(game, uses ?? new Dictionary<string, IList<UseAdd>>());   // read when each level's copy is written
                 int n = GameText.WriteAll(game);
                 foreach (string level in moves.Keys)
                 {
@@ -273,7 +274,15 @@ namespace DCoTEMods
                     PropMoves.Write(game, Collision.LevelFile(game, kv.Key));
                     log($"  collision of {kv.Key}: {kv.Value.Removed.Count} triangle(s) removed, {kv.Value.Added.Count} added");
                 }
+                // added use points: the levels nothing above wrote yet
+                foreach (var kv in uses ?? new Dictionary<string, IList<UseAdd>>())
+                {
+                    string xbd = Path.Combine(game, "Resources", "Xbox", kv.Key + ".xbd");
+                    if (!moves.ContainsKey(kv.Key) && !collision.ContainsKey(kv.Key) && File.Exists(xbd)) PropMoves.Write(game, xbd);
+                    log($"  {kv.Key}: {kv.Value.Count} use point(s) added");
+                }
                 Collision.ClearEdits(game);
+                UseAdds.SaveList(game, new Dictionary<string, IList<UseAdd>>());
                 PropMoves.SaveList(game, new Dictionary<string, IDictionary<string, double[]>>());
                 GameText.SaveList(game, new Dictionary<int, string>());
                 var r = Directory.GetFiles(outDir, "*", SearchOption.AllDirectories)

@@ -19,6 +19,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using DCoTEMods.Packs;
 
 namespace DCoTEMods
 {
@@ -59,6 +60,14 @@ namespace DCoTEMods
             catch (JsonException) { throw new ToolException(f + " is not valid JSON"); }
             return r;
         }
+
+        /// <summary>The added use points as mod packs keep them (ModCommands export).</summary>
+        public static Dictionary<string, List<UseAdd>> Plain(string game) =>
+            Load(game).ToDictionary(kv => kv.Key.ToUpperInvariant(), kv => kv.Value.Select(u => new UseAdd { Name = u.Name, At = new double[] { u.At.X, u.At.Y, u.At.Z }, Script = u.Script }).ToList());
+
+        /// <summary>Writes the list from mod packs' use points (ScriptBuilder.BuildLevels).</summary>
+        public static void SaveList(string game, IDictionary<string, IList<UseAdd>> uses) =>
+            Save(game, uses.ToDictionary(kv => kv.Key, kv => kv.Value.Select(u => new Added { Name = u.Name, Script = u.Script, At = new Vector3((float)u.At[0], (float)u.At[1], (float)u.At[2]) }).ToList(), StringComparer.OrdinalIgnoreCase));
 
         private static void Save(string game, Dictionary<string, List<Added>> all)
         {

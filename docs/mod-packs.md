@@ -66,7 +66,7 @@ a pack, zip its folder; the player unzips it into their own `mods\ModPacks` fold
 
 | Field | Meaning |
 |---|---|
-| `format` | 1, or 2 when the pack adds scripts, moves props, changes text or collision, or replaces textures inside packed files. A pack with a higher number is refused by older tools. |
+| `format` | 1, or 2 when the pack adds scripts, moves props, changes text or collision, or replaces textures inside packed files, or 3 when it adds use points. A pack with a higher number is refused by older tools. |
 | `id` | The folder name. Lower case letters, digits and dashes. |
 | `name`, `version`, `author`, `description` | Shown on the launcher's Mods tab. `description` can be a string or an array of lines. |
 | `attribution` | Credits: whose work the mod uses or builds on, and their licenses. Written by the mod's author (Project Settings in Studio). Shown on the Mods tab. |
@@ -142,6 +142,19 @@ the game's triangles that go (in the order `dcotemod level collision <LEVEL> --o
 triangles the pack adds, each three corners (X, Y, Z in centimetres, Z up) and a surface type. A triangle whose
 corners moved is one removed and one added. The player's dcotemod builds the level's new collision from their own
 copy. When two packs change the same level's collision, both changes are used, with a warning.
+
+### Use points
+
+```json
+"uses": { "01_HOUSE": [ { "name": "MOD_USE_1", "at": [120, 340, 150], "script": "gamescripts\\01_house\\dcote\\UseMod.hfs" } ] }
+```
+
+Spots the player can use that the level doesn't have (`dcotemod level uses --add`, Levels > Add > Use Point Here):
+each a name (capital letters, digits and `_`, unique in the level), where it is (X, Y, Z in centimetres, Z up) and the
+script it runs, as the game names its scripts. The script itself goes in the pack as a new script. The player's
+dcotemod copies one of the level's own use points with the new place and script, so no game data is in the pack. When
+two packs add a use point of the same name to a level, the later pack's is used, with a warning. A pack with use points
+is format 3.
 
 ### Textures inside packed files
 
