@@ -227,8 +227,9 @@ mean different things in each kind.
 
 So a save point is where its node is. `dcotemod level names` lists each one as the item that draws the symbol, and
 moving that item moves the node above it too (the node that holds nothing else), so the save point goes with its
-symbol. A new save point would need a new `ELDERSIGN` record (and a name in the table) pointing at a copied symbol:
-not written yet. Two scripts also open the save menu themselves (`D_SaveMenu()`), from a use point.
+symbol. A copied symbol gets a new `ELDERSIGN` record (and a name in the table, `<NAME>_C<k>`) with the original's
+properties, key 100 renamed and key 101 set to the copy's node, appended to `DOBS` (the chunk size is the only other
+number that changes). Two scripts also open the save menu themselves (`D_SaveMenu()`), from a use point.
 
 **Light glows (`CORONA`).** 2,243 in all, named after their lamps (`LIGHT_08`, `TUNNEL_LIGHT_02`, `BLUE_LIGHT_01`).
 Key 101 is the node the glow sits on, so it says where each lamp is. Key 5 is the glow's size, key 6 how far away it

@@ -472,11 +472,14 @@ namespace DCoTEMods
             if (mine.Keys.Any(PropPieces.IsPiece))
                 PropPieces.Centers(XbdLevel.Load(game, level, true), mine, d, at);   // moved pieces: their shapes' new middles
             var copies = mine.Where(kv => IsCopy(kv.Key, out _, out _)).OrderBy(kv => kv.Key, StringComparer.Ordinal).ToList();
+            var copyIds = new Dictionary<string, Dictionary<int, int>>();   // each copy's node ids: the original's -> the copy's
             if (copies.Count > 0)
-                d = AddCopies(d, at, Chunk(File.ReadAllBytes(file), "DYNL").ToArray(), props, copies);
+                d = AddCopies(d, at, Chunk(File.ReadAllBytes(file), "DYNL").ToArray(), props, copies, copyIds);
             // the use points of moved props and room parts go with them; moved use points go where they were put
             if (mine.Keys.Any(k => RoomParts.Parse(k, out _, out _))) boxes.AddRange(RoomParts.Boxes(game, level, mine));
-            bool usesMoved = UsePoints.Apply(d, ChunkAt(d, "DOBS"), Chunk(File.ReadAllBytes(file), "DOBS").ToArray(), mine, boxes);
+            byte[] origDobs = Chunk(File.ReadAllBytes(file), "DOBS").ToArray();
+            bool usesMoved = UsePoints.Apply(d, ChunkAt(d, "DOBS"), origDobs, mine, boxes);
+            d = SavePoints.AddForCopies(d, origDobs, copyIds);   // copied Elder Signs are save points too (DOBS grows: after the same-size edits)
             return propsMoved || usesMoved ? d : null;
         }
 
@@ -500,7 +503,8 @@ namespace DCoTEMods
         /// from the same vertex buffers, in another place. The chunk's object count and size grow; nothing else in the
         /// archive points into DYNL. The other chunks (DOBS, PHYS) don't know the copy, so it is drawn but has no
         /// collision of its own and does nothing a scripted object does: experimental.</summary>
-        private static byte[] AddCopies(byte[] d, int at, byte[] orig, List<XbdObject> props, List<KeyValuePair<string, Move>> copies)
+        private static byte[] AddCopies(byte[] d, int at, byte[] orig, List<XbdObject> props, List<KeyValuePair<string, Move>> copies,
+                                        Dictionary<string, Dictionary<int, int>> copyIds)
         {
             var extra = new List<byte>();
             int added = 0;
@@ -518,7 +522,8 @@ namespace DCoTEMods
                 if (itemIndex >= 0 && item == null) continue;
                 byte[] rec = orig.AsSpan(o.StartAt, o.EndAt - o.StartAt).ToArray();
                 // a copy of one item: the rest of the prop's record shrunk to nothing about the item's middle
-                var keep = item == null ? null : Subtree(o, item).Select(n => n.Index).ToHashSet();
+                // with the nodes that only hold the item (an Elder Sign's save point, the node above its symbol)
+                var keep = item == null ? null : Subtree(o, Wrapper(o, item)).Select(n => n.Index).ToHashSet();
                 var pivot = item == null ? Pivot(o, root) : ItemPivot(o, item, Subtree(o, item));
                 var t = Turn(pivot, m);
                 var gone = Turn(pivot, new Move { Removed = true });
@@ -550,6 +555,8 @@ namespace DCoTEMods
                 foreach (var n in o.Nodes)
                     if (n.LocalAt >= 0 && ids.TryGetValue(n.Id, out int nid))
                         BitConverter.GetBytes((ushort)nid).CopyTo(rec, n.LocalAt - 4 - o.StartAt);   // u16 id, u16, then Local
+                // the nodes the copy keeps (an item copy: the item and what holds only it), for the objects on them
+                copyIds[key] = keep == null ? ids : ids.Where(kv => o.Nodes.Any(n => n.Id == kv.Key && keep.Contains(n.Index))).ToDictionary(kv => kv.Key, kv => kv.Value);
                 foreach (var s in o.Shapes)
                 {
                     if (s.MeshAt >= 0 && ids.TryGetValue(s.Mesh, out int mid))

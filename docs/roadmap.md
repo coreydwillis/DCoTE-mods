@@ -73,7 +73,7 @@
 | ✅ | A new project starts from the game as it shipped, on every screen (the Levels screen forgets the last project's level, moves and removals) |
 | ✅ | Save points: the 58 Elder Signs are named in Levels (Save Point), and moving one moves its save logic with it (the node above the symbol). See [Save points](#save-points) |
 | 🧪 | Moved save points in the game: that the player saves where the symbol now is |
-| 🛠 | New save points: a copied symbol plus a new `ELDERSIGN` record. Until then, a use point whose script calls `D_SaveMenu()` does the same job |
+| 🧪 | New save points: a copied Elder Sign gets its own `ELDERSIGN` record (`<NAME>_C<k>`) on the copy's node. Not yet seen in the game; a use point whose script calls `D_SaveMenu()` also opens the save menu |
 | ✅ | Use points: the 1,706 spots the player can use (comments on a statue or a wardrobe, buttons, notes) shown in Levels with their scripts (`dcotemod level uses`) |
 | 🧪 | Moving use points: each moves with the item or room part it stands on (a removed one's are turned off), and can be dragged on its own or turned off (`dcotemod model move <LEVEL> U<n>`). Not yet seen in the game |
 | 🧪 | Adding use points (Add > Use Point Here, `dcotemod level uses <LEVEL> --add`): a copy of one of the level's own use point records with a new name, place and script, so a new prop can have its own comment or action. Written and read back; not yet seen in the game, and mod packs don't carry them yet. See [Use points](#use-points-and-comments) |
@@ -127,7 +127,7 @@ The level geometry itself (rooms, walls, floors) is in `Backgrounds\<LEVEL>\NifE
 |---|---|---|---|
 | Animations (play them in the Models screen, export them) | ❓ | Hard: the keys are not found yet | Follow the pairs at the end of each `CHAR` character into `RESL` |
 | Moving props in a level | ✅ | Built and seen in the game: `dcotemod model move`, and the Levels screen's handles (move, turn, scale) | Check that a prop moved into another room is drawn there |
-| Save points | ✅ | Found (`ELDERSIGN` in `DOBS`) and moved with their symbol | Write a new `ELDERSIGN` record for a copied symbol |
+| Save points | ✅ | Found (`ELDERSIGN` in `DOBS`) and moved with their symbol | A copied symbol gets its own `ELDERSIGN` record (🧪, to check in the game) |
 | Use points (things the player can use) | 🧪 | Read, shown, moved (with what they stand on, or on their own), turned off and added | Check in game; carry added ones in mod packs |
 | Copying room parts | 🛠 | Needs geometry written into `NifExport.naf` | Write a copied shape and its vertex bank |
 | Cameras: placing and animating | 🛠 | Possible with scripts today | A camera marker and a path editor in Levels that write the script calls |
@@ -270,9 +270,10 @@ script (`D_SaveMenu()`), from a use point. So:
 
 - **Moving a save point** is moving its symbol: Levels lists each as a Save Point, and the move takes the node
   above the symbol along (done; to check in the game).
-- **A new save point** needs the symbol copied (Add > Object from This Level Here does that) and a new
-  `ELDERSIGN` record pointing at the copy's node, with a name in the table and a place name (a new text line). That
-  changes the size of `DOBS`, which nothing else points into, so it looks possible.
+- **A new save point** is a copied symbol (Add > Object from This Level Here, or `model move C<n>.<i>-<k>`): the
+  level's copy gets a new `ELDERSIGN` record, `<NAME>_C<k>`, with the original's properties and the copy's node, and
+  a name in the table (`DOBS` grows; nothing else points into it). `level names` lists it. Written; to check in the
+  game that it saves there and the save list names it.
 - **Today**, a use point (or an added script with a trigger) that calls `D_SaveMenu()` opens the save menu anywhere.
 
 ### Use points and comments
@@ -374,7 +375,7 @@ In order of what it unlocks for mods:
    prop copies (the crash some copies caused should be gone now that each copy gets its own node ids), collision
    shapes and cut openings, text and texture edits.
 2. **Use points in the game**: moved, turned off and added ones (built), so new props can be used, commented on or used to save (with `D_SaveMenu()`).
-3. **New save points** (a new `ELDERSIGN` record for a copied symbol).
+3. **New save points in the game**: that a copied Elder Sign saves there (built).
 4. **Lighting stage 1 and 2**: contact shadows for moved props, then point lights at the lamps' glows fitted to the bake.
 5. **Animations**: follow the `CHAR` pairs into `RESL`, then play them in Models.
 6. **Cameras**: camera markers and paths in Levels, written as script calls.

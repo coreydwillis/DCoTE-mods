@@ -132,128 +132,54 @@ namespace DCoTEMods
             return true;
         }
 
-        private static HashSet<string> TableNames(byte[] dobs)
-        {
-            var r = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            int n = BitConverter.ToInt32(dobs, 4);
-            for (int k = 0; k < n; k++)
-            {
-                int o = 8 + k * 260, z = Array.IndexOf(dobs, (byte)0, o, 256);
-                r.Add(Encoding.Latin1.GetString(dobs, o, z >= 0 ? z - o : 256));
-            }
-            return r;
-        }
+        private static HashSet<string> TableNames(byte[] dobs) => DobsAppend.Names(dobs);
 
         /// <summary>Where the first use point record (kind 22, with a place and an event 1 script at the top level)
         /// starts in DOBS, or -1.</summary>
         private static int Template(byte[] dobs)
         {
-            foreach (var (at, kind, end) in Records(dobs))
-                if (kind == 22 && Props(dobs, at, end).Any(p => p.Key == 1 && p.Type == 0) && Props(dobs, at, end).Any(p => p.Key == 0 && p.Type == 5 && p.Size == 20))
-                    return at;
+            foreach (var r in DobsAppend.Records(dobs))
+            {
+                if (r.Kind != 22) continue;
+                var props = DobsAppend.Props(dobs, r.At, r.End);
+                if (props.Any(p => p.Key == 1 && p.Type == 0) && props.Any(p => p.Key == 0 && p.Type == 5 && p.Size == 20)) return r.At;
+            }
             return -1;
         }
 
-        private static IEnumerable<(int At, int Kind, int End)> Records(byte[] dobs)
-        {
-            int names = BitConverter.ToInt32(dobs, 4), q = 8 + names * 260 + 4;
-            int count = BitConverter.ToUInt16(dobs, q);
-            q += 2;
-            for (int i = 0; i < count && q + 14 <= dobs.Length; i++)
-            {
-                int end = q + 12 + BitConverter.ToInt32(dobs, q + 8);
-                if (end > dobs.Length) yield break;
-                yield return (q, BitConverter.ToInt32(dobs, q), end);
-                q = end;
-            }
-        }
-
-        private static List<(int At, int Size, int Key, int Type)> Props(byte[] dobs, int rec, int end)
-        {
-            var r = new List<(int, int, int, int)>();
-            int n = BitConverter.ToUInt16(dobs, rec + 12), p = rec + 14;
-            for (int i = 0; i < n && p + 12 <= end; i++)
-            {
-                int ps = BitConverter.ToInt32(dobs, p);
-                if (ps < 8 || p + 4 + ps > end) break;
-                r.Add((p, ps, BitConverter.ToInt32(dobs, p + 4), BitConverter.ToInt32(dobs, p + 8)));
-                p += 4 + ps;
-            }
-            return r;
-        }
-
         /// <summary>The level's archive d with its added use points in DOBS, or null when it has none (or can't take
-        /// them). Run after every same-size edit: DOBS changes size here.</summary>
+        /// them): each a copy of the level's first use point record with the new place and script.</summary>
         public static byte[] Apply(string game, string level, byte[] d)
         {
             if (!Load(game).TryGetValue(level, out var mine) || mine.Count == 0) return null;
             int at = PropMoves.ChunkAt(d, "DOBS");
             if (at < 0) return null;
-            int size = BitConverter.ToInt32(d, at - 4);
-            byte[] dobs = d.AsSpan(at, size).ToArray();
+            byte[] dobs = d.AsSpan(at, BitConverter.ToInt32(d, at - 4)).ToArray();
             int tpl = Template(dobs);
             if (tpl < 0) return null;
             int tplEnd = tpl + 12 + BitConverter.ToInt32(dobs, tpl + 8);
-            int names = BitConverter.ToInt32(dobs, 4), table = 8 + names * 260;
-            int nextId = 0;
-            for (int k = 0; k < names; k++) nextId = Math.Max(nextId, BitConverter.ToInt32(dobs, 8 + k * 260 + 256) + 1);
-            var newNames = new List<byte>();
-            var newRecs = new List<byte>();
+            var objects = new List<DobsAppend.NewObject>();
             foreach (var u in mine)
             {
-                int id = nextId++;
-                var entry = new byte[260];
-                Encoding.ASCII.GetBytes(u.Name).CopyTo(entry, 0);
-                BitConverter.GetBytes(id).CopyTo(entry, 256);
-                newNames.AddRange(entry);
-                // the template's properties, with the new place and script
-                var body = new List<byte>();
-                var props = Props(dobs, tpl, tplEnd);
+                var o = new DobsAppend.NewObject { Name = u.Name, Kind = 22 };
                 bool placed = false;
-                foreach (var (p, ps, key, type) in props)
+                foreach (var (p, ps, key, type) in DobsAppend.Props(dobs, tpl, tplEnd))
                 {
                     if (key == 0 && type == 5 && ps == 20 && !placed)
                     {
-                        body.AddRange(dobs.AsSpan(p, 12).ToArray());
-                        body.AddRange(BitConverter.GetBytes(u.At.X));
-                        body.AddRange(BitConverter.GetBytes(u.At.Y));
-                        body.AddRange(BitConverter.GetBytes(u.At.Z));
+                        var v = dobs.AsSpan(p, 24).ToArray();
+                        BitConverter.GetBytes(u.At.X).CopyTo(v, 12);
+                        BitConverter.GetBytes(u.At.Y).CopyTo(v, 16);
+                        BitConverter.GetBytes(u.At.Z).CopyTo(v, 20);
+                        o.Props.Add(v);
                         placed = true;
                     }
-                    else if (key == 1 && type == 0)
-                    {
-                        byte[] path = Encoding.ASCII.GetBytes(u.Script);
-                        body.AddRange(BitConverter.GetBytes(10 + path.Length));
-                        body.AddRange(BitConverter.GetBytes(1));
-                        body.AddRange(BitConverter.GetBytes(0));
-                        body.AddRange(BitConverter.GetBytes((ushort)path.Length));
-                        body.AddRange(path);
-                    }
-                    else body.AddRange(dobs.AsSpan(p, 4 + ps).ToArray());
+                    else if (key == 1 && type == 0) o.Props.Add(DobsAppend.Text(1, u.Script));
+                    else o.Props.Add(dobs.AsSpan(p, 4 + ps).ToArray());
                 }
-                newRecs.AddRange(BitConverter.GetBytes(22));
-                newRecs.AddRange(BitConverter.GetBytes(id));
-                newRecs.AddRange(BitConverter.GetBytes(2 + body.Count));
-                newRecs.AddRange(BitConverter.GetBytes((ushort)props.Count));
-                newRecs.AddRange(body);
+                objects.Add(o);
             }
-            // version, count, table + new names, record size, record count, records + new records
-            var o = new List<byte>(dobs.Length + newNames.Count + newRecs.Count);
-            o.AddRange(dobs.AsSpan(0, 4).ToArray());
-            o.AddRange(BitConverter.GetBytes(names + mine.Count));
-            o.AddRange(dobs.AsSpan(8, table - 8).ToArray());
-            o.AddRange(newNames);
-            o.AddRange(BitConverter.GetBytes(BitConverter.ToInt32(dobs, table) + newRecs.Count));
-            o.AddRange(BitConverter.GetBytes((ushort)(BitConverter.ToUInt16(dobs, table + 4) + mine.Count)));
-            o.AddRange(dobs.AsSpan(table + 6).ToArray());
-            o.AddRange(newRecs);
-            byte[] grown = o.ToArray();
-            var r = new byte[d.Length - size + grown.Length];
-            Array.Copy(d, 0, r, 0, at);
-            BitConverter.GetBytes(grown.Length).CopyTo(r, at - 4);
-            grown.CopyTo(r, at);
-            Array.Copy(d, at + size, r, at + grown.Length, d.Length - at - size);
-            return r;
+            return DobsAppend.Append(d, objects);
         }
     }
 }

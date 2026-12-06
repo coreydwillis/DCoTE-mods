@@ -246,8 +246,9 @@ ids, and a line you recorded or wrote works too). Drag its marker to place it; *
 packs don't carry added use points yet.
 
 **Save points.** The Elder Signs the player saves at are listed as **Save Point** items. Moving one moves the save
-point with its symbol (the game keeps the save at the node above the symbol, which moves too). Adding a new save
-point is not possible yet.
+point with its symbol (the game keeps the save at the node above the symbol, which moves too). A copy of an Elder
+Sign (Add > Object from This Level Here) is a new save point: the level gets a save point record for the copy, named
+after the one it was copied from with `_C<k>` added, so the save list names it the same way. Not seen in the game yet.
 
 ### Explore mode
 
