@@ -7,7 +7,8 @@
 // room. dcotemod model move takes these ids like a prop's; the moves are kept in the same list
 // (<game>\mods\.dcotemod-moves.json) and written into copies of the level's NifExport.pc.naf (the vertices) and
 // NifExport.naf (each tri-shape's bounding sphere, which the game culls by) in the mods folder. The collision mesh
-// (the PHYS chunk of the level's .xbd) and the baked lighting stay where they were.
+// (the PHYS chunk of the level's .xbd) stays where it was. The baked lighting under moved props and parts is shaded
+// again in the same copy (ContactShadows.cs).
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -200,6 +201,8 @@ namespace DCoTEMods
                 Array.Copy(orig, vb.Offset, data, vb.Offset, vb.Count * vb.Stride);   // the vertices start from the game's
             byte[] scene = File.ReadAllBytes(sceneFile);
             var touched = new HashSet<int>();
+            var prints = ContactShadows.PropFootprints(game, level, moves);
+            var movedVertices = new HashSet<(int, int)>();
             if (mine.Count > 0)
             {
                 var parts = Find(lvl);
@@ -221,6 +224,16 @@ namespace DCoTEMods
                 var roomOf = new Dictionary<(int, int), NafRoom>();
                 foreach (var s in lvl.Shapes)
                     for (int i = 0; i < s.VertexCount; i++) roomOf.TryAdd((s.VertexBuffer, s.FirstVertex + i), lvl.Rooms[s.Room]);
+                // a moved part (a barrier, a crate) lifts its old shadow and casts a new one, as a moved prop does
+                foreach (var p in parts)
+                {
+                    if (!p.Vertices.Any(turn.ContainsKey)) continue;
+                    var old = p.Vertices.Select(v => Position(lvl, orig, roomOf[v], v.Item1, v.Item2)).ToList();
+                    var t = turn[p.Vertices.First(turn.ContainsKey)];
+                    foreach (var f in new[] { ContactShadows.Make(old, true), ContactShadows.Make(old.Select(q => Vector3.Transform(q, t)), false) })
+                        if (f != null) prints.Add(f);
+                }
+                movedVertices.UnionWith(turn.Keys);
                 int clamped = 0;
                 foreach (var (v, t) in turn)
                 {
@@ -256,6 +269,10 @@ namespace DCoTEMods
                         notes.Add($"a part of room {s.Room} ({r.Name}) now reaches outside the room's box: the game may hide it when you look from another room");
                 }
             }
+            // the baked light under what moved (ContactShadows.cs); always run, so it puts the game's lightmaps back
+            var (vertices, texels, lightmaps) = ContactShadows.Apply(game, Path.GetRelativePath(game, resFile), lvl, orig, data, prints, movedVertices);
+            if (vertices + texels > 0)
+                notes.Add($"baked light: shadows moved for {prints.Count(f => !f.Lift)} moved thing(s), {vertices} vertex colour(s) and {texels} lightmap texel(s) in {lightmaps} lightmap(s) changed");
             Textures.SaveWork(game, Path.GetRelativePath(game, resFile), data, orig);
             Save(sceneMod, touched.Count > 0 ? scene : null, null);
             return notes.Distinct().ToList();
