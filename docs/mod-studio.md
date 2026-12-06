@@ -161,11 +161,20 @@ Shapes are kept in `mods\.dcotemod-collision\<LEVEL>.shapes` and added to the le
 your imported OBJ) whenever it is written, so they follow any other change. `dcotemod level collision <LEVEL>
 --shapes`, `--shape-add`, `--shape-set` and `--shape-remove` do the same from the command line.
 
+**Loose collision pieces.** With View > Collision on, the tree has a **Collision** group: the shapes you added, and
+the game's **Loose Pieces**, collision that lies on nothing the level draws (an invisible wall, a blocker across a
+street, a step of the collision's own). Each is a **Floor**, **Wall** or **Block** with its number, drawn cyan and
+see-through. Pick one in the tree or the view: drag it with the move handles (W), turn it (E), or type its move and
+turn in the Inspector; Delete takes it out, **Put Back** returns it where the game has it. Moved pieces show amber in
+the tree, removed ones red. Collision on props and room parts is not listed: it goes with them when they move. The
+changes are kept in `mods\.dcotemod-collision\<LEVEL>.pieces` and written whenever the level is (after your imported
+OBJ and moved things, before your shapes); Use the Game's Collision drops them too.
+
 **Collision follows moved props, items, pieces and room parts.** The game's collision doesn't say which thing a
 triangle belongs to, so dcotemod works it out: a triangle goes with a moved thing when every corner is within 30 cm of
 one of the thing's drawn corners (and, for a thing up to 5 m across, inside its box). It is moved the same way, and
 View > Collision shows it in its new place once the move is saved. A collision triangle far from anything drawn (an
-invisible wall, a simplified floor) is not picked up: move it yourself with the OBJ. Once you import your own
+invisible wall, a simplified floor) is not picked up: it is a loose piece, moved on its own (above). Once you import your own
 collision, it is used as it is and following stops, since it already says where everything collides; Use the Game's
 Collision turns following back on. Copies of props have no collision of their own.
 

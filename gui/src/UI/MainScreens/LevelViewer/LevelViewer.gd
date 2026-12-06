@@ -75,6 +75,9 @@ var _pending_point := {}     # show_point waiting for a level: {folder, pos (cm)
 var _collision: MeshInstance3D   # the collision points of the level (View > Collision Points)
 var _shapes := []                # the collision shapes you added: [kind, pos (cm, bottom middle), size (cm), yaw (degrees), surface]
 var _shapes_level := ""
+var _pieces := []               # the game's loose collision pieces (dcotemod level collision --pieces): dictionaries
+var _pieces_level := ""
+var _solid_row_busy := false     # a shape or piece picks its own row in the tree
 var _collision_level := ""
 var _removed_seen := {}        # ids removed when last looked: what changed is what was just removed or brought back
 var _removed_level := ""
@@ -299,7 +302,9 @@ func _build_collision() -> void:
 		world_root.add_child(_collision)
 		_collision_level = lv
 		_collision.visible = _show["collision"]
-		status_label.text = RegEx.create_from_string("  [\\d,]+ collision triangles\\.").sub(status_label.text, "") + "  %s collision triangles." % _thousands(tris))
+		status_label.text = RegEx.create_from_string("  [\\d,]+ collision triangles\\.").sub(status_label.text, "") + "  %s collision triangles." % _thousands(tris)
+		if _pieces_level != lv:
+			_load_pieces())
 
 
 ## Collision menu: the level's collision out to an OBJ, an edited OBJ back in, or the game's again.
@@ -310,10 +315,15 @@ func _on_collision_menu(id: int) -> void:
 		add_shape(SHAPES[id - 10][0], view_point_cm())
 		return
 	if id == 2:
-		Global.confirm.call("Use the game's own collision for %s again, dropping the collision you imported and the %d shape(s) you added?" % [level, _shapes.size()], "Use the Game's", func() -> void:
+		var moved := _pieces.filter(_piece_changed).size()
+		Global.confirm.call("Use the game's own collision for %s again, dropping the collision you imported, the %d shape(s) you added and the %d loose piece(s) you moved or took out?" % [level, _shapes.size(), moved], "Use the Game's", func() -> void:
 			editor._run(PackedStringArray(["level", "collision", level, "--reset"]), func(code: int, out: String) -> void:
 				_after_collision(code, out)
-				_load_shapes()))
+				_load_shapes()
+				if _show["collision"]:
+					_load_pieces()
+				else:
+					_pieces_level = ""))
 		return
 	var fd := FileDialog.new()
 	fd.access = FileDialog.ACCESS_FILESYSTEM
@@ -657,6 +667,24 @@ func _pick_marker(at: Vector2) -> bool:
 				if t < shape_t:
 					shape_t = t
 					shape = mi
+	var pn := _group_node("collisionpieces")
+	if pn and pn.is_visible_in_tree():
+		for mi: MeshInstance3D in pn.find_children("*", "MeshInstance3D", true, false):
+			if not mi.visible or mi.mesh == null:
+				continue
+			var inv := mi.global_transform.affine_inverse()
+			var local_from := inv * from
+			var local_dir := (inv.basis * dir).normalized()
+			if mi.get_aabb().grow(0.05).intersects_ray(local_from, local_dir) == null:
+				continue
+			var faces := mi.mesh.get_faces()
+			for k in range(0, faces.size() - 2, 3):
+				var hit = Geometry3D.ray_intersects_triangle(local_from, local_dir, faces[k], faces[k + 1], faces[k + 2])
+				if hit != null:
+					var t := from.distance_to(mi.global_transform * (hit as Vector3))
+					if t < shape_t:
+						shape_t = t
+						shape = mi
 	var top := _group_node("markers")
 	if top == null or not top.is_visible_in_tree():
 		if shape:
@@ -901,6 +929,9 @@ func duplicate_marker(node: Node3D) -> void:
 	if is_instance_valid(node) and (node.get_meta("marker", {}) as Dictionary).get("fixed", false):
 		Global.log_message("A use point is part of the level file: it can't be copied or moved yet.")
 		return
+	if is_instance_valid(node) and node.has_meta("piece"):
+		Global.log_message("A loose piece of the game's collision can't be copied: add a collision shape instead (Collision menu).")
+		return
 	if is_instance_valid(node) and node.has_meta("shape"):
 		var sh: Array = _shapes[int(node.get_meta("shape"))]
 		add_shape(sh[0], (sh[1] as Vector3) + Vector3(100, 0, 0), sh[2], sh[3], sh[4])
@@ -1048,6 +1079,8 @@ func _build_shapes() -> void:
 		if i == was:
 			editor.select_marker(mi)
 	top.visible = true
+	if _show["collision"]:
+		_refill_keep.call_deferred()
 
 
 ## Adds a shape of a kind (SHAPES) at a point (cm), written into the level's collision, and picks it.
@@ -1083,10 +1116,7 @@ func remove_shape(i: int) -> void:
 
 ## Picks a collision shape: the move handles, and its size and turn in the Inspector.
 func select_shape(node: Node3D) -> void:
-	editor.select("")
-	content.deselect_all()
-	editor.select_marker(node)
-	_inspect_shape(node)
+	_select_solid(node)
 
 
 func _inspect_shape(node: Node3D) -> void:
@@ -1135,6 +1165,326 @@ func _inspect_shape(node: Node3D) -> void:
 					_on_view_menu(ViewMenu.COLLISION), "View > Collision: the level's collision lines, with this shape"]]}]}, self)
 
 
+# ---- loose collision pieces (dcotemod level collision --pieces) --------------------------------------------
+
+## The game's collision on nothing the level draws (an invisible wall, a blocker, a step of the collision's own):
+## each a see-through cyan solid while View > Collision is on, listed under Collision in the tree, and moved, turned
+## or taken out like a collision shape. Collision on props and room parts goes with them and is not listed.
+func _load_pieces() -> void:
+	if level == "" or _scene == null:
+		return
+	var lv := level
+	_pieces_level = lv
+	editor._run(PackedStringArray(["level", "collision", level, "--pieces", "--tris"]), func(code: int, out: String) -> void:
+		if lv != level or _scene == null:
+			return
+		_pieces = _parse_pieces(out) if code == 0 else []
+		if code != 0:
+			Global.log_error("Reading the loose collision pieces of %s failed. See the Output panel." % lv)
+		_build_pieces()
+		_refill_keep()
+		_test_pieces.call_deferred())
+
+
+## Lines of dcotemod level collision --pieces --tris: ID, triangles, box (cm), state, surface; then a line (starting
+## with a tab) of the piece's corners where the game has them.
+static func _parse_pieces(out: String) -> Array:
+	var r := []
+	for raw in out.split("\n", false):
+		var l := raw.trim_suffix("\r")
+		if l.begins_with("\t"):
+			if r.is_empty():
+				continue
+			var f := l.strip_edges().split_floats(",")
+			var c := PackedVector3Array()
+			for k in range(0, f.size() - 2, 3):
+				c.append(Vector3(f[k], f[k + 1], f[k + 2]))
+			(r[-1] as Dictionary)["corners"] = c
+			continue
+		var t := l.split("\t")
+		if t.size() < 5 or not t[0].is_valid_int():
+			continue
+		var b := t[2].split_floats(",")
+		if b.size() != 6:
+			continue
+		var lo := Vector3(b[0], b[1], b[2])
+		var hi := Vector3(b[3], b[4], b[5])
+		var p := {"id": int(t[0]), "tris": int(t[1]), "min": lo, "max": hi, "surface": int(t[4]),
+			"pivot": Vector3((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, lo.z), "move": Vector3.ZERO, "yaw": 0.0, "removed": false,
+			"corners": PackedVector3Array()}
+		if t[3] == "removed":
+			p["removed"] = true
+		elif t[3] != "game":
+			var m := t[3].split_floats(",")
+			if m.size() >= 3:
+				p["move"] = Vector3(m[0], m[1], m[2])
+			if m.size() >= 4:
+				p["yaw"] = m[3]
+		r.append(p)
+	return r
+
+
+## What a piece looks like from its box: a floor (flat), a wall (thin) or a block.
+static func _piece_label(p: Dictionary) -> String:
+	var z: Vector3 = (p["max"] as Vector3) - (p["min"] as Vector3)
+	var kind := "Floor" if z.z < 5.0 else "Wall" if minf(z.x, z.y) < 15.0 else "Block"
+	return "%s %d" % [kind, p["id"]]
+
+
+func _build_pieces() -> void:
+	if _scene == null:
+		return
+	var old := _group_node("collisionpieces")
+	var was: int = editor.marker.get_meta("piece", -1) if editor.marker != null and is_instance_valid(editor.marker) and editor.marker.has_meta("piece") else -1
+	if was >= 0:
+		editor.select_marker(null)
+	if old:
+		old.free()
+	if _pieces.is_empty():
+		return
+	var top := Node3D.new()
+	top.name = "CollisionPieces"
+	_scene.add_child(top)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_color = Color(0.2, 0.85, 1.0, 0.2)
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	for p: Dictionary in _pieces:
+		var pivot: Vector3 = p["pivot"]
+		var verts := PackedVector3Array()
+		for c: Vector3 in p["corners"]:
+			verts.append(PropEditor.to_godot((c - pivot) / 100.0))
+		var mi := MeshInstance3D.new()
+		if verts.size() >= 3:
+			var arrays := []
+			arrays.resize(Mesh.ARRAY_MAX)
+			arrays[Mesh.ARRAY_VERTEX] = verts
+			var mesh := ArrayMesh.new()
+			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+			mi.mesh = mesh
+		mi.material_override = mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.name = "Piece %d" % p["id"]
+		top.add_child(mi)
+		mi.set_meta("piece", p["id"])
+		mi.set_meta("label", _piece_label(p))
+		var lo: Vector3 = p["min"]
+		var hi: Vector3 = p["max"]
+		mi.set_meta("box", AABB(PropEditor.to_godot(lo / 100.0), Vector3.ZERO).expand(PropEditor.to_godot(hi / 100.0)))
+		p["node"] = mi
+		_place_piece(p)
+		if p["id"] == was:
+			editor.select_marker(mi)
+	top.visible = _show["collision"]
+
+
+## A piece where its move and turn put it (hidden when taken out).
+func _place_piece(p: Dictionary) -> void:
+	var mi: MeshInstance3D = p.get("node")
+	if mi == null or not is_instance_valid(mi):
+		return
+	mi.position = PropEditor.to_godot(((p["pivot"] as Vector3) + (p["move"] as Vector3)) / 100.0)
+	mi.rotation = Vector3(0, deg_to_rad(float(p["yaw"])), 0)
+	mi.scale = Vector3.ONE
+	mi.visible = not p["removed"]
+
+
+func _piece_of(node: Node3D) -> Dictionary:
+	if node == null or not is_instance_valid(node) or not node.has_meta("piece"):
+		return {}
+	var id := int(node.get_meta("piece"))
+	for p: Dictionary in _pieces:
+		if p["id"] == id:
+			return p
+	return {}
+
+
+static func _piece_changed(p: Dictionary) -> bool:
+	return p.get("removed", false) or (p.get("move", Vector3.ZERO) as Vector3) != Vector3.ZERO or float(p.get("yaw", 0.0)) != 0.0
+
+
+## Writes a piece's move and turn (or puts it back, when it has none).
+func _write_piece(p: Dictionary) -> void:
+	var mv: Vector3 = p["move"]
+	var args := ["level", "collision", level, "--piece-set", "%d,%s,%s,%s,%s" % [p["id"], ScriptMarkers._num(mv.x), ScriptMarkers._num(mv.y), ScriptMarkers._num(mv.z), ScriptMarkers._num(p["yaw"])]]
+	if not _piece_changed(p):
+		args = ["level", "collision", level, "--piece-reset", str(p["id"])]
+	_place_piece(p)
+	_piece_done(p, PackedStringArray(args))
+
+
+func _piece_done(p: Dictionary, args: PackedStringArray) -> void:
+	editor._run(args, func(code: int, out: String) -> void:
+		_after_collision(code, out)
+		_mark_tree()
+		var mi: Node3D = p.get("node")
+		if mi != null and is_instance_valid(mi) and editor.marker == mi:
+			_inspect_piece(mi))
+
+
+## Takes a loose piece out of the level's collision (Bring Back undoes it).
+func remove_piece(id: int) -> void:
+	for p: Dictionary in _pieces:
+		if p["id"] == id:
+			p["removed"] = true
+			_place_piece(p)
+			if editor.marker == p.get("node"):
+				editor._update_gizmo()   # still picked (Bring Back), without handles: it is hidden
+				_inspect_piece(p["node"])
+			Global.log_message("Took collision piece %s out of %s. Build and start a New Game to try it." % [_piece_label(p), level])
+			_piece_done(p, PackedStringArray(["level", "collision", level, "--piece-remove", str(id)]))
+			return
+
+
+## A piece back where the game has it (and back in, when it was taken out).
+func put_back_piece(id: int) -> void:
+	for p: Dictionary in _pieces:
+		if p["id"] == id:
+			p["removed"] = false
+			p["move"] = Vector3.ZERO
+			p["yaw"] = 0.0
+			_place_piece(p)
+			if p.get("node") != null and is_instance_valid(p["node"]):
+				editor.select_marker(p["node"])
+			_piece_done(p, PackedStringArray(["level", "collision", level, "--piece-reset", str(id)]))
+			return
+
+
+func _inspect_piece(node: Node3D) -> void:
+	_level_inspected = false
+	var p := _piece_of(node)
+	if p.is_empty():
+		return
+	var mv: Vector3 = p["move"]
+	var size: Vector3 = ((p["max"] as Vector3) - (p["min"] as Vector3)) / 100.0
+	var pv: Vector3 = p["pivot"]
+	var set_axis := func(axis: int, t: String) -> void:
+		if not t.strip_edges().is_valid_float():
+			return
+		var v: Vector3 = p["move"]
+		v[axis] = snappedf(float(t) * 100.0, 1.0)
+		p["move"] = v
+		_write_piece(p)
+	var edit := not Global.explore
+	var rows := [
+		["Triangles", str(p["tris"]), "Its triangles in the game's collision"],
+		["Size (m)", "%.2f x %.2f x %.2f" % [size.x, size.y, size.z], "Its box: the game's X, Y and height"],
+		["Where (m)", "%.2f, %.2f, %.2f" % [pv.x / 100, pv.y / 100, pv.z / 100], "The middle of its bottom where the game has it: what it turns about"],
+		["Surface", str(p["surface"]), "What footsteps on it sound like (as numbered in Collision > Save Collision as OBJ)"],
+	]
+	if edit and not p["removed"]:
+		rows.append(["Moved X (m)", "%.2f" % (mv.x / 100), "How far from where the game has it, along the game's X", set_axis.bind(0)])
+		rows.append(["Moved Y (m)", "%.2f" % (mv.y / 100), "Along the game's Y", set_axis.bind(1)])
+		rows.append(["Moved Z (m)", "%.2f" % (mv.z / 100), "Up", set_axis.bind(2)])
+		rows.append(["Turn (degrees)", ScriptMarkers._num(p["yaw"]), "About the vertical, through the middle of its bottom", func(t: String) -> void:
+			if t.strip_edges().is_valid_float():
+				p["yaw"] = snappedf(wrapf(float(t), -180.0, 180.0), 0.1)
+				_write_piece(p)])
+	var state := "Taken out of the level's collision." if p["removed"] else "Moved from where the game has it." if _piece_changed(p) else "Where the game has it."
+	var sections := [{"name": "Loose Collision", "rows": rows,
+		"text": "Collision of the game's own that lies on nothing the level draws: an invisible wall, a blocker, a step. %s %s" % [state, _edit_note("Bring Back puts it in again." if p["removed"] else "Drag it with the move handles (W), turn it (E), or type the move here. Build, then start a New Game to try it.")]}]
+	if edit:
+		var buttons := []
+		if p["removed"]:
+			buttons.append(["Bring Back", put_back_piece.bind(p["id"]), "Put it back in the level's collision, where the game has it"])
+		else:
+			buttons.append(["Remove It  (Delete)", remove_piece.bind(p["id"]), "Take it out of the level's collision: nothing stops the player there any more"])
+			if _piece_changed(p):
+				buttons.append(["Put Back", put_back_piece.bind(p["id"]), "Where the game has it, unturned"])
+		sections.append({"name": "Actions", "buttons": buttons})
+	Global.inspect_info({"title": "Collision %s" % _piece_label(p), "sections": sections}, self)
+
+
+## A collision shape or loose piece picked: the handles, the Inspector and its row in the tree.
+func _select_solid(node: Node3D) -> void:
+	editor.select("")
+	editor.select_marker(node)
+	if node.has_meta("piece"):
+		_inspect_piece(node)
+	else:
+		_inspect_shape(node)
+	_solid_row_busy = true
+	var it := _row_of(node)
+	if it:
+		var pa := it.get_parent()
+		while pa:
+			pa.collapsed = false
+			pa = pa.get_parent()
+		_tree_pick(it)
+		content.scroll_to_item(it)
+	else:
+		content.deselect_all()
+	_solid_row_busy = false
+
+
+func _row_of(node: Node3D) -> TreeItem:
+	var it := content.get_root()
+	while it:
+		if it.get_metadata(0) == node:
+			return it
+		it = it.get_next_in_tree()
+	return null
+
+
+## The tree made again (the collision shapes or pieces were rebuilt), the picked shape or piece kept.
+func _refill_keep() -> void:
+	_fill_tree()
+	var m: Node3D = editor.marker
+	if m != null and is_instance_valid(m) and (m.has_meta("shape") or m.has_meta("piece")):
+		var it := _row_of(m)
+		if it:
+			content.scroll_to_item(it)
+
+
+## --piece=first|<id>: pick a loose piece once they are in; --piece-move=X,Y,Z[,TURN] (metres, degrees),
+## --piece-remove=1, --piece-back=1 (testing).
+func _test_pieces() -> void:
+	var want := Global.cmd_arg("piece")
+	if want == "" or _pieces.is_empty():
+		return
+	var p: Dictionary = _pieces[0]
+	for q: Dictionary in _pieces:
+		if str(q["id"]) == want:
+			p = q
+	var mi: Node3D = p["node"]
+	_select_solid(mi)
+	frame_selected()
+	print("test pieces: ", _pieces.size(), " loose, picked ", _piece_label(p), " row ", _row_of(mi) != null, " tree ", _tree_collision_rows())
+	var mv := Global.cmd_arg("piece-move")
+	if mv != "":
+		var d := mv.split_floats(",")
+		var from := mi.global_position
+		var to := from + PropEditor.to_godot(Vector3(d[0], d[1], d[2]))
+		mi.global_position = to
+		editor.record_marker(mi, from)
+		_on_marker_moved(mi, from, to)
+		if d.size() >= 4:
+			mi.rotation.y = deg_to_rad(d[3])
+			_on_shape_handles(mi)
+		print("test piece move: ", p["move"], " yaw ", p["yaw"])
+	if Global.cmd_arg("piece-remove") != "":
+		remove_piece(p["id"])
+		print("test piece remove: removed ", p["removed"], " visible ", mi.visible)
+	await get_tree().create_timer(4.0).timeout   # after the markers made the list again
+	_refill_keep()
+	if Global.cmd_arg("piece-back") != "":
+		await get_tree().create_timer(3.0).timeout
+		put_back_piece(p["id"])
+		print("test piece back: ", p["move"], " removed ", p["removed"])
+
+
+func _tree_collision_rows() -> String:
+	var it := content.get_root()
+	var r := []
+	while it:
+		if it.get_text(0) == "Collision":
+			for g in it.get_children():
+				r.append("%s" % g.get_text(0))
+		it = it.get_next_in_tree()
+	return ", ".join(r)
+
+
 ## Puts a moved script marker back where the game's own script has it.
 func put_back_marker(node: Node3D) -> void:
 	if not is_instance_valid(node):
@@ -1174,6 +1524,12 @@ func put_back_everything(markers := true) -> void:
 ## A collision shape turned or resized with the handles (Rotate, Scale): its turn and size from the node, the
 ## bottom kept where it was.
 func _on_shape_handles(node: Node3D) -> void:
+	if is_instance_valid(node) and node.has_meta("piece"):   # a loose piece only turns: never scaled or tilted
+		var pc := _piece_of(node)
+		if not pc.is_empty():
+			pc["yaw"] = snappedf(wrapf(rad_to_deg(node.rotation.y), -180.0, 180.0), 0.1)
+			_write_piece(pc)
+		return
 	if not is_instance_valid(node) or not node.has_meta("shape"):
 		return
 	var i: int = node.get_meta("shape")
@@ -1203,6 +1559,12 @@ func _inspect_use(p: Dictionary) -> void:
 
 func _on_marker_moved(node: Node3D, _from: Vector3, to: Vector3) -> void:
 	if not is_instance_valid(node):
+		return
+	if node.has_meta("piece"):
+		var pc := _piece_of(node)
+		if not pc.is_empty():
+			pc["move"] = (PropEditor.to_game(to) * 100.0 - (pc["pivot"] as Vector3)).snapped(Vector3.ONE)
+			_write_piece(pc)
 		return
 	if node.has_meta("shape"):
 		var i: int = node.get_meta("shape")
@@ -1857,7 +2219,7 @@ func set_tool(mode: int) -> void:
 	editor.gizmo.hover = Gizmo.Handle.NONE
 	if _tool_buttons.has(mode):
 		(_tool_buttons[mode] as Button).button_pressed = true   # unpresses the others of its group
-	editor.refresh_gizmo()
+	editor._update_gizmo()   # what the handles do depends on the tool (a loose piece has no Scale)
 
 
 func _process(_delta: float) -> void:
@@ -2145,6 +2507,8 @@ func _close_level() -> void:
 	level = ""
 	_shapes = []
 	_shapes_level = ""
+	_pieces = []
+	_pieces_level = ""
 	_collision_level = ""
 	_uses = []
 	_uses_level = ""
@@ -2444,6 +2808,9 @@ func _apply_view() -> void:
 	if _collision:
 		_collision.visible = _show["collision"]
 	if _scene:
+		var pn := _group_node("collisionpieces")
+		if pn:
+			pn.visible = _show["collision"]
 		for group in ["rooms", "objects", "markers"]:
 			var n := _group_node(group)
 			if n:
@@ -2547,6 +2914,7 @@ func _on_view_menu(id: int) -> void:
 			_show["collision"] = not _show["collision"]
 			if _show["collision"]:
 				_build_collision()
+			_refill_keep.call_deferred()   # the Collision group comes and goes with it
 		ViewMenu.FRAME:
 			frame_selected()
 			return
@@ -2676,10 +3044,56 @@ func _fill_tree() -> void:
 				_check_item(content.create_item(gi), label, node, ROOM_ICON)
 				if group == "objects":
 					add_copies.call(gi, gid)
+	_fill_collision(root, filter)
 	_filling = false
 	_mark_tree()
+	var m: Node3D = editor.marker if editor else null
+	if m != null and is_instance_valid(m) and (m.has_meta("shape") or m.has_meta("piece")):   # the picked shape or piece keeps its row
+		var it := _row_of(m)
+		if it:
+			var pa := it.get_parent()
+			while pa:
+				pa.collapsed = false
+				pa = pa.get_parent()
+			_solid_row_busy = true
+			_tree_pick(it)
+			_solid_row_busy = false
 	if editor and editor.selected != "":
 		_tree_follow.call_deferred(editor.selected)   # a list made again picks the selection again
+
+
+## While View > Collision is on: a Collision group with the shapes you added and the game's loose pieces, each picked,
+## moved and removed from its row.
+func _fill_collision(root: TreeItem, filter: String) -> void:
+	if not _show["collision"]:
+		return
+	var moved_only := _moved_only != null and _moved_only.button_pressed
+	var groups := [[_group_node("collisionshapes"), "Added Shapes", "The collision boxes, cylinders, ramps, panels and openings you added (Collision menu)"],
+		[_group_node("collisionpieces"), "Loose Pieces", "The game's collision that lies on no prop or room part: invisible walls, blockers, steps. Move, turn or remove them"]]
+	var ci: TreeItem = null
+	for g: Array in groups:
+		var gn: Node3D = g[0]
+		if gn == null:
+			continue
+		var kids := gn.get_children().filter(func(c: Node) -> bool:
+			return c is Node3D and (filter == "" or _label(c).to_lower().contains(filter)) \
+				and (not moved_only or c.has_meta("shape") or _piece_changed(_piece_of(c))))
+		if kids.is_empty():
+			continue
+		if ci == null:
+			ci = content.create_item(root)
+			ci.set_text(0, "Collision")
+			ci.set_icon(0, FOLDER_ICON)
+			ci.set_tooltip_text(0, "What the player walks on and bumps into (View > Collision): the shapes you added and the game's loose pieces")
+		var gi := content.create_item(ci)
+		_check_item(gi, "%s  · %d" % [g[1], kids.size()], gn, FOLDER_ICON)
+		gi.set_tooltip_text(0, g[2])
+		for c: Node3D in kids:
+			var it := content.create_item(gi)
+			_check_item(it, _label(c), c, OBJECT_ICON)
+			if c.has_meta("piece") and _piece_of(c).get("removed", false):
+				it.set_editable(1, false)   # taken out: Bring Back in the Inspector shows it again
+		gi.collapsed = filter == "" and not moved_only and kids.size() > 40
 
 
 ## Moved props and script markers in amber, copies in green, removed things in red, with what changed in the tooltip.
@@ -2705,6 +3119,14 @@ func _mark_tree() -> void:
 				var m := editor.move_of(id)
 				tip = "Moved %.2f, %.2f, %.2f m, turned %d°, tilted %d°, rolled %d°, scale %.2f\n" % [m[0], m[1], m[2], int(m[3]), int(m[5]), int(m[6]), m[4]] + tip
 			it.set_tooltip_text(0, tip)
+		elif node is Node3D and is_instance_valid(node) and (node as Node3D).has_meta("piece"):
+			var pc := _piece_of(node)
+			var st := "" if pc.is_empty() else "removed" if pc["removed"] else "changed" if _piece_changed(pc) else ""
+			Global.mark_state(it, st)
+			it.set_tooltip_text(0, {"removed": "Taken out of the level's collision (Bring Back in the Inspector)", "changed": "Moved from where the game has it (Put Back in the Inspector)"}.get(st, "The game's own collision, on nothing the level draws") + "\nDouble-click to frame it. Click it to move it")
+		elif node is Node3D and is_instance_valid(node) and (node as Node3D).has_meta("shape"):
+			Global.mark_state(it, "new")
+			it.set_tooltip_text(0, "A collision shape you added\nDouble-click to frame it. Click it to move it")
 		elif node is Node3D and (node as Node3D).has_meta("marker"):
 			var p: Dictionary = node.get_meta("marker")
 			Global.mark_state(it, "changed" if p.has("orig") else "new" if p.get("yours", false) else "")
@@ -2790,6 +3212,11 @@ func _on_item_selected() -> void:
 			node = it.get_metadata(0)
 	if node == null:
 		return
+	if is_instance_valid(node) and (node.has_meta("shape") or node.has_meta("piece")):
+		if not _filling and not _solid_row_busy and editor:
+			_select_solid(node)
+		overlay.text = _label(node)
+		return
 	if not _filling and editor:
 		editor.select(String(node.get_meta("prop_id", "")) if node.has_meta("prop_id") else "")
 	if node.has_meta("marker"):
@@ -2837,6 +3264,8 @@ func frame_selected() -> void:
 
 
 func _bounds(node: Node3D) -> AABB:
+	if node.has_meta("box") and not node.is_visible_in_tree():   # a loose piece taken out: where the game has it
+		return node.get_meta("box")
 	var box := AABB()
 	var first := true
 	for m in [node] + node.find_children("*", "MeshInstance3D", true, false):

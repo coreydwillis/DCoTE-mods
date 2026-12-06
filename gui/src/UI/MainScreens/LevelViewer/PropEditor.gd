@@ -922,9 +922,10 @@ func _update_gizmo() -> void:
 	gizmo.visible = node != null and node.is_visible_in_tree() \
 		and not (node == marker and (marker.get_meta("marker", {}) as Dictionary).get("fixed", false))   # a use point stays put
 	var shape := marker != null and is_instance_valid(marker) and marker.has_meta("shape")
-	gizmo.move_only = marker != null and not shape
+	var piece := marker != null and is_instance_valid(marker) and marker.has_meta("piece")   # a loose collision piece: moves and turns
+	gizmo.move_only = marker != null and not shape and not (piece and gizmo.mode != Gizmo.Mode.SCALE)
 	gizmo.axis_scale = shape
-	gizmo.turn_only = shape
+	gizmo.turn_only = shape or piece
 	if not gizmo.visible:
 		return
 	gizmo.global_position = node.global_position
@@ -1053,6 +1054,9 @@ func handle_input(event: InputEvent) -> bool:
 			else:
 				duplicate_selected()
 			return true
+		if k.keycode == KEY_DELETE and marker != null and is_instance_valid(marker) and marker.has_meta("piece"):
+			viewer.call("remove_piece", int(marker.get_meta("piece")))
+			return true
 		if k.keycode == KEY_DELETE and marker != null and is_instance_valid(marker) and marker.has_meta("shape"):
 			viewer.call("remove_shape", int(marker.get_meta("shape")))
 			return true
@@ -1079,7 +1083,7 @@ func _start_drag(h: int, at: Vector2) -> void:
 	var node := _target()
 	if marker != null:
 		_drag = {"marker": marker, "id": "", "handle": h, "o": node.global_position, "at": at,
-			"mode": gizmo.mode if marker.has_meta("shape") else Gizmo.Mode.MOVE, "rot0": node.rotation.y, "scale0": node.scale}
+			"mode": gizmo.mode if marker.has_meta("shape") or (marker.has_meta("piece") and gizmo.mode == Gizmo.Mode.ROTATE) else Gizmo.Mode.MOVE, "rot0": node.rotation.y, "scale0": node.scale}
 	else:
 		_drag = {"id": selected, "handle": h, "m0": move_of(selected), "o": node.global_position, "at": at,
 			"parent": (node.get_parent() as Node3D).global_transform.basis.inverse(), "others": {}}

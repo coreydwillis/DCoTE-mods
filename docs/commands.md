@@ -122,7 +122,9 @@ holds the game's art: keep it on your own PC and don't share it.
 | `dcotemod level collision <LEVEL> [--points]` | What the level's collision chunk (`PHYS`) holds: counts, bounds and surfaces; `--points` prints every collision vertex, X,Y,Z in metres |
 | `dcotemod level collision <LEVEL> --obj <file> [--game-only]` | The collision triangles as a Wavefront OBJ, in metres, Z up, one material per surface (`surface_19`). Yours when you imported some, unless `--game-only`. `--obj -` prints it |
 | `dcotemod level collision <LEVEL> --import <file>` | Your collision for the level from an OBJ (edited in Blender, say), written into the level's copy in the mods folder with its moved props and text. Moving corners keeps the game's tree; adding or removing triangles builds a new one (experimental) |
-| `dcotemod level collision <LEVEL> --reset` | The game's own collision again |
+| `dcotemod level collision <LEVEL> --reset` | The game's own collision again (no shapes, no moved pieces) |
+| `dcotemod level collision <LEVEL> --pieces [--tris]` | The loose pieces of the game's collision (on no prop, item or room part): `ID`, triangles, box in cm (min x,y,z, max x,y,z), state (`game`, `removed` or `DX,DY,DZ,YAW`) and surface, tab separated. `--tris` adds a line of each piece's corners (cm) |
+| `dcotemod level collision <LEVEL> --piece-set ID,DX,DY,DZ[,YAW]` / `--piece-remove ID` / `--piece-reset ID\|all` | Move and turn a loose piece (cm, degrees about the middle of its bottom), take it out, or put it back |
 
 Without collision of your own, a level's collision follows its moved props, items, pieces and room parts: the
 triangles whose corners lie on a moved thing's drawn corners move with it. `dcotemod level collision <LEVEL>` says how
