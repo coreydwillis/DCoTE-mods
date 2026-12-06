@@ -32,6 +32,44 @@ namespace DCoTEMods
                 lib.Tool = self;
         }
 
+        /// <summary>What mod packs left in the mods folder, checked before the Studio installs a project or replaces a
+        /// sound. The game reads the mods folder before its own files, so a pack's copy wins over the project's change:
+        /// with no pack turned on, the files a pack put there (listed in .modpacks.txt) are removed, except those the
+        /// project's own install wrote since; with packs on, each pack file that hides one of the project's replaced
+        /// sounds is named. Returns the number of files removed.</summary>
+        public static int CheckPackFiles(string game, Action<string> log)
+        {
+            var lib = new ModLibrary(game);
+            string manifest = Path.Combine(lib.Overlay, ModLibrary.Manifest);
+            if (!File.Exists(manifest)) return 0;
+            var listed = File.ReadAllLines(manifest).Select(l => l.Trim().Replace('/', '\\')).Where(l => l.Length > 0 && !l.Contains("..")).ToList();
+            if (lib.EnabledPacks().Count > 0)
+            {
+                var replaced = new HashSet<string>(Sounds.Replaced(game), StringComparer.OrdinalIgnoreCase);
+                foreach (string rel in listed)
+                    if (rel.StartsWith("Pc Sound\\", StringComparison.OrdinalIgnoreCase) && replaced.Contains(rel.Substring(9)))
+                        log($"warning: a mod pack that is on puts mods\\{rel} in the game, and the game plays it instead of the sound this project replaced. Turn the pack off (Mods in the HD Patch launcher) to hear yours.");
+                return 0;
+            }
+            string installedList = Game.InstalledList(game);
+            var ours = new HashSet<string>(File.Exists(installedList) ? File.ReadAllLines(installedList).Select(l => l.Trim().Replace('/', '\\')) : Array.Empty<string>(), StringComparer.OrdinalIgnoreCase);
+            int n = 0;
+            foreach (string rel in listed)
+            {
+                if (ours.Contains(rel)) continue;
+                string f = Path.Combine(lib.Overlay, rel);
+                if (!File.Exists(f)) continue;
+                File.Delete(f);
+                n++;
+                for (string d = Path.GetDirectoryName(f); d != null && d.Length > lib.Overlay.Length && Directory.Exists(d) && !Directory.EnumerateFileSystemEntries(d).Any(); d = Path.GetDirectoryName(d))
+                    Directory.Delete(d);
+            }
+            File.Delete(manifest);
+            if (n > 0)
+                log($"Removed {n} file(s) that mod packs, all turned off now, had left in the mods folder: the game read them before this project's changes (scripts, sounds).");
+            return n;
+        }
+
         public static int Mods(Options opts)
         {
             string sub = opts.Positional.Count > 0 ? opts.Positional[0] : "list";

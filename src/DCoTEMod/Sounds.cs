@@ -167,6 +167,9 @@ namespace DCoTEMods
                     File.Delete(temp);
             }
             Console.WriteLine($"replaced {rel}  (original kept in Pc Sound\\{BackupFolder}\\{rel})");
+            ModCommands.CheckPackFiles(game, Console.WriteLine);   // a turned-off pack's copy would be played instead
+            if (File.Exists(Path.Combine(Game.ModsDir(game), "Pc Sound", rel)))
+                Console.WriteLine($"warning: mods\\Pc Sound\\{rel} is in the game too (a mod pack's, or put there by hand): the game plays that file, not this one. Remove it to hear yours.");
             return 0;
         }
 

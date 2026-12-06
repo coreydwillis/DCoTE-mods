@@ -223,6 +223,7 @@ namespace DCoTEMods
                 throw new ToolException("nothing built - run 'dcotemod build' first.");
             if (!DCoTEMods.Game.HasModsHook(game))
                 return InstallIntoScripts(game, built);
+            ModCommands.CheckPackFiles(game, Console.WriteLine);   // a turned-off pack's files would hide the project's
 
             // a game folder from an older install: put its own bundles back first
             string scripts = DCoTEMods.Game.ScriptsDir(game);
