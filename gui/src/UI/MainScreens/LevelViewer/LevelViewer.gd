@@ -688,6 +688,9 @@ func _make_markers(points: Array) -> void:
 					pick = mk
 		if pick:
 			select_marker_node(pick)
+		if Global.cmd_arg("test-add") != "":
+			var mp: Dictionary = pick.get_meta("marker", {}) if pick else {}
+			print("test add picked: ", mp.get("kind", "none"), " ", mp.get("who", ""), " ", mp.get("sources", []), " of ", want_src)
 	status_label.text = RegEx.create_from_string("  \\d+ script markers\\.").sub(status_label.text, "") + ("" if Global.explore else "  %d script markers." % shown)
 	var want := Global.cmd_arg("marker")   # --marker=<kind>: pick the first marker of that kind (testing)
 	if want != "" and kinds.has(want) and (kinds[want] as Node3D).get_child_count() > 0:
