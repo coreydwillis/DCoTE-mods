@@ -42,7 +42,7 @@ namespace DCoTEMods
             var lib = new ModLibrary(game);
             string manifest = Path.Combine(lib.Overlay, ModLibrary.Manifest);
             if (!File.Exists(manifest)) return 0;
-            var listed = File.ReadAllLines(manifest).Select(l => l.Trim().Replace('/', '\\')).Where(l => l.Length > 0 && !l.Contains("..")).ToList();
+            var listed = File.ReadAllLines(manifest).Select(l => l.Trim().Replace('/', '\\')).Where(l => l.Length > 0 && ModPack.SafeRelative(l)).ToList();
             if (lib.EnabledPacks().Count > 0)
             {
                 var replaced = new HashSet<string>(Sounds.Replaced(game), StringComparer.OrdinalIgnoreCase);

@@ -187,6 +187,12 @@ Everything under the pack's `files\` folder replaces the game file at the same p
 `files\Pc Sound\SFX\05016.ogg` replaces `<game>\Pc Sound\SFX\05016.ogg`. Studio puts your replaced sounds here. If two
 packs bring the same file, the one lower in the list wins, and a warning says so.
 
+A pack carries game data only. Programs (`.exe`, `.dll`, `.asi`, scripts for Windows and the like), anything under
+`files\Engine\` (where the game and the hook that reads the mods folder live) and names starting with a dot (the lists
+dcotemod keeps) are left out when packs are applied, with a warning. Paths a pack names (scripts, levels, textures,
+pictures) must stay inside the pack or the game folder: a pack whose `modpack.json` names one with `..`, a drive or
+a full path is refused when it is imported or loaded.
+
 ## Turning packs on and off
 
 `mods\ModPacks\modpacks.json` holds which packs are on and their order:

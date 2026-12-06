@@ -216,6 +216,8 @@ namespace DCoTEMods.Packs
                 var sp = new ScriptPatch { File = NormalizeScript(MiniJson.Str(d, "file", "")), New = MiniJson.Bool(d, "new") };
                 if (sp.File.Length == 0)
                     throw new ModPackException(file + ": a script entry has no \"file\"");
+                if (!SafeRelative(sp.File) || !sp.File.EndsWith(".hfs", StringComparison.OrdinalIgnoreCase))
+                    throw new ModPackException(file + ": script \"" + sp.File + "\" is not a level script path (like 01_HOUSE/x.hfs)");
                 foreach (object eo in MiniJson.List(d, "edits"))
                 {
                     var ed = eo as Dictionary<string, object>;
@@ -233,6 +235,8 @@ namespace DCoTEMods.Packs
                 {
                     var props = lv.Value as Dictionary<string, object>;
                     if (props == null) continue;
+                    if (!SafeName(lv.Key))
+                        throw new ModPackException(file + ": \"" + lv.Key + "\" is not a level name");
                     var m = new Dictionary<string, double[]>(StringComparer.Ordinal);
                     foreach (var kv in props)
                     {
@@ -258,6 +262,7 @@ namespace DCoTEMods.Packs
                 {
                     var d = kv.Value as Dictionary<string, object>;
                     if (d == null) throw new ModPackException(file + ": collision " + kv.Key + " needs \"removed\" and \"added\"");
+                    if (!SafeName(kv.Key)) throw new ModPackException(file + ": collision \"" + kv.Key + "\" is not a level name");
                     var e = new CollisionEdit();
                     foreach (object x in MiniJson.List(d, "removed"))
                     {
@@ -280,7 +285,7 @@ namespace DCoTEMods.Packs
                 string tf = MiniJson.Str(d, "file", "").Replace('/', '\\').Trim('\\');
                 string img = MiniJson.Str(d, "image", "").Replace('/', '\\').Trim('\\');
                 int tid = MiniJson.Int(d, "id", -1);
-                if (tf.Length == 0 || img.Length == 0 || tid < 0 || img.Contains(".."))
+                if (tf.Length == 0 || img.Length == 0 || tid < 0 || !SafeRelative(img) || !SafeRelative(tf))
                     throw new ModPackException(file + ": a texture entry needs \"file\", \"id\" and \"image\" (a picture in the pack)");
                 p.Textures.Add(new TextureReplace { File = tf, Id = tid, Image = System.IO.Path.Combine(p.Folder, img) });
             }
@@ -404,6 +409,35 @@ namespace DCoTEMods.Packs
             rel = rel.Replace('\\', '/').TrimStart('/');
             if (rel.StartsWith("src/", StringComparison.OrdinalIgnoreCase)) rel = rel.Substring(4);
             return rel;
+        }
+
+        /// <summary>Whether a path a pack names stays inside the folder it is used in: relative, with no ".." part, no
+        /// drive and no stream (":"). A pack is someone else's file: what it names becomes a path we write to.</summary>
+        public static bool SafeRelative(string rel)
+        {
+            if (string.IsNullOrWhiteSpace(rel) || rel.IndexOf(':') >= 0 || rel.IndexOf('\0') >= 0) return false;
+            string r = rel.Replace('/', '\\');
+            if (r.StartsWith("\\") || System.IO.Path.IsPathRooted(r)) return false;
+            return !r.Split('\\').Any(part => part == ".." || part.Trim().Trim('.').Length == 0 && part.Length > 0);
+        }
+
+        static readonly string[] CodeExtensions = { ".exe", ".dll", ".asi", ".com", ".scr", ".cmd", ".ps1", ".psm1", ".vbs", ".vbe",
+            ".js", ".jse", ".wsf", ".wsh", ".msi", ".msp", ".sys", ".drv", ".ocx", ".cpl", ".lnk", ".url", ".reg", ".hta", ".jar", ".pif" };
+
+        /// <summary>Whether a file in a pack's files\ may go in the mods folder: game data only. Programs, and anything
+        /// in Engine\ (where the game and the hook that reads the mods folder live), would run when the game starts.</summary>
+        public static bool DataFile(string rel)
+        {
+            string r = rel.Replace('/', '\\');
+            if (!SafeRelative(r) || r.StartsWith("Engine\\", StringComparison.OrdinalIgnoreCase) || r.StartsWith(".")) return false;   // ".": the lists dcotemod keeps (what to reset)
+            string ext = System.IO.Path.GetExtension(r);
+            return !CodeExtensions.Any(e => string.Equals(e, ext, StringComparison.OrdinalIgnoreCase));
+        }
+
+        /// <summary>Whether a level name a pack uses is one: letters, digits, "_" and "-" only.</summary>
+        public static bool SafeName(string name)
+        {
+            return !string.IsNullOrEmpty(name) && name.Length <= 64 && name.All(c => char.IsLetterOrDigit(c) && c < 128 || c == '_' || c == '-');
         }
 
         /// <summary>A folder-safe id from a name: lower case letters, digits and dashes.</summary>
@@ -689,7 +723,7 @@ namespace DCoTEMods.Packs
             foreach (string line in File.ReadAllLines(manifest))
             {
                 string rel = line.Trim();
-                if (rel.Length == 0 || rel.Contains("..")) continue;
+                if (rel.Length == 0 || !ModPack.SafeRelative(rel)) continue;
                 string f = Path.Combine(Overlay, rel);
                 if (File.Exists(f)) { File.Delete(f); n++; }
                 for (string d = Path.GetDirectoryName(f); d != null && d.Length > Overlay.Length; d = Path.GetDirectoryName(d))
@@ -719,6 +753,11 @@ namespace DCoTEMods.Packs
             foreach (var p in EnabledPacks())
                 foreach (string rel in p.OverrideFiles())
                 {
+                    if (!ModPack.DataFile(rel))
+                    {
+                        r.Warnings.Add(p.Name + ": " + rel + " was left out (a pack carries game data, not programs)");
+                        continue;
+                    }
                     string prev;
                     if (owner.TryGetValue(rel, out prev))
                         r.Warnings.Add(p.Name + " replaces " + rel + " from " + prev);

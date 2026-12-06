@@ -238,7 +238,7 @@ namespace DCoTEMods
             void Add(string rel)
             {
                 rel = rel.Trim().Replace('/', '\\');
-                if (rel.Length > 0 && !rel.Contains("..") && File.Exists(Path.Combine(mods, rel)) && seen.Add(rel)) owned.Add(rel);
+                if (rel.Length > 0 && Packs.ModPack.SafeRelative(rel) && File.Exists(Path.Combine(mods, rel)) && seen.Add(rel)) owned.Add(rel);
             }
             // packs' files: never ours, unless install wrote them after (the installed list says so)
             string manifest = Path.Combine(mods, ".modpacks.txt");

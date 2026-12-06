@@ -59,7 +59,7 @@ namespace DCoTEMods
                 s = s.Substring(0, s.Length - 4);
             if (!s.EndsWith(".ogg", StringComparison.OrdinalIgnoreCase))
                 s += ".ogg";
-            if (s.StartsWith(BackupFolder, StringComparison.OrdinalIgnoreCase) || s.Contains(".."))
+            if (s.StartsWith(BackupFolder, StringComparison.OrdinalIgnoreCase) || !Packs.ModPack.SafeRelative(s))
                 throw new ToolException("not a sound path: " + sound);
             return s;
         }
