@@ -30,6 +30,18 @@ Godot's main exe, not `_console.exe`.
 The [HD Patch](https://github.com/coreydwillis/CoC-DCotE-HD-Patch) build bundles this `dist` folder, so its setup
 installs `dcotemod.exe` for the launcher's Mods tab.
 
+## Releases
+
+Releases are built on Windows with `build.ps1` and are Windows only for now. Name them so that is clear:
+
+| Part | Pattern |
+|---|---|
+| Title | `DCoTE Mod Studio <version> for Windows` |
+| Zip | `DCoTEModStudio-<version>-windows-x64.zip`, holding the `dist` folder |
+
+Start the notes with a **Windows only** line that links to [Platforms](roadmap.md#platforms) on the roadmap, and end
+them with the zip's SHA256.
+
 ## Repository layout
 
 | Path | Contents |

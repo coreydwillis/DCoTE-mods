@@ -15,8 +15,9 @@ You need:
 - The [CoC DCoTE HD Patch](https://github.com/coreydwillis/CoC-DCotE-HD-Patch), installed into the game. Most
   changes reach the game through the `mods` folder, which the patch makes the game read. See
   [How mods reach the game](#how-mods-reach-the-game).
+- Windows 10 or 11 (64-bit). macOS and Linux versions are planned: see the [Roadmap](roadmap.md#platforms).
 - `DCoTEModStudio.exe` and `dcotemod.exe` in the same folder, from the latest
-  [release](https://github.com/coreydwillis/DCoTE-mods/releases). To build them from source, see
+  [release](https://github.com/coreydwillis/DCoTE-mods/releases) for Windows. To build them from source, see
   [Development](development.md#build-from-source).
 
 > [!NOTE]

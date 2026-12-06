@@ -80,6 +80,27 @@ Everything was checked on the GOG build. For what is known about the game's data
 | 🧪 | Logs screen: the live game log and crash reports, checked with sample logs |
 | 🛠 | Finding what the developer debug menu opens |
 
+## Platforms
+
+| Status | Platform |
+|---|---|
+| ✅ | Windows 10 and 11 (64-bit): the Studio and `dcotemod` |
+| 🛠 | macOS |
+| 🛠 | Linux |
+
+The goal for macOS and Linux is a Studio that reads a copy of the game's files, lets you edit them, and exports mod
+packs. The first versions may leave out what runs the game itself: **Install**, **Run**, the live game log and crash
+reports. Players would still apply the packs on Windows with the HD Patch launcher.
+
+What stands in the way today:
+
+- `dcotemod` targets `net9.0-windows` and plays sounds with NAudio's Windows audio output. Sound playback needs a
+  replacement that works on every platform, or can move into the Studio.
+- The Studio looks for the tool as `dcotemod.exe`, and starts the game as `CoCMainWin32.exe`, which runs only on
+  Windows.
+- Builds and releases are made on Windows only. `build.ps1` would need macOS and Linux export presets and a
+  `dcotemod` build for each platform.
+
 ## What to work on next
 
 In order of what it unlocks for mods:
@@ -94,6 +115,8 @@ In order of what it unlocks for mods:
 7. **Cameras**: camera markers and paths in Levels, written as script calls.
 8. **Room part copies**: writing shapes into `NifExport.naf`.
 9. **AI navigation**: find the nav mesh the exe uses, then show where characters can walk.
+10. **macOS and Linux**: a Studio that pulls in the game's content, edits it and exports mod packs. See
+    [Platforms](#platforms).
 
 ## Related
 

@@ -38,7 +38,7 @@ It comes as two programs. **The Studio** (`DCoTEModStudio.exe`) is a Windows app
 **Before you begin**, install the game and the [HD Patch](https://github.com/coreydwillis/CoC-DCotE-HD-Patch). The
 patch's setup also installs `dcotemod.exe` for the launcher.
 
-1. Download the latest [release](https://github.com/coreydwillis/DCoTE-mods/releases), or build the tools (see
+1. Download the latest [release](https://github.com/coreydwillis/DCoTE-mods/releases) for Windows, or build the tools (see
    [Development](docs/development.md#build-from-source)):
 
    ```powershell
