@@ -143,6 +143,10 @@ static func build(work: String, s: Dictionary, rels: Array, at: Vector3) -> Dict
 				for l in TextCodec.read_file(work.path_join(like_rel)).split("\n"):
 					if setup_rx.search(l):
 						var t := l.strip_edges()
+						var why := unsafe_reason(work, t, 0, {})
+						if why != "":
+							start.append("// left out: %s (%s)" % [t.replace("//", "/ /"), why])
+							continue
 						if name_rx.search(t):
 							t = name_rx.sub(t, "SetStatusString(Me, \"Name\", \"%s\"" % shown)
 							has_name = true
@@ -192,6 +196,51 @@ static func build(work: String, s: Dictionary, rels: Array, at: Vector3) -> Dict
 ## The RunScript line that starts a thing added.
 static func run_line(s: Dictionary, main_rel: String) -> String:
 	return "RunScript(\"%s\", 1F, 3);   // %s %s" % [script_name(main_rel), describe(s), MARK]
+
+
+## Why a set-up line copied from another character's start script is not safe on a new one ("" when it is): the
+## script it runs (a few calls deep) talks to other characters by name or changes the level's story. Those scripts
+## were written for that one character at that point in the story; run again on a spawn they can kill, move or
+## re-add characters the level already has, which is how the game crashes.
+const STORY_CALLS := ["D_SetGlobal", "AddCharacter", "Kill(", "KillCharacter", "DeactivateCharacter", "RemoveCharacter",
+	"D_LoadLevel", "LoadLevel", "D_ChangeLevel", "D_EndLevel", "D_SaveCheckpoint", "CreateModel"]
+
+static func unsafe_reason(work: String, line: String, depth: int = 0, seen: Dictionary = {}) -> String:
+	var rx := RegEx.create_from_string("\"([^\"]+\\.hfs)\"")
+	var m := rx.search(line)
+	if m == null:
+		return ""
+	var rel := script_file(work, m.get_string(1))
+	if rel == "" or seen.has(rel):
+		return ""
+	seen[rel] = true
+	var text := TextCodec.read_file(work.path_join(rel))
+	var by_name := RegEx.create_from_string("(?:D_)?GetCharacterByName\\(\\s*\"([^\"]*)\"")
+	for n in by_name.search_all(text):
+		if n.get_string(1).to_lower() != "player":
+			return "talks to other characters by name"
+	for call in STORY_CALLS:
+		if text.contains(call):
+			return "changes the level's story"
+	if depth < 3:
+		for l in text.split("\n"):
+			var why := unsafe_reason(work, l, depth + 1, seen)
+			if why != "":
+				return why
+	return ""
+
+
+## The project file of a script named as scripts name it ("01_HOUSE/x.hfs" -> "src/scripts/01_house/x.hfs"); "" if none.
+static func script_file(work: String, name: String) -> String:
+	var p := name.replace("\\", "/")
+	for top in ["src/scripts/", "src/gamescripts/"]:
+		for cand in [p.to_lower(), p]:
+			var parts := String(cand).split("/")
+			parts[0] = parts[0].to_lower()
+			var rel: String = top + "/".join(parts)
+			if FileAccess.file_exists(work.path_join(rel)):
+				return rel
+	return ""
 
 
 ## How scripts name a script: its path under src/scripts, the level folder in capitals ("01_HOUSE/dcote/x.hfs").
