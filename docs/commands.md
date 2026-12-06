@@ -107,6 +107,26 @@ dcotemod build
 dcotemod install
 ```
 
+## Tuning tables
+
+The curves in `common.xbd` the game reads numbers through: fall damage, recoil, aiming, arm sway, stamina, gamma,
+camera shakes. See [io-tables.md](formats/io-tables.md). Changes go into the mods folder's copy of `common.xbd` at once
+(and a loose copy in `mods\IoTables`); `pack export` carries them.
+
+| Command | What it does |
+|---|---|
+| `dcotemod table list [--all] [--json]` | The named tables (21; `--all` lists all 148): number, name, size, input range and output range. A `*` marks a changed one |
+| `dcotemod table get <table> [--csv\|--json]` | Its values, input and output, with the game's beside yours when changed. `<table>` is a number or a name (`Player/PlayerImpactDamage`, or just `PlayerImpactDamage`) |
+| `dcotemod table set <table> [--scale K] [--add A] [--points X:Y,X:Y,...] [--work W]` | Multiplies its outputs by K and adds A, or replaces it with a curve through your points (then scales and adds). `--points game` goes back to the game's curve. `--work` keeps the change in the work folder too |
+| `dcotemod table reset <table> \| --all` | The game's table again |
+
+For example, half the fall damage, and a gentler kick:
+
+```powershell
+dcotemod table set PlayerImpactDamage --scale 0.5
+dcotemod table set Weapons/Recoil --scale 0.6
+```
+
 ## Levels and models
 
 These convert the game's level geometry, props and textures to glTF binary (`.glb`) files that Blender and other 3D

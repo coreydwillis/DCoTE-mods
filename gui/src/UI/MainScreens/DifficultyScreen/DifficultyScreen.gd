@@ -1,7 +1,7 @@
 ## The Difficulty main screen: the numbers in the shared scripts that decide how hard the game is (the player's
 ## damage multiplier, how much each difficulty changes the enemies, each enemy class's stats, the AI's senses),
 ## with ready-made presets. It runs "dcotemod tune", which edits the work folder's scripts, so Build, Install
-## and Export Mod Pack pick the changes up like any other script edit.
+## and Export Mod Pack pick the changes up like any other script edit. A second tab edits the tuning tables.
 extends VBoxContainer
 
 const CHANGED_COLOR := Color("ffd07b")
@@ -44,6 +44,23 @@ func _ready() -> void:
 	Global.settings_changed.connect(_on_settings_changed)
 	Global.script_status_changed.connect(_on_scripts_changed)
 	visibility_changed.connect(_on_visibility_changed)
+	_make_tabs()
+
+
+## Two tabs: the script values above, and the tuning tables (TablesPanel), which live in common.xbd instead.
+func _make_tabs() -> void:
+	var tabs := TabContainer.new()
+	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var values := VBoxContainer.new()
+	values.name = "Difficulty Values"
+	for c in get_children():
+		c.reparent(values)
+	add_child(tabs)
+	tabs.add_child(values)
+	var tables := TablesPanel.new()
+	tables.name = "Tuning Tables"
+	tabs.add_child(tables)
+	tabs.set_tab_tooltip(1, "The curves the game reads numbers through: fall damage, recoil, aiming, stamina, bleeding, gamma, camera shakes")
 
 
 func _on_visibility_changed() -> void:

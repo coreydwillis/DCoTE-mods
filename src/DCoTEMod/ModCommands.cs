@@ -212,6 +212,7 @@ namespace DCoTEMods
             p.Text.Clear();
             p.Collision.Clear();
             p.Uses.Clear();
+            p.Tables.Clear();
             p.Textures.Clear();
             if (opts.Get("tags") != null)
                 p.Tags = opts.Get("tags").Split(',').Select(t => t.Trim()).Where(t => t.Length > 0).ToList();
@@ -278,6 +279,9 @@ namespace DCoTEMods
                     p.Collision[lv] = e;
                     Console.WriteLine($"  level {lv}: collision, {e.Removed.Count} triangle(s) removed, {e.Added.Count} added");
                 }
+                // changed tuning tables (dcotemod table set): the change, never the game's numbers
+                p.Tables.AddRange(Tables.Plain(game));
+                if (p.Tables.Count > 0) Console.WriteLine($"  {p.Tables.Count} tuning table(s)");
                 // added use points (dcotemod level uses --add): where and which script; their scripts go in as scripts
                 foreach (var kv in UseAdds.Plain(game))
                 {
@@ -342,6 +346,8 @@ namespace DCoTEMods
                 p.Changes.Add($"Text: {p.Text.Count} line{(p.Text.Count == 1 ? "" : "s")} changed");
             foreach (var c in p.Collision)
                 p.Changes.Add($"Collision of {c.Key}: {c.Value.Removed.Count} triangle{(c.Value.Removed.Count == 1 ? "" : "s")} removed, {c.Value.Added.Count} added");
+            foreach (var t in p.Tables)
+                p.Changes.Add($"Tuning table {(t.Name == "" ? t.Index.ToString() : t.Name)} changed");
             foreach (var u in p.Uses)
                 p.Changes.Add($"Level {u.Key}: {u.Value.Count} use point{(u.Value.Count == 1 ? "" : "s")} added");
             foreach (var g in p.Textures.GroupBy(t => t.File, StringComparer.OrdinalIgnoreCase))
@@ -356,7 +362,7 @@ namespace DCoTEMods
 
             p.Save();
             Console.WriteLine($"Exported '{p.Name}' to {folder}");
-            if (p.Scripts.Count + p.Settings.Count + p.OverrideFiles().Count + p.Levels.Count + p.Text.Count + p.Textures.Count + p.Collision.Count + p.Uses.Count == 0)
+            if (p.Scripts.Count + p.Settings.Count + p.OverrideFiles().Count + p.Levels.Count + p.Text.Count + p.Textures.Count + p.Collision.Count + p.Uses.Count + p.Tables.Count == 0)
                 Console.WriteLine("(it is empty: nothing was changed)");
             return 0;
         }

@@ -13,7 +13,8 @@
 // Format 2 adds new scripts ("new": true), moved props ("levels"), changed text ("text"), pictures for textures
 // inside the game's packed files ("textures") and changed collision ("collision"); a pack that uses none of them is
 // still written as format 1, so older launchers read it. Format 3 adds new use points ("uses"); only a pack that has
-// them is written as 3, so older tools refuse it rather than leave the use points out.
+// them is written as 3, so older tools refuse it rather than leave the use points out. Format 3 also adds changed
+// tuning tables ("tables"), kept as the change (scale, add, your own points), never the game's numbers.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -157,6 +158,18 @@ namespace DCoTEMods.Packs
         }
     }
 
+    /// <summary>A pack's change to one of common.xbd's tuning tables (dcotemod table set): its outputs scaled and
+    /// shifted, or replaced by a curve through the pack's own points. Never the game's numbers.</summary>
+    public sealed class TableChange
+    {
+        /// <summary>Its number in common.xbd, its name (for people) and its size (to check it is the same table).</summary>
+        public int Index, Count;
+        public string Name = "";
+        public double Scale = 1, Add;
+        /// <summary>[input, output] pairs, or null for the game's curve.</summary>
+        public List<double[]> Points;
+    }
+
     /// <summary>Builds the level archives (Resources\Xbox\LEVEL.xbd, and what moved pieces and rooms need) with
     /// moved props and changed text. dcotemod.exe does it; the launcher runs dcotemod.exe instead.</summary>
     public interface ILevelBuilder
@@ -168,7 +181,8 @@ namespace DCoTEMods.Packs
         /// outDir at their paths in the game folder and returns those paths, relative to outDir.</summary>
         IList<string> BuildLevels(IDictionary<string, IDictionary<string, double[]>> moves, IDictionary<int, string> text,
                                   IList<TextureReplace> textures, IDictionary<string, CollisionEdit> collision,
-                                  IDictionary<string, IList<UseAdd>> uses, string outDir, Action<string> log);
+                                  IDictionary<string, IList<UseAdd>> uses, IList<TableChange> tables,
+                                  string outDir, Action<string> log);
     }
 
     /// <summary>One value in one of the game's settings XMLs (path below the root element; [n] picks the n-th of a name, from 1).</summary>
@@ -208,6 +222,8 @@ namespace DCoTEMods.Packs
         public Dictionary<string, CollisionEdit> Collision = new Dictionary<string, CollisionEdit>(StringComparer.OrdinalIgnoreCase);
         /// <summary>Level -> the use points the pack adds to it (dcotemod level uses --add).</summary>
         public Dictionary<string, List<UseAdd>> Uses = new Dictionary<string, List<UseAdd>>(StringComparer.OrdinalIgnoreCase);
+        /// <summary>Changed tuning tables (dcotemod table set).</summary>
+        public List<TableChange> Tables = new List<TableChange>();
 
         public string FilesDir { get { return System.IO.Path.Combine(Folder, "files"); } }
 
@@ -324,6 +340,31 @@ namespace DCoTEMods.Packs
                     }
                     if (l.Count > 0) p.Uses[kv.Key.ToUpperInvariant()] = l;
                 }
+            var tabs = o.ContainsKey("tables") ? o["tables"] as Dictionary<string, object> : null;
+            if (tabs != null)
+                foreach (var kv in tabs)
+                {
+                    int ti;
+                    var d = kv.Value as Dictionary<string, object>;
+                    if (!int.TryParse(kv.Key, out ti) || ti < 0 || d == null)
+                        throw new ModPackException(file + ": tables \"" + kv.Key + "\" is not a table number with its change");
+                    var tc = new TableChange { Index = ti, Count = MiniJson.Int(d, "count", 0), Name = MiniJson.Str(d, "name", "") };
+                    if (d.ContainsKey("scale")) { if (!(d["scale"] is double)) throw new ModPackException(file + ": tables " + kv.Key + ": \"scale\" is a number"); tc.Scale = (double)d["scale"]; }
+                    if (d.ContainsKey("add")) { if (!(d["add"] is double)) throw new ModPackException(file + ": tables " + kv.Key + ": \"add\" is a number"); tc.Add = (double)d["add"]; }
+                    if (d.ContainsKey("points"))
+                    {
+                        tc.Points = new List<double[]>();
+                        foreach (object x in MiniJson.List(d, "points"))
+                        {
+                            var a = x as List<object>;
+                            if (a == null || a.Count != 2 || !a.All(v => v is double))
+                                throw new ModPackException(file + ": tables " + kv.Key + ": a point is [input, output]");
+                            tc.Points.Add(new[] { (double)a[0], (double)a[1] });
+                        }
+                        if (tc.Points.Count == 0) tc.Points = null;
+                    }
+                    p.Tables.Add(tc);
+                }
             foreach (object to in MiniJson.List(o, "textures"))
             {
                 var d = to as Dictionary<string, object>;
@@ -357,7 +398,7 @@ namespace DCoTEMods.Packs
         public void Save()
         {
             var o = new Dictionary<string, object>();
-            o["format"] = (double)(HasUses ? 3 : HasLevels || HasText || HasTextures || HasCollision || Scripts.Any(x => x.New) ? 2 : 1);
+            o["format"] = (double)(HasUses || HasTables ? 3 : HasLevels || HasText || HasTextures || HasCollision || Scripts.Any(x => x.New) ? 2 : 1);
             o["id"] = Id;
             o["name"] = Name;
             o["version"] = Version;
@@ -413,6 +454,19 @@ namespace DCoTEMods.Packs
                     };
                 o["collision"] = c;
             }
+            if (HasTables)
+            {
+                var tb = new Dictionary<string, object>();
+                foreach (var t in Tables.OrderBy(x => x.Index))
+                {
+                    var to = new Dictionary<string, object> { { "name", t.Name }, { "count", (double)t.Count } };
+                    if (t.Scale != 1) to["scale"] = t.Scale;
+                    if (t.Add != 0) to["add"] = t.Add;
+                    if (t.Points != null) to["points"] = t.Points.Select(a => (object)new List<object> { a[0], a[1] }).ToList();
+                    tb[t.Index.ToString()] = to;
+                }
+                o["tables"] = tb;
+            }
             if (HasUses)
             {
                 var u = new Dictionary<string, object>();
@@ -459,9 +513,10 @@ namespace DCoTEMods.Packs
         public bool HasTextures { get { return Textures.Count > 0; } }
         public bool HasCollision { get { return Collision.Count > 0; } }
         public bool HasUses { get { return Uses.Count > 0; } }
+        public bool HasTables { get { return Tables.Count > 0; } }
         /// <summary>Applying it needs dcotemod.exe: it edits or adds scripts, moves props, changes text or collision, adds
-        /// use points, or replaces textures inside packed files.</summary>
-        public bool NeedsTool { get { return HasScripts || HasLevels || HasText || HasTextures || HasCollision || HasUses; } }
+        /// use points or tuning tables, or replaces textures inside packed files.</summary>
+        public bool NeedsTool { get { return HasScripts || HasLevels || HasText || HasTextures || HasCollision || HasUses || HasTables; } }
 
         public static string NormalizeScript(string rel)
         {
@@ -953,7 +1008,7 @@ namespace DCoTEMods.Packs
             }
 
             // 4. moved props and changed text, in pack order (a later pack's move of the same prop or line wins)
-            var levelPacks = EnabledPacks().Where(p => p.HasLevels || p.HasText || p.HasTextures || p.HasCollision || p.HasUses).ToList();
+            var levelPacks = EnabledPacks().Where(p => p.HasLevels || p.HasText || p.HasTextures || p.HasCollision || p.HasUses || p.HasTables).ToList();
             var levelBuilder = builder as ILevelBuilder;
             if (levelPacks.Count > 0 && levelBuilder == null)
             {
@@ -967,6 +1022,7 @@ namespace DCoTEMods.Packs
                 var text = new Dictionary<int, string>();
                 var pictures = new Dictionary<string, TextureReplace>(StringComparer.OrdinalIgnoreCase);   // file|id -> the last pack's
                 var collision = new Dictionary<string, CollisionEdit>(StringComparer.OrdinalIgnoreCase);   // every pack's, together
+                var tableChanges = new Dictionary<int, TableChange>();   // a later pack's change of the same table wins
                 var useAdds = new Dictionary<string, IList<UseAdd>>(StringComparer.OrdinalIgnoreCase);   // every pack's; a later pack's of the same name wins
                 foreach (var p in levelPacks.ToList())
                 {
@@ -998,6 +1054,11 @@ namespace DCoTEMods.Packs
                         e.Removed.AddRange(kv.Value.Removed);
                         e.Added.AddRange(kv.Value.Added);
                     }
+                    foreach (var t in p.Tables)
+                    {
+                        if (tableChanges.ContainsKey(t.Index)) r.Warnings.Add(p.Name + " changes tuning table " + t.Index + " " + t.Name + " that an earlier pack changes too: its own is used");
+                        tableChanges[t.Index] = t;
+                    }
                     foreach (var kv in p.Uses)
                     {
                         IList<UseAdd> l;
@@ -1018,7 +1079,7 @@ namespace DCoTEMods.Packs
                 if (Directory.Exists(tmp)) Directory.Delete(tmp, true);
                 try
                 {
-                    foreach (string rel in levelBuilder.BuildLevels(moves, text, pictures.Values.ToList(), collision, useAdds, tmp, log))
+                    foreach (string rel in levelBuilder.BuildLevels(moves, text, pictures.Values.ToList(), collision, useAdds, tableChanges.Values.ToList(), tmp, log))
                     {
                         if (copies.Remove(rel))
                             r.Warnings.Add(rel + " from a pack's files is replaced by the moved props and text");

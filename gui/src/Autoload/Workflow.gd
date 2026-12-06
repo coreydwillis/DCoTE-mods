@@ -209,7 +209,11 @@ static func writes_game(args: PackedStringArray) -> bool:
 			return b in ["set", "reset"]
 		"model":
 			return b == "move"
+		"table":
+			return b in ["set", "reset"]
 		"level":
+			if b == "uses":
+				return args.has("--add") or args.has("--set") or args.has("--drop")
 			if b != "collision":
 				return false
 			for x in args:

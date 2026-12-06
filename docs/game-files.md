@@ -9,10 +9,10 @@ each part is for.
 | `Scripts\` | 17 script bundles (`.bat`) | **Fully moddable with `dcotemod`** |
 | `Backgrounds\<LEVEL>\` | Level geometry: `NifExport.naf` / `.pc.naf`, `rooms.txt`, `PVS.txt`, `PLS.txt`, `trishapes.txt`, `textures.txt`, `banks.inf` and `Bank_*.h` | Read by `dcotemod level` (rooms and DDS textures to glTF and PNG) and the Levels screen; see [levels-and-objects.md](formats/levels-and-objects.md) |
 | `Resources\Xbox\` | Per-level packed data `<LEVEL>.xbd` and `<LEVEL>.pc.xbd`, plus `common.xbd`. These hold character models, textures and animations | Objects (props and skinned meshes in their bind pose) and their DDS textures are read by `dcotemod model` and the Levels screen. Animations are not decoded yet. sucklead's xbdsplit (unlicensed) shows the archives can be taken apart and rebuilt |
-| `Resources\PC\SHADERS` | Vertex and pixel shaders (`.vso`, `.pso`) | |
+| `Resources\PC\SHADERS` | 119 vertex and pixel shaders (`.vso`, `.pso`): Direct3D 9 bytecode with debug info | The exe loads them by name from `Resources\Pc\Shaders\` (`CoCChunkLoaderShaders`, with names in `common.xbd`'s `SHDR` chunk), so a recompiled shader in the mods folder should replace one. Not tried yet; see the roadmap |
 | `Pc Sound\` | `SFX`, `Voice`, `Music` and `XACT`, as Ogg Vorbis | Replace files. See [sounds.md](sounds.md) |
-| `Development\` | AI navigation data per level (`.AI1`, `.AI2`, `.AI3`), arm animations (`.anm`), camera data and videos (`.wmv`) | The AI files probably say where characters can walk. Unexplored |
-| `IoTables\` | `.iot` tables for camera, player, weapons, turrets, interface and sound | Unexplored. They look like tuning tables |
+| `Development\` | AI data per level (`.AI1`, `.AI2`, `.AI3`), arm and camera animations (`.anm`, `.exd`), videos (`.wmv`) | `.AI1` starts with `IAVN` (NAVI stored backwards): navigation data. `.AI2` is a list of named entries (mostly `none`). The exe has a nav mesh (`m_pNavMesh`, nav cells, waypoints with a nav mesh index), but no `IAVN` is in the archives, so these may be editor copies. The `.anm` keys are bit packed. Unexplored |
+| `IoTables\` | 54 `.iot` tuning tables (camera, player, weapons, turrets, interface, sound) | The game's own are inside `common.xbd` and the levels' `.xbd`; 21 of these loose files are copies of them. Edited with `dcotemod table` and the Difficulty screen's Tuning Tables tab. See [io-tables.md](formats/io-tables.md) |
 | `MainMenu\`, `Fonts\` | Menu art (`.tga`) and fonts | Images can be replaced |
 
 ## Levels and bundles

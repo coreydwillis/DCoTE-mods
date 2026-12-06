@@ -194,6 +194,7 @@ namespace DCoTEMods
                 changed = Collision.Apply(game, file, changed ?? data) ?? changed;   // and its edited collision
                 if (Path.GetExtension(file).Equals(".xbd", StringComparison.OrdinalIgnoreCase))   // and its added use points: DOBS grows, so last
                     changed = UseAdds.Apply(game, Path.GetFileNameWithoutExtension(file).ToUpperInvariant(), changed ?? data) ?? changed;
+                changed = Tables.Apply(game, file, changed ?? data) ?? changed;   // common.xbd's changed tuning tables
                 if (changed == null)
                 {
                     if (File.Exists(mod)) File.Delete(mod);

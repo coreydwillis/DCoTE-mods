@@ -50,6 +50,7 @@ namespace DCoTEMods
                     case "texture": return Textures.Run(opts);
                     case "text": return GameText.Run(opts);
                     case "tune": return Tuning.Run(opts);
+                    case "table": return Tables.Run(opts);
                     case "safety": return Safety.Run(opts);
                     case "version": Console.WriteLine(Version); return 0;
                     default:
@@ -165,6 +166,14 @@ Difficulty and enemies (numbers in the shared scripts of the work folder, see do
   dcotemod tune presets                      ready-made sets: story, mythos-plus, glass-cannon, sharp-senses
   dcotemod tune preset <name>                apply one (starting from the game's values)
 
+Tuning tables (the curves in common.xbd the game reads numbers through: fall damage, recoil, aiming, stamina,
+bleeding, gamma, camera shakes; see docs/formats/io-tables.md):
+  dcotemod table list [--all] [--json]       the named tables (--all: all 148): number, name, size, ranges
+  dcotemod table get <table> [--csv]         its values, input and output
+  dcotemod table set <table> [--scale K] [--add A] [--points X:Y,X:Y] [--work W]
+                                             change its outputs, or give your own curve
+  dcotemod table reset <table> | --all       the game's table again
+
 Levels and models (converted to glTF .glb for Blender or any glTF viewer; the files hold the game's art, so
 keep them on your own PC):
   dcotemod level list                        the levels with geometry (the Backgrounds folders)
@@ -172,9 +181,22 @@ keep them on your own PC):
   dcotemod level export <level> [--out F] [--rooms 1,2] [--no-objects] [--no-textures] [--scale S]
                                              the level's rooms and props as one .glb (scale 0.01 = metres)
   dcotemod level textures <level> --out DIR  the level's textures as PNG files
+  dcotemod level names <level> [--all]       its doors, pickups and other named objects, by prop id
+  dcotemod level uses <level> [--moved]      the spots the player can use, with their scripts
+  dcotemod level uses <level> --add X,Y,Z --script PATH [--name N] | --set N [--at X,Y,Z] [--script P] | --drop N|all
+                                             add a use point of your own, change or remove it
+  dcotemod level collision <level> [--points|--obj F|--import F|--reset|--shapes|--pieces|--check]
+                                             the collision: list, export, your own, added shapes, loose pieces
   dcotemod model list [<archive>]            the object archives, or the objects in one
   dcotemod model export <archive> <n,n|all> [--out F] [--no-textures] [--scale S]
                                              objects as a .glb
+  dcotemod model places <level> [--pieces] [--rooms]
+                                             where each prop and item is
+  dcotemod model tree <level> <n>            a prop's nodes
+  dcotemod model move <level> <id> --by X,Y,Z [--turn DEG] [--scale F] | --set X,Y,Z,DEG[,F[,TILT,ROLL]]
+                                             move a prop (n), item (n.k), room part (R..), use point (U<n>),
+                                             or a copy (C<n>-<k>); --remove, --restore, --reset, --all
+  dcotemod model moves [--json]              what is moved so far
 
 Textures (edited copies go to <game>\mods\<same path>; the game's own files are not changed):
   dcotemod texture list                      the files that hold textures (levels, objects, menus, fonts)
@@ -183,7 +205,7 @@ Textures (edited copies go to <game>\mods\<same path>; the game's own files are 
                                              textures as PNG files
   dcotemod texture replace <file> <id> <image.png|.tga> [--work W]
                                              replace one, in the original's size and format; --work keeps the
-                                             picture in W	extures
+                                             picture in W\textures
   dcotemod texture restore <file> [<id>] | --all
   dcotemod texture changed                   the textures replaced
 

@@ -66,7 +66,7 @@ a pack, zip its folder; the player unzips it into their own `mods\ModPacks` fold
 
 | Field | Meaning |
 |---|---|
-| `format` | 1, or 2 when the pack adds scripts, moves props, changes text or collision, or replaces textures inside packed files, or 3 when it adds use points. A pack with a higher number is refused by older tools. |
+| `format` | 1, or 2 when the pack adds scripts, moves props, changes text or collision, or replaces textures inside packed files, or 3 when it adds use points or changes tuning tables. A pack with a higher number is refused by older tools. |
 | `id` | The folder name. Lower case letters, digits and dashes. |
 | `name`, `version`, `author`, `description` | Shown on the launcher's Mods tab. `description` can be a string or an array of lines. |
 | `attribution` | Credits: whose work the mod uses or builds on, and their licenses. Written by the mod's author (Project Settings in Studio). Shown on the Mods tab. |
@@ -155,6 +155,18 @@ script it runs, as the game names its scripts. The script itself goes in the pac
 dcotemod copies one of the level's own use points with the new place and script, so no game data is in the pack. When
 two packs add a use point of the same name to a level, the later pack's is used, with a warning. A pack with use points
 is format 3.
+
+### Tuning tables
+
+```json
+"tables": { "44": { "name": "Player/PlayerImpactDamage", "count": 24, "scale": 0.5 } }
+```
+
+Changed tuning tables of `common.xbd` (`dcotemod table set`, the Difficulty screen's Tuning Tables tab), by number:
+`scale` and `add` change every output; `points` (`[[input, output], ...]`) replace the curve with the pack's own before
+that. `count` is the table's size, so a table that doesn't match is left alone. The pack holds only the change, never
+the game's numbers. When two packs change the same table, the later pack's change is used, with a warning. A pack with
+tables is format 3. See [io-tables.md](formats/io-tables.md).
 
 ### Textures inside packed files
 

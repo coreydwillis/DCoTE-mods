@@ -29,6 +29,8 @@
 |---|---|
 | 🧪 | Edit the health-loss multiplier, the enemy stat presets and per-level `DIFF_` globals (see [difficulty.md](difficulty.md)) |
 | ✅ | `dcotemod tune` and the Difficulty screen: 66 named values with the game's value beside each, reset, and five presets. The edits compile into every bundle; the in-game effect still needs a play test |
+| 🧪 | Tuning tables (`dcotemod table`, the Difficulty screen's Tuning Tables tab): the 148 curves in `common.xbd` the game reads numbers through, 21 of them named (fall damage, recoil, aiming, arm sway, gamma, camera shakes). Scale, shift or redraw one; mod packs carry the change. Not yet seen in the game. See [io-tables.md](formats/io-tables.md) |
+| 🛠 | Names for the other 127 tables, and the levels' own tables (door charge shakes, insanity fades): follow the "IOT alias" lookup from a `DOBS` name to its table in `RESL` |
 
 ## Enemies
 
@@ -142,7 +144,11 @@ The level geometry itself (rooms, walls, floors) is in `Backgrounds\<LEVEL>\NifE
 | Editing walls and floors | 🛠 | Not realistic in place | Would need a level compiler |
 | New areas | 🛠 | Very hard | Geometry, navigation and packed data together |
 | Text in pictures | ✅ | Possible today | Replace the texture |
-| Shaders, `IoTables`, `Settings` folders | ❓ | Not looked at | Read them |
+| Tuning tables (`IoTables`) | 🧪 | Built for `common.xbd`'s 148 tables (see [io-tables.md](formats/io-tables.md)) | Check in game; then the levels' own tables |
+| Shaders (film grain, sepia, colour effects, new looks) | ❓ | Likely: 119 Direct3D 9 shaders loaded by name from `Resources\Pc\Shaders\`, so a recompiled one in the mods folder should replace it | Disassemble one, change a constant, check it in the game; then a shader list in the Studio |
+| AI navigation (where characters can walk) | ❓ | Unknown: `Development\*.AI1` is navigation data (`IAVN`), but the archives hold no copy, so the game may build it from elsewhere | Find the nav mesh the exe uses (`m_pNavMesh`, nav cells, waypoints) in the level data |
+| Resource lists (`RESL`, `RESC`) | ❓ | Partly: they hold the tuning tables and probably the animations, as typed sections after a header of counts | Decode the header's counts into the sections' places |
+| `Settings` folder | ❓ | Not looked at | Read it |
 
 ### Animations
 
@@ -300,6 +306,35 @@ Next steps: check in game that a moved use point's comment is heard where it now
 (and that saves made before it still load). Mod packs carry added use points. Decoding the other events (2, 4, 5,
 7 to 18) and the trigger volumes' shapes comes with it, and then new trigger volumes the same way.
 
+### Tuning tables
+
+**Built (not yet seen in the game).** The loose `IoTables\*.iot` files are simple: a u32 count, the input range as two
+floats, then the outputs. The game's own tables are in the archives: 148 back to back after a count in `common.xbd`'s
+`RESC`, and each level's in its `RESL`. 21 of `common.xbd`'s are byte for byte the same as a loose file, which names
+them; `dcotemod table` edits those in place (scale, shift, or a curve through your own points), and mod packs carry the
+change, never the game's numbers. Next: check fall damage and recoil in the game; name more of the 127 unnamed
+tables from their sizes and ranges and from the exe's uses (`m_pDamageTable`, the arm stamina tables, the
+`m_pProportionalTable`); then the levels' tables, whose names are in `DOBS` objects (kind 75 is a camera shake with
+four tables), once the "IOT alias" lookup from a name to a table is found.
+
+### Shaders
+
+**Looked at.** `Resources\PC\SHADERS` has 119 `.vso` and `.pso` files: Direct3D 9 shader bytecode (`vs_1_1` and up)
+with debug info (`DBUG`), so they disassemble with standard tools. The exe loads them by file name from
+`Resources\Pc\Shaders\` (`CoCChunkLoaderShaders`), and `common.xbd`'s `SHDR` chunk lists them. A shader recompiled
+from its disassembly and put in `<game>\mods\Resources\PC\SHADERS` should replace the game's through the mods folder,
+which would let mods turn off or change the film grain, the sepia and black-and-white effects, the insanity blur
+(`DeepOneBlur`) and the lighting. Plan: a `dcotemod shader` command that disassembles one (to a file the user keeps) and
+assembles it back, then a Studio list with a before and after.
+
+### AI navigation
+
+**Looked at.** `Development\<LEVEL>.AI1` starts with `IAVN` (NAVI) and holds float points; `.AI2` is a list of
+named entries, mostly `none`; `.AI3` exists for some levels. The exe has a nav mesh with cells and tactical waypoints
+that each name a nav mesh index, and asserts when a character stands outside it. None of the archives contains
+`IAVN`, so the game's copy is elsewhere or in another form. Finding it would let the Levels screen show where
+characters can walk, and is the first step to letting characters walk around added props.
+
 ### Camera placement and animation
 
 **Checked.** No script function places a free camera. Cutscenes are animations stored in the level's `.xbd` and
@@ -376,7 +411,9 @@ In order of what it unlocks for mods:
    shapes and cut openings, text and texture edits.
 2. **Use points in the game**: moved, turned off and added ones (built), so new props can be used, commented on or used to save (with `D_SaveMenu()`).
 3. **New save points in the game**: that a copied Elder Sign saves there (built).
-4. **Lighting stage 1 and 2**: contact shadows for moved props, then point lights at the lamps' glows fitted to the bake.
-5. **Animations**: follow the `CHAR` pairs into `RESL`, then play them in Models.
-6. **Cameras**: camera markers and paths in Levels, written as script calls.
-7. **Room part copies**: writing shapes into `NifExport.naf`.
+4. **Tuning tables in the game**: that fall damage and recoil change (built), then names for more tables.
+5. **Shaders**: disassemble one, change it, check it replaces the game's through the mods folder.
+6. **Lighting stage 1 and 2**: contact shadows for moved props, then point lights at the lamps' glows fitted to the bake.
+7. **Animations**: follow the `CHAR` pairs into `RESL`, then play them in Models.
+8. **Cameras**: camera markers and paths in Levels, written as script calls.
+9. **Room part copies**: writing shapes into `NifExport.naf`.

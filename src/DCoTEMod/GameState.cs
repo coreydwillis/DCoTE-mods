@@ -282,6 +282,12 @@ namespace DCoTEMods
             string xbox = Path.Combine(mods, "Resources", "Xbox");
             bool text = File.Exists(Path.Combine(mods, ".dcotemod-text.json"));
             if (text) Add(".dcotemod-text.json");
+            if (File.Exists(Path.Combine(mods, Tables.ListFile)))   // changed tuning tables: common.xbd's copy and loose copies
+            {
+                Add(Tables.ListFile);
+                AddOwn(Path.Combine("Resources", "Xbox", "common.xbd"));
+                foreach (string f in Tables.LooseFiles(game)) AddOwn(f);
+            }
             if (Directory.Exists(xbox))
                 foreach (string f in Directory.GetFiles(xbox))
                 {
