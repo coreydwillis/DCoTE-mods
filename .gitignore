@@ -8,6 +8,7 @@ dist/
 # dcotemod work folders: decompiled game scripts must never be committed
 work/
 work*/
+!.github/workflows/
 *.hfs
 *.bat.bak
 /scratch/

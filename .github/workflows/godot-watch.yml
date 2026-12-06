@@ -1,0 +1,97 @@
+# Opens an issue when Godot publishes a stable release newer than the one the Studio is built with
+# (.godot-version), and when Godot publishes a security advisory. Runs daily; run it by hand from the Actions tab.
+name: Godot watch
+
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: godot-watch
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      # advisories published before this date are not reported (keeps the first run from filing old ones)
+      ADVISORIES_SINCE: "2026-01-01"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Make the labels
+        run: |
+          gh label create godot-update --color 478CBF --description "A new Godot release to move to" --force
+          gh label create security --color B60205 --description "A security problem or advisory" --force
+
+      - name: New stable release
+        run: |
+          set -euo pipefail
+          current=$(tr -d ' \r\n' < .godot-version)
+          # stable tags only, e.g. 4.8-stable or 4.7.3-stable; Godot's releases also include 3.x updates
+          latest=$(gh api "repos/godotengine/godot/releases?per_page=50" --jq '.[].tag_name' \
+            | grep -E '^[0-9]+\.[0-9]+(\.[0-9]+)?-stable$' | sed 's/-stable$//' | sort -V | tail -n 1)
+          echo "Built with $current; latest stable is $latest"
+          if [ -z "$latest" ] || [ "$latest" = "$current" ] \
+            || [ "$(printf '%s\n%s\n' "$current" "$latest" | sort -V | tail -n 1)" != "$latest" ]; then
+            echo "Nothing newer."
+            exit 0
+          fi
+          title="Update to Godot $latest-stable"
+          if [ -n "$(gh issue list --state all --search "in:title \"$title\"" --json title --jq ".[] | select(.title == \"$title\") | .title")" ]; then
+            echo "An issue already exists: $title"
+            exit 0
+          fi
+          cat > body.md <<EOF
+          Godot **$latest-stable** is out. The Studio is built with **$current** (\`.godot-version\`).
+
+          - Release and its notes: https://github.com/godotengine/godot/releases/tag/$latest-stable
+
+          Read the release notes for security fixes first: a patch release (such as 4.7.3) can fix a security problem
+          and is worth moving to soon.
+
+          ## Checklist
+
+          - [ ] Download Godot $latest and its Windows export templates (**Editor > Manage Export Templates**)
+          - [ ] Open \`gui/project.godot\` and check the Output panel for errors and warnings
+          - [ ] Regenerate the editor theme: \`.\\gui\\tools\\export_editor_theme.ps1 -Godot "<path to the new Godot>"\`
+          - [ ] Refresh the icons in \`gui/assets/graphics/icons/godot/\` if they changed upstream
+          - [ ] Rebuild with \`.\\build.ps1\` and check that \`dist\\LICENSE-Godot.txt\` is the new version's
+          - [ ] Test the Studio: open a project, Levels, Models, Sounds, Textures, Export Mod Pack
+          - [ ] Update the Godot version in \`.godot-version\`, \`build.ps1\` and \`docs/development.md\`
+          EOF
+          gh issue create --title "$title" --label godot-update --body-file body.md
+
+      - name: New security advisories
+        run: |
+          set -euo pipefail
+          current=$(tr -d ' \r\n' < .godot-version)
+          gh api "repos/godotengine/godot/security-advisories?state=published&per_page=100" \
+            --jq ".[] | select(.published_at >= \"$ADVISORIES_SINCE\") | [.ghsa_id, .severity, .html_url, .summary] | @tsv" > advisories.tsv
+          echo "$(wc -l < advisories.tsv) advisories since $ADVISORIES_SINCE"
+          while IFS=$'\t' read -r id severity url summary; do
+            [ -z "$id" ] && continue
+            if [ -n "$(gh issue list --state all --search "in:title $id" --json title --jq '.[].title')" ]; then
+              echo "Already filed: $id"
+              continue
+            fi
+            ranges=$(gh api "repos/godotengine/godot/security-advisories/$id" \
+              --jq '[.vulnerabilities[]? | "affected: \(.vulnerable_version_range // "?"), fixed in: \(.patched_versions // "?")"] | join("\n- ")')
+            {
+              echo "Godot published a security advisory (severity: **$severity**)."
+              echo
+              echo "$summary"
+              echo
+              echo "- Advisory: $url"
+              [ -n "$ranges" ] && echo "- $ranges"
+              echo
+              echo "The Studio is built with Godot **$current**. Check whether it is affected, and if so move to a fixed release."
+            } > body.md
+            gh issue create --title "Godot security advisory $id: $summary" --label security --body-file body.md
+          done < advisories.tsv

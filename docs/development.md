@@ -78,6 +78,21 @@ The script runs a separate copy of the editor at 100% scale, so your editor sett
 `gui/addons/editor_theme_export` saves the theme and maps the app's own style names to the matching editor styles.
 The icons in `gui/assets/graphics/icons/godot/` are copied from Godot's source (MIT).
 
+### Godot updates
+
+`.godot-version` holds the Godot version the Studio is built with. The **Godot watch** workflow
+(`.github/workflows/godot-watch.yml`) runs every day and opens an issue:
+
+- labelled `godot-update` when Godot publishes a newer stable release, with a checklist for moving to it;
+- labelled `security` when Godot publishes a security advisory.
+
+To run it now, open **Actions > Godot watch > Run workflow**. After moving to a new Godot version, update
+`.godot-version` so the workflow stops reporting it.
+
+> [!NOTE]
+> GitHub pauses scheduled workflows after 60 days without a commit to the repository, and emails a warning first.
+> Turn it back on from the **Actions** tab.
+
 ### Testing switches
 
 The Studio takes switches after `--` for automated checks:
