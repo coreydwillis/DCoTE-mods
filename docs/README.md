@@ -31,6 +31,7 @@ New here? Start with [Getting started](getting-started.md). To play mods rather 
 - [Characters and spawning](characters-and-spawning.md): how levels create enemies, and how to add more.
 - [Sounds](sounds.md): find, replace and convert sounds.
 - [Mod packs](mod-packs.md): share your mod, and the pack format the launcher reads.
+- [Share your mod](sharing.md): GitHub and mod sites, with templates for the repository and the release pages.
 
 ## Reference
 

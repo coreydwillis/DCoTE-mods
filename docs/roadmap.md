@@ -79,6 +79,7 @@ Everything was checked on the GOG build. For what is known about the game's data
 | ✅ | Packs carry script edits, new scripts, settings, sounds, textures, text, moved props, collision, use points, tuning tables and shaders, never game files |
 | 🧪 | Logs screen: the live game log and crash reports, checked with sample logs |
 | 🛠 | Finding what the developer debug menu opens |
+| 🛠 | Loading a mod pack back into a project, to carry on from a clone of a mod's repository |
 
 ## Platforms
 

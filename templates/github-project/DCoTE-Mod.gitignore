@@ -1,0 +1,44 @@
+# .gitignore for a DCoTE Mod Studio project folder.
+# Copy this file into the project folder as .gitignore.
+#
+# A project folder mixes your work with files made from the game: decompiled scripts (src), compiled scripts (bin),
+# level lists, model caches (viewer) and edited copies of the game's files (game-state). Those must never be
+# published, so this file ignores everything at the top of the folder and lets through only the paths listed below.
+# To keep something else, add a "!/name" line for it here.
+
+# Ignore everything at the top level...
+/*
+
+# ...except these files and folders.
+!/.gitignore
+!/.gitattributes
+!/.github/
+!/project.dcotemod
+!/README.md
+!/CHANGELOG.md
+!/LICENSE
+!/LICENSE.*
+!/pack/
+!/assets/
+!/docs/
+
+# Game files and compiled code never belong in the repository, even inside the folders above.
+*.hfs
+*.bat
+*.naf
+*.xbd
+*.exe
+*.dll
+*.asi
+
+# Release zips are attached to GitHub releases, not committed.
+*.zip
+*.7z
+
+# Editor backups and system files
+*.bak
+*.tmp
+*~
+Thumbs.db
+desktop.ini
+.DS_Store

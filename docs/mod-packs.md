@@ -38,6 +38,8 @@ Select **File > Open Mod Packs Folder** and zip the pack's folder.
 
 Players select **Import...** on the launcher's **Mods** tab (or run `dcotemod mods import <zip>`), then tick the pack.
 
+For hosting on GitHub or a mod site, with templates for the pages, see [Share your mod](sharing.md).
+
 ## What a pack can hold
 
 | Change | Stored as | Format |
