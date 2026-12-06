@@ -18,7 +18,8 @@ const EXPLORE_AREAS := [
 	["Media", "res://assets/graphics/icons/Media.svg", [
 		["Textures", "Every picture of the characters, props, scenery and menus."],
 		["Sounds", "Play any sound, voice line or piece of music."],
-		["Text", "Read the subtitles, descriptions and other words the game shows."]]],
+		["Text", "Read the subtitles, descriptions and other words the game shows."],
+		["Shaders", "Read how the game draws its scenery and effects, such as the sepia and black and white."]]],
 ]
 
 ## The steps of making a mod, in order: [title, what to do, button, action name, done check name]. Home shows the one
@@ -53,7 +54,8 @@ const AREAS := [
 	["Media", "res://assets/graphics/icons/Media.svg", [
 		["Textures", "Replace the pictures of characters, props, scenery and the menus."],
 		["Sounds", "Play and replace any sound or voice line."],
-		["Text", "Edit the subtitles, descriptions and other words the game shows."]]],
+		["Text", "Edit the subtitles, descriptions and other words the game shows."],
+		["Shaders", "Change the colours and numbers built into the game's effects, or use your own shader."]]],
 	["Logic", "res://assets/graphics/icons/Logic.svg", [
 		["Scripts", "Edit the level scripts: what happens, when, and to whom."],
 		["Settings", "Weapons, ammo, AI and the player: the values the game reads at start."],

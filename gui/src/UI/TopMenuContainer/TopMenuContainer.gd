@@ -21,7 +21,7 @@ enum HelpMenu { DOCS, SCRIPTING_DOCS, ISSUES, ABOUT, GETTING_STARTED }
 ## The three areas of the app and their screens, in sub-tab order.
 const AREAS := [
 	["World", preload("res://assets/graphics/icons/World.svg"), "The levels in 3D with their props, every model, and the characters", ["Levels", "Models", "Characters"]],
-	["Media", preload("res://assets/graphics/icons/Media.svg"), "The game's pictures, sounds and text", ["Textures", "Sounds", "Text"]],
+	["Media", preload("res://assets/graphics/icons/Media.svg"), "The game's pictures, sounds, text and shaders", ["Textures", "Sounds", "Text", "Shaders"]],
 	["Logic", preload("res://assets/graphics/icons/Logic.svg"), "How the game plays: the level scripts, the game's settings, the difficulty, and the game's log", ["Scripts", "Settings", "Difficulty", "Logs"]],
 ]
 ## Ctrl+F1, F2, ... open these screens.

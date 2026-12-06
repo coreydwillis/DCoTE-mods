@@ -22,7 +22,7 @@ A stream of u32 tokens, as in the public Direct3D 9 documentation:
 | Comment (0xFFFE) | Its length in bits 16 to 30, then that many tokens (the debug info: source lines and file names) |
 | End | `0x0000FFFF` |
 
-`dcotemod shader show` disassembles a shader this way; on the game's shaders it gives the same instructions as
+`dcotemod shader show` (and the Studio's Media > Shaders screen) disassembles a shader this way; on the game's shaders it gives the same instructions as
 Microsoft's D3DX disassembler (checked on a `ps_1_1`, the `ps_1_4` and a `vs_1_1`).
 
 ## What can be changed

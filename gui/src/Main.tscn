@@ -18,6 +18,7 @@
 [ext_resource type="Script" path="res://src/UI/MainScreens/HomeScreen/HomeScreen.gd" id="17"]
 [ext_resource type="Script" path="res://src/UI/MainScreens/CharactersScreen/CharactersScreen.gd" id="18"]
 [ext_resource type="Script" path="res://src/UI/MainScreens/TextScreen/TextScreen.gd" id="19"]
+[ext_resource type="Script" path="res://src/UI/MainScreens/ShadersScreen/ShadersScreen.gd" id="20"]
 
 [node name="Main" type="Control"]
 layout_mode = 3
@@ -131,6 +132,13 @@ visible = false
 layout_mode = 2
 size_flags_vertical = 3
 script = ExtResource("19")
+
+[node name="Shaders" type="HSplitContainer" parent="Background/MenuAndUI/UI/Docks/CenterAndRight/MainScreen"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 3
+script = ExtResource("20")
 
 [node name="Models" type="HSplitContainer" parent="Background/MenuAndUI/UI/Docks/CenterAndRight/MainScreen"]
 unique_name_in_owner = true

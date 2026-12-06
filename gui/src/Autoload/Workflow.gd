@@ -211,6 +211,8 @@ static func writes_game(args: PackedStringArray) -> bool:
 			return b == "move"
 		"table":
 			return b in ["set", "reset"]
+		"shader":
+			return b in ["def", "replace", "reset", "restore"]
 		"level":
 			if b == "uses":
 				return args.has("--add") or args.has("--set") or args.has("--drop")
