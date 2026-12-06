@@ -1,4 +1,4 @@
-# Contributing to DCoTE-mods
+# Contributing to DCoTE Mod Studio
 
 > Issues and pull requests are welcome. Every change to `main` goes through a pull request that the maintainer
 > reviews and approves.

@@ -1,6 +1,6 @@
 # Development
 
-> Build DCoTE-mods from source, find your way around the repository, and test the Studio.
+> Build DCoTE Mod Studio and `dcotemod` from source, find your way around the repository, and test the Studio.
 
 To contribute, see [CONTRIBUTING.md](../CONTRIBUTING.md).
 

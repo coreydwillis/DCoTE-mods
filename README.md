@@ -1,4 +1,4 @@
-# DCoTE-mods
+# DCoTE Mod Studio
 
 Modding tools and documentation for **Call of Cthulhu: Dark Corners of the Earth** (2005, PC).
 
@@ -7,16 +7,16 @@ Modding tools and documentation for **Call of Cthulhu: Dark Corners of the Earth
 ![.NET 9](https://img.shields.io/badge/.NET-9-512bd4.svg)
 ![Godot 4.7](https://img.shields.io/badge/Godot-4.7-478cbf.svg)
 
-DCoTE-mods lets you change how the game plays, looks and sounds, and share your changes as mod packs. The tools work
+DCoTE Mod Studio lets you change how the game plays, looks and sounds, and share your changes as mod packs. The tools work
 on the copy of the game you own, and this repository contains none of the game's content.
 
-Mods made with DCoTE-mods are played with the [CoC DCoTE HD Patch](https://github.com/coreydwillis/CoC-DCotE-HD-Patch),
+Mods made with DCoTE Mod Studio are played with the [CoC DCoTE HD Patch](https://github.com/coreydwillis/CoC-DCotE-HD-Patch),
 whose launcher lists mod packs on its **Mods** tab and applies them when you select **Play**.
 
 ## Features
 
-The project has two programs. **DCoTE Mod Studio** is a Windows app laid out like the Godot editor. **`dcotemod`** is
-the command-line tool that does the work; the Studio runs it for every action, and you can use it on its own.
+It comes as two programs. **The Studio** (`DCoTEModStudio.exe`) is a Windows app laid out like the Godot editor.
+**`dcotemod`** is the command-line tool that does the work; the Studio runs it for every action, and you can use it on its own.
 
 | Area | What you can do |
 |---|---|

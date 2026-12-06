@@ -2,7 +2,7 @@
 
 > Set up the tools, make your first mod, and see it in the game.
 
-DCoTE-mods has two programs. **DCoTE Mod Studio** (`DCoTEModStudio.exe`) is the app most people use. **`dcotemod`**
+DCoTE Mod Studio comes as two programs. **The Studio** (`DCoTEModStudio.exe`) is the app most people use. **`dcotemod`**
 (`dcotemod.exe`) is the command-line tool that does the work; the Studio runs it for every action, and you can also
 use it on its own. Both work on the copy of the game you own.
 

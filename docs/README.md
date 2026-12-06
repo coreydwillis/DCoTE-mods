@@ -1,4 +1,4 @@
-# DCoTE-mods documentation
+# DCoTE Mod Studio documentation
 
 > Guides and reference for modding Call of Cthulhu: Dark Corners of the Earth with DCoTE Mod Studio and the
 > `dcotemod` command-line tool.
