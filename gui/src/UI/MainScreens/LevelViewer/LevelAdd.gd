@@ -132,7 +132,7 @@ func _open() -> void:
 			row.add_child(play)
 			_row(grid, "Sound", row, "")
 			_range = _spin(grid, "Heard within", 1, 500, 1, 50, "m", "How far away it can be heard, in metres (the script has centimetres)")
-			_volume = _spin(grid, "Volume", 0.05, 4, 0.05, 1, "", "1 is the sound's own loudness")
+			_volume = _spin(grid, "Volume", 0.05, 1, 0.05, 1, "", "1 is the sound's own loudness, and the most: the game's scripts never go above 1, and a sound above it is not heard")
 			_loop = CheckBox.new()
 			_loop.text = "Loop"
 			_loop.tooltip_text = "Play it over and over until a script stops it. Its handle is kept in the global int named under Stop With, for D_StopSound"

@@ -185,7 +185,7 @@ static func build(work: String, s: Dictionary, rels: Array, at: Vector3) -> Dict
 			# the last argument as the game uses it: 1 plays once; 0 loops, and the game keeps the handle it returns
 			# (in a global) to stop it later with D_StopSound
 			var play := "D_PlaySoundPositional(\"%s\", ptSound, %sF, %sF, %d);" % [Links.script_sound(String(s.get("sound", ""))),
-				ScriptMarkers._num(_f(s, "volume", 1.0)), ScriptMarkers._num(_f(s, "range", 50.0) * 100.0),
+				ScriptMarkers._num(clampf(_f(s, "volume", 1.0), 0.0, 1.0)), ScriptMarkers._num(_f(s, "range", 50.0) * 100.0),
 				0 if String(s.get("loop", "0")) == "1" else 1]
 			main.append_array(["Point ptSound;", "ptSound = %s;" % point(at)])
 			if String(s.get("loop", "0")) == "1":
@@ -663,9 +663,50 @@ static func clone(work: String, level: String, s: Dictionary, at: Vector3) -> Di
 	var e := _insert(work, main_rel, int(added["line"]) + 1, line)
 	if e != "":
 		return {"error": "Adding the AddCharacter line: " + e, "made": made}
+	e = _clone_runs(work, level, dir, rx, num, name, s)
+	if e != "":
+		return {"error": "Starting the copy's scripts: " + e, "made": made}
 	s["target"] = main_rel
 	ScriptMarkers.clear_cache(level)
 	return {"made": made, "target": main_rel, "line": int(added["line"]) + 2}
+
+
+## Other scripts of the level start the original's scripts on it by name: 01_house's RunStartupScripts runs
+## RunScriptEx(<Cultist1>, ".../Cultist1Start.hfs", ...), the script that puts a cultist where it is seen, arms it and
+## sets its events. Without the same for the copy, the copy never shows up. Each such line gets one after it that
+## runs the copy's script on the copy. Returns an error, or "".
+static func _clone_runs(work: String, level: String, dir: String, rx: RegEx, num: int, name: String, s: Dictionary) -> String:
+	var own := script_name(dir.path_join("x.hfs")).get_base_dir().to_lower() + "/"
+	var run_rx := RegEx.create_from_string("RunScriptEx\\(\\s*\\w+\\s*,\\s*\"([^\"]+)\"\\s*,([^;]*)\\)\\s*;")
+	var all := {}
+	for folder: String in ScriptMarkers.folders_for(work, level):
+		_read_all(work, folder, all)
+	var k := 0
+	for rel: String in all:
+		var low := rel.to_lower()
+		if low.get_base_dir() == dir.to_lower():
+			continue   # the original's own scripts (the copy has its own)
+		var lines := text_of(work, rel).replace("\r\n", "\n").split("\n")
+		var at := []   # [line index, text], inserted from the bottom so the indexes hold
+		for i in lines.size():
+			var t := lines[i]
+			if t.contains(MARK):
+				continue
+			for m in run_rx.search_all(t):
+				var path := m.get_string(1).replace("\\", "/")
+				if not path.to_lower().begins_with(own) or path.substr(own.length()).contains("/"):
+					continue
+				k += 1
+				var cv := "cDcote%sRun%d" % [safe(name, "Copy"), k]
+				var indent := t.substr(0, t.length() - t.strip_edges(true, false).length())
+				at.append([i + 1, indent + "Character %s; %s = GetCharacterByName(\"%s\"); RunScriptEx(%s, \"%s\",%s);   // start of %s %s" % [
+					cv, cv, name, cv, rx.sub(path, "${1}" + str(num), true), m.get_string(2), describe(s), MARK]])
+		at.reverse()
+		for a: Array in at:
+			var e := _insert(work, rel, int(a[0]), String(a[1]))
+			if e != "":
+				return e
+	return ""
 
 
 static func _insert(work: String, rel: String, at: int, text: String) -> String:
@@ -761,12 +802,20 @@ static func groups(work: String, level: String) -> Array:
 			var a := String(s["at"]).split(",")
 			g["at"] = Vector3(float(a[0]), float(a[1]), float(a[2]))
 		# the line that starts it: RunScript("<it>" for most, AddCharacter(..., "<it>") for a full copy
-		var call := ("\"%s\"" if copies.has(rel) else "runscript(\"%s\"") % script_name(rel).to_lower()
+		# (and for a full copy, the lines that start its other scripts on it: RunScriptEx(..., "<one of its scripts>")
+		var calls := ["\"%s\"" % script_name(rel).to_lower()] if copies.has(rel) else ["runscript(\"%s\"" % script_name(rel).to_lower()]
+		if copies.has(rel):
+			for f: String in g["files"]:
+				if f != rel:
+					calls.append("\"%s\"" % script_name(f).to_lower())
 		for src: String in all:
 			var sl := String(all[src]).split("\n")
 			for i in sl.size():
 				var t := sl[i].trim_suffix("\r")
-				if t.contains(MARK) and t.to_lower().replace(" ", "").contains(call.replace(" ", "")):
+				if not t.contains(MARK):
+					continue
+				var tl := t.to_lower().replace(" ", "")
+				if calls.any(func(c: String) -> bool: return tl.contains(c.replace(" ", ""))):
 					g["starts"].append([src, i + 1, t])
 		r.append(g)
 	r.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return String(a["main"]).naturalnocasecmp_to(b["main"]) < 0)

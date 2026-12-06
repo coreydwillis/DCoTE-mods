@@ -94,6 +94,7 @@ var _menus: Array = []        # the Props, Add and Collision menus
 var _view_before_explore := {}   # what View showed before Explore mode lit the level
 var _fps_label: Label
 var _kept_camera := []      # the camera's place last kept for this level (_keep_camera)
+var _groups := []   # what Add made in this level (LevelMade.groups), read with the markers
 var _select_sources := []   # scripts LevelAdd just wrote: their marker is picked when the markers are made
 const SPIN_KEYS := ["x", "y", "z", "turn", "tilt", "roll", "scale"]
 const MOVE_INDEX := {"x": 0, "y": 1, "z": 2, "turn": 3, "scale": 4, "tilt": 5, "roll": 6}
@@ -620,7 +621,8 @@ func _make_markers(points: Array) -> void:
 	# a thing added with Add is labeled with the name it was given ("New spawn: Visitor1"), not its folder
 	var named := {}
 	var copies := []   # the folders of full copies (police7): their points the original never uses are not shown twice
-	for g: Dictionary in LevelMade.groups(Global.work_dir(), level):
+	_groups = LevelMade.groups(Global.work_dir(), level)
+	for g: Dictionary in _groups:
 		if String((g["settings"] as Dictionary).get("clone", "")) == "1":
 			copies.append(String(g["main"]).get_base_dir().to_lower() + "/")
 		var nm := String((g["settings"] as Dictionary).get("name", ""))
@@ -1116,11 +1118,13 @@ func added_of(node: Node3D) -> Dictionary:
 	if not is_instance_valid(node) or not node.has_meta("marker") or not Global.has_project:
 		return {}
 	var p: Dictionary = node.get_meta("marker")
+	# its own scripts in the dcote folders, or a full copy's (police7) in the level's folders
 	for src: Array in p["sources"]:
-		if String(src[0]).to_lower().contains("/dcote/"):
-			var g := LevelMade.group_of(Global.work_dir(), level, src[0])
-			if not g.is_empty():
-				return g
+		var rel := String(src[0]).replace("\\", "/").to_lower()
+		for g: Dictionary in _groups:
+			for f: String in g["files"]:
+				if f.to_lower() == rel:
+					return g
 	return {}
 
 
@@ -2537,6 +2541,10 @@ func _test_add(what: String) -> void:
 	if gs.is_empty():
 		return
 	var g: Dictionary = gs[-1]
+	var which := Global.cmd_arg("then-group")   # --then-group=<text>: the group whose main script has it (testing)
+	for x: Dictionary in gs:
+		if which != "" and String(x["main"]).contains(which):
+			g = x
 	match Global.cmd_arg("then"):
 		"change":
 			var ns: Dictionary = g["settings"].duplicate(true)
@@ -2557,6 +2565,38 @@ func _test_add(what: String) -> void:
 				duplicate_marker(marker)
 			else:
 				print("test then dup: no marker of it")
+		"reselect":   # the picked marker, then a prop, then the marker again by a click in the view and in the list
+			var mk: Node3D = editor.marker
+			var info := func() -> String:
+				var i: Dictionary = Global.inspected
+				return "%s [%s]" % [i.get("title", ""), ", ".join((i.get("sections", []) as Array).map(func(s: Dictionary) -> String: return String(s.get("name", ""))))]
+			print("test reselect first: ", info.call())
+			editor.select("4")
+			await get_tree().create_timer(1.0).timeout
+			print("test reselect prop: ", info.call())
+			if mk == null or not is_instance_valid(mk):
+				print("test reselect: no marker picked")
+				return
+			camera.frame(_bounds(mk).grow(3.0))
+			await get_tree().create_timer(1.0).timeout
+			var at := camera.unproject_position(mk.global_position)
+			for pressed in [true, false]:
+				var e := InputEventMouseButton.new()
+				e.button_index = MOUSE_BUTTON_LEFT
+				e.pressed = pressed
+				e.position = at
+				_on_viewport_input(e)
+			await get_tree().create_timer(1.0).timeout
+			print("test reselect click: ", info.call())
+			editor.select("4")
+			await get_tree().create_timer(1.0).timeout
+			var it := content.get_root()
+			while it and it.get_metadata(0) != mk:
+				it = it.get_next_in_tree()
+			if it:
+				_tree_pick(it)
+			await get_tree().create_timer(1.0).timeout
+			print("test reselect list: ", info.call(), " row found ", it != null)
 		"remove":
 			remove_added(g)
 		"removeall":
@@ -3647,6 +3687,10 @@ func _on_item_activated() -> void:
 func _tree_pick(it: TreeItem) -> void:
 	content.deselect_all()
 	it.select(0)
+	# a row picked from code does not always send multi_selected (SELECT_MULTI): show it in the Inspector here,
+	# or a marker picked again in the view after a prop left the Inspector on the level
+	if not _filling:
+		_on_item_selected()
 
 
 ## The rows picked in the list: several props are selected together (they move as one), else as one row.
