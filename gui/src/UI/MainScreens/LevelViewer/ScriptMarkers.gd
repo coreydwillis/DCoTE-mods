@@ -13,11 +13,14 @@ const KINDS := {
 	"new": ["New spawn (yours)", Color(0.25, 0.9, 1.0), "A character spawn your scripts add or move: not in the game's own scripts"],
 	"path": ["Walk-to point", Color(1.0, 0.6, 0.2), "Where a character is sent to walk or run (MoveToPosition)"],
 	"sound": ["Sound source", Color(0.35, 0.65, 1.0), "Where a sound or a spoken line plays from"],
-	"use": ["Use point", Color(0.65, 1.0, 0.3), "A spot the player can use (the use button): its script runs when they do. From the level file, not the scripts"],
+	"use": ["Use point", Color(0.65, 1.0, 0.3), "A spot the player can use (the use button): its script runs when they do. From the level file, not the scripts; moves with what it stands on"],
 	"look": ["Look-at point", Color(1.0, 0.9, 0.3), "What a character or the camera turns to face"],
 	"stored": ["Named point", Color(0.75, 0.45, 1.0), "A point stored under a name for other scripts (D_SetGlobalPoint)"],
 	"script": ["Passed to a script", Color(0.9, 0.5, 0.85), "Handed to another script it starts (RunGameScriptEx), which uses it"],
-	"maths": ["Offset or sum", Color(0.55, 0.7, 0.75), "Added to or taken from another point: often a direction rather than a place"],
+	"shot": ["Gunfire", Color(1.0, 0.45, 0.6), "Where scripted shots come from or are aimed at (D_FireTracerBullet, D_FireBullet)"],
+	"distance": ["Distance check", Color(0.4, 0.85, 0.8), "A place the script measures distance from (PointLength): something happens when the player or a character comes within range"],
+	"push": ["Push", Color(1.0, 0.75, 0.5), "Where a push on the player or an object is aimed from or to (impulses and forces)"],
+	"maths": ["Point maths", Color(0.55, 0.7, 0.75), "Taken from or added to another point for a use the Studio doesn't sort yet"],
 	"unused": ["Unused point", Color(0.6, 0.6, 0.6), "Made by the script but never read: a leftover that does nothing"],
 	"other": ["Other point", Color(0.8, 0.8, 0.8), "Used another way"],
 }
@@ -31,10 +34,13 @@ const CONTEXT := {
 	"look": "Where a character or the camera is told to face: framing a cutscene, a guard turning to the player, the player looking at something.",
 	"stored": "Saved under a name for other scripts to read later (D_SetGlobalPoint): places enemies run to, search or patrol, checkpoints, or spots a later event uses. Moving it moves every use.",
 	"script": "Handed to another script it starts (RunGameScriptEx), which decides what to do with it: often where a helper script spawns or sends someone.",
-	"maths": "Not a place: a direction or distance added to or taken from another point, so it may show far from anything. Moving it changes the offset.",
+	"shot": "Scripted gunfire: the script takes one point from the other to get the direction of a shot (a tracer through a window, an enemy firing in a cutscene). One point is where the shot starts, the other where it is aimed. Moving it changes where the shot goes.",
+	"distance": "The script measures how far the player or a character is from this place (PointLength) and acts when they are close enough or far enough: a line said as you approach, an enemy that notices you, a door that shuts behind you. Moving it moves where that happens.",
+	"push": "The direction of a push (an impulse or force on the player or an object, such as a blast) comes from this point and another. Moving it changes which way the push goes.",
+	"maths": "Taken from or added to another point for a use the Studio doesn't sort yet; see the script line.",
 	"unused": "The script makes this point but never reads it: nothing is ever placed, walked to or played here, and moving it changes nothing in the game. The game's compiled scripts keep such leftovers (a point written and then replaced before use, or never passed to anything).",
 	"other": "Used by a call the Studio doesn't sort yet; see the script line.",
-	"use": "The player can use this spot (the use button, up close): look at a picture, press a button, read a note, open the save menu. The game runs this script when they do; many play a line Jack says about it. It comes from the level file (its DOBS chunk), not from a MakePoint, so it can't be moved or copied here yet.",
+	"use": "The player can use this spot (the use button, up close): look at a picture, press a button, read a note, open the save menu. The game runs this script when they do; many play a line Jack says about it. It comes from the level file (its DOBS chunk), not from a MakePoint. It moves with the item or room part it stands on, and can be dragged on its own or turned off; it can't be copied yet.",
 }
 ## Event triggers (the spots and volumes that start events when the player walks in) are part of the level file,
 ## not the scripts; the scripts answer them with SetEventResponse("EventName", "script.hfs", delay).
@@ -64,7 +70,16 @@ const TAGS := {
 	"CreateGlancePoint": "Glance point", "D_GetAngleForCameraToFacePoint": "Camera faces",
 }
 const KIND_TAGS := {"use": "Use", "character": "Spawn", "new": "New spawn", "path": "Walks here", "sound": "Sound", "look": "Looks here",
-	"stored": "Named point", "script": "Script point", "maths": "Offset", "unused": "Unused", "other": "Point"}
+	"stored": "Named point", "script": "Script point", "shot": "Gunfire", "distance": "Distance check", "push": "Push",
+	"maths": "Point maths", "unused": "Unused", "other": "Point"}
+## What the result of D_PointSubtract / D_PointAdd goes to -> the kind of the points it was made from
+const MATHS_USES := {
+	"D_FireTracerBullet": "shot", "D_FireTracerBulletNoNPC": "shot", "D_FireBullet": "shot", "D_FireBulletNoNPC": "shot",
+	"PointLength": "distance",
+	"D_RigidBodyApplyImpulse": "push", "D_PlayerApplyImpulse": "push", "D_PlayerApplyTimedForce": "push", "D_PlayerApplyForce": "push",
+}
+## The tag of a shot or push point by which side of the subtraction it is: D_PointSubtract(a, b) is the way from b to a
+const SIDE_TAGS := {"shot": ["Shot aimed here", "Shot fired from"], "push": ["Push toward", "Push from"]}
 
 static var _rx_point := RegEx.create_from_string("(\\w+)\\s*=\\s*MakePoint\\(\\s*(-?[\\d.]+)F?\\s*,\\s*(-?[\\d.]+)F?\\s*,\\s*(-?[\\d.]+)F?\\s*\\)")
 static var _rx_make := RegEx.create_from_string("MakePoint\\(\\s*(-?[\\d.]+)F?\\s*,\\s*(-?[\\d.]+)F?\\s*,\\s*(-?[\\d.]+)F?\\s*\\)")
@@ -256,6 +271,16 @@ static func points_of(lines: PackedStringArray, rel: String) -> Array:
 		var fn: String = use[0]
 		var line: String = use[1]
 		var kind: String = "unused" if use[2] < 0 else FUNCS.get(fn, "other")
+		var tag: String = TAGS.get(fn, KIND_TAGS.get(kind, "Point"))
+		if kind == "maths":
+			# not an offset: the game's scripts subtract two places to get a direction or a distance, so the point is
+			# named for what the result is used for
+			var sorted := _maths_kind(lines, use, v)
+			kind = sorted[0]
+			tag = sorted[1]
+		elif MATHS_USES.has(fn):
+			kind = MATHS_USES[fn]
+			tag = KIND_TAGS[kind]
 		var who := ""
 		match kind:
 			"player":
@@ -265,8 +290,37 @@ static func points_of(lines: PackedStringArray, rel: String) -> Array:
 			"stored", "sound", "script":
 				var s := _rx_string.search(line)
 				who = s.get_string(1) if s else ""
-		r.append({"pos": pos, "kind": kind, "func": fn, "tag": TAGS.get(fn, KIND_TAGS.get(kind, "Point")), "who": who, "line": i + 1})
+			_:   # gunfire, distance checks, pushes and the rest: named for the script, so each is told apart
+				who = rel.get_file().get_basename()
+		r.append({"pos": pos, "kind": kind, "func": fn, "tag": tag, "who": who, "line": i + 1})
 	return r
+
+
+## The kind and tag of a point passed to point maths (use: [call, line, index] from _first_use, v: its variable),
+## from what the result goes to: "res = D_PointSubtract(a, b)" and then res used by a shot, a distance or a push.
+static func _maths_kind(lines: PackedStringArray, use: Array, v: String) -> Array:
+	var line: String = use[1]
+	var fn: String = use[0]
+	var m := RegEx.create_from_string("^\\s*(\\w+)\\s*=\\s*" + fn + "\\s*\\(").search(line)
+	var to := ""
+	var read := true
+	if m:
+		var next := _first_use(lines, int(use[2]), m.get_string(1))
+		to = String(next[0])
+		read = int(next[2]) >= 0
+	else:   # used inline: PointLength(D_PointSubtract(a, b))
+		var calls := _rx_call.search_all(line.substr(0, line.find(fn)))
+		to = calls[-1].get_string(1) if not calls.is_empty() else ""
+	if not read:
+		return ["unused", KIND_TAGS["unused"]]   # the result is never read: the point does nothing
+	var kind: String = MATHS_USES.get(to, "maths")
+	if not SIDE_TAGS.has(kind):
+		return [kind, KIND_TAGS[kind]]
+	# which side of the subtraction the point is on
+	var args := line.substr(line.find(fn) + fn.length())
+	var first := args.find(v) < args.find(",")
+	var side: Array = SIDE_TAGS[kind]
+	return [kind, side[0] if first == (fn == "D_PointSubtract") else side[1]]
 
 
 ## The first line that uses variable v after line i (then from the top, for a point set in one handler and used in
