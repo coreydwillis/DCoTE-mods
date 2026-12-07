@@ -531,8 +531,8 @@ func _scan_character(name: String) -> void:
 	sfx_list.clear()
 	_weapons.clear()
 	if not Global.is_extracted():
-		script_list.add_item("Extract the scripts to see which ones name this character.")
-		spawn_list.add_item("Extract the scripts to see where this character is spawned.")
+		script_list.add_item("Shown once the game's scripts are copied into the project.")
+		spawn_list.add_item("Shown once the game's scripts are copied into the project.")
 		tabs.set_tab_title(2, "Scripts (0)")
 		tabs.set_tab_title(4, "Spawns (0)")
 		_script_sounds = {}

@@ -14,7 +14,7 @@ const ICON := preload("res://assets/graphics/splash.png")
 const STEPS := [
 	["Find the game", "Tell the Studio where the game is installed (the folder with CoCMainWin32.exe). It is found on its own when it can be.", "Project Settings", "settings", "game"],
 	["Make a project", "A project keeps one mod: its scripts, pictures, sounds, text and moves, in a folder of its own. Each project's changes to the game are kept apart.", "New Project", "new_project", "project"],
-	["Extract the scripts", "Unpack the level scripts into the project (about half a minute). Script markers in Levels, the links between screens and the Scripts screen need them.", "Extract Scripts", "extract", "extracted"],
+	["Get the scripts", "A new project copies the game's scripts by itself when it opens (a few seconds, from the copy the project list extracts once). Script markers in Levels, the links between screens and the Scripts screen need them.", "Reset Scripts", "extract", "extracted"],
 	["Look around a level", "World > Levels: fly with the right mouse button and W A S D. Click a prop to pick it, then W moves it, E turns it and R scales it. Add puts new things in.", "Open Levels", "Levels", ""],
 	["Change pictures, sounds and text", "Media: Textures replaces a picture, Sounds replaces or records a sound or voice line, Text changes the words the game shows.", "Open Textures", "Textures", ""],
 	["Tune how it plays", "Logic: Difficulty has presets for damage and enemy senses; Settings has the weapons, ammo, AI and player values.", "Open Difficulty", "Difficulty", ""],
@@ -149,7 +149,7 @@ func _ready() -> void:
 	_project_tools = HFlowContainer.new()
 	_project_tools.add_theme_constant_override("h_separation", 8)
 	_project_tools.add_theme_constant_override("v_separation", 8)
-	for t: Array in [["Extract Scripts", "Unpack and decompile all level scripts into the project folder (about half a minute)", Workflow.extract],
+	for t: Array in [["Reset Scripts", "Copy the game's scripts into the project again, fresh. This project's script changes are lost", Workflow.extract],
 			["Build", "Recompile the changed scripts and rebuild the level bundles in the work folder (Alt+B)", Workflow.build],
 			["Restore Originals", "The game as it shipped: this project's installed scripts, replaced sounds and textures, edited text, moved props and collision are set aside in the project folder (Put My Changes Back or Install brings them back)", Workflow.restore]]:
 		var b := _button(t[0])
@@ -471,8 +471,8 @@ func _refresh() -> void:
 	elif game_ok and not exploring:
 		_status.add_child(_hook_chip())
 	if has and not exploring:
-		_status.add_child(_chip(extracted, "Scripts extracted" if extracted else "Scripts not extracted",
-			Global.native_path(Global.work_dir()) if extracted else "Click to extract them", Callable() if extracted else Workflow.extract))
+		_status.add_child(_chip(extracted, "Scripts ready" if extracted else ("Copying the game's scripts..." if Global.extracting else "Scripts not copied yet"),
+			Global.native_path(Global.work_dir()) if extracted else "They are copied into the project by themselves", Callable()))
 		if extracted and not Global.script_status_known:
 			_status.add_child(_chip(true, "Checking for changed scripts...", ""))
 		var installed := Global.has_script_backup()

@@ -429,7 +429,7 @@ func _show_sound_description() -> void:
 		if n > uses.size():
 			_wrapped("", "and %d more: use Find Scripts That Play It." % (n - uses.size()), true)
 	elif not Global.is_extracted():
-		_wrapped("Played By", "Extract the scripts to see which play it.", true)
+		_wrapped("Played By", "Shown once the game's scripts are copied into the project.", true)
 	elif info.has("speaker"):
 		_wrapped("Played By", "Scripts play it by its text id, %d, rather than by file name." % int(rel.get_file().get_basename()), true)
 	elif not Global.sound_info.is_empty():

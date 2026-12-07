@@ -58,7 +58,7 @@ patch's setup also installs `dcotemod.exe` for the launcher.
    ```
 
 2. Start `dist\DCoTEModStudio.exe` and select **File > New Project**.
-3. Select **Extract Scripts** on **Home**.
+3. Wait a few seconds while the project copies the game's scripts. The first start also extracts them once (a minute or two).
 4. Make a change, then select **Run** (F5) and start a new game.
 5. Select **Project > Export Mod Pack** to share it.
 
