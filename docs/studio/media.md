@@ -28,6 +28,8 @@ texture's size, or **Use the Picture's Size** (rounded to a power of 2, up to 40
 **Editor Settings > Media > Default Replacement Size** picks which button comes first.
 
 **Folders.** Click a level or a folder such as **Menus** in the list to see the textures of all its files at once.
+**All Textures**, near the top of the list, shows every file listed. Pair it with a category to see one kind across
+the whole game, such as every poster. The first time, each file is made viewable once, which takes a while.
 **Show > Menus and Screens** lists the menu and font files and the screens in the shared file. Double-click a texture
 to view it large.
 
@@ -40,10 +42,29 @@ again). For each one it works out its kind and reads any writing on it with Wind
 
 - **Details**, under the thumbnails, shows a table: each texture's size, **Kind**, **Writing** and what it is
   **About** (its Lore pages). The choice is kept for next time.
-- **Show** keeps only textures **With Writing**, **Signs, Posters and Papers**, **Symbols**, **Effects** or
-  **Decals**.
+- **Show > With Writing** keeps only textures with writing read on them.
+- The category menu, next to **Show**, keeps one kind of texture. Each category shows how many textures it holds,
+  and a texture can be in more than one. The Inspector and the **Kind** column's tooltip list a texture's categories.
 - The search box also finds writing, kinds and Lore titles: search `Refinery` or `Wanted`.
 - The Inspector's **What It Shows** gives the kind, the writing, the project's note and links to Lore.
+
+| Category | What it holds |
+|---|---|
+| Signs and Shop Fronts | Signs on buildings, shops and streets |
+| Posters and Adverts | Posters, adverts and notices |
+| Papers and Records | Newspapers, letters, records, cards and charts |
+| Cult and Mythos | Symbols, glyphs and textures tied to the cults and the Deep Ones in Lore |
+| Story Clues | Textures tied to a Lore page: a person, place or event |
+| Other Writing | Other textures with writing read on them |
+| Lettering and Fonts | Sheets of letters and numbers, and the fonts |
+| Characters, Props | Textures the characters' or props' models use |
+| Blood and Gore | Red cut-outs and effects |
+| Cut-outs, Dirt and Stains | Other cut-outs and grey masks |
+| Effects and Glows | Particles and glows |
+| Walls, Floors and Surfaces | Plain paint for walls, floors, models and props |
+| Bump Maps, Menus and Screens, Colour Swatches | Normal maps, menu pictures, flat colours |
+
+The categories come from each texture's kind:
 
 | Kind | What it is |
 |---|---|
@@ -59,6 +80,10 @@ again). For each one it works out its kind and reads any writing on it with Wind
 > [!NOTE]
 > The writing is read from your copy of the game and stays on your PC, in the app's data folder. Text recognition
 > can misread worn or small letters. It needs Windows 10 or later.
+
+Each texture is read upright and turned a quarter each way, so writing on its side (a label down a door, a name on
+a tag) is found too. What is read is then tidied: words run together are split (`NOTICEBOARD` reads `NOTICE
+BOARD`), stray marks at a word's ends are dropped, and words mixed with symbols keep only their known words.
 
 The project's notes on textures live in `gui/src/Classes/TextureNotes.gd`, in the project's own words. A note is
 found by the texture's fingerprint, so it applies to every copy of the same picture in every level.

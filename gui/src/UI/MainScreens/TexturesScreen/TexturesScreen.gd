@@ -10,10 +10,9 @@ const THUMB := 80          # the thumbnails' size before you pick one with the s
 const THUMB_MIN := 48
 const THUMB_MAX := 256
 const CHANGED_COLOR := Color("ffd07b")   # what you changed, as on the Sounds screen
-enum Show { ALL, CHARACTERS, PROPS, UNUSED, SCREENS, WRITING, STORY, SYMBOLS, EFFECTS, DECALS }
-## the Show filters that need the texture scan, and the kinds each keeps ([] = any texture with writing)
-const SCAN_SHOWS := {Show.WRITING: [], Show.STORY: ["sign", "poster", "document"], Show.SYMBOLS: ["symbols"],
-	Show.EFFECTS: ["effect"], Show.DECALS: ["decal"]}
+enum Show { ALL, CHARACTERS, PROPS, UNUSED, SCREENS, WRITING }
+## the Show filters that need the texture scan ([] = any texture with writing)
+const SCAN_SHOWS := {Show.WRITING: []}
 const TextureInfo := preload("res://src/Classes/TextureInfo.gd")
 const LoreDb := preload("res://src/Classes/LoreDb.gd")
 
@@ -22,6 +21,8 @@ var _containers: Array = []      # [kind, rel]
 var _rel := ""                   # the file shown (in a folder's view, the picked texture's file)
 var _group_files := PackedStringArray()   # a folder's files when a folder is shown, else empty
 var _group_token := 0             # bumped when what is shown changes, so a folder still loading stops
+var _group_done := true           # the folder's files are all read
+var _all_open := false            # All Textures is shown: files a filter brings back are read into it
 var _entries: Array = []         # [{id, w, h, format, mips, size, replaced, rel}]
 var _selected := -1              # index into _entries
 var _users := {}                 # texture id -> [[kind, level, label], ...] for the open file
@@ -32,6 +33,7 @@ var _pick_id := -1               # a texture to pick once its file is read (Main
 const MENU_FILE := "Resources\\Xbox\\common.pc.xbd"
 const MENU_ID := 54              # the main menu background in common.pc.xbd (dcotemod texture index names it)
 const MENU_ROW := "@menu"
+const ALL_ROW := "@all"          # the list's All Textures row: every file listed, read into one grid
 
 var filter_edit: LineEdit
 var files: Tree
@@ -42,6 +44,7 @@ var status_label: Label
 var show_option: OptionButton
 var changed_only: CheckBox
 var character_option: OptionButton
+var category_option: OptionButton   # the texture scan's categories (TextureInfo.CATEGORIES), item metadata the id
 var user_chip: Button
 var _user_filter := ""          # only textures a model whose name has this uses (set by the Models screen)
 var _big: Window
@@ -82,13 +85,18 @@ func _ready() -> void:
 	filter_edit.text_changed.connect(func(_t: String) -> void: _refilter())
 	head.add_child(filter_edit)
 	show_option = OptionButton.new()
-	for t in ["All Textures", "Characters", "Props", "Not Used by a Model", "Menus and Screens", "With Writing",
-			"Signs, Posters and Papers", "Symbols", "Effects", "Decals"]:
+	for t in ["All Textures", "Characters", "Props", "Not Used by a Model", "Menus and Screens", "With Writing"]:
 		show_option.add_item(t)
-	show_option.tooltip_text = "Only the textures characters or props use, as the Models screen reads them, or the menus and screens (the main menu background, the inventory, the font); or, from the texture scan, those with writing on them, signs and papers, symbols, effects or decals. The list on the left keeps only the files that have some"
+	show_option.tooltip_text = "Only the textures characters or props use, as the Models screen reads them, or the menus and screens (the main menu background, the inventory, the font); or, from the texture scan, those with writing on them. The list on the left keeps only the files that have some"
 	show_option.item_selected.connect(func(_i: int) -> void: _refilter())
 	_narrow(show_option)
 	head.add_child(show_option)
+	category_option = OptionButton.new()
+	category_option.tooltip_text = "What the textures show, from the texture scan: what they look like, the writing read on them, the project's notes and the Lore pages they belong to. A texture can be in more than one. Pick All Textures on the left to see one kind across the whole game"
+	category_option.item_selected.connect(func(_i: int) -> void: _refilter())
+	_narrow(category_option)
+	head.add_child(category_option)
+	_fill_categories()
 	character_option = OptionButton.new()
 	character_option.tooltip_text = "Only one character's textures, in every level"
 	character_option.add_item("All Characters")
@@ -326,8 +334,24 @@ func _on_changed(code: int, out: String) -> void:
 	# what each texture looks like and the writing on it: made once (about a minute), then only checked
 	TextureInfo.ensure(func() -> void:
 		if TextureInfo.is_ready():
+			_fill_categories()
+			var want := Global.cmd_arg("texture-category")   # --texture-category=<id>: pick a category (testing)
+			for i in category_option.item_count:
+				if want != "" and String(category_option.get_item_metadata(i)) == want:
+					category_option.select(i)
+			if want != "":
+				var names := PackedStringArray()
+				for i in category_option.item_count:
+					names.append(category_option.get_item_text(i))
+				print("test categories: ", ", ".join(names))
 			_fill_files()
-			_fill_grid())
+			_fill_grid()
+			if Global.cmd_arg("texture-all") != "":   # --texture-all=1: the All Textures row (testing)
+				var r := files.get_root().get_first_child()
+				while r != null and String(r.get_metadata(0)) != ALL_ROW:
+					r = r.get_next()
+				if r:
+					r.select(0))
 
 
 ## Opens one texture of a file (Lore pages and the Levels screen link here).
@@ -418,7 +442,34 @@ func _character() -> String:
 
 ## Whether any filter that needs to know the users is on.
 func _narrowed() -> bool:
-	return show_option.selected in [Show.CHARACTERS, Show.PROPS, Show.SCREENS] or SCAN_SHOWS.has(show_option.selected) or _character() != "" or _user_filter != ""
+	return show_option.selected in [Show.CHARACTERS, Show.PROPS, Show.SCREENS] or SCAN_SHOWS.has(show_option.selected) or _category() != "" or _character() != "" or _user_filter != ""
+
+
+func _category() -> String:
+	return String(category_option.get_item_metadata(category_option.selected)) if category_option.selected > 0 else ""
+
+
+## The Category menu, with how many textures of the game are in each once the scan is read.
+func _fill_categories() -> void:
+	var keep := _category()
+	var counts := {}
+	if TextureInfo.is_ready():
+		for c in _containers:
+			var users: Dictionary = _index.get(c[1], {})
+			for id: int in TextureInfo.ids_of(c[1]):
+				for cat in TextureInfo.categories_of(c[1], id, users.get(id, [])):
+					counts[cat] = counts.get(cat, 0) + 1
+	category_option.clear()
+	category_option.add_item("All Kinds")
+	category_option.set_item_metadata(0, "")
+	for c: Array in TextureInfo.CATEGORIES:
+		var i := category_option.item_count
+		category_option.add_item("%s (%d)" % [c[1], counts[c[0]]] if counts.has(c[0]) else String(c[1]))
+		category_option.set_item_metadata(i, c[0])
+		category_option.set_item_tooltip(i, c[2])
+		category_option.set_item_disabled(i, TextureInfo.is_ready() and not counts.has(c[0]))
+		if c[0] == keep:
+			category_option.select(i)
 
 
 func _refilter() -> void:
@@ -446,6 +497,9 @@ func _passes(u: Array, id: int, name: String, file_label: String, rel := "") -> 
 		var kinds: Array = SCAN_SHOWS[show_option.selected]
 		if rel == "" or (TextureInfo.writing(rel, id) == "" if kinds.is_empty() else not kinds.has(TextureInfo.kind_of(rel, id))):
 			return false
+	var cat := _category()
+	if cat != "" and (rel == "" or not TextureInfo.categories_of(rel, id, u).has(cat)):
+		return false
 	var f := filter_edit.text.strip_edges()
 	if f != "" and not (file_label.containsn(f) or name.containsn(f) or str(id) == f or (rel != "" and TextureInfo.search_text(rel, id).contains(f.to_lower()))):
 		return false
@@ -461,7 +515,7 @@ func _count(kind: String, rel: String) -> int:
 	var label := _label(kind, rel)
 	var users: Dictionary = _index.get(rel, {})
 	# with the scan read, a search or a scan filter counts the file's textures one by one
-	if TextureInfo.is_ready() and (SCAN_SHOWS.has(show_option.selected) or (f != "" and not label.containsn(f) and not _level_of(kind, rel).containsn(f))):
+	if TextureInfo.is_ready() and (SCAN_SHOWS.has(show_option.selected) or _category() != "" or (f != "" and not label.containsn(f) and not _level_of(kind, rel).containsn(f))):
 		var m := 0
 		for id: int in TextureInfo.ids_of(rel):
 			if _passes(users.get(id, []), id, _name_in(users, id), label, rel):
@@ -496,10 +550,22 @@ func _fill_files() -> void:
 		mi.set_metadata(0, MENU_ROW)
 		if _changed.has(MENU_FILE):
 			Global.mark_changed(mi)
+	var all_row: TreeItem = null
+	if not _containers.is_empty():
+		all_row = files.create_item(root)
+		all_row.set_text(0, "All Textures")
+		all_row.set_tooltip_text(0, "Every texture of the files listed in one grid. Pick a filter above (Posters and Adverts, Writing, Characters) to see all of that kind across the game. The first time, each file is read and made viewable once, which takes a while")
+		all_row.set_metadata(0, ALL_ROW)
+		if _all_open:
+			all_row.select(0)
+	var all_total := 0
+	var listed := PackedStringArray()
 	for c in _containers:
 		var n := _count(c[0], c[1])
 		if n == 0:
 			continue
+		listed.append(c[1])
+		all_total = -1 if n < 0 or all_total < 0 else all_total + n
 		var level := _level_of(c[0], c[1])
 		var key: String = level if level != "" else String(c[0])
 		if not groups.has(key):
@@ -521,18 +587,22 @@ func _fill_files() -> void:
 			it.set_tooltip_text(0, "%s
 %d texture(s) replaced by you" % [c[1], _changed[c[1]]])
 			Global.mark_changed(groups[key])
-		if c[1] == _rel and _group_files.is_empty():
+		if c[1] == _rel and _group_files.is_empty() and not _all_open:
 			it.select(0)
 		if first == null:
 			first = it
+	if all_row and all_total > 0:
+		all_row.set_text(0, "All Textures (%d)" % all_total)
+	if _all_open:
+		_extend_group(listed)
 	for key in groups:
-		if not _group_files.is_empty() and _child_rels(groups[key]) == _group_files:
+		if not _all_open and not _group_files.is_empty() and _child_rels(groups[key]) == _group_files:
 			groups[key].select(0)
 		if totals[key] > 0:
 			var g: TreeItem = groups[key]
 			g.set_text(0, "%s (%d)" % [g.get_text(0), totals[key]])
 	# the open file was filtered away: open the first one left
-	if _rel != "" and files.get_selected() == null and first != null and _narrowed():
+	if _rel != "" and not _all_open and files.get_selected() == null and first != null and _narrowed():
 		first.select(0)
 
 
@@ -544,9 +614,21 @@ func _on_file_selected() -> void:
 		# a level or folder: all its files' textures in the grid
 		it.collapsed = false
 		var rels := _child_rels(it)
-		if not rels.is_empty() and rels != _group_files:
+		if not rels.is_empty() and (rels != _group_files or _all_open):
+			_all_open = false
 			_open_group(rels, it.get_text(0))
 		return
+	if String(it.get_metadata(0)) == ALL_ROW:
+		if not _all_open:
+			var rels := PackedStringArray()
+			var g := files.get_root().get_first_child()
+			while g != null:
+				rels.append_array(_child_rels(g))
+				g = g.get_next()
+			_all_open = true
+			_open_group(rels, "All Textures")
+		return
+	_all_open = false
 	if String(it.get_metadata(0)) == MENU_ROW:
 		open_menu_picture()
 		return
@@ -615,13 +697,31 @@ func _open_group(rels: PackedStringArray, title: String) -> void:
 	grid.clear()
 	_update_side()
 	title_label.text = "%s   (%d files)" % [title, rels.size()]
+	_group_done = false
 	_load_group(0, _group_token)
+
+
+## All Textures with a filter changed: files listed now that it has not read yet are read into it too.
+func _extend_group(listed: PackedStringArray) -> void:
+	var more := PackedStringArray()
+	for rel in listed:
+		if not _group_files.has(rel):
+			more.append(rel)
+	if more.is_empty():
+		return
+	var start := _group_files.size()
+	_group_files.append_array(more)
+	title_label.text = "All Textures   (%d files)" % _group_files.size()
+	if _group_done:
+		_group_done = false
+		_load_group(start, _group_token)
 
 
 func _load_group(i: int, token: int) -> void:
 	if token != _group_token:
 		return
 	if i >= _group_files.size():
+		_group_done = true
 		_fill_grid()
 		return
 	var rel := _group_files[i]
@@ -630,6 +730,8 @@ func _load_group(i: int, token: int) -> void:
 		if token != _group_token:
 			return
 		var got := _parse_info(out, rel) if code == 0 else []
+		if i % 10 == 9:
+			_fill_grid()   # a long folder (All Textures) shows the files read so far (their pictures are made)
 		_entries.append_array(got)
 		var missing := rel.get_extension().to_lower() != "bmp" and got.any(func(e: Dictionary) -> bool:
 			return not FileAccess.file_exists(_cache_dir(rel).path_join("%d.png" % e["id"])))
@@ -652,6 +754,8 @@ static func _parse_info(out: String, rel: String) -> Array:
 
 func _open(rel: String) -> void:
 	_group_token += 1
+	_all_open = false
+	_group_done = true
 	_group_files = PackedStringArray()
 	_rel = rel
 	_selected = -1
@@ -774,7 +878,10 @@ func _details_row(e: Dictionary, i: int, name: String, tex: Texture2D) -> void:
 	it.set_text(1, "%d x %d" % [e["w"], e["h"]])
 	var k := TextureInfo.kind_of(rel, e["id"])
 	it.set_text(2, TextureInfo.kind_name(k) if k != "" else "")
-	it.set_tooltip_text(2, TextureInfo.KINDS.get(k, ["", "Not scanned yet"])[1])
+	var cats := PackedStringArray()
+	for c in TextureInfo.categories_of(rel, e["id"], _users_of(rel, e["id"])):
+		cats.append(TextureInfo.category_name(c))
+	it.set_tooltip_text(2, TextureInfo.KINDS.get(k, ["", "Not scanned yet"])[1] + ("\nIn: " + ", ".join(cats) if not cats.is_empty() else ""))
 	var w := TextureInfo.writing(rel, e["id"])
 	it.set_text(3, w.replace("\n", " / "))
 	it.set_tooltip_text(3, w if w != "" else "No writing found")
@@ -786,6 +893,11 @@ func _details_row(e: Dictionary, i: int, name: String, tex: Texture2D) -> void:
 	it.set_tooltip_text(4, (what + "\n" if what != "" else "") + ("Lore: " + ", ".join(about) if not about.is_empty() else ""))
 	if e["replaced"]:
 		it.set_custom_color(0, CHANGED_COLOR)
+
+
+## Who uses a texture (dcotemod texture index): [[kind, level, label], ...].
+func _users_of(rel: String, id: int) -> Array:
+	return (_index.get(rel, {}) as Dictionary).get(id, [])
 
 
 func _show_view() -> void:
@@ -998,6 +1110,11 @@ func _scan_section(e: Dictionary) -> Dictionary:
 	var k := TextureInfo.kind_of(_rel, id)
 	if k != "":
 		rows.append(["Kind", TextureInfo.kind_name(k), TextureInfo.KINDS.get(k, ["", ""])[1]])
+	var cats := PackedStringArray()
+	for c in TextureInfo.categories_of(_rel, id, _users_of(_rel, id)):
+		cats.append(TextureInfo.category_name(c))
+	if not cats.is_empty():
+		rows.append(["Categories", ", ".join(cats), "The Category filters it is in"])
 	var n := TextureInfo.note(_rel, id)
 	if not n.is_empty():
 		rows.append(["Shows", String(n["what"]), "A note written for the project"])

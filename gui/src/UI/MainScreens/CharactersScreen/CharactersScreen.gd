@@ -6,6 +6,7 @@ extends HSplitContainer
 const ModelsScreen := preload("res://src/UI/MainScreens/ModelsScreen/ModelsScreen.gd")
 const Markers := preload("res://src/UI/MainScreens/LevelViewer/ScriptMarkers.gd")
 const Links := preload("res://src/Classes/Links.gd")
+const ViewControls := preload("res://src/Classes/ViewControls.gd")
 const ViewerCamera := preload("res://src/UI/MainScreens/LevelViewer/ViewerCamera.gd")
 ## a weapon's name in the scripts -> words its sounds' descriptions and files use
 const WEAPON_WORDS := {"shotgundouble": ["shotgun"], "tommygun": ["tommy", "thompson", "machine gun"], "springfieldrifle": ["rifle", "springfield"],
@@ -113,6 +114,7 @@ func _ready() -> void:
 	view_menu.tooltip_text = "How the model is shown. In the view, as in Levels: middle (or left) drag orbits, Shift + middle drag pans, the wheel zooms, hold the right button and W A S D Q E to fly, F to start over"
 	view_menu.item_selected.connect(_set_view)
 	bar.add_child(view_menu)
+	bar.add_child(ViewControls.toggle())
 	var vpc := SubViewportContainer.new()
 	vpc.stretch = true
 	vpc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -137,6 +139,7 @@ func _ready() -> void:
 	camera = ViewerCamera.new()   # the Levels and Models screens' camera, so the free camera's controls are the same
 	camera.look_speed = Global.get_number("levels_mouse_look", 1.0)
 	viewport.add_child(camera)
+	vpc.add_child(ViewControls.overlay(ViewControls.HELP.replace("Middle mouse: orbit", "Middle (or left) mouse: orbit")))
 	vpc.mouse_exited.connect(func() -> void: camera.release())
 	vpc.focus_mode = Control.FOCUS_CLICK
 	variants = Tree.new()

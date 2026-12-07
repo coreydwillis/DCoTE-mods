@@ -3,7 +3,8 @@
 > Look at every object and character in the game in 3D, with the textures, sounds, scripts and levels linked to
 > each.
 
-Both screens use the same camera controls as [Levels](levels.md#move-around).
+Both screens use the same camera controls as [Levels](levels.md#move-around). **Controls**, above the view, shows
+or hides that help over the view, as it does in Levels.
 
 ## Models
 

@@ -6,6 +6,7 @@
 ## with the handles (W, E, R, like the Godot editor) or type the numbers in the bar under the view (PropEditor).
 extends HSplitContainer
 
+const ViewControls := preload("res://src/Classes/ViewControls.gd")
 const ScriptMarkers := preload("res://src/UI/MainScreens/LevelViewer/ScriptMarkers.gd")
 const PropEditor := preload("res://src/UI/MainScreens/LevelViewer/PropEditor.gd")
 const LevelMap := preload("res://src/UI/MainScreens/LevelViewer/LevelMap.gd")
@@ -62,6 +63,7 @@ var map: Control
 var _tool_buttons := {}
 var _snap_button: Button
 var _map_button: Button
+var _controls_button: Button   # shows or hides the mouse and key help (ViewControls, shared with Models and Characters)
 var _map_menu: PopupMenu
 ## The map's sizes: its width as a share of the view's, in percent, with their names.
 const MAP_SIZES := [[18, "Small"], [28, "Medium"], [40, "Large"], [55, "Extra Large"]]
@@ -2173,6 +2175,12 @@ func _setup_editing() -> void:
 	_map_button.toggled.connect(func(on: bool) -> void: map.visible = on and _scene != null)
 	bar.add_child(_map_button)
 	bar.move_child(_map_button, isolate_button.get_index() + 1)
+	_controls_button = ViewControls.toggle()
+	bar.add_child(_controls_button)
+	bar.move_child(_controls_button, _map_button.get_index() + 1)
+	Global.settings_changed.connect(func(key: String) -> void:
+		if key == ViewControls.KEY:
+			_update_overlay())
 	var props_menu := MenuButton.new()
 	props_menu.text = "Props"
 	props_menu.flat = false
@@ -2194,7 +2202,7 @@ func _setup_editing() -> void:
 	pp.add_item("Redo  (Ctrl+Shift+Z)", 2)
 	props_menu.get_popup().id_pressed.connect(_on_props_menu)
 	bar.add_child(props_menu)
-	bar.move_child(props_menu, _map_button.get_index() + 1)
+	bar.move_child(props_menu, _controls_button.get_index() + 1)
 	var add_menu := MenuButton.new()
 	add_menu.text = "Add"
 	add_menu.flat = false
@@ -2348,7 +2356,7 @@ func _layout_toolbar(bar: HBoxContainer, menus: Array) -> void:
 			tools.append(_tool_buttons[mode])
 	var add_menu: Control = menus[1]
 	var groups := [tools + [_snap_button], [_undo_button, _redo_button], [_dup_button, _remove_button],
-		[add_menu, menus[0], menus[2]], [view_menu, isolate_button, _map_button]]
+		[add_menu, menus[0], menus[2]], [view_menu, isolate_button, _map_button, _controls_button]]
 	for c in bar.get_children():
 		if c is VSeparator:
 			c.queue_free()
@@ -2748,7 +2756,7 @@ func _place_map() -> void:
 	map.size = Vector2(w, h)
 	var corner := _map_corner()
 	var top := 10.0
-	if corner == 0 and overlay.visible:
+	if corner == 0 and overlay.visible and overlay.text != "":
 		top = minf(overlay.get_rect().end.y + 8, maxf(view.y - h - 10, 10))
 	map.position = Vector2(10 if corner % 2 == 0 else view.x - w - 10, top if corner < 2 else view.y - h - 10)
 	map.set_corner(corner)
@@ -4195,6 +4203,9 @@ func _on_bookmarks_menu(id: int) -> void:
 func _update_overlay() -> void:
 	if _scene == null:
 		overlay.text = "Pick a level on the left.\nThe first time, it is converted from the game's files (a few seconds)."
+		return
+	if not ViewControls.shown():
+		overlay.text = ""
 		return
 	overlay.text = "Right mouse: look, W A S D Q E: fly (Shift faster), wheel: speed %.1f m/s\nMiddle mouse: orbit, Shift + middle: pan, wheel: zoom, F: frame selection, Ctrl+1..9 / 1..9: bookmark / go back\n%s" % [camera.fly_speed,
 		"Left click: see what something is." if Global.explore else "Left click: pick a prop. Q W E R: select, move, turn, scale. Ctrl+Z: undo"]

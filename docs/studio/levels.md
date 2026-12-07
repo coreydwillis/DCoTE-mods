@@ -28,6 +28,9 @@ Open **World > Levels** and pick a level. It is converted on first use (about te
 
 Each level opens where you last looked from.
 
+**Controls**, on the toolbar, shows or hides this help in the corner of the view. It is one setting for every 3D
+view: Levels, Models and Characters.
+
 **The tree** lists the rooms and the objects with their items. Tick a row to show or hide it; select it and choose
 **Isolate** to see it alone; tick **Moved** to list only what you changed.
 

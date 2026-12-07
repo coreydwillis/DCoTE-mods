@@ -21,7 +21,7 @@ namespace DCoTEMods
 {
     internal static class TextureScan
     {
-        public const int Version = 2;
+        public const int Version = 3;
 
         public static int Run(string game, Options opts)
         {
@@ -131,6 +131,7 @@ namespace DCoTEMods
                 files.Remove(kv.Key);
                 sorted[kv.Key] = kv.Value;
             }
+            Tidy.All(sorted);
             var outDoc = new JsonObject { ["version"] = Version, ["ocr"] = ocr, ["files"] = sorted };
             Directory.CreateDirectory(Path.GetDirectoryName(outFile));
             File.WriteAllText(outFile, outDoc.ToJsonString(new JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }));
@@ -152,7 +153,135 @@ namespace DCoTEMods
             return h.ToString("x16");
         }
 
-        private static readonly Regex Alphabet = new Regex(@"(ABCDEF|abcdef|KLMNOP|klmnop|PQRSTU|pqrstu|123456|234567)");
+        /// <summary>Tidies what text recognition read. It often reads a sign's decorations as letters ("F" for a
+        /// bullet), runs words together, or mixes in symbols. Each texture keeps what was read as "raw"; "text" is
+        /// rebuilt from it on every run, using the words found cleanly anywhere in the game plus common sign words:
+        /// a run-together word is split into known words (dropping up to two stray letters at each end), and the
+        /// known words are kept out of a word full of symbols.</summary>
+        internal static class Tidy
+        {
+            private static readonly string[] Common = (
+                "the and for with from this that are not all any you your our out off into upon over under "
+                + "notice board police station hotel store shop general purpose office bank church post house hall "
+                + "street road town city market fish company keep entry danger private public closed open sale wanted "
+                + "reward missing found dead alive news paper daily courier gazette report reported report case file "
+                + "room rooms door exit stairs floor first second third north south east west main lane avenue square "
+                + "grocery barber barbers garage repairs repair motor gasoline petrol drug drugs doctor medical "
+                + "national federal bureau agent detective captain manager director directors guard jail prison cell "
+                + "warning admission reception storage refinery bridge harbor harbour dock docks boat ship train bus "
+                + "ticket tickets price prices cents dollar dollars only every week day night tonight today order "
+                + "tonic stomach bandage bitters cure remedy pills health water fresh fine best good new old great "
+                + "marsh gilman waite innsmouth arkham dunwich kingsport massachusetts boston esoteric order dagon"
+                ).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+
+            private static readonly Regex Letters = new Regex("[A-Za-z]{2,}");
+
+            public static void All(JsonObject files)
+            {
+                var vocab = new HashSet<string>(Common, StringComparer.OrdinalIgnoreCase);
+                var all = new List<JsonObject>();
+                foreach (var f in files)
+                    if (f.Value?["textures"] is JsonObject tex)
+                        foreach (var t in tex)
+                            if (t.Value is JsonObject o && (o["raw"] ?? o["text"]) is JsonNode r)
+                            {
+                                o["raw"] = (string)r;
+                                all.Add(o);
+                            }
+                // a word read cleanly somewhere (letters only, with a vowel) is a word of the game
+                foreach (var o in all)
+                    foreach (string w in ((string)o["raw"]).Split((char[])null, StringSplitOptions.RemoveEmptyEntries))
+                    {
+                        string t = w.Trim('.', ',', ';', ':', '!', '?', '"', '\'', '(', ')', '-', '*');
+                        if (t.Length >= 4 && t.All(char.IsAsciiLetter) && Ocr.Legible(t))
+                            vocab.Add(t);
+                    }
+                foreach (var o in all)
+                {
+                    var lines = new List<string>();
+                    foreach (string line in ((string)o["raw"]).Split('\n'))
+                    {
+                        var words = new List<string>();
+                        foreach (string w in line.Split((char[])null, StringSplitOptions.RemoveEmptyEntries))
+                            words.AddRange(Word(w, vocab));
+                        if (words.Count > 0)
+                            lines.Add(string.Join(" ", words));
+                    }
+                    if (lines.Count > 0)
+                        o["text"] = string.Join("\n", lines);
+                    else
+                        o.Remove("text");
+                }
+            }
+
+            internal static IEnumerable<string> Word(string w, HashSet<string> vocab)
+            {
+                string t = w.Trim('.', ',', ';', ':', '!', '?', '"', '\'', '(', ')', '-', '*', '{', '}');
+                if (t.Length == 0)
+                    return Array.Empty<string>();
+                bool clean = t.All(c => char.IsAsciiLetterOrDigit(c) || ".,'&$%-".IndexOf(c) >= 0);
+                if (clean && t.All(char.IsAsciiLetter) && t.Length >= 7)
+                {
+                    // run together, or with a stray letter at an end: split it if it is all known words
+                    var vs = new HashSet<string>(vocab, StringComparer.OrdinalIgnoreCase);
+                    vs.Remove(t);
+                    if (Split(t, vs) is List<string> parts && parts.Count > 1)
+                        return parts;
+                }
+                if (clean)
+                    return Ocr.Legible(t) ? new[] { t } : Array.Empty<string>();
+                // symbols mixed in: keep only the known words found in it
+                var kept = new List<string>();
+                foreach (Match m in Letters.Matches(t))
+                {
+                    if (vocab.Contains(m.Value))
+                        kept.Add(m.Value);
+                    else if (m.Value.Length >= 5 && Split(m.Value, vocab) is List<string> parts && parts.Sum(x => x.Length) >= m.Value.Length - 2)
+                        kept.AddRange(parts);
+                }
+                return kept;
+            }
+
+            /// <summary>The known words s is made of, allowing up to two stray letters at each end (fewest strays,
+            /// then fewest words); null if none.
+            /// Words of three letters or fewer count only from the common list.</summary>
+            internal static List<string> Split(string s, HashSet<string> vocab)
+            {
+                List<string> best = null;
+                int bestScore = 0;
+                for (int a = 0; a <= Math.Min(2, s.Length); a++)
+                    for (int b = 0; b <= 2 && a + b < s.Length; b++)
+                    {
+                        var parts = Segment(s.Substring(a, s.Length - a - b), vocab);
+                        if (parts != null && (best == null || (a + b) * 4 + parts.Count < bestScore))
+                        {
+                            best = parts;
+                            bestScore = (a + b) * 4 + parts.Count;
+                        }
+                    }
+                return best;
+            }
+
+            private static List<string> Segment(string s, HashSet<string> vocab)
+            {
+                // fewest pieces, by dynamic programming over the end positions
+                var best = new List<string>[s.Length + 1];
+                best[0] = new List<string>();
+                for (int i = 1; i <= s.Length; i++)
+                    for (int j = Math.Max(0, i - 20); j <= i - 2; j++)
+                    {
+                        if (best[j] == null) continue;
+                        string p = s.Substring(j, i - j);
+                        if (!vocab.Contains(p) || (p.Length <= 3 && !Common.Contains(p, StringComparer.OrdinalIgnoreCase)))
+                            continue;
+                        if (best[i] == null || best[j].Count + 1 < best[i].Count)
+                            best[i] = new List<string>(best[j]) { p };
+                    }
+                return best[s.Length];
+            }
+        }
+
+        private static readonly Regex Alphabet =new Regex(@"(ABCDEF|abcdef|KLMNOP|klmnop|PQRSTU|pqrstu|123456|234567)");
 
         /// <summary>Size, alpha, average colour and the kind of texture a picture looks like.</summary>
         internal static JsonObject Describe(RgbaImage img, string fileKind)
@@ -235,14 +364,18 @@ namespace DCoTEMods
         {
             var found = new List<string>();
             int alpha = img.AlphaKind();
-            foreach (int back in alpha == 0 ? new[] { -1 } : new[] { 0, 255 })
-                foreach (string l in ReadOnce(img, back))
-                    if (!found.Contains(l, StringComparer.OrdinalIgnoreCase))
-                        found.Add(l);
+            // writing turned on its side (a label down a door, a name on a tag) is read with the picture turned
+            // a quarter each way; what reads only that way is kept if it has a word of four letters or a number
+            foreach (int turn in new[] { 0, 1, 3 })
+                foreach (int back in alpha == 0 ? new[] { -1 } : new[] { 0, 255 })
+                    foreach (string l in ReadOnce(img, back, turn))
+                        if (!found.Contains(l, StringComparer.OrdinalIgnoreCase)
+                            && (turn == 0 || l.Split(' ').Any(x => x.Count(char.IsLetter) >= 4 || x.Count(char.IsDigit) >= 2)))
+                            found.Add(l);
             return found;
         }
 
-        private static List<string> ReadOnce(RgbaImage img, int back)
+        private static List<string> ReadOnce(RgbaImage img, int back, int turn)
         {
             int scale = Math.Max(img.Width, img.Height) <= 256 ? 4 : Math.Max(img.Width, img.Height) <= 1024 ? 2 : 1;
             int max = (int)Windows.Media.Ocr.OcrEngine.MaxImageDimension;
@@ -271,6 +404,19 @@ namespace DCoTEMods
                     }
                     bgra[o + 3] = 255;
                 }
+            }
+            if (turn != 0)
+            {
+                // a quarter turn clockwise (1) or anticlockwise (3)
+                var r = new byte[bgra.Length];
+                for (int y = 0; y < h; y++)
+                    for (int x = 0; x < w; x++)
+                    {
+                        int nx = turn == 1 ? h - 1 - y : y, ny = turn == 1 ? x : w - 1 - x;
+                        Buffer.BlockCopy(bgra, (y * w + x) * 4, r, (ny * h + nx) * 4, 4);
+                    }
+                bgra = r;
+                (w, h) = (h, w);
             }
             using var bmp = new Windows.Graphics.Imaging.SoftwareBitmap(Windows.Graphics.Imaging.BitmapPixelFormat.Bgra8, w, h,
                                                                          Windows.Graphics.Imaging.BitmapAlphaMode.Premultiplied);

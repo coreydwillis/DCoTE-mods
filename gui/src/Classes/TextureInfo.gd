@@ -214,6 +214,79 @@ static func search_text(rel: String, id: int) -> String:
 	return " ".join(parts).to_lower()
 
 
+## The categories the Textures screen filters by, in its menu's order: [id, name, what it holds]. A texture can be
+## in several (a poster that names a cult is in Posters and in Cult and Mythos).
+const CATEGORIES := [
+	["signs", "Signs and Shop Fronts", "Signs on buildings, shops and streets"],
+	["posters", "Posters and Adverts", "Posters, adverts and notices"],
+	["papers", "Papers and Records", "Newspapers, letters, records, cards and charts"],
+	["mythos", "Cult and Mythos", "Symbols, glyphs and anything tied to the cults, the Deep Ones and what they serve"],
+	["story", "Story Clues", "Textures tied to a Lore page: a person, place or event of the story"],
+	["writing", "Other Writing", "Other textures with writing read on them"],
+	["lettering", "Lettering and Fonts", "Sheets of letters and numbers, and the fonts"],
+	["characters", "Characters", "Textures the characters' models use"],
+	["props", "Props", "Textures the props use"],
+	["blood", "Blood and Gore", "Red cut-outs and effects: blood, wounds, gore"],
+	["grime", "Cut-outs, Dirt and Stains", "Other cut-outs and grey masks: dirt, cracks, stains, leaves, light"],
+	["effects", "Effects and Glows", "Particles and glows: smoke, fire, sparks, water, light"],
+	["surfaces", "Walls, Floors and Surfaces", "Plain paint for walls, floors, models and props"],
+	["bump", "Bump Maps", "Normal maps, for lighting: not seen as pictures"],
+	["menus", "Menus and Screens", "Menu and screen pictures"],
+	["colours", "Colour Swatches", "Flat colours and tiny swatches"],
+]
+const MYTHOS_LORE := ["esoteric_order_of_dagon", "cultists", "order_hall", "devil_reef", "yha_nthlei", "raid_1915"]
+
+
+static func category_name(cat: String) -> String:
+	for c: Array in CATEGORIES:
+		if c[0] == cat:
+			return c[1]
+	return cat
+
+
+## The categories of a texture, from its kind, colour, note, writing and Lore pages, and users (its
+## [[kind, level, label], ...] from dcotemod texture index: characters and props).
+static func categories_of(rel: String, id: int, users: Array = []) -> PackedStringArray:
+	var out := PackedStringArray()
+	var k := kind_of(rel, id)
+	var e := scanned(rel, id)
+	var w := writing(rel, id)
+	var lore := lore_of(rel, id)
+	match k:
+		"sign": out.append("signs")
+		"poster": out.append("posters")
+		"document": out.append("papers")
+		"symbols": out.append("mythos")
+		"lettering", "font": out.append("lettering")
+		"effect": out.append("effects")
+		"surface": out.append("surfaces")
+		"normal map": out.append("bump")
+		"menu": out.append("menus")
+		"flat colour", "swatch": out.append("colours")
+	if not out.has("mythos"):
+		for l: String in lore:
+			var t := String(LoreDb.get_entry(l).get("type", ""))
+			if t in ["creature", "symbol"] or MYTHOS_LORE.has(l):
+				out.append("mythos")
+				break
+	if not lore.is_empty() and k not in ["lettering", "font", "menu"]:
+		out.append("story")
+	if w != "" and not out.has("signs") and not out.has("posters") and not out.has("papers") and k not in ["lettering", "font", "menu"]:
+		out.append("writing")
+	if users.any(func(x: Array) -> bool: return x[0] == "character"):
+		out.append("characters")
+	if users.any(func(x: Array) -> bool: return x[0] == "object"):
+		out.append("props")
+	if k in ["decal", "effect", "mask"]:
+		var c := Color.html(String(e.get("color", "#808080")))
+		var hot: bool = c.r > 0.25 and c.r > c.g * 1.6 and c.r > c.b * 1.6
+		if hot and k != "mask":
+			out.append("blood")
+		elif k != "effect":
+			out.append("grime")
+	return out
+
+
 ## The textures a prop (object N of a level) uses: [[rel, id], ...].
 static func textures_of_object(level: String, object: String) -> Array:
 	return _objects.get("%s|%s" % [level.to_upper(), object], [])
