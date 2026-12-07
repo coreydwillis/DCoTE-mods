@@ -121,6 +121,8 @@ func _first_run_check(_busy: bool) -> void:
 func show_main_screen(screen_name: String) -> void:
 	if screen_name == "Placement":
 		screen_name = "Levels"   # moving props is part of the Levels viewer now
+	elif screen_name == "Lore":
+		screen_name = "Wiki"     # the Lore category's pages are the Wiki screen (there is no screen named Lore)
 	# the other screens read the extracted scripts: before that they would be empty, so the first step comes first
 	if Global.needs_extract() and not screen_name in Global.BEFORE_EXTRACT:
 		_after_extract_screen = screen_name

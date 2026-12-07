@@ -1339,7 +1339,7 @@ func _scan_section(e: Dictionary) -> Dictionary:
 		if le.is_empty():
 			continue
 		lore.append(["Lore: %s" % le["title"], func() -> void:
-			Global.main_screen_requested.emit("Lore")
+			Global.main_screen_requested.emit("Wiki")
 			get_tree().call_group("lore_screen", "open", l), String(le.get("summary", ""))])
 	return {"name": "What It Shows", "rows": rows, "buttons": lore}
 
