@@ -183,11 +183,11 @@ func setup(objects: Node3D, lvl: String, rooms: Node3D = null) -> void:
 				return
 			_build(objects)
 			_objects = objects
+			if rooms != null and is_instance_valid(rooms):
+				_build_rooms(rooms)   # first: copies of room parts are made from the parts' pivots
 			for id: String in level_moves():
 				if is_copy(id):
 					_make_copy(id)
-			if rooms != null and is_instance_valid(rooms):
-				_build_rooms(rooms)
 			apply_all()
 			built.emit()
 			moves_changed.emit()))
@@ -402,23 +402,21 @@ func _make_copy(id: String) -> Node3D:
 	return n
 
 
-## Duplicate (Ctrl+D): a copy of the picked prop or item, 1 m to the side of where it is now, picked so it can be
-## moved at once. Rooms and pieces can't be copied (their shapes are part of the level file's own tables). Returns
-## the copy's id, or "".
+## Duplicate (Ctrl+D): a copy of the picked prop, item or room part, 1 m to the side of where it is now, picked so it
+## can be moved at once. A piece copies the item it is part of. Returns the copy's id, or "".
 func duplicate_selected() -> String:
 	if selected == "":
-		Global.alert("Pick the object or item to copy first: click it in the view or in the list.
+		Global.alert("Pick what to copy first: click it in the view or in the list.
 
 To place a copy of any object of this level where you are looking, use Add > Object from This Level Here...", "Duplicate")
 		return ""
-	if is_room(selected) or selected.contains("/"):
-		Global.alert("%s is part of a room's own geometry, which can't be copied (the level's rooms are one fixed mesh table).
-
-Objects and their items can: pick one, or use Add > Object from This Level Here..." % label(selected), "Duplicate")
+	var what := selected.get_slice("/", 0)   # a piece: the item it is part of
+	if is_room(what) and not what.contains("."):
+		Global.alert("%s is a whole room. Pick one of its parts (a wall, a crate, a fence) to copy that." % label(what), "Duplicate")
 		return ""
-	var m := move_of(selected if is_copy(selected) else copy_of(selected))
+	var m := move_of(what if is_copy(what) else copy_of(what))
 	m[0] += 1.0
-	return duplicate_of(copy_of(selected), m)
+	return duplicate_of(copy_of(what), m)
 
 
 ## A copy of object or item src (an id the game has, such as 4 or 4.62), placed by move m from where src is in the

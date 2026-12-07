@@ -97,7 +97,12 @@ namespace DCoTEMods
                 // "n" moves prop n as a whole; "n.k" moves one item of it, node k (dcotemod model places); "Rr" a whole
                 // room and "Rr.k" one part of it (dcotemod model places --rooms)
                 string id = opts.Arg(2, "prop number");
-                if (IsCopy(id, out int copyOf, out int copyItem, out _))
+                if (RoomParts.IsCopy(id, out int copyRoom, out int copyPart, out int copyK))
+                {
+                    id = $"CR{copyRoom}.{copyPart}-{copyK}";
+                    if (!RoomParts.Exists(game, level, $"R{copyRoom}.{copyPart}")) throw new ToolException($"{level} has no room part R{copyRoom}.{copyPart} to copy (dcotemod model places {level} --rooms)");
+                }
+                else if (IsCopy(id, out int copyOf, out int copyItem, out _))
                 {
                     var props = XbdLevel.ParseObjects(Chunk(File.ReadAllBytes(file), "DYNL").ToArray(), level);
                     string what = copyItem < 0 ? copyOf.ToString() : $"{copyOf}.{copyItem}";
@@ -149,7 +154,7 @@ namespace DCoTEMods
                     if (opts.Flag("remove")) m.Removed = true;
                     if (opts.Flag("restore")) m.Removed = false;
                     if (m.Scale is < 0.01f and not 0 or > 100f) throw new ToolException("the scale is between 0.01 and 100");
-                    if (m.None && !IsCopy(id, out _, out _)) mine.Remove(id); else mine[id] = m;   // a copy stays, even unmoved
+                    if (m.None && !IsCopy(id, out _, out _) && !RoomParts.IsCopy(id)) mine.Remove(id); else mine[id] = m;   // a copy stays, even unmoved
                 }
             }
             if (mine.Count == 0) moves.Remove(level);
@@ -232,7 +237,11 @@ namespace DCoTEMods
             if (!File.Exists(file)) throw new ToolException($"no level {level} (dcotemod model list)");
             string id = opts.Arg(2, "prop number");
             // common.xbd keeps its objects in DYNC (the weapons and items every level shares)
-            var props = level == "COMMON" ? XbdLevel.Load(game, "common").Objects
+            bool character = id.StartsWith("c", StringComparison.OrdinalIgnoreCase);   // c8: a character's skeleton
+            if (character) id = id.Substring(1);
+            var xl = character ? XbdLevel.Load(game, level) : null;
+            var props = character ? xl.Characters
+                : level == "COMMON" ? XbdLevel.Load(game, "common").Objects
                 : XbdLevel.ParseObjects(Chunk(File.ReadAllBytes(file), "DYNL").ToArray(), level);
             var p = id.Split('.');
             var o = int.TryParse(p[0], out int oi) ? props.FirstOrDefault(x => x.Index == oi) : null;
@@ -249,6 +258,17 @@ namespace DCoTEMods
                 string draws = shapes.Count == 0 ? "" : string.Format(CultureInfo.InvariantCulture, "  {0} shape(s), mesh {1}, {2} triangles, at {3}",
                     shapes.Count, string.Join(",", shapes.Select(sh => sh.Mesh).Distinct()), shapes.Sum(sh => sh.Triangles().Count()),
                     Fmt(ShapeMiddles(o, new List<XbdNode> { n }).Aggregate(Vector3.Zero, (a, b) => a + b) / Math.Max(1, shapes.Count) / Metre));
+                if (character)
+                {
+                    var parts = o.Shapes.Where(sh => o.NodeFor(sh) == n).Select(sh => $"{sh.Part} ({sh.Kind}" +
+                        (sh.Kind == "skinned" && sh.TextureSet < o.TextureSets.Count && xl != null
+                            ? $", texture {o.TextureSets[sh.TextureSet].Diffuse} (slot {xl.TextureSlot(o.TextureSets[sh.TextureSet].Diffuse)}), normal map {sh.NormalMap} (slot {xl.TextureSlot(sh.NormalMap)})" : "") + ")");
+                    var w = n.World;
+                    Console.WriteLine(string.Format(CultureInfo.InvariantCulture, "{0}node {1} (type {2}, id {3})  at {4}  axes {5:0.##},{6:0.##},{7:0.##} / {8:0.##},{9:0.##},{10:0.##} / {11:0.##},{12:0.##},{13:0.##}{14}",
+                        new string(' ', 2 * d), n.Index, n.Type, n.Id, Fmt(n.World.Translation / Metre),
+                        w.M11, w.M12, w.M13, w.M21, w.M22, w.M23, w.M31, w.M32, w.M33, parts.Any() ? "  draws " + string.Join(", ", parts) : ""));
+                    continue;
+                }
                 Console.WriteLine($"{new string(' ', 2 * d)}node {n.Index} (type {n.Type}, id {n.Id}){(items.Contains(n.Index) ? "  [item]" : "")}{draws}");
             }
             return 0;
@@ -420,7 +440,7 @@ namespace DCoTEMods
         {
             string level = Path.GetFileNameWithoutExtension(file).ToUpperInvariant();
             if (!Load(game).TryGetValue(level, out var mine) || mine.Count == 0) return null;
-            bool propsMoved = mine.Keys.Any(k => !RoomParts.Parse(k, out _, out _));   // only room parts: the level file changes only if use points move
+            bool propsMoved = mine.Keys.Any(k => !RoomParts.Parse(k, out _, out _) && !RoomParts.IsCopy(k));   // only room parts: the level file changes only if use points move
             var props = XbdLevel.ParseObjects(Chunk(File.ReadAllBytes(file), "DYNL").ToArray(), level);
             byte[] d = (byte[])data.Clone();
             int at = ChunkAt(d, "DYNL");

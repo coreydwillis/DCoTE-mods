@@ -62,6 +62,14 @@ func _ready() -> void:
 	Global.script_status_changed.connect(_open_after_extract)
 	Global.project_changed.connect(func() -> void:
 		_after_extract_screen = ""
+		# the project list's shared extraction is there: a project without its own copy takes one now, unasked
+		# (seconds), so a new project is ready to use straight away
+		if Global.needs_extract() and not Global.extracting and not Global.explore and Global.is_game_valid() \
+				and bool(Global.shared_status(true).get("ready", false)):
+			Global.log_message("Copying the game's scripts into this project from the shared extraction...")
+			if Global.current_screen != "" and not Global.current_screen in Global.BEFORE_EXTRACT:
+				_after_extract_screen = Global.current_screen
+			Workflow.extract()
 		# a screen opened before the project (--section, or the last one) is checked again now
 		if Global.needs_extract() and Global.current_screen != "" and not Global.current_screen in Global.BEFORE_EXTRACT:
 			show_main_screen.call_deferred(Global.current_screen))

@@ -112,8 +112,22 @@ namespace DCoTEMods.Formats
             level.Resources = File.ReadAllBytes(copy);
             level.Original = copy == own ? level.Resources : File.ReadAllBytes(own);
             if (level.Original.Length != level.Resources.Length)
-                level.Resources = level.Original;   // a copy from elsewhere, laid out differently: not used
-            level.ReadResources();
+            {
+                // a longer copy (larger textures, or the banks of copied room parts after the game's): read as the game's
+                // when the game's own vertex buffers are where they are in the game's file, else it is from elsewhere.
+                // Unmoved (the writers, which lay their changes over the game's file) reads the game's own file.
+                var keep = level.Resources;
+                level.Resources = level.Original;
+                level.ReadResources();
+                if (!unmoved && SameBuffers(level, keep))
+                {
+                    level.VertexBuffers.Clear();
+                    level.Textures.Clear();
+                    level.Resources = keep;
+                    level.ReadResources();
+                }
+            }
+            else level.ReadResources();
             if (unmoved && level.Original != level.Resources)
             {
                 level.Resources = (byte[])level.Resources.Clone();
@@ -198,6 +212,30 @@ namespace DCoTEMods.Formats
         }
 
         private static int Index(int v) => v == 0xFFFF ? -1 : v;
+
+        // whether d (a copy) starts with the same vertex buffers as the level read so far (the game's file)
+        private static bool SameBuffers(NafLevel level, byte[] d)
+        {
+            try
+            {
+                int banks = BitConverter.ToInt32(d, 0), p = 4, i = 0;
+                if (2 * banks < level.VertexBuffers.Count) return false;
+                for (int b = 0; b < banks && i < level.VertexBuffers.Count; b++)
+                {
+                    for (int k = 0; k < 2; k++, i++)
+                    {
+                        int count = BitConverter.ToInt32(d, p), stride = d[p + 4] != 0 ? 24 : 20;
+                        var vb = level.VertexBuffers[i];
+                        if (vb.Offset != p + 5 || vb.Count != count || vb.Stride != stride) return false;
+                        p += 5 + count * stride;
+                    }
+                    if (d[p++] != (byte)'*') return false;
+                }
+                return true;
+            }
+            catch (ArgumentException) { return false; }
+            catch (IndexOutOfRangeException) { return false; }
+        }
 
         private void ReadResources()
         {
