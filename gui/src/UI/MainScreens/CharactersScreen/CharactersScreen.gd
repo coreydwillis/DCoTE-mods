@@ -6,6 +6,7 @@ extends HSplitContainer
 const ModelsScreen := preload("res://src/UI/MainScreens/ModelsScreen/ModelsScreen.gd")
 const Markers := preload("res://src/UI/MainScreens/LevelViewer/ScriptMarkers.gd")
 const Links := preload("res://src/Classes/Links.gd")
+const ViewerCamera := preload("res://src/UI/MainScreens/LevelViewer/ViewerCamera.gd")
 ## a weapon's name in the scripts -> words its sounds' descriptions and files use
 const WEAPON_WORDS := {"shotgundouble": ["shotgun"], "tommygun": ["tommy", "thompson", "machine gun"], "springfieldrifle": ["rifle", "springfield"],
 	"coltrevolver": ["revolver"], "coltsemi": ["colt", "pistol"], "knife": ["knife"], "axe": ["axe"], "nightstick": ["nightstick", "baton"],
@@ -33,7 +34,7 @@ var title_label: Label
 var status_label: Label
 var variants: Tree
 var viewport: SubViewport
-var camera: Camera3D
+var camera: ViewerCamera
 var world_root: Node3D
 var spin: Node3D
 var tabs: TabContainer
@@ -109,7 +110,7 @@ func _ready() -> void:
 	view_menu = OptionButton.new()
 	for v: String in VIEWS:
 		view_menu.add_item(v)
-	view_menu.tooltip_text = "How the model is shown. Drag in the view to turn it freely, right or middle drag to move, wheel to zoom"
+	view_menu.tooltip_text = "How the model is shown. In the view, as in Levels: middle (or left) drag orbits, Shift + middle drag pans, the wheel zooms, hold the right button and W A S D Q E to fly, F to start over"
 	view_menu.item_selected.connect(_set_view)
 	bar.add_child(view_menu)
 	var vpc := SubViewportContainer.new()
@@ -117,7 +118,7 @@ func _ready() -> void:
 	vpc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	vpc.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	vpc.custom_minimum_size = Vector2(160, 160) * sc
-	vpc.tooltip_text = "The model of the variant picked on the right. Drag to turn it, right or middle drag to move, wheel to zoom. Double-click a variant to open it in the Models screen"
+	vpc.tooltip_text = "The model of the variant picked on the right. As in Levels: middle (or left) drag orbits, Shift + middle drag pans, the wheel zooms, hold the right button and W A S D Q E to fly, F to start over. Double-click a variant to open it in the Models screen"
 	vpc.gui_input.connect(_view_input)
 	view_box.add_child(vpc)
 	viewport = SubViewport.new()
@@ -133,8 +134,11 @@ func _ready() -> void:
 	viewport.add_child(spin)
 	world_root = Node3D.new()
 	spin.add_child(world_root)
-	camera = Camera3D.new()
+	camera = ViewerCamera.new()   # the Levels and Models screens' camera, so the free camera's controls are the same
+	camera.look_speed = Global.get_number("levels_mouse_look", 1.0)
 	viewport.add_child(camera)
+	vpc.mouse_exited.connect(func() -> void: camera.release())
+	vpc.focus_mode = Control.FOCUS_CLICK
 	variants = Tree.new()
 	variants.columns = 3
 	variants.hide_root = true
@@ -255,31 +259,47 @@ func _place_camera() -> void:
 	camera.position = _target + dir * _dist
 	camera.look_at(_target, Vector3.UP if absf(_pitch) < 1.5 else Vector3.FORWARD)
 	camera.near = maxf(_dist * 0.01, 0.01)
+	# the free camera goes on from here, orbiting the model
+	camera.orbit_distance = _dist
+	camera.fly_speed = clampf(_dist * 0.3, 0.25, 20.0)
+	camera._sync_angles()
 
 
-## Drag: turn about the model; right or middle drag: move; wheel: zoom. Any of these makes it the free camera.
+## The Levels screen's controls: middle drag orbits, Shift + middle drag pans, the wheel zooms, the right button held
+## looks around and W A S D Q E fly; F frames the model again. Left drag orbits too. Any of these makes it the free camera.
 func _view_input(event: InputEvent) -> void:
 	if _box.size == Vector3.ZERO:
 		return
 	var mb := event as InputEventMouseButton
-	if mb:
-		if mb.pressed and mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+	if mb and mb.pressed:
+		# the keys fly the camera: take them from a list, which would jump to names starting with W, A, S or D
+		var f := get_viewport().gui_get_focus_owner()
+		if f:
+			f.release_focus()
+	if mb and mb.button_index == MOUSE_BUTTON_LEFT:
+		# left drag orbits as the middle button does
+		_dragging = MOUSE_BUTTON_LEFT if mb.pressed else 0
+		if mb.pressed:
 			_to_free()
-			_dist = clampf(_dist * (0.88 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else 1 / 0.88), 0.05, 500.0)
-			_place_camera()
-		elif mb.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE]:
-			_dragging = mb.button_index if mb.pressed else 0
+		camera.handle_input(_as_middle(mb))
 		return
-	var mm := event as InputEventMouseMotion
-	if mm and _dragging != 0:
+	if mb and mb.pressed and mb.button_index in [MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE, MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 		_to_free()
-		if _dragging == MOUSE_BUTTON_LEFT:
-			_yaw -= mm.relative.x * 0.01
-			_pitch = clampf(_pitch + mm.relative.y * 0.01, deg_to_rad(-89.0), deg_to_rad(89.0))
-		else:
-			var b := camera.global_transform.basis
-			_target += (-b.x * mm.relative.x + b.y * mm.relative.y) * _dist * 0.002
-		_place_camera()
+	camera.handle_input(event)
+
+
+static func _as_middle(mb: InputEventMouseButton) -> InputEventMouseButton:
+	var m := mb.duplicate() as InputEventMouseButton
+	m.button_index = MOUSE_BUTTON_MIDDLE
+	m.shift_pressed = false
+	return m
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	var k := event as InputEventKey
+	if k and k.pressed and not k.echo and k.keycode == KEY_F and is_visible_in_tree() and _box.size != Vector3.ZERO \
+			and get_viewport().gui_get_focus_owner() == null:
+		_set_view(0)
 
 
 ## The free camera, from where the camera is now (the turntable's turn folded into the camera's angle).
@@ -287,8 +307,10 @@ func _to_free() -> void:
 	if _view == 7:
 		return
 	if _view == 0:
-		_yaw -= spin.rotation.y
+		# the turntable's turn moves into the camera, so the model stays as it is on screen
+		camera.global_transform = Transform3D(Basis(Vector3.UP, -spin.rotation.y), Vector3.ZERO) * camera.global_transform
 		spin.rotation = Vector3.ZERO
+		camera._sync_angles()
 	_view = 7
 	view_menu.select(7)
 
@@ -871,9 +893,11 @@ func _load_model(path: String) -> void:
 			boxes.append(world_root.global_transform.affine_inverse() * mi.global_transform * mi.get_aabb())
 	status_label.text = "%s in %s" % [_variant[2], _variant[0]] if not _variant.is_empty() else ""
 	var mine := _model
+	_model.visible = false   # hidden until framed, so it does not show off to the side for a frame first
 	await get_tree().process_frame
 	if mine == _model:   # not replaced by another character meanwhile
 		_frame(boxes)
+		_model.visible = true
 
 
 ## Fits the biggest group of parts near each other (a character's body sits at the origin, rigid parts where it

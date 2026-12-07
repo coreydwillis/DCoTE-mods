@@ -32,7 +32,7 @@ func _ready() -> void:
 	tree.item_mouse_selected.connect(_on_mouse_selected)
 	tree.empty_clicked.connect(func(_p: Vector2, _b: int) -> void: tree.deselect_all())
 	context_menu.id_pressed.connect(_on_menu)
-	Global.settings_changed.connect(func(_k: String) -> void: rescan())
+	Global.settings_changed.connect(func(k: String) -> void: if k in Global.FOLDER_KEYS: rescan())   # not for every Editor Settings tick
 	Global.script_status_changed.connect(_fill)
 	Global.sounds_changed.connect(_fill)
 	Global.script_open_requested.connect(func(rel: String, _l: int) -> void: reveal("script", rel))

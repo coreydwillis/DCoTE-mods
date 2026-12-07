@@ -527,9 +527,63 @@ namespace DCoTEMods
                     Console.WriteLine($"{xml}: {path} = {value}");
                     return 0;
                 }
+                case "apply":
+                    ApplySettings(Workspace.From(opts, mustExist: false).Root, Game.Locate(opts), Console.WriteLine);
+                    return 0;
                 default:
-                    throw new ToolException($"unknown xml command '{sub}' (list, dump, values, get, set)");
+                    throw new ToolException($"unknown xml command '{sub}' (list, dump, values, get, set, apply)");
             }
+        }
+
+        /// <summary>The list of settings XMLs <see cref="ApplySettings"/> wrote in the mods folder.</summary>
+        public const string SettingsListFile = ".dcotemod-settings.txt";
+
+        /// <summary>Writes the project's settings.json into mods\Settings\&lt;name&gt;.xml, which the game hook reads in
+        /// place of the XMLs built into the exe, so Install and Run use them without a mod pack. The XMLs it wrote last
+        /// time go first, so a value set back to the game's leaves no file.</summary>
+        public static void ApplySettings(string work, string game, Action<string> log)
+        {
+            string mods = Game.ModsDir(game);
+            string list = Path.Combine(mods, SettingsListFile);
+            if (File.Exists(list))
+            {
+                foreach (string rel in File.ReadAllLines(list).Select(l => l.Trim()).Where(l => l.Length > 0 && Packs.ModPack.SafeRelative(l)))
+                {
+                    string f = Path.Combine(mods, rel);
+                    if (File.Exists(f)) File.Delete(f);
+                }
+                File.Delete(list);
+            }
+            string file = Path.Combine(work, SettingsEditsFile);
+            var edits = File.Exists(file) ? ReadSettingsEdits(file) : new List<SettingEdit>();
+            if (edits.Count == 0)
+            {
+                log("Settings: none changed, so the game uses its own.");
+                return;
+            }
+            string exe = Path.Combine(game, "Engine", "CoCMainWin32.exe");
+            var texts = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var e in edits)
+            {
+                if (!texts.TryGetValue(e.Xml, out string cur))
+                    cur = SettingsXml.ReadFromExe(exe, e.Xml);
+                texts[e.Xml] = SettingsXml.Set(cur, e.Path, e.Value);
+            }
+            var written = new List<string>();
+            foreach (var kv in texts)
+            {
+                string rel = SettingsXml.OverlayPath(kv.Key);
+                int capacity = SettingsXml.Encoding.GetByteCount(SettingsXml.ReadFromExe(exe, kv.Key));
+                string text = SettingsXml.Fit(kv.Key, kv.Value, capacity);
+                string dest = Path.Combine(mods, rel);
+                Directory.CreateDirectory(Path.GetDirectoryName(dest));
+                File.WriteAllBytes(dest, SettingsXml.Encoding.GetBytes(text));
+                written.Add(rel);
+            }
+            File.WriteAllLines(list, written);
+            log($"Settings: {edits.Count} changed value(s) written to {string.Join(", ", written.Select(r => "mods\\" + r))}.");
+            if (!Game.HasModsHook(game))
+                log("  No game hook reads the mods folder here: install the Complete Launcher (or DCoTEHook) for the game to use them.");
         }
 
         private static string Flat(string s) => s.Replace("\t", " ").Replace("\r", " ").Replace("\n", " ");

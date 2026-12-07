@@ -238,6 +238,8 @@ static func writes_game(args: PackedStringArray) -> bool:
 			return b == "move"
 		"table":
 			return b in ["set", "reset"]
+		"xml":
+			return b == "apply"
 		"shader":
 			return b in ["def", "replace", "reset", "restore"]
 		"level":
@@ -349,6 +351,11 @@ func launch_game() -> void:
 		Global.log_message("Moved, copied or removed props and room parts show in a New Game: a saved game keeps where things were.")
 	# dcotemod starts it as the Complete Launcher does: from its Engine folder, and lets it take the foreground.
 	# Started through "cmd /c start", it closed after a few seconds.
+	if Global.has_project and not Global.explore and not changes_set_aside():
+		# the Settings screen's values: written to mods\Settings first, which the game hook reads
+		_run_when_free(PackedStringArray(["xml", "apply"]) + Global.work_args() + Global.game_args(), func(_code: int, _out: String) -> void:
+			_run_when_free(PackedStringArray(["run"]) + Global.game_args(), _after_launch))
+		return
 	_run_when_free(PackedStringArray(["run"]) + Global.game_args(), _after_launch)
 
 
@@ -416,12 +423,13 @@ func set_subtitle(rel: String, text: String, as_note := false) -> void:
 		return
 	set_text(int(id), text, func() -> void:
 		if as_note:
-			Global.set_sound_note(rel, text.strip_edges()))
+			Global.set_sound_note(rel, text.strip_edges()), false)
 
 
 ## Changes any line of the game's text (dcotemod text set), then emits game_text_changed and updates the voice
-## line's subtitle in the sound index. Setting the game's own text again counts as a reset.
-func set_text(id: int, text: String, on_done := Callable()) -> void:
+## line's subtitle in the sound index. Setting the game's own text again counts as a reset. When the line has a
+## voice line, offers to record or replace it to match (offer_voice false: the words came from a new recording).
+func set_text(id: int, text: String, on_done := Callable(), offer_voice := true) -> void:
 	text = text.strip_edges()
 	var args := PackedStringArray(["text", "set", str(id), text]) + Global.game_args()
 	if Global.has_project:
@@ -430,10 +438,13 @@ func set_text(id: int, text: String, on_done := Callable()) -> void:
 		if code != 0:
 			_text_failed(id, out)
 			return
-		_text_saved(id, text, not out.contains("is the game's text again"))
+		var changed := not out.contains("is the game's text again")
+		_text_saved(id, text, changed)
 		if on_done.is_valid():
 			on_done.call()
-		Global.log_message("Text line %d changed. It is in the mods folder; the game shows it once installed." % id, Global.LogKind.SUCCESS))
+		Global.log_message("Text line %d changed. It is in the mods folder; the game shows it once installed." % id, Global.LogKind.SUCCESS)
+		if offer_voice and changed and voice_of(id) != "":
+			offer_voice_line(voice_of(id), text))
 	if not started:
 		_text_failed(id, "Another task is still running.")
 
@@ -508,6 +519,28 @@ func offer_subtitle(rel: String) -> void:
 	d.visibility_changed.connect(func() -> void:
 		if not d.visible:
 			d.queue_free())
+	Global.get_tree().root.add_child(d)
+	d.popup_centered()
+
+
+## After a line's words change: its voice line still says the old ones. Offer to record a new take (the new words
+## shown large) or replace it with a file, as a new voice line offers to change the subtitle.
+func offer_voice_line(rel: String, text: String) -> void:
+	var d := ConfirmationDialog.new()
+	d.title = "Voice Line"
+	d.dialog_text = "This line is spoken in the game (%s), and the recording still says the old words:\n\n\"%s\"\n\nRecord a new take that matches, or replace it with an audio file?" % [rel.get_file(), text.left(300)]
+	d.dialog_autowrap = true
+	d.min_size = Vector2i(560, 0)
+	d.ok_button_text = "Record..."
+	d.cancel_button_text = "Keep the Audio"
+	d.add_button("Replace with a File...", false, "file")
+	d.confirmed.connect(func() -> void: Global.get_tree().call_group("inspector", "open_recorder", rel))
+	d.custom_action.connect(func(_a: StringName) -> void:
+		d.hide()
+		Global.get_tree().call_group("inspector", "pick_replacement", rel))
+	d.visibility_changed.connect(func() -> void:
+		if not d.visible:
+			d.queue_free.call_deferred())
 	Global.get_tree().root.add_child(d)
 	d.popup_centered()
 

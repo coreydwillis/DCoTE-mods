@@ -268,7 +268,7 @@ func _show_defs() -> void:
 				_run(PackedStringArray(["shader", "def", _current["name"], d["reg"], ",".join(vals)]), "Changed %s of %s." % [d["reg"], _current["name"]]))
 			row.add_child(apply)
 			var back := Button.new()
-			back.text = "Game's"
+			back.text = "Reset to Game Values"
 			back.tooltip_text = "Put the game's numbers back in the fields (Apply to use them)"
 			back.pressed.connect(func() -> void:
 				for k in 4:

@@ -183,8 +183,7 @@ func _ready() -> void:
 	_project_tools.add_theme_constant_override("v_separation", 8)
 	for t: Array in [["Extract Scripts", "Unpack and decompile all level scripts into the project folder (about half a minute)", Workflow.extract],
 			["Build", "Recompile the changed scripts and rebuild the level bundles in the work folder (Alt+B)", Workflow.build],
-			["Restore Originals", "The game as it shipped: this project's installed scripts, replaced sounds and textures, edited text, moved props and collision are set aside in the project folder (Put My Changes Back or Install brings them back)", Workflow.restore],
-			["Verify Tool Chain", "Round-trip test on the game's scripts in a temporary folder (under a minute)", Workflow.verify]]:
+			["Restore Originals", "The game as it shipped: this project's installed scripts, replaced sounds and textures, edited text, moved props and collision are set aside in the project folder (Put My Changes Back or Install brings them back)", Workflow.restore]]:
 		var b := _button(t[0])
 		b.custom_minimum_size.x = 180
 		b.tooltip_text = t[1]
@@ -211,12 +210,8 @@ func _ready() -> void:
 
 	# ---- the areas and their screens
 	# one grid, an area per column and a screen per row, so every tile has the same size and the rows line up
+	# (the screens grid was taken off Home: the top bar already lists them)
 	_areas = GridContainer.new()
-	_areas.add_theme_constant_override("h_separation", 12)
-	_areas.add_theme_constant_override("v_separation", 10)
-	_areas_section = _section("The Studio's screens", _areas)
-	_column.add_child(_areas_section)
-	_fill_areas()
 
 	# ---- links
 	var links := HBoxContainer.new()
@@ -239,12 +234,11 @@ func _ready() -> void:
 
 	Global.project_changed.connect(_refresh)
 	Global.script_status_changed.connect(_refresh)
-	Global.settings_changed.connect(func(_k: String) -> void: _refresh())
+	Global.settings_changed.connect(func(k: String) -> void: if k in Global.FOLDER_KEYS: _refresh())
 	Global.textures_changed.connect(func(_r: String) -> void: _refresh())
 	Global.busy_changed.connect(_on_busy)
 	Global.explore_changed.connect(func(_on: bool) -> void:
 		_step = -1
-		_fill_areas()
 		_refresh())
 	visibility_changed.connect(func() -> void: if visible: _refresh())
 	_refresh()

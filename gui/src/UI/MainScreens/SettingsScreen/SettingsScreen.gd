@@ -37,6 +37,18 @@ const ABOUT := {
 	"Category2": "Physics categories",
 }
 
+## What the list on the left calls each XML: plain words, the file's name in the tooltip.
+const NAMES := {
+	"settings": "Player and Game", "Weapons": "Weapons", "Inventory": "Inventory Items", "BonusItem": "Ammo and Medkit Pickups",
+	"AICharacterTypeSettings": "Enemies and NPCs", "AISpeedSettings": "AI Speeds", "AITacticsSettings": "AI Tactics",
+	"MythosRanking": "Mythos and Sanity", "Levels": "Levels", "Cinematics": "Cut Scenes", "Journal": "Journal",
+	"BloodSettings": "Blood", "DebugUser": "Debug (Developer)", "DebugScripts": "Debug Scripts (Developer)",
+	"DebugCulling": "Debug Culling (Developer)", "Materials": "Surface Materials", "SoundData": "Sound Volumes",
+	"MusicData": "Music", "PoolSizes": "Object Pools", "MemoryLayout": "Memory Budgets", "AnimSettings": "Animation",
+	"LanguageRemap": "Languages", "Category0": "Physics Categories 1", "Category1": "Physics Categories 2",
+	"Category2": "Physics Categories 3",
+}
+
 ## xml name -> Array of [path, game value, note]
 var values := {}
 ## xml name -> {path: value} (only values that differ from the game's)
@@ -173,9 +185,9 @@ func _fill_list() -> void:
 		var n: int = edits.get(x, {}).size()
 		if changed_only.button_pressed and n == 0:
 			continue
-		var i := xml_list.add_item(x + ("  (%d)" % n if n > 0 else ""), XML_ICON)
+		var i := xml_list.add_item(_list_name(x) + ("  (%d)" % n if n > 0 else ""))
 		xml_list.set_item_metadata(i, x)
-		xml_list.set_item_tooltip(i, ABOUT.get(x, x) + "\n%d values" % values[x].size())
+		xml_list.set_item_tooltip(i, "%s\n%s.xml, %d values" % [ABOUT.get(x, x), x, values[x].size()])
 		if n > 0:
 			Global.mark_changed_item(xml_list, i)
 		if x == keep or (keep == "" and i == 0):
@@ -184,6 +196,10 @@ func _fill_list() -> void:
 	if xml_list.item_count == 0:
 		status_label.text = "No settings changed yet."
 	_fill()
+
+
+static func _list_name(x: String) -> String:
+	return NAMES.get(x, x.capitalize())
 
 
 ## The XMLs modders want most come first.
@@ -307,11 +323,11 @@ func _refresh_list_counts() -> void:
 	for i in xml_list.item_count:
 		var x: String = xml_list.get_item_metadata(i)
 		var n: int = edits.get(x, {}).size()
-		xml_list.set_item_text(i, x + ("  (%d)" % n if n > 0 else ""))
+		xml_list.set_item_text(i, _list_name(x) + ("  (%d)" % n if n > 0 else ""))
 		Global.mark_changed_item(xml_list, i, n > 0)
 
 
 func _update_status() -> void:
 	var n := change_count()
-	status_label.text = "%d value(s) in %s. %d change(s) in all; Project > Export Mod Pack puts them in a pack." % [
+	status_label.text = "%d value(s) in %s. %d change(s) in all; Run or Install puts them in the game, Export Mod Pack in a pack." % [
 		values.get(current, []).size(), current, n]

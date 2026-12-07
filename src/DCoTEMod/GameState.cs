@@ -252,6 +252,12 @@ namespace DCoTEMods
                 foreach (string l in File.ReadAllLines(installed)) Add(l);
                 Add(Path.GetFileName(installed));
             }
+            string settings = Path.Combine(mods, ModCommands.SettingsListFile);   // the Settings screen's XMLs
+            if (File.Exists(settings))
+            {
+                foreach (string l in File.ReadAllLines(settings)) Add(l);
+                Add(ModCommands.SettingsListFile);
+            }
             string textures = Path.Combine(mods, ".dcotemod-textures.txt");
             if (File.Exists(textures))
             {

@@ -78,7 +78,7 @@ func _ready() -> void:
 		if Global.current_screen != "":
 			show_main_screen.call_deferred(Global.current_screen))
 	bottom_panel.collapsed_changed.connect(_on_bottom_collapsed)
-	Global.settings_changed.connect(func(_k: String) -> void: _update_title())
+	Global.settings_changed.connect(func(k: String) -> void: if k in Global.FOLDER_KEYS: _update_title())
 	show_main_screen(Global.cmd_arg("section", "Home"))
 	_update_title()
 	Global.log_message("DCoTE Mod Studio %s, Godot %s, interface scale %d%% (screen %d dpi)" % [
