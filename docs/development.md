@@ -166,6 +166,7 @@ Godot_v4.7.2-stable_mono_win64.exe --path gui -- --section=Settings
 | `--add-filter=<words> [--add-others=1]` | With `--test-add=spawn` or `spawn-open`: filter the character list, with the other levels' characters |
 | `--add-pick=<row>` | With `--add-filter`: click that row of the character list |
 | `--add-hunt=1` | With `--add-filter`: tick **Hunts the Player** and **Can't Be Hurt** |
+| `--add-weapon=<name>` | With `--add-filter`: choose that weapon, such as `shotgundouble` |
 | `--add-wait=<s>` | With `--test-add`: how long the dialog stays open before OK (default 4) |
 | `--test-add=tweak:<name>[:off]` | Turn hunting and can't be hurt on (or off) for one of the level's characters |
 | `--then=change\|dup\|remove\|removeall` | After `--test-add`, change, duplicate or remove the added item, or remove everything added |

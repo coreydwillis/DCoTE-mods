@@ -2656,6 +2656,8 @@ func _test_add(what: String) -> void:
 		if Global.cmd_arg("add-hunt") != "":   # --add-hunt=1: tick Hunts the Player and Can't Be Hurt (testing)
 			d._hunt.button_pressed = true
 			d._immune.button_pressed = true
+		if Global.cmd_arg("add-weapon") != "":   # --add-weapon=<name>: choose that weapon (testing)
+			d._weapon.select(maxi(LevelMade.WEAPONS.find(Global.cmd_arg("add-weapon")), 0))
 		await get_tree().create_timer(1.0).timeout
 		print("test add characters: ", d._model.item_count, " rows, chosen ", d._chosen, ", behaves like ", d._like.get_item_text(d._like.selected), ", scripts ", d._idle.get_item_text(d._idle.selected))
 	if what.ends_with("-open"):   # spawn-open / sound-open: show the dialog (and a list), save its picture, write nothing
