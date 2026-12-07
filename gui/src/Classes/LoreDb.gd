@@ -12,7 +12,7 @@ const LoreData := preload("res://src/Classes/LoreData.gd")
 const TYPES := {
 	"character": ["Characters", "characters"], "group": ["Groups", "groups"], "creature": ["Creatures", "creatures"],
 	"place": ["Places", "places"], "event": ["Events", "events"], "symbol": ["Symbols", "symbols"],
-	"level": ["Levels", "levels"],
+	"trade": ["Trade and Goods", "trade and goods"], "level": ["Levels", "levels"],
 }
 
 static var _by_id := {}

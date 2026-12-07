@@ -1,14 +1,17 @@
 # Lore
 
-> **Lore > Wiki** tells the game's story as a wiki: its people, places, groups, creatures, events and levels, each
-> page linked to the others and to the rest of the Studio.
+> **Lore > Wiki** tells the game's story as a wiki: its people, places, groups, creatures, events, trade
+> and goods, and levels, each page linked to the others and to the rest of the Studio.
 
 ![Lore > Wiki](../images/lore.png)
 
 ## Reading the wiki
 
 Pick a page in the list on the left, or search it. **Everything** narrows the list to one kind: characters, groups,
-creatures, places, events or levels. Pages marked **(stub)** have little written yet.
+creatures, places, events, symbols, trade and goods, or levels. Pages marked **(stub)** have little written yet.
+
+**Trade and Goods** covers the firms, brands and wares the game names: the shops and export houses on Innsmouth's
+signs, the motor oils, tonics and cigars on its posters, the labels on Jack's medicine, and the guns he carries.
 
 Underlined words open another page. **Back** and **Forward** (Alt+Left and Alt+Right) go through the pages you read.
 
@@ -19,7 +22,7 @@ own look, where links are blue. The choice is kept for next time.
 
 **Full Edition**, beside it, prints every page in one long paper, in the order things happened. Each page of the
 paper covers one period, from the myths of the deep, through Innsmouth in 1846, Boston in 1915 and the lost years, to
-the events of 1922. A rule and the next page's number mark each page break. Picking a page in the list, or clicking a
+the events of 1922, and closes with a page of notices and advertisements. A rule and the next page's number mark each page break. Picking a page in the list, or clicking a
 link, scrolls the paper to that article.
 
 **Quotes.** A character who speaks in the game is quoted near the end of the page, as a paper of the day would
