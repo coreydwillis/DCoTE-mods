@@ -267,7 +267,8 @@ func _shortcut_input(event: InputEvent) -> void:
 	if not event.is_pressed() or event.is_echo():
 		return
 	for i in SHORTCUT_ORDER.size():
-		if event.is_action_pressed("main_screen_%d" % (i + 1)):
+		var action := "main_screen_%d" % (i + 1)   # Project Settings > Input Map: one for each screen in SHORTCUT_ORDER
+		if InputMap.has_action(action) and event.is_action_pressed(action):
 			if Global.explore and area_of(SHORTCUT_ORDER[i]) == "Logic":
 				return   # not in Explore mode
 			main_screen_selected.emit(SHORTCUT_ORDER[i])

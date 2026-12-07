@@ -16,7 +16,8 @@ const INK := Color("231e18")
 const INK_LINK := Color("6e2412")
 const PAPER_NAME := "Arkham Advertiser"   # the name of one of the papers cut out and pinned up in the game
 const SECTIONS := {"character": "Persons of Note", "group": "Societies and Bodies", "creature": "Strange Matters",
-	"place": "About the Commonwealth", "event": "From the Files", "symbol": "Signs and Marks", "level": "The Case in Chapters"}
+	"place": "About the Commonwealth", "event": "From the Files", "symbol": "Signs and Marks", "trade": "Commerce and Advertising",
+	"level": "The Case in Chapters"}
 const PICTURE_KINDS := ["poster", "document", "sign", "symbols"]
 
 var filter_edit: LineEdit
