@@ -10,7 +10,16 @@
 Pick a page in the list on the left, or search it. **Everything** narrows the list to one kind: characters, groups,
 creatures, places, events or levels. Pages marked **(stub)** have little written yet.
 
-Blue words open another page. **Back** and **Forward** (Alt+Left and Alt+Right) go through the pages you read.
+Underlined words open another page. **Back** and **Forward** (Alt+Left and Alt+Right) go through the pages you read.
+
+**Newspaper**, on the bar, prints each page as a Massachusetts newspaper of the 1920s: a masthead, a headline, the
+summary under it, and a long story in two columns when the page is wide enough. Turn it off for the Studio's own
+look, where links are blue. The choice is kept for next time.
+
+**Pictures.** A character's page shows the character's model beside the story, as a mug shot against a height chart.
+**Turning Portrait** shows it turning slowly in a photographer's studio instead. Pages with posters, newspaper
+cuttings or signs print up to six of them under **As Pictured** (**Pictures** in the Studio's look). Click one to open
+it on the Textures screen. Pictures and models are made from your copy of the game the first time a page needs them.
 
 **In the game**, at the end of each page, links the rest of the Studio:
 
@@ -41,6 +50,10 @@ has a page, its Inspector shows who they are and **Read in the Wiki**.
 - **Textures.** Each texture's Lore pages are in its Inspector and in the **About** column of **Details**.
 
 ## Adding to it
+
+Pages are written like a Massachusetts newspaper of the 1920s: plain, professional reporting, people named as
+Mr. or Dr., and a stub ending without a guess (the page shows **Further particulars are expected**). Use no modern
+phrasing and no em dashes.
 
 The wiki lives in `gui/src/Classes/LoreData.gd`, one entry per page. Each entry has an `id`, a `type`, a `title`,
 `aliases` (other names the game's files and scripts use), a one-line `summary` and a `body`. In the body, `[[id]]` or

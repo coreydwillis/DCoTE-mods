@@ -6,13 +6,33 @@ extends HSplitContainer
 const LoreDb := preload("res://src/Classes/LoreDb.gd")
 const Links := preload("res://src/Classes/Links.gd")
 const TextureInfo := preload("res://src/Classes/TextureInfo.gd")
+const LorePortrait := preload("res://src/UI/MainScreens/LoreScreen/LorePortrait.gd")
 const MAX_TEXTURES := 14   # textures listed on a page
+const MAX_PICTURES := 6    # of them, printed as pictures (posters, papers and signs first)
 const ACCENT := Color("57a0ff")
+## The newspaper look: ink on newsprint, the paper's name across the top.
+const PAPER := Color("efe7d4")
+const INK := Color("231e18")
+const INK_LINK := Color("6e2412")
+const PAPER_NAME := "The Lore Chronicle"
+const SECTIONS := {"character": "Persons of Note", "group": "Societies and Bodies", "creature": "Strange Matters",
+	"place": "About the Commonwealth", "event": "From the Files", "symbol": "Signs and Marks", "level": "The Case in Chapters"}
+const PICTURE_KINDS := ["poster", "document", "sign", "symbols"]
 
 var filter_edit: LineEdit
 var type_option: OptionButton
 var tree: Tree
 var page: RichTextLabel
+var paper: PanelContainer        # the page's background: newsprint in the newspaper look
+var portrait: LorePortrait       # a character page's picture, beside the article
+var newspaper_button: Button
+var note: Label
+var _serif: SystemFont
+var _serif_bold: SystemFont
+var _serif_italic: SystemFont
+var _masthead_font: SystemFont
+var _wide := false               # the page was wide enough for two columns when last shown
+var _pictures_for := ""          # the page whose pictures are being made, so they are made once
 var back_button: Button
 var forward_button: Button
 var _current := ""
@@ -62,7 +82,18 @@ func _ready() -> void:
 	forward_button.tooltip_text = "Alt+Right"
 	forward_button.pressed.connect(func() -> void: _go(_at + 1))
 	bar.add_child(forward_button)
-	var note := Label.new()
+	newspaper_button = Button.new()
+	newspaper_button.text = "Newspaper"
+	newspaper_button.toggle_mode = true
+	newspaper_button.button_pressed = bool(Global.get_kept("lore", "newspaper", true)) and Global.cmd_arg("lore-plain") == ""   # --lore-plain=1 (testing)
+	newspaper_button.tooltip_text = "Print the pages as a newspaper of the 1920s. Off: the Studio's own look"
+	newspaper_button.toggled.connect(func(on: bool) -> void:
+		Global.set_kept("lore", "newspaper", on)
+		_apply_look()
+		if _current != "":
+			_show(LoreDb.get_entry(_current)))
+	bar.add_child(newspaper_button)
+	note = Label.new()
 	note.text = "Blue words open another page"
 	note.theme_type_variation = &"DimLabel"
 	note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -73,17 +104,37 @@ func _ready() -> void:
 	page = RichTextLabel.new()
 	page.bbcode_enabled = true
 	page.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	page.custom_minimum_size.x = 320
 	page.selection_enabled = true
 	page.context_menu_enabled = true
 	page.meta_underlined = false
 	page.add_theme_constant_override("line_separation", 6)
 	page.meta_clicked.connect(func(m: Variant) -> void: follow(String(m)))
+	page.resized.connect(func() -> void:   # two columns only where they fit
+		if _current != "" and _newspaper() and (page.size.x >= 620) != _wide:
+			_show.call_deferred(LoreDb.get_entry(_current)))
+	paper = PanelContainer.new()
+	paper.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	right.add_child(paper)
 	var margin := MarginContainer.new()
-	margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	for side in ["left", "right", "top", "bottom"]:
 		margin.add_theme_constant_override("margin_" + side, 12)
-	margin.add_child(page)
-	right.add_child(margin)
+	paper.add_child(margin)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 16)
+	margin.add_child(row)
+	row.add_child(page)
+	portrait = LorePortrait.new()
+	portrait.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	portrait.visible = false
+	row.add_child(portrait)
+	_serif = _font(false, false)
+	_serif_bold = _font(true, false)
+	_serif_italic = _font(false, true)
+	_masthead_font = SystemFont.new()
+	_masthead_font.font_names = PackedStringArray(["Old English Text MT", "Engravers MT", "Times New Roman", "serif"])
+	_apply_look()
 	_fill()
 	var first := Global.cmd_arg("lore")   # --lore=<id or name> (testing)
 	open(first if first != "" else "innsmouth")
@@ -91,6 +142,57 @@ func _ready() -> void:
 		if is_visible_in_tree() and _current != "":
 			_inspect()
 			_read_textures(false))
+
+
+static func _font(bold: bool, italic: bool) -> SystemFont:
+	var f := SystemFont.new()
+	f.font_names = PackedStringArray(["Georgia", "Times New Roman", "Liberation Serif", "serif"])
+	f.font_weight = 700 if bold else 400
+	f.font_italic = italic
+	return f
+
+
+func _newspaper() -> bool:
+	return newspaper_button.button_pressed
+
+
+## The newspaper look, or the Studio's: the paper behind the page, its type and ink.
+func _apply_look() -> void:
+	var on := _newspaper()
+	if on:
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = PAPER
+		sb.border_color = Color("b9ac8f")
+		sb.set_border_width_all(1)
+		sb.shadow_color = Color(0, 0, 0, 0.35)
+		sb.shadow_size = 6
+		paper.add_theme_stylebox_override("panel", sb)
+		page.add_theme_color_override("default_color", INK)
+		page.add_theme_color_override("selection_color", Color(0.6, 0.5, 0.3, 0.4))
+		page.add_theme_font_override("normal_font", _serif)
+		page.add_theme_font_override("bold_font", _serif_bold)
+		page.add_theme_font_override("italics_font", _serif_italic)
+		page.add_theme_font_override("bold_italics_font", _serif_italic)
+		page.add_theme_font_size_override("normal_font_size", 16)
+		page.add_theme_font_size_override("bold_font_size", 16)
+		page.add_theme_font_size_override("italics_font_size", 16)
+		page.meta_underlined = true
+		page.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
+		page.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+		note.text = "Underlined words open another page"
+	else:
+		paper.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+		for c in ["default_color", "selection_color"]:
+			page.remove_theme_color_override(c)
+		for f in ["normal_font", "bold_font", "italics_font", "bold_italics_font"]:
+			page.remove_theme_font_override(f)
+		for f in ["normal_font_size", "bold_font_size", "italics_font_size"]:
+			page.remove_theme_font_size_override(f)
+		page.meta_underlined = false
+		page.remove_theme_stylebox_override("normal")
+		page.remove_theme_stylebox_override("focus")
+		note.text = "Blue words open another page"
+	portrait.set_newspaper(on)
 
 
 ## Reads the texture scan (making it only when asked, or checking it when there is one), then shows the page again.
@@ -175,11 +277,40 @@ func _select_in_tree() -> void:
 func _show(e: Dictionary) -> void:
 	back_button.disabled = _at <= 0
 	forward_button.disabled = _at >= _history.size() - 1
-	var b := "[font_size=26]%s[/font_size]\n" % e["title"]
-	b += "[color=#ffffff99]%s%s[/color]\n\n" % [String(e["type"]).capitalize(), "  ·  little written yet" if e.get("stub", false) else ""]
-	b += "[i]%s[/i]\n\n" % e.get("summary", "")
-	for para: String in LoreDb.body_bbcode(e).split("\n\n"):
-		b += para + "\n\n"
+	var np := _newspaper()
+	var b := ""
+	if np:
+		b += "[center][font_size=13]%s   ·   MASSACHUSETTS   ·   PRICE TWO CENTS[/font_size][/center]\n" % SECTIONS.get(String(e["type"]), "General News").to_upper()
+		b += "[center][font_size=30][b]%s[/b][/font_size][/center]\n" % String(e["title"]).to_upper()
+		b += "[center][i]%s[/i][/center]\n" % e.get("summary", "")
+		if e.get("stub", false):
+			b += "[center][font_size=13]Further particulars are expected.[/font_size][/center]\n"
+		b += "\n"
+		var paras := LoreDb.body_bbcode(e).split("\n\n")
+		var total := 0
+		for para in paras:
+			total += para.length()
+		_wide = page.size.x >= 620
+		if total > 900 and paras.size() > 1 and _wide:
+			# two columns, split near the middle
+			var left := PackedStringArray()
+			var right := PackedStringArray()
+			var run := 0
+			for para in paras:
+				if run < total * 0.5:
+					left.append(para)
+				else:
+					right.append(para)
+				run += para.length()
+			b += "[table=2][cell padding=0,0,18,0][fill]%s[/fill][/cell][cell padding=0,0,0,0][fill]%s[/fill][/cell][/table]\n\n" % ["\n\n".join(left), "\n\n".join(right)]
+		else:
+			b += "[fill]%s[/fill]\n\n" % "\n\n".join(paras)
+	else:
+		b += "[font_size=26]%s[/font_size]\n" % e["title"]
+		b += "[color=#ffffff99]%s%s[/color]\n\n" % [String(e["type"]).capitalize(), "  ·  little written yet" if e.get("stub", false) else ""]
+		b += "[i]%s[/i]\n\n" % e.get("summary", "")
+		for para: String in LoreDb.body_bbcode(e).split("\n\n"):
+			b += para + "\n\n"
 	# where it is in the game
 	var game := PackedStringArray()
 	if String(e.get("character", "")) != "":
@@ -187,23 +318,142 @@ func _show(e: Dictionary) -> void:
 	for l: String in e.get("levels", []):
 		game.append("[url=level:%s]%s in the Levels screen[/url]" % [l, l])
 	game.append("[url=text:%s]Lines of the game's text that name %s[/url]" % [_text_words(e), _text_words(e)])
-	b += "[font_size=18]In the game[/font_size]\n" + "\n".join(Array(game).map(func(s: String) -> String: return "  •  " + s)) + "\n\n"
-	b += _textures_bbcode(e)
+	b += _heading("In the game") + "\n".join(Array(game).map(func(s: String) -> String: return "  •  " + s)) + "\n\n"
+	b += PICTURES + _textures_bbcode(e)
 	var from := LoreDb.linked_from(e["id"])
 	if not from.is_empty():
-		b += "[font_size=18]Pages that link here[/font_size]\n" + "  ·  ".join(from.map(func(x: Dictionary) -> String: return "[url=lore:%s]%s[/url]" % [x["id"], x["title"]])) + "\n"
-	page.text = b.replace("[url=", "[color=#%s][url=" % ACCENT.to_html(false)).replace("[/url]", "[/url][/color]")
+		b += _heading("Pages that link here") + "  ·  ".join(from.map(func(x: Dictionary) -> String: return "[url=lore:%s]%s[/url]" % [x["id"], x["title"]])) + "\n"
+	var link := (INK_LINK if np else ACCENT).to_html(false)
+	var shown := b.replace("[url=", "[color=#%s][url=" % link).replace("[/url]", "[/url][/color]")
+	if np:   # the dim notes in ink, not the dark theme's grey
+		shown = shown.replace("[color=#ffffff88]", "[color=#6b5d4c]").replace("[color=#ffffff99]", "[color=#6b5d4c]")
+	page.clear()
+	if np:
+		_masthead()
+	var at := shown.find(PICTURES)
+	page.append_text(shown.left(at))
+	_pictures(e)
+	page.append_text(shown.substr(at + PICTURES.length()))
 	page.scroll_to_line(0)
+	if Global.cmd_arg("lore-scroll") != "":   # --lore-scroll=<0..1>: scroll down the page (testing)
+		(func() -> void:
+			await get_tree().process_frame
+			var sb := page.get_v_scroll_bar()
+			sb.value = sb.max_value * float(Global.cmd_arg("lore-scroll"))).call()
+	b = b.replace(PICTURES, "")
+	# a character's picture beside the article
+	portrait.visible = String(e.get("character", "")) != "" and Global.is_game_valid()
+	if portrait.visible and portrait._name != String(e["character"]):
+		portrait.show_character(String(e["character"]), e.get("levels", []))
 	if Global.cmd_arg("lore-dump") != "":   # --lore-dump=<file>: the page's BBCode, for testing
 		var f := FileAccess.open(Global.cmd_arg("lore-dump"), FileAccess.WRITE)
 		if f:
 			f.store_string(b)
 
 
+const PICTURES := "\u0001pictures\u0001"   # where _show prints the pictures
+
+
+func _heading(text: String) -> String:
+	if _newspaper():
+		return "[center][font_size=15][b]%s[/b][/font_size][/center]\n" % text.to_upper()
+	return "[font_size=18]%s[/font_size]\n" % text
+
+
+## The paper's name across the top, between rules.
+func _masthead() -> void:
+	page.push_paragraph(HORIZONTAL_ALIGNMENT_CENTER)
+	page.push_font(_masthead_font, 40)
+	page.add_text(PAPER_NAME)
+	page.pop()
+	page.pop()
+	page.append_text("[hr height=3 width=100%%][center][font_size=12]VOL. XLVII   ·   ARKHAM, MASS., 1922   ·   ALL THE NEWS OF THE CASE[/font_size][/center][hr height=1 width=100%%]\n")
+
+
+## Up to MAX_PICTURES of the page's textures as pictures with captions, each a link to the Textures screen: posters,
+## papers and signs first. A picture not made yet is made (dcotemod texture export), then the page is shown again.
+func _pictures(e: Dictionary) -> void:
+	if not TextureInfo.is_ready():
+		return
+	var picks := []
+	var seen := {}
+	var all: Array = TextureInfo.textures_of_lore(e["id"]).duplicate()
+	all.sort_custom(func(a: Array, c: Array) -> bool:
+		return int(PICTURE_KINDS.has(TextureInfo.kind_of(a[0], a[1]))) > int(PICTURE_KINDS.has(TextureInfo.kind_of(c[0], c[1]))))
+	for t: Array in all:
+		var key := TextureInfo.label(t[0], t[1])
+		if key == "":
+			key = String(TextureInfo.scanned(t[0], t[1]).get("hash", ""))
+		if seen.has(key) or TextureInfo.kind_of(t[0], t[1]) in ["lettering", "font", "normal map", "swatch", "flat colour"]:
+			continue
+		seen[key] = true
+		picks.append(t)
+		if picks.size() >= MAX_PICTURES:
+			break
+	if picks.is_empty():
+		return
+	var missing := {}   # rel -> ids to make
+	var images := []
+	for t: Array in picks:
+		var path := _picture_path(t[0], t[1])
+		if FileAccess.file_exists(path):
+			var img := Image.load_from_file(path)
+			if img:
+				images.append([t, ImageTexture.create_from_image(img)])
+				continue
+		if not missing.has(t[0]):
+			missing[t[0]] = []
+		missing[t[0]].append(str(t[1]))
+	if not missing.is_empty() and _pictures_for != String(e["id"]):
+		_pictures_for = e["id"]
+		_make_pictures(missing, String(e["id"]))
+	if images.is_empty():
+		return
+	page.append_text(_heading("Pictures") if not _newspaper() else _heading("As Pictured"))
+	var w := 170
+	page.push_table(mini(images.size(), 3))
+	for x: Array in images:
+		var t: Array = x[0]
+		var tex: Texture2D = x[1]
+		page.push_cell()
+		page.push_paragraph(HORIZONTAL_ALIGNMENT_CENTER)
+		page.push_meta("tex:%s|%d" % [t[0], t[1]], RichTextLabel.META_UNDERLINE_NEVER)
+		page.add_image(tex, w, int(w * float(tex.get_height()) / maxf(tex.get_width(), 1)), Color.WHITE, INLINE_ALIGNMENT_CENTER, Rect2(), null, false,
+			"Open in the Textures screen")
+		page.pop()
+		var cap := TextureInfo.label(t[0], t[1])
+		if cap == "":
+			cap = TextureInfo.kind_name(TextureInfo.kind_of(t[0], t[1]))
+		page.append_text("\n[font_size=12][i]%s[/i][/font_size]\n" % cap.replace("[", "("))
+		page.pop()
+		page.pop()
+	page.pop()
+	page.append_text("\n")
+
+
+func _picture_path(rel: String, id: int) -> String:
+	return ProjectSettings.globalize_path("user://cache/lore/%s/%d.png" % [rel.replace("\\", "_").replace("/", "_"), id])
+
+
+func _make_pictures(missing: Dictionary, for_page: String) -> void:
+	for rel: String in missing:
+		var dir := _picture_path(rel, 0).get_base_dir()
+		DirAccess.make_dir_recursive_absolute(dir)
+		while Global.is_busy():
+			await Global.busy_changed
+		var done := [false]   # a lambda's own copy of a plain value would not be seen here
+		Global.run(PackedStringArray(["texture", "export", rel, "--out", dir, "--ids", ",".join(PackedStringArray(missing[rel]))]) + Global.game_args(),
+			func(_c: int, _o: String) -> void: done[0] = true, true)
+		while not done[0]:
+			await get_tree().process_frame
+	if _current == for_page:
+		_show(LoreDb.get_entry(_current))
+
+
 ## The textures that show something of this page (from the project's notes and the writing read on them), each a
 ## link to the Textures screen.
 func _textures_bbcode(e: Dictionary) -> String:
-	var head := "[font_size=18]On textures[/font_size]\n"
+	var head := _heading("On textures")
 	if not TextureInfo.is_ready():
 		return head + "  •  [url=scan:]Read the game's textures for writing and signs[/url] (once, about a minute)\n\n"
 	var all := TextureInfo.textures_of_lore(e["id"])

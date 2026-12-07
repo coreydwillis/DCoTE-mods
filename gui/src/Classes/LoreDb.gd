@@ -117,6 +117,8 @@ static func body_bbcode(e: Dictionary) -> String:
 		var id := m.get_string(1)
 		var target := get_entry(id)
 		var words := m.get_string(2) if m.get_string(2) != "" else String(target.get("title", id))
+		if m.get_string(2) == "" and words.begins_with("The ") and text.substr(maxi(0, m.get_start() - 4), 4).to_lower() == "the ":
+			words = words.substr(4)   # "the [[marsh_family]]" reads "the Marsh Family", not "the The Marsh Family"
 		links.append("[url=lore:%s]%s[/url]" % [id, words] if not target.is_empty() else words)
 		linked[id] = true
 	var k := 0
