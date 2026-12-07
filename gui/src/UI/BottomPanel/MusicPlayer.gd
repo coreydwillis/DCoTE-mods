@@ -15,6 +15,7 @@ var _volume: HSlider
 var _tracks: PackedStringArray = []
 var _order: Array[int] = []
 var _held := false   # paused for the game or a sound, to go on after
+var _save_pending := false
 
 
 func _ready() -> void:
@@ -44,7 +45,12 @@ func _ready() -> void:
 	_volume.value = Global.get_number("music_volume", 0.5)
 	_volume.value_changed.connect(func(v: float) -> void:
 		_player.volume_db = linear_to_db(maxf(v, 0.001))
-		Global.set_setting("music_volume", str(snappedf(v, 0.01))))
+		# saved once the slider rests, not on every step of a drag (each save writes the settings file)
+		if not _save_pending:
+			_save_pending = true
+			get_tree().create_timer(0.6).timeout.connect(func() -> void:
+				_save_pending = false
+				Global.set_setting("music_volume", str(snappedf(_volume.value, 0.01)))))
 	_player.volume_db = linear_to_db(maxf(_volume.value, 0.001))
 	add_child(_volume)
 	Global.settings_changed.connect(func(k: String) -> void:

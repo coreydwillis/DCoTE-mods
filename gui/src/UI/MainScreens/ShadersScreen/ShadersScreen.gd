@@ -249,6 +249,25 @@ func _show_defs() -> void:
 			for k in 4:
 				(spins[k] as SpinBox).set_value_no_signal([c.r, c.g, c.b, c.a][k]))
 		row.add_child(swatch)
+		# the simple view: one slider that scales the game's four numbers together (x0 to x3)
+		var scale_label := Label.new()
+		scale_label.custom_minimum_size.x = 48
+		var slider := HSlider.new()
+		slider.min_value = 0.0
+		slider.max_value = 3.0
+		slider.step = 0.01
+		slider.custom_minimum_size.x = 120
+		slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		slider.editable = not Global.explore
+		slider.tooltip_text = "Strength: the game's four numbers times this (1 is the game's). Apply to use it"
+		slider.set_value_no_signal(_ratio(value, game))
+		scale_label.text = "x%.2f" % slider.value
+		slider.value_changed.connect(func(v: float) -> void:
+			scale_label.text = "x%.2f" % v
+			for k in 4:
+				(spins[k] as SpinBox).value = float(game[k]) * v)
+		row.add_child(slider)
+		row.add_child(scale_label)
 		var changed := false
 		for k in 4:
 			if not is_equal_approx(float(value[k]), float(game[k])):
@@ -271,9 +290,19 @@ func _show_defs() -> void:
 			back.text = "Reset to Game Values"
 			back.tooltip_text = "Put the game's numbers back in the fields (Apply to use them)"
 			back.pressed.connect(func() -> void:
+				slider.set_value_no_signal(1.0)
+				scale_label.text = "x1.00"
 				for k in 4:
 					(spins[k] as SpinBox).value = float(game[k]))
 			row.add_child(back)
+
+
+## How many times the game's numbers these are, from the first number the game has that is not 0 (1 when all are 0).
+func _ratio(value: Array, game: Array) -> float:
+	for k in 4:
+		if not is_zero_approx(float(game[k])):
+			return clampf(float(value[k]) / float(game[k]), 0.0, 3.0)
+	return 1.0
 
 
 func _sync_swatch(swatch: ColorPickerButton, spins: Array) -> void:

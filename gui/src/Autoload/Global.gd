@@ -308,7 +308,11 @@ static func can_run_game() -> bool:
 
 
 func game_dir() -> String:
-	return get_setting("game")
+	if _game_override == null:   # testing: --game-dir=<folder> uses a copy of the game, never saved
+		_game_override = cmd_arg("game-dir").replace("\\", "/")
+	return _game_override if _game_override != "" else get_setting("game")
+
+var _game_override = null
 
 
 ## The open project's folder: its extracted scripts, notes and settings edits.

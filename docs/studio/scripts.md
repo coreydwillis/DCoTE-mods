@@ -14,7 +14,7 @@ scripts can be open at once, as in Godot's script editor.
 |---|---|
 | Complete a function name | Ctrl+Space |
 | Find, Replace | Ctrl+F, Ctrl+R |
-| Find in Files | Ctrl+Shift+F |
+| Find in Files | Ctrl+Shift+F. A script opened from the results shows every match, with the count in the find bar |
 | Go to Line | Ctrl+L |
 | Toggle comment | Ctrl+K |
 | Next Problem, Previous Problem | F8, Shift+F8 |
@@ -41,12 +41,13 @@ Scripts > Check for Mistakes**.
 
 ## Snippets
 
-| Command | What it puts around the selected lines |
+| Command | What it adds |
 |---|---|
-| **Edit > Insert Safety Check** | A check: only if a character is alive, only if a door is open, once only, a wait with a time limit. See [Snippets](../safety.md#snippets-in-the-mod-studio) |
-| **Edit > Insert Camera Shot** | A first-person shot: control taken away, the view turned to a point and zoomed, then given back. See [Cameras and cutscenes](../scripting.md#cameras-and-cutscenes) |
+| **Edit > Insert Safety Check** | A check around the selected lines: only if a character is alive, only if a door is open, once only, a wait with a time limit. See [Snippets](../safety.md#snippets-in-the-mod-studio) |
+| **Edit > Insert Camera Shot** | A first-person shot: control taken away, the view turned to a point and zoomed, then given back, around the selected lines. See [Cameras and cutscenes](../scripting.md#cameras-and-cutscenes) |
+| **Edit > Insert Common Event** | One line after the caret: lower or restore sanity, hurt or kill the player, turn damage off, give or take an item or weapon, lock or open a door, shake the camera, wait, set a global number, autosave, or go to another level |
 
-Each insert is one undo step.
+Each insert is one undo step. The numbers and names to change are selected, so you can type over them. The common events are written the way the game's own scripts call them; items are the names in **Logic > Settings > Inventory**.
 
 ## Build and install
 

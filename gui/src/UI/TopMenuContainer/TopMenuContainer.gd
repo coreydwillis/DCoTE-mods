@@ -8,7 +8,16 @@ signal main_screen_selected(screen_name: String)
 enum ProjectMenu { NEW_PROJECT, OPEN_PROJECT, SAVE_PROJECT, CLOSE_PROJECT, SETTINGS, EXTRACT, BUILD, INSTALL, RESTORE, VERIFY, EXPORT_PACK, OPEN_PACKS, OPEN_GAME, OPEN_WORK, QUIT, IMPORT_PACK, RESET_GAME, EXPLORE_GAME, RUN, STOP }
 ## Editor and View share these ids (both menus go to _on_editor_menu).
 enum EditorMenu { TOGGLE_BOTTOM, SCREENSHOT, FULLSCREEN, OPEN_DATA, SETTINGS, EXPLORE }
-enum HelpMenu { DOCS, SCRIPTING_DOCS, ISSUES, ABOUT, GETTING_STARTED, UPDATES }
+enum HelpMenu { DOCS, SCRIPTING_DOCS, ISSUES, ABOUT, GETTING_STARTED, UPDATES, THIS_SCREEN }
+
+## Each screen's page in the docs (Help > Help for This Screen, F1).
+const SCREEN_DOCS := {
+	"Home": "mod-studio.md", "Levels": "studio/levels.md", "Models": "studio/models-and-characters.md#models",
+	"Characters": "studio/models-and-characters.md#characters", "Wiki": "studio/lore.md", "Scripts": "studio/scripts.md",
+	"Settings": "studio/logic.md#settings", "Difficulty": "studio/logic.md#difficulty", "Logs": "studio/logic.md#logs",
+	"Textures": "studio/media.md#textures", "Sounds": "studio/media.md#sounds", "Text": "studio/media.md#text",
+	"Shaders": "studio/media.md#shaders",
+}
 
 @onready var file_menu: PopupMenu = %File
 @onready var project_menu: PopupMenu = %Project
@@ -433,6 +442,8 @@ func _sync_scale_menu() -> void:
 
 func _setup_help_menu() -> void:
 	var m := help_menu
+	m.add_item("Help for This Screen", HelpMenu.THIS_SCREEN, KEY_F1)
+	m.set_item_tooltip(m.get_item_index(HelpMenu.THIS_SCREEN), "Open the docs page for the screen in front")
 	m.add_item("Getting Started", HelpMenu.GETTING_STARTED)
 	m.add_item("Online Documentation", HelpMenu.DOCS)
 	m.add_item("Script Language Reference", HelpMenu.SCRIPTING_DOCS)
@@ -518,6 +529,8 @@ func _on_editor_menu(id: int) -> void:
 
 func _on_help_menu(id: int) -> void:
 	match id:
+		HelpMenu.THIS_SCREEN:
+			OS.shell_open(Global.DOCS_URL.replace("/tree/", "/blob/") + "/" + SCREEN_DOCS.get(Global.current_screen, "mod-studio.md"))
 		HelpMenu.GETTING_STARTED:
 			OS.shell_open(Global.DOCS_URL + "/getting-started.md")
 		HelpMenu.DOCS:

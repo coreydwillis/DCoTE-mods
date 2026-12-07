@@ -1,7 +1,7 @@
 # The script language
 
 > The game's level scripts are written in a small C-like language. This page covers its syntax, how scripts run, and
-> the functions you will use most.
+> the functions you will use most. New to scripting? Start with [Your first script changes](scripting-tutorial.md).
 
 sucklead's decompiler turns the compiled scripts ([`.bin`](formats/script-bin.md)) into `.hfs` source, and their
 compiler builds it back. The compiler's front end is a C# parser, so **the source must be valid C# syntax**, limited to
@@ -117,6 +117,7 @@ They are useful examples of what the engine allows.
 
 ## Related
 
+- [Your first script changes](scripting-tutorial.md)
 - [Making scripts safe to change](safety.md)
 - [Scripts screen](studio/scripts.md)
 - [Compiled scripts (.bin)](formats/script-bin.md)

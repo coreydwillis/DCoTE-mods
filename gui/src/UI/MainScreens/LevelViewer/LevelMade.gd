@@ -27,9 +27,10 @@ const KINDS := {
 	"path": ["Walk-to Point Here...", "A character of this level walks or runs here (MoveToPositionEx)", "path"],
 	"stored": ["Named Point Here...", "A point stored under a name (D_SetGlobalPoint), for your scripts to read with D_GetGlobalPoint", "stored"],
 	"glance": ["Glance Point Here...", "Something nearby characters glance at when they come close (CreateGlancePoint)", "look"],
+	"event": ["Event Here...", "Something happens to the player (lower sanity, hurt, give an item, shake the camera), when they come near this point or when the level or an event starts it", "distance"],
 }
 ## The order of the kinds in the Add menu.
-const ORDER := ["spawn", "sound", "player", "look", "path", "stored", "glance"]
+const ORDER := ["spawn", "sound", "player", "look", "path", "stored", "glance", "event"]
 
 
 # ---- settings ----------------------------------------------------------------------------------------
@@ -83,6 +84,8 @@ static func describe(s: Dictionary) -> String:
 			return "named point %s" % s.get("name", "")
 		"glance":
 			return "glance point %s" % s.get("name", "")
+		"event":
+			return "event: %s" % String(s.get("line", "")).strip_edges().get_slice("(", 0)
 	return "something added"
 
 
@@ -110,6 +113,8 @@ static func base_names(s: Dictionary) -> Array:
 			return ["Point" + safe(String(s.get("name", "")), "Named")]
 		"glance":
 			return ["Glance" + safe(String(s.get("name", "")), "Point")]
+		"event":
+			return ["Event" + safe(String(s.get("line", "")).strip_edges().get_slice("(", 0).trim_prefix("D_"), "Here")]
 	return ["Added"]
 
 
@@ -207,6 +212,19 @@ static func build(work: String, s: Dictionary, rels: Array, at: Vector3) -> Dict
 			main.append_array(["Point ptGlance;", "ptGlance = %s;" % point(at),
 				"CreateGlancePoint(\"%s\", ptGlance, %sF, %sF);" % [String(s.get("name", "")).replace("\"", ""),
 					ScriptMarkers._num(_f(s, "range", 4.0) * 100.0), ScriptMarkers._num(_f(s, "time", 0.7))]])
+		"event":
+			# as the game's scripts wait for the player to come near a place: the player's position less the point,
+			# its length checked every 0.2 s (htl3checkplayerrunning and others). Near 0: it happens at once
+			var near := _f(s, "range", 0.0)
+			main.append_array(["Point ptEvent;", "ptEvent = %s;" % point(at)])
+			if near > 0.0:
+				main.append_array(["Point ptPlayer;", "Point ptGap;", "Float fGap;", "fGap = 1000000F;",
+					"while (fGap > %sF)" % ScriptMarkers._num(near * 100.0), "{", "    Wait(0.2F);",
+					"    ptPlayer = GetPositionOfCharacter(Player);", "    ptGap = D_PointSubtract(ptPlayer, ptEvent);",
+					"    fGap = PointLength(ptGap);", "}"])
+			var line := String(s.get("line", "")).strip_edges()
+			if line != "":
+				main.append(line if line.ends_with(";") else line + ";")
 	r[main_rel] = main
 	return r
 

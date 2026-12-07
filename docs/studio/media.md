@@ -78,12 +78,13 @@ line to its voice line, its speaker and the script lines that show it.
 shaders that colour them, including the sepia, black and white, blur, water and heat haze effects.
 
 1. Pick a shader to read its instructions. Tick **With Constants** to list only the 83 that have numbers built in.
-2. Change a constant (`c0`, `c1`, ...) as four numbers, or as a colour with the swatch.
+2. Change a constant (`c0`, `c1`, ...) as four numbers, as a colour with the swatch, or with the **Strength**
+   slider, which scales the game's four numbers from 0 to 3 times.
 3. Select **Apply** to write it into the `mods` folder's copy.
 
 | Command | What it does |
 |---|---|
-| **Game's** | Puts the original numbers back in the fields |
+| **Reset to Game Values** | Puts the original numbers back in the fields |
 | **Replace...** | Uses your own compiled shader (`.vso` or `.pso` of the same kind) |
 | **Reset** | Puts the game's shader back |
 
