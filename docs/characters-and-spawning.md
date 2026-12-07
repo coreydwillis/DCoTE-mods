@@ -92,6 +92,25 @@ Waites is in `02_STREETS_ONE_PT2` only, while Rebecca Lawrence is in all three.
 level's archive can't be spawned yet. Copying one means moving its `CHAR` record, its textures and vertex buffers in
 the `.pc.xbd`, and its animations, which are not decoded yet (see [Research notes](research.md#animations)).
 
+## Hunting the Player
+
+The game's own chasers turn on the player with a few statuses and an attack order, run from a script on the
+character:
+
+```
+SetStatus(Player, "CanBeAITarget", 1F);
+SetStatus(Me, "Friendly", 0F);
+SetStatus(Me, "TurnOnPlayer", 1F);
+SetEventResponse("LostTrackOfPlayer", self);
+Attack(Player, 0.9F);
+```
+
+`VisionRange` and `LosingTrackTime` make it see further and give up later, and the `LostTrackOfPlayer` answer sends
+it back after the player. `SetStatus(Me, "Hittable", 0F)` makes the player's attacks miss it. The Studio's **Hunts
+the Player** and **Can't Be Hurt** checkboxes put these in two small scripts in the level's `dcotelib` folder, run on
+a spawn when it starts, or on one of the game's characters once it is alive (`IsCharacterAliveAndActive`,
+`GetCharacterByName`, `RunScriptEx`).
+
 ## Placement
 
 Positions are world coordinates, `MakePoint(x, y, z)`. To find a spot, use the Levels screen (the view's point is

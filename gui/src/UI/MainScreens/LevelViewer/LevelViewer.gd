@@ -1142,6 +1142,18 @@ func _inspect_marker(node: Node3D) -> void:
 	if off:
 		top_buttons.append(["Turn Back On", turn_off_marker.bind(node, true), "Make the script line that uses this point run again"])
 	var sections := [{"name": "Script Marker", "rows": rows, "text": ScriptMarkers.CONTEXT.get(kind, ""), "buttons": top_buttons}]
+	# the level's own characters whose start this point is: hunting and can't be hurt, without touching their scripts
+	if kind == "character" and Global.has_project:
+		var who_rows := []
+		for name: String in _characters_at(p):
+			var tw := LevelMade.tweak_of(_groups, name)
+			var st: Dictionary = tw.get("settings", {})
+			who_rows.append(["%s hunts the player" % name, String(st.get("hunt", "0")) == "1", "It turns on the player and attacks until one of them dies. A new script waits until it is in the level and starts the game's way of turning a character on the player on it; its own scripts are stopped", func(on: bool) -> void:
+				_set_tweak(node, name, "hunt", on)])
+			who_rows.append(["%s can't be hurt" % name, String(st.get("immune", "0")) == "1", "The player's attacks don't hurt it (Hittable 0)", func(on: bool) -> void:
+				_set_tweak(node, name, "immune", on)])
+		if not who_rows.is_empty():
+			sections.append({"name": "Character Changes", "rows": who_rows, "text": "Applies in every part of the level and on every visit. Build to try it in the game."})
 	var g := added_of(node)
 	if not g.is_empty():
 		sections.append(_added_section(node, g))
@@ -1156,6 +1168,25 @@ func _inspect_marker(node: Node3D) -> void:
 
 
 # ---- things added with Add ---------------------------------------------------------------------------
+
+## The characters a point of the game's scripts starts: the ones whose start script (or a script it runs) has it.
+func _characters_at(p: Dictionary) -> Array:
+	var r := []
+	for s: Array in p["sources"]:
+		for e: Dictionary in _triggers.get(ScriptMarkers.script_key(s[0]), []):
+			if String(e["how"]) == "character" and not r.has(String(e["name"])):
+				r.append(String(e["name"]))
+	return r
+
+
+func _set_tweak(node: Node3D, who: String, key: String, on: bool) -> void:
+	var errors := LevelMade.set_tweak(Global.work_dir(), level, who, key, on)
+	if not errors.is_empty():
+		Global.log_error("Changing %s: %s" % [who, "; ".join(errors)])
+	else:
+		Global.log_message("%s %s %s." % [who, "now" if on else "no longer", "hunts the player" if key == "hunt" else "can't be hurt"], Global.LogKind.SCRIPT)
+	_refresh_added([])
+	_inspect_marker_again(node)
 
 ## The thing added with Add (LevelMade) that a marker's point belongs to, or {}.
 func added_of(node: Node3D) -> Dictionary:
@@ -1220,6 +1251,10 @@ func _added_section(node: Node3D, g: Dictionary) -> Dictionary:
 				set_s.call("weapon", LevelMade.WEAPONS[i]), weapons, maxi(LevelMade.WEAPONS.find(String(s.get("weapon", ""))), 0)])
 			if String(s.get("like", "")) != "":
 				rows.append(["Behaves like", String(s["like"]).get_file(), "Its setup lines are copied from this start script"])
+			rows.append(["Hunts the player", String(s.get("hunt", "0")) == "1", "It turns on the player and attacks until one of them dies", func(on: bool) -> void:
+				set_s.call("hunt", "1" if on else "0")])
+			rows.append(["Can't be hurt", String(s.get("immune", "0")) == "1", "The player's attacks don't hurt it", func(on: bool) -> void:
+				set_s.call("immune", "1" if on else "0")])
 			if String(s.get("clone", "")) != "1":
 				var idle := String(s.get("idle", "0")) == "1"
 				rows.append(["Scripts", "Idle" if idle else "Its own", "Idle: no script of the game's moves or talks to it. Its own: it runs the behaviour scripts of the one it behaves like", func(i: int) -> void:
@@ -1368,6 +1403,14 @@ func remove_all_added() -> void:
 		n += 1
 		left -= 1
 		gs = LevelMade.groups(Global.work_dir(), level)
+	# the shared scripts characters were given (hunting, can't be hurt): nothing runs them now
+	for f: String in [LevelMade.HUNT_FILE, LevelMade.IMMUNE_FILE]:
+		var rel := LevelMade.lib_rel(Global.work_dir(), level, f)
+		if rel != "" and FileAccess.file_exists(Global.work_dir().path_join(rel)):
+			DirAccess.remove_absolute(Global.work_dir().path_join(rel))
+	var lib := LevelMade.lib_rel(Global.work_dir(), level, LevelMade.HUNT_FILE).get_base_dir()
+	if lib != "" and DirAccess.dir_exists_absolute(Global.work_dir().path_join(lib)) and DirAccess.get_files_at(Global.work_dir().path_join(lib)).is_empty():
+		DirAccess.remove_absolute(Global.work_dir().path_join(lib))
 	var copies := 0
 	for id: String in editor.pivots.keys():
 		if editor.is_copy(id):
@@ -2579,6 +2622,14 @@ func _test_add(what: String) -> void:
 			await get_tree().create_timer(5.0).timeout
 			print("test shapes after remove: ", _shapes.size())
 		return
+	if what.begins_with("tweak:"):   # --test-add=tweak:<name>[:off]: hunting and can't be hurt on a character (testing)
+		var who := what.get_slice(":", 1)
+		var on := what.get_slice(":", 2) != "off"
+		var errs := LevelMade.set_tweak(Global.work_dir(), level, who, "hunt", on)
+		errs.append_array(LevelMade.set_tweak(Global.work_dir(), level, who, "immune", on))
+		var tw := LevelMade.tweak_of(LevelMade.groups(Global.work_dir(), level), who)
+		print("test tweak %s: errors %s, group %s" % [who, str(errs), str(tw.get("files", [])) + " starts=" + str((tw.get("starts", []) as Array).size())])
+		return
 	if what == "dup":
 		var id := editor.duplicate_selected()
 		var m := editor.move_of(id)
@@ -2587,14 +2638,24 @@ func _test_add(what: String) -> void:
 		print("test add dup: ", id, " ", editor.move_of(id), " pivots ", editor.pivots.has(id))
 		return
 	var d = LevelAdd.open(self, what.get_slice(":", 0).trim_suffix("-open"), view_point_cm())
-	await get_tree().create_timer(4.0).timeout
+	# --add-wait=<s>: how long the dialog stays open before OK (a quick OK while its lists still read)
+	await get_tree().create_timer(float(Global.cmd_arg("add-wait")) if Global.cmd_arg("add-wait") != "" else 4.0).timeout
 	var filtered := Global.cmd_arg("add-filter") != "" or Global.cmd_arg("add-others") != ""
 	if d._model_filter and filtered:
 		# --add-filter=<words> --add-others=1: filter the character list, with the other levels' (testing)
 		await get_tree().create_timer(6.0).timeout
 		d._other_levels.button_pressed = Global.cmd_arg("add-others") != ""
+		if d._other_levels.button_pressed:
+			await get_tree().create_timer(8.0).timeout   # the other levels' characters read
 		d._model_filter.text = Global.cmd_arg("add-filter")
 		d._fill_models()
+		if Global.cmd_arg("add-pick") != "":   # --add-pick=<row>: click a row of the character list (testing)
+			d._model.select(int(Global.cmd_arg("add-pick")))
+			d._on_model_picked(int(Global.cmd_arg("add-pick")))
+			await get_tree().create_timer(6.0).timeout
+		if Global.cmd_arg("add-hunt") != "":   # --add-hunt=1: tick Hunts the Player and Can't Be Hurt (testing)
+			d._hunt.button_pressed = true
+			d._immune.button_pressed = true
 		await get_tree().create_timer(1.0).timeout
 		print("test add characters: ", d._model.item_count, " rows, chosen ", d._chosen, ", behaves like ", d._like.get_item_text(d._like.selected), ", scripts ", d._idle.get_item_text(d._idle.selected))
 	if what.ends_with("-open"):   # spawn-open / sound-open: show the dialog (and a list), save its picture, write nothing

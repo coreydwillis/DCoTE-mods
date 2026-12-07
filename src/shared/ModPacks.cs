@@ -569,10 +569,21 @@ namespace DCoTEMods.Packs
         {
             var list = new List<string>();
             if (Directory.Exists(FilesDir))
-                foreach (string f in Directory.GetFiles(FilesDir, "*", SearchOption.AllDirectories))
-                    list.Add(Paths.Relative(FilesDir, f));
+                AddFiles(FilesDir, list);
             list.Sort(StringComparer.OrdinalIgnoreCase);
             return list;
+        }
+
+        // the files under a folder of the pack, leaving out links (a file or a folder that is a link): one could point
+        // out of the pack and put any file of the PC into the mods folder
+        void AddFiles(string dir, List<string> list)
+        {
+            foreach (string f in Directory.GetFiles(dir))
+                if ((File.GetAttributes(f) & FileAttributes.ReparsePoint) == 0)
+                    list.Add(Paths.Relative(FilesDir, f));
+            foreach (string d in Directory.GetDirectories(dir))
+                if ((File.GetAttributes(d) & FileAttributes.ReparsePoint) == 0)
+                    AddFiles(d, list);
         }
 
         public bool HasScripts { get { return Scripts.Count > 0; } }
