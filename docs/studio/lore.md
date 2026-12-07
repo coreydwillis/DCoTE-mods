@@ -48,8 +48,9 @@ with its level and texture number. Click one to open it on the Textures screen. 
 |---|---|
 | **on the Characters screen** | **Lore > Characters** on that character |
 | **in the Levels screen** | The level file in **World > Levels** |
-| **Lines of the game's text that name it** | **Media > Text**, searching your copy of the game's text for the name |
-| **Spoken lines on the Sounds screen** | **Media > Sounds**, filtered to that character's voice lines |
+| **Lines of the game's text that name it** | **Media > Text**, searching your copy of the game's text for the name, whoever says it |
+| **Lines spoken by** | **Media > Text**, filtered to the lines that character or group says |
+| **Voice lines on the Sounds screen** | **Media > Sounds**, filtered to that character's voice lines |
 
 The section also lists who is where, from the characters in each level of your copy of the game. A level's page
 shows **Persons appearing**, and a page with a character shows **Seen in**, the level pages that character turns up

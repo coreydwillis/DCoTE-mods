@@ -160,6 +160,10 @@ func _ready() -> void:
 	_fill()
 	var first := Global.cmd_arg("lore")   # --lore=<id or name> (testing)
 	open(first if first != "" else "innsmouth")
+	if Global.cmd_arg("lore-follow") != "":   # --lore-follow=<link>: follow a page's link once the screens are up (testing)
+		(func() -> void:
+			await get_tree().create_timer(3.0).timeout
+			follow(Global.cmd_arg("lore-follow"))).call()
 	visibility_changed.connect(func() -> void:
 		if is_visible_in_tree() and _current != "":
 			_inspect()
@@ -327,7 +331,8 @@ func _show(e: Dictionary) -> void:
 	game.append("[url=text:%s]Lines of the game's text that name %s[/url]" % [_text_words(e).uri_encode(), _text_words(e)])
 	var spoken := _spoken_lines(e)
 	if not spoken.is_empty():
-		game.append("[url=voice:%s]%s's spoken lines (%d) on the Sounds screen[/url]" % [String(spoken[0]).uri_encode(), _styled(e), spoken[1]])
+		game.append("[url=textby:%s]Lines spoken by %s (%d) on the Text screen[/url]" % [e["id"], _speaker_name(e), spoken[1]])
+		game.append("[url=voice:%s]Voice lines of %s on the Sounds screen[/url]" % [String(spoken[0]).uri_encode(), _speaker_name(e)])
 	b += _heading("In the game") + "\n".join(Array(game).map(func(s: String) -> String: return "  •  " + s)) + "\n\n"
 	var picks := _picture_picks(e, _figures.reduce(func(all: Array, g: Array) -> Array: return all + g, []))
 	_pictured = {}
@@ -787,9 +792,9 @@ static func _speakers(e: Dictionary) -> PackedStringArray:
 	var who := String(e.get("character", ""))
 	if who != "":
 		out.append("Player (%s)" % who if who == "Jack" else who)
-	var t := String(e["title"])
-	out.append(t)
-	out.append(t.replace(" ", ""))
+	for t: String in [String(e["title"])] + Array(e.get("aliases", [])):
+		out.append(t)
+		out.append(t.replace(" ", ""))
 	return out
 
 
@@ -813,6 +818,11 @@ func _spoken_lines(e: Dictionary) -> Array:
 		if count[sp] > count[best]:
 			best = sp
 	return [best, total]
+
+
+## Who speaks a page's lines, in a sentence: "Mr. Walters", or for a group its styled name ("the police") or "the" and its title.
+static func _speaker_name(e: Dictionary) -> String:
+	return _styled(e) if e["type"] == "character" or e.has("styled") else "the " + String(e["title"]).trim_prefix("The ")
 
 
 ## How the paper names a page's person: "Mr. Walters", or the entry's own (styled: "Miss Lawrence").
@@ -855,9 +865,12 @@ func _quote(e: Dictionary) -> String:
 		return ""
 	var said := "\u201c%s\u201d" % best.replace("\"", "'").replace("[", "(").replace("]", ")")
 	var who := _styled(e)
+	if e["type"] != "character":   # a group's page quotes one of them
+		who = "one of " + _speaker_name(e)
 	var forms := ["%s was heard to remark: %s", "%s is quoted as saying: %s", "In the words of %s: %s",
 		"Pressed upon the matter, %s is reported to have said: %s"]
-	return String(forms[posmod(hash(String(e["id"])), forms.size())]) % [who, said]
+	var q := String(forms[posmod(hash(String(e["id"])), forms.size())]) % [who, said]
+	return q.left(1).to_upper() + q.substr(1)
 
 
 ## A link in a page: another page, a character, a level or a search of the game's text.
@@ -875,6 +888,10 @@ func follow(link: String) -> void:
 		"text":
 			Global.main_screen_requested.emit("Text")
 			get_tree().call_group("text_screen", "search", arg.uri_decode())
+		"textby":   # the lines a page's person says: <page id>
+			var e := LoreDb.get_entry(arg)
+			Global.main_screen_requested.emit("Text")
+			get_tree().call_group("text_screen", "show_speakers", _speakers(e), String(e.get("title", arg)))
 		"voice":
 			Global.main_screen_requested.emit("Sounds")
 			Global.sound_filter_requested.emit("speaker", arg.uri_decode())
@@ -902,5 +919,7 @@ func _inspect() -> void:
 	for l: String in e.get("levels", []):
 		buttons.append(["Open %s" % l, func() -> void: follow("level:" + l), "In the Levels screen"])
 	buttons.append(["Find in the Game's Text", func() -> void: follow("text:" + _text_words(e)), "The lines of your copy of the game's text that name it"])
+	if not _spoken_lines(e).is_empty():
+		buttons.append(["Lines Spoken by %s" % _speaker_name(e), func() -> void: follow("textby:" + String(e["id"])), "The lines of the game's text spoken by this person or group (Media > Text)"])
 	Global.inspect_info({"title": e["title"], "sections": [{"name": "Lore", "rows": rows, "text": e.get("summary", "")},
 		{"name": "Links", "buttons": buttons}]}, self)

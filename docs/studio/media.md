@@ -120,9 +120,10 @@ See [Sounds](../sounds.md) for how sounds are named, converted and described.
 
 ![The Text screen with a subtitle and its voice line](../images/text.png)
 
-**Media > Text** lists every line the game shows, about 4,500: subtitles, item descriptions, hints and menus.
+**Media > Text** lists every line the game shows, about 6,600: subtitles, item descriptions, hints and menus.
 
-1. Search by text, id or speaker. Narrow to **Subtitles** or **Shown Only**, to one archive, or to lines you changed.
+1. Search by text, id or speaker. Narrow to **Subtitles** or **Shown Only**, to one archive, to one speaker, or to lines
+   you changed.
 2. Pick a line and edit it in the box under the list.
 3. Select **Save** (Ctrl+Enter).
 

@@ -142,7 +142,7 @@ const ENTRIES := [
 
 	# ---- people of a kind and creatures --------------------------------------------------------------
 	{"id": "cultists", "portrait": "mugshot", "type": "group", "title": "Cultists", "aliases": ["Cultist", "Shot Cultist"],
-		"character": "Cultist",
+		"character": "Cultist", "styled": "the cultists", "speakers": ["Cultist1", "Cultist2", "Cultist3"],
 		"summary": "Armed adherents of the cults Mr. Walters opposes.",
 		"body": "Cultists stood guard over the house entered in the [[raid_1915]], and in [[innsmouth]] they serve the [[esoteric_order_of_dagon]]. They go armed, and they do not surrender. Some are listed apart as the Shot Cultist, the game keeping a separate figure for each.\n\nThe marks painted upon the walls of the [[raid_1915|Boston house]] are of a kind with the [[cult_glyphs]] found in the Innsmouth refinery and in the Order's hall. The cult met in Boston in 1915 wrote in the same hand as the cult of Innsmouth."},
 	{"id": "innsmouth_look", "type": "creature", "title": "The Innsmouth Look", "aliases": ["Hybrid", "Hybrids", "Hybrid 1", "Hybrid 2", "Hybrid 3", "Hybrid 4", "Innsmouth Male Misc", "Tainted Man"],
@@ -169,7 +169,7 @@ const ENTRIES := [
 		"summary": "Minds that travel through time by taking the bodies of others.",
 		"body": "The Great Race of Yith send their minds across the ages into the bodies of others, for the sake of learning, as Mr. Lovecraft described in The Shadow out of Time (1936). Their city was Pnakotus. The cult of [[victor_holt]] in [[boston]] worshipped them as gods, studied fragments of their writings, and awaited the day they would step through a gate among the faithful.\n\nIn the [[city_of_dreams]] one of the Race shows [[jack_walters]] its great library and tells of an old war against a race of half-polypous creatures, sealed in the dark beneath basalt towers and plotting their release. It tells him too that his [[lost_years]] were passed in Pnakotus, and that he is not wholly human."},
 	{"id": "policemen", "type": "group", "title": "Police", "aliases": ["Policeman", "Police", "Innsmouth Police"],
-		"character": "Policeman",
+		"character": "Policeman", "styled": "the police", "speakers": ["Police1", "Police2", "Police3", "Police4", "Police5"],
 		"summary": "The police, of Boston and of Innsmouth.",
 		"body": "The Boston police led the [[raid_1915]], having been called to the cult's house when shots were heard there. In [[innsmouth]] the police answer to the town, and by that road to the [[esoteric_order_of_dagon]]. Chief Constable [[andrew_martin]] commands them, with Constable [[nathan_birch]] and [[elliot_ropes]] among his officers. Their jail is the scene of the [[jail_break]]."},
 	{"id": "sailors", "type": "group", "title": "Sailors", "aliases": ["Sailor", "Sailor Captain"],
@@ -177,11 +177,11 @@ const ENTRIES := [
 		"summary": "Crew of the cutter in the federal raid.",
 		"body": "The crew of the Coast Guard cutter that carried the [[federal_raid]] to [[devil_reef]], under [[captain_hearst]] and his first officer, [[officer_winter]]. Accustomed to chasing rum runners, they knew only that this voyage was different, and one sailor's diary records the rumors of witches and cults that went about the ship.\n\nTheir ship is the [[cutter_urania]]."},
 	{"id": "federal_agents", "type": "group", "title": "Federal Agents", "aliases": ["FBI Agent", "FBI Agents", "Federal Agent", "FBI Agent Slimed", "G-Men"],
-		"character": "FBI Agent",
+		"character": "FBI Agent", "styled": "the federal agents", "speakers": ["FbiGrinded", "FbiSlimed", "FbiPatrolAdmin", "FbiArrestMarsh"],
 		"summary": "Men of the Bureau, sent into Innsmouth under Mr. Hoover.",
 		"body": "The agents of [[edgar_hoover]] had been watching [[innsmouth]] for some time before the town turned on Mr. [[jack_walters]], and their figures stand in the last streets of his flight ([[streets_three]]) as well as at the refinery.\n\nThey went first through the gates of the [[marsh_refinery]], and paid for it. Many of them died there, and the game keeps a separate figure for an agent fouled with the slime of the place. What they carried out of the refinery led to the [[federal_raid]]."},
 	{"id": "marines", "type": "group", "title": "The Marines", "aliases": ["Marines", "Marine Corps", "U.S. Marines"],
-		"character": "Marine",
+		"character": "Marine", "styled": "the Marines", "speakers": ["Marine1", "Marine2", "Flame_Marine"],
 		"summary": "Soldiers landed at Innsmouth when the town was put under martial law.",
 		"body": "When the papers taken from the [[marsh_refinery]] gave [[edgar_hoover]] his evidence, a company of Marines was put ashore and [[innsmouth]] placed under martial law ([[federal_raid]]). The first of them to storm the doors of the [[order_hall]] were seized by madness and driven back.\n\nA smaller party under [[sam_carter|Sergeant Carter]] took Mr. [[jack_walters]] with them down the frozen Manuxet in search of an old smugglers' tunnel, and so entered the hall from below ([[esoteric_order_levels]])."},
 

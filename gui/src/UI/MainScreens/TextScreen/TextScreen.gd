@@ -30,6 +30,8 @@ var _thread: Thread
 var filter_edit: LineEdit
 var kind_option: OptionButton
 var level_option: OptionButton
+var speaker_option: OptionButton   # each item's metadata: the speaker names it stands for ([] for all)
+var _asked_speakers := []         # [names, title] a screen asked for before the speakers were read (show_speakers)
 var changed_only: CheckBox
 var list: Tree
 var count_label: Label
@@ -48,7 +50,7 @@ func _ready() -> void:
 	var bar := HBoxContainer.new()
 	add_child(bar)
 	filter_edit = LineEdit.new()
-	filter_edit.placeholder_text = "Search the text, ids and speakers"
+	filter_edit.placeholder_text = "Search text, ids, speakers"
 	filter_edit.clear_button_enabled = true
 	filter_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	filter_edit.custom_minimum_size.x = 160
@@ -58,6 +60,9 @@ func _ready() -> void:
 	kind_option.add_item("Subtitles", Kind.SPOKEN)
 	kind_option.add_item("Shown Only", Kind.SHOWN)
 	level_option = _option(bar, "The level whose text has the line: Shared lines (common.xbd) are in every level")
+	speaker_option = _option(bar, "Who says the line, from the voice lines' speakers (read on the Sounds screen)")
+	speaker_option.add_item("All Speakers")
+	speaker_option.set_item_metadata(0, [])
 	changed_only = CheckBox.new()
 	changed_only.text = "Changed Only"
 	changed_only.tooltip_text = "Only the lines you changed"
@@ -99,6 +104,7 @@ func _ready() -> void:
 	Workflow.game_text_changed.connect(_on_text_saved)
 	Global.sound_info_changed.connect(func() -> void:
 		if _loaded:
+			_fill_speakers()
 			_fill())
 	Global.playback_changed.connect(func(_r: String, _p: bool) -> void: _update_editor())
 	Global.busy_changed.connect(func(_b: bool) -> void: _update_editor())
@@ -221,6 +227,7 @@ func _on_listed(code: int, out: String) -> void:
 		_by_id[l["id"]] = l
 	_scan_voice()
 	_fill_levels()
+	_fill_speakers()
 	_fill()
 	_read_uses()
 	get_tree().call_group("script_context", "queue_refresh")   # the words next to Say calls
@@ -273,6 +280,67 @@ func _fill_levels() -> void:
 			level_option.select(level_option.item_count - 1)
 
 
+## The speakers of the voice lines, most lines first, each with how many of the text's lines they say.
+func _fill_speakers() -> void:
+	var keep: Array = speaker_option.get_item_metadata(speaker_option.selected) if speaker_option.selected >= 0 else []
+	var count := {}
+	for id: int in _voice:
+		if _by_id.has(id):
+			for sp in _speaker(id).split(", ", false):
+				count[sp] = int(count.get(sp, 0)) + 1
+	var names := count.keys()
+	names.sort_custom(func(a: String, b: String) -> bool: return count[a] > count[b] or count[a] == count[b] and a.naturalnocasecmp_to(b) < 0)
+	speaker_option.clear()
+	speaker_option.add_item("All Speakers")
+	speaker_option.set_item_metadata(0, [])
+	for n: String in names:
+		speaker_option.add_item("%s (%d)" % [n, count[n]])
+		speaker_option.set_item_metadata(speaker_option.item_count - 1, [n])
+		if keep == [n]:
+			speaker_option.select(speaker_option.item_count - 1)
+	if keep.size() > 1:
+		_add_speaker_set(keep, String(_asked_speakers[1]) if _asked_speakers.size() == 2 else ", ".join(keep))
+	if not _asked_speakers.is_empty() and not count.is_empty():
+		var ask := _asked_speakers
+		_asked_speakers = []
+		show_speakers(PackedStringArray(ask[0]), String(ask[1]))
+
+
+## Selects an item of the speaker list standing for several speaker names (a Lore page's person goes by more than one).
+func _add_speaker_set(names: Array, title: String) -> void:
+	speaker_option.add_item(title)
+	speaker_option.set_item_metadata(speaker_option.item_count - 1, names)
+	speaker_option.select(speaker_option.item_count - 1)
+
+
+## Shows the lines said by any of these speakers (the Lore screen's "Lines ... says" links here), titled as given.
+func show_speakers(names: PackedStringArray, title: String) -> void:
+	if not _loaded or lines.is_empty() or speaker_option.item_count <= 1:
+		_asked_speakers = [Array(names), title]
+		if is_visible_in_tree() and not _loaded:
+			_load()
+		return
+	filter_edit.text = ""
+	kind_option.select(0)
+	level_option.select(0)
+	changed_only.set_pressed_no_signal(false)
+	var found := []
+	for i in range(1, speaker_option.item_count):
+		var m: Array = speaker_option.get_item_metadata(i)
+		if m.size() == 1 and names.has(String(m[0])):
+			found.append(m[0])
+	if found.size() == 1:
+		for i in range(1, speaker_option.item_count):
+			if speaker_option.get_item_metadata(i) == found:
+				speaker_option.select(i)
+	elif found.is_empty():
+		Global.log_error("No voice lines of %s in the game's text." % title)
+		speaker_option.select(0)
+	else:
+		_add_speaker_set(found, title)
+	_fill()
+
+
 func _speaker(id: int) -> String:
 	var rel: String = _voice.get(id, "")
 	return String(Global.sound_info.get(rel, {}).get("speaker", "")) if rel != "" else ""
@@ -284,6 +352,7 @@ func _fill() -> void:
 	var needle := filter_edit.text.strip_edges().to_lower()
 	var want_kind := kind_option.get_selected_id()
 	var want_level: String = level_option.get_item_metadata(level_option.selected) if level_option.selected >= 0 else ANY
+	var want_speakers: Array = speaker_option.get_item_metadata(speaker_option.selected) if speaker_option.selected >= 0 else []
 	var n := 0
 	var changed := 0
 	var sel_item: TreeItem = null
@@ -299,6 +368,8 @@ func _fill() -> void:
 		if changed_only.button_pressed and not l["changed"]:
 			continue
 		var speaker := _speaker(id)
+		if not want_speakers.is_empty() and not Array(speaker.split(", ", false)).any(func(sp: String) -> bool: return want_speakers.has(sp)):
+			continue
 		var text: String = l["text"]
 		if needle != "" and not (str(id) == needle or text.to_lower().contains(needle) or speaker.to_lower().contains(needle)):
 			continue
