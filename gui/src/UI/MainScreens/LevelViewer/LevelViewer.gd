@@ -2362,9 +2362,9 @@ func _sync_selection_buttons(id: String) -> void:
 			else "This point can't be removed: the script needs it (a character's place or a value other lines read). Move it instead")
 		return
 	_remove_button.disabled = id == ""
-	_dup_button.disabled = id == "" or editor.is_room(id) or id.contains("/")
-	_dup_button.tooltip_text = ("Duplicate (Ctrl+D): a copy of the selected object or item, 1 m to the side, picked so you can move it" if not _dup_button.disabled
-		else ("Rooms, room parts and pieces are the level's own geometry and can't be copied. " if id != "" else "Pick an object or item to duplicate. ")
+	_dup_button.disabled = id == "" or (editor.is_room(id) and not id.contains("."))
+	_dup_button.tooltip_text = ("Duplicate (Ctrl+D): a copy of the selected object, item or room part, 1 m to the side, picked so you can move it" if not _dup_button.disabled
+		else ("A whole room can't be copied: pick one of its parts. " if id != "" else "Pick an object, item or room part to duplicate. ")
 			+ "Add > Object from This Level Here places a copy of any object of the level")
 
 
@@ -2922,22 +2922,33 @@ func _inspect_prop(id: String) -> void:
 		rows[3] = ["Copy of (m)", "%.1f, %.1f, %.1f" % [sp.get("mid", Vector3.ZERO).x, sp.get("mid", Vector3.ZERO).y, sp.get("mid", Vector3.ZERO).z], "Where the game has the object it copies; the move is from there"]
 		rows[4] = ["Size (m)", "%.1f, %.1f, %.1f" % [sp.get("size", Vector3.ZERO).x, sp.get("size", Vector3.ZERO).y, sp.get("size", Vector3.ZERO).z]]
 		rows.insert(0, ["Name", _prop_label(id), "Type a name for the copy and press Enter (kept in the project). Empty: the original's name and its number", func(t: String) -> void: editor.set_custom_name(id, t)])
+		var of_part := PropEditor.is_room(src)
+		if of_part:
+			rows[2] = ["Number", id, "Copy k of room part R<n>.<p>, CR<n>.<p>-<k> (dcotemod model move)"]
+		var more: Array = ([["Textures of the Level Geometry", func() -> void:
+				Global.main_screen_requested.emit("Textures")
+				get_tree().call_group("textures_screen", "show_file", "Backgrounds\\%s\\NifExport.pc.naf" % lv, 0, ""),
+				"The textures of this level's rooms"]] if of_part else
+			[["Object %s in Models" % src.get_slice(".", 0), func() -> void:
+				Global.main_screen_requested.emit("Models")
+				get_tree().call_group("models_screen", "show_object", lv, src.get_slice(".", 0), "Object %s" % src.get_slice(".", 0)),
+				"The whole object in 3D, with its textures and export"]])
 		Global.inspect_info({"title": _prop_label(id), "sections": [{"name": "Copy", "rows": rows,
-			"text": "A copy of %s, added to the end of the level's object list in its copy in the mods folder. It draws the same meshes in another place. Experimental: the game's collision and scripts don't know it, so you walk through it and nothing moves it. Start a New Game to see it." % _prop_label(src)},
+			"text": ("A copy of %s: its triangles drawn again in the same room, from new vertices added to the level's NifExport files in the mods folder, with the same textures and baked lighting." if of_part
+				else "A copy of %s, added to the end of the level's object list in its copy in the mods folder. It draws the same meshes in another place.") % _prop_label(src)
+				+ " The game's collision and scripts don't know it, so you walk through it and nothing moves it. Start a New Game to see it."},
 			{"name": "Links", "buttons": [
+				["Duplicate  (Ctrl+D)", func() -> void: editor.duplicate_selected(), "Another copy, 1 m to the side of this one"],
 				["Delete This Copy", func() -> void: editor.delete_copy(id), "Remove it from the level (Ctrl+Z brings it back)"],
 				[_prop_label(src), func() -> void:
 					editor.select(src)
-					frame_selected(), "Pick what it copies"],
-				["Object %s in Models" % src.get_slice(".", 0), func() -> void:
-					Global.main_screen_requested.emit("Models")
-					get_tree().call_group("models_screen", "show_object", lv, src.get_slice(".", 0), "Object %s" % src.get_slice(".", 0)),
-					"The whole object in 3D, with its textures and export"]]}]}, self)
+					frame_selected(), "Pick what it copies"]] + more}]}, self)
 		return
 	if room:
 		Global.inspect_info({"title": _prop_label(id), "sections": [{"name": "Room Part" if id.contains(".") else "Room", "rows": rows,
 			"text": ("Removed from the level: the game draws it shrunk to nothing, and its collision goes with it. " if removed else "") + "A connected piece of the level's scenery." + _edit_note(" Type a value and press Enter, or drag the handles in the view. Moves are saved at once, in copies of the level's NifExport files in the game's mods folder. Its baked lighting and its collision move with it (see Collision in the docs). Start a New Game to see it.")},
-			{"name": "Links", "buttons": ([back_button] if editor.is_moved(id) else []) + [remove_button] + [
+			{"name": "Links", "buttons": ([back_button] if editor.is_moved(id) else []) + [remove_button]
+				+ ([["Duplicate  (Ctrl+D)", func() -> void: editor.duplicate_selected(), "A copy of this part 1 m to the side, to move anywhere"]] if id.contains(".") else []) + [
 				["Textures of the Level Geometry", func() -> void:
 					Global.main_screen_requested.emit("Textures")
 					get_tree().call_group("textures_screen", "show_file", "Backgrounds\\%s\\NifExport.pc.naf" % lv, 0, ""),

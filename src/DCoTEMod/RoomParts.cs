@@ -15,6 +15,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Numerics;
+using System.Text;
 using DCoTEMods.Formats;
 
 namespace DCoTEMods
@@ -299,13 +300,242 @@ namespace DCoTEMods
                         notes.Add($"a part of room {s.Room} ({r.Name}) now reaches outside the room's box: the game may hide it when you look from another room");
                 }
             }
+            // a copied part casts a shadow where it is put, as a copied prop does
+            var copyKeys = moves?.Where(kv => IsCopy(kv.Key) && !kv.Value.Removed).ToList();
+            if (copyKeys != null && copyKeys.Count > 0)
+            {
+                var byId = Find(lvl).ToDictionary(p => p.Id);
+                var roomOf = new Dictionary<(int, int), NafRoom>();
+                foreach (var s in lvl.Shapes)
+                    for (int i = 0; i < s.VertexCount; i++) roomOf.TryAdd((s.VertexBuffer, s.FirstVertex + i), lvl.Rooms[s.Room]);
+                foreach (var (key, m) in copyKeys)
+                {
+                    IsCopy(key, out int room, out int part, out _);
+                    if (!byId.TryGetValue($"R{room}.{part}", out var p)) continue;
+                    var t = PropMoves.Turn(p.Middle, m);
+                    var f = ContactShadows.Make(p.Vertices.Select(v => Vector3.Transform(Position(lvl, orig, roomOf[v], v.Item1, v.Item2), t)), false);
+                    if (f != null) prints.Add(f);
+                }
+            }
             // the baked light under what moved (ContactShadows.cs); always run, so it puts the game's lightmaps back
             var (vertices, texels, lightmaps) = ContactShadows.Apply(game, Path.GetRelativePath(game, resFile), lvl, orig, data, prints, movedVertices);
             if (vertices + texels > 0)
                 notes.Add($"baked light: shadows moved for {prints.Count(f => !f.Lift)} moved thing(s), {vertices} vertex colour(s) and {texels} lightmap texel(s) in {lightmaps} lightmap(s) changed");
-            Textures.SaveWork(game, Path.GetRelativePath(game, resFile), data, orig);
-            Save(sceneMod, touched.Count > 0 ? scene : null, null);
+            Textures.SaveWork(game, Path.GetRelativePath(game, resFile), data, orig);   // with the copies' banks (CopiesFor)
+            var copies = BuildCopies(game, level, moves);
+            if (copies != null) notes.AddRange(copies.Notes);
+            bool copied = copies != null && copies.Shapes.Count > 0;
+            Save(sceneMod, touched.Count > 0 || copied ? AddShapes(scene, lvl, copies) : null, null);
+            // the new buffers' texture coordinate scales
+            string infFile = Path.Combine(folder, "banks.inf");
+            string infMod = Path.Combine(Game.ModsDir(game), Path.GetRelativePath(game, infFile));
+            if (copied && copies.BanksInf.Count > 0 && File.Exists(infFile))
+            {
+                string text = File.ReadAllText(infFile, Encoding.Latin1);
+                string nl = text.Contains("\r\n") ? "\r\n" : "\n";
+                var add = copies.BanksInf.SelectMany(l => l.Split(' '));
+                Save(infMod, Encoding.Latin1.GetBytes(text.TrimEnd() + nl + string.Join(nl, add) + nl), null);
+            }
+            else Save(infMod, null, null);
             return notes.Distinct().ToList();
+        }
+
+        // ---- copies of room parts --------------------------------------------------------------------------------
+        // "CR3.12-1" is copy 1 of part R3.12: the part's triangles drawn again from new vertices, placed by the copy's
+        // move about the part's middle. The vertices go into new vertex buffer banks after the game's (each bank holds a
+        // 20-byte and a 24-byte buffer, as every bank of the game's does, and mirrors the bank its vertices came from,
+        // with the same texture coordinate scales in banks.inf), so every buffer of the game's keeps its place. The
+        // triangles are new tri-shapes at the end of NifExport.naf, in the part's own room, with its shapes' textures.
+        // Like a copied prop, a copy has no collision of its own.
+
+        /// <summary>"CR3.12-1": copy 1 of room part R3.12.</summary>
+        public static bool IsCopy(string id, out int room, out int part, out int k)
+        {
+            room = part = k = -1;
+            if (id.Length < 6 || (id[0] != 'C' && id[0] != 'c')) return false;
+            var p = id.Substring(1).Split('-');
+            if (p.Length != 2 || !Parse(p[0], out room, out part) || part < 0) return false;
+            return int.TryParse(p[1], NumberStyles.None, CultureInfo.InvariantCulture, out k) && k > 0;
+        }
+
+        public static bool IsCopy(string id) => IsCopy(id, out _, out _, out _);
+
+        internal sealed class Copies
+        {
+            public byte[] Banks = Array.Empty<byte>();   // the new banks, to go after the game's
+            public int BankCount;
+            public readonly List<byte[]> Shapes = new List<byte[]>();          // new tri-shape records for NifExport.naf
+            public readonly List<string> BanksInf = new List<string>();        // banks.inf groups for the new buffers
+            public readonly List<string> Notes = new List<string>();
+        }
+
+        private const int MaxBufferVertices = 65535;
+
+        /// <summary>The level's copies of room parts (level: its name as the moves list has it), or null when it has none.</summary>
+        internal static Copies BuildCopies(string game, string level, IDictionary<string, PropMoves.Move> moves)
+        {
+            var list = moves?.Where(kv => IsCopy(kv.Key) && !kv.Value.Removed).OrderBy(kv => kv.Key, StringComparer.Ordinal).ToList();
+            if (list == null || list.Count == 0) return null;
+            string folder = Folder(game, level);
+            if (folder == null) return null;
+            var lvl = NafLevel.Load(folder, true);
+            byte[] orig = lvl.Original;
+            byte[] scene = File.ReadAllBytes(Path.Combine(folder, NafLevel.SceneFile));
+            var parts = Find(lvl).ToDictionary(p => p.Id);
+            var inf = BanksInf(Path.Combine(folder, "banks.inf"));
+            var c = new Copies();
+            // new banks: each mirrors a bank of the game's; a full one starts another
+            var banks = new List<(int Source, MemoryStream[] Data, int[] Count)>();
+            var open = new Dictionary<int, int>();   // source bank -> its newest new bank
+            int clamped = 0;
+            foreach (var (key, m) in list)
+            {
+                IsCopy(key, out int room, out int part, out _);
+                if (!parts.TryGetValue($"R{room}.{part}", out var p)) { c.Notes.Add($"{key}: {level} has no room part R{room}.{part}, so it is not copied"); continue; }
+                var t = PropMoves.Turn(p.Middle, m);
+                var r = lvl.Rooms[p.Room];
+                var origin = new Vector3(r.Origin[0], r.Origin[1], r.Origin[2]);
+                foreach (var (si, tris) in p.Triangles.OrderBy(kv => kv.Key))
+                {
+                    var s = lvl.Shapes[si];
+                    var vb = lvl.VertexBuffers[s.VertexBuffer];
+                    int src = s.VertexBuffer / 2, half = s.VertexBuffer % 2;
+                    var used = tris.SelectMany(x => new[] { x.Item1, x.Item2, x.Item3 }).Distinct().ToList();
+                    if (!open.TryGetValue(src, out int bi) || banks[bi].Count[half] + used.Count > MaxBufferVertices)
+                    {
+                        banks.Add((src, new[] { new MemoryStream(), new MemoryStream() }, new int[2]));
+                        open[src] = bi = banks.Count - 1;
+                    }
+                    var bank = banks[bi];
+                    int first = bank.Count[half];
+                    var local = new Dictionary<int, int>();
+                    var pts = new List<Vector3>();
+                    foreach (int v in used)
+                    {
+                        local[v] = local.Count;
+                        var vert = new byte[vb.Stride];
+                        Array.Copy(orig, vb.Offset + (s.FirstVertex + v) * vb.Stride, vert, 0, vb.Stride);
+                        var at = Vector3.Transform(Position(lvl, orig, r, s.VertexBuffer, s.FirstVertex + v), t);
+                        var raw = (at - origin) / r.Scale * 32767f;
+                        float[] q = { raw.X, raw.Y, raw.Z };
+                        for (int k = 0; k < 3; k++)
+                        {
+                            float f = MathF.Round(q[k]);
+                            if (f > 32767 || f < -32768) { clamped++; f = Math.Clamp(f, -32768, 32767); }
+                            BitConverter.GetBytes((short)f).CopyTo(vert, 2 * k);
+                        }
+                        pts.Add(origin + new Vector3(BitConverter.ToInt16(vert, 0), BitConverter.ToInt16(vert, 2), BitConverter.ToInt16(vert, 4)) / 32767f * r.Scale);
+                        bank.Data[half].Write(vert);
+                    }
+                    bank.Count[half] += used.Count;
+                    var mid = (pts.Aggregate(Vector3.Min) + pts.Aggregate(Vector3.Max)) / 2;
+                    float radius = pts.Max(x => Vector3.Distance(x, mid));
+                    if (mid.X - radius < r.Min[0] || mid.Y - radius < r.Min[1] || mid.Z - radius < r.Min[2]
+                        || mid.X + radius > r.Max[0] || mid.Y + radius > r.Max[1] || mid.Z + radius > r.Max[2])
+                        c.Notes.Add($"{key} reaches outside room {p.Room}'s box ({r.Name}): the game may hide it when you look from another room");
+                    var rec = new MemoryStream();
+                    var w = new BinaryWriter(rec);
+                    w.Write((byte)'*');
+                    w.Write(s.Flags);
+                    w.Write(mid.X); w.Write(mid.Y); w.Write(mid.Z); w.Write(radius);
+                    w.Write((ushort)s.Room);
+                    w.Write((ushort)s.TextureSet);
+                    w.Write(used.Count);
+                    w.Write(BitConverter.ToInt32(scene, s.CenterAt + 24));   // the field after the vertex count, as the shape has it
+                    w.Write(lvl.VertexBuffers.Count + 2 * bi + half);
+                    w.Write(first);
+                    w.Write((uint)tris.Count);
+                    foreach (var (a, b, d) in tris)
+                    {
+                        w.Write((ushort)local[a]); w.Write((ushort)local[b]); w.Write((ushort)local[d]);
+                    }
+                    w.Flush();
+                    c.Shapes.Add(rec.ToArray());
+                }
+            }
+            if (clamped > 0)
+                c.Notes.Add($"{clamped} vertex value(s) of copied parts went past the edge of their room's space and were held at it: place those copies closer to the original");
+            if (c.Shapes.Count == 0) return c.Notes.Count > 0 ? c : null;
+            var all = new MemoryStream();
+            for (int bi = 0; bi < banks.Count; bi++)
+            {
+                var (src, data, count) = banks[bi];
+                for (int half = 0; half < 2; half++)
+                {
+                    var svb = lvl.VertexBuffers[2 * src + half];
+                    all.Write(BitConverter.GetBytes(count[half]));
+                    all.WriteByte(orig[svb.Offset - 1]);   // the stride flag, as the bank it mirrors has it
+                    data[half].Position = 0;
+                    data[half].CopyTo(all);
+                    if (count[half] > 0 && inf.TryGetValue(2 * src + half, out var values))
+                        c.BanksInf.Add((lvl.VertexBuffers.Count + 2 * bi + half).ToString(CultureInfo.InvariantCulture) + " " + values);
+                }
+                all.WriteByte((byte)'*');
+            }
+            c.Banks = all.ToArray();
+            c.BankCount = banks.Count;
+            return c;
+        }
+
+        // banks.inf: the first number, then vertex buffer index -> its other six values, as written
+        private static Dictionary<int, string> BanksInf(string file)
+        {
+            var r = new Dictionary<int, string>();
+            if (!File.Exists(file)) return r;
+            var t = File.ReadAllText(file).Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
+            for (int i = 1; i + 6 < t.Length; i += 7)
+                if (int.TryParse(t[i], NumberStyles.Integer, CultureInfo.InvariantCulture, out int vb))
+                    r[vb] = string.Join(" ", t.Skip(i + 1).Take(6));
+            return r;
+        }
+
+        /// <summary>A NifExport.pc.naf (the game's layout, or one with larger textures) with the copies' banks after its
+        /// own, before the textures.</summary>
+        internal static byte[] InsertBanks(byte[] d, Copies c)
+        {
+            if (c == null || c.BankCount == 0) return d;
+            int banks = BitConverter.ToInt32(d, 0), p = 4;
+            for (int i = 0; i < banks; i++)
+            {
+                for (int k = 0; k < 2; k++)
+                    p += 5 + BitConverter.ToInt32(d, p) * (d[p + 4] != 0 ? 24 : 20);
+                if (d[p] != (byte)'*') throw new ToolException("NifExport.pc.naf: a vertex buffer bank does not end where it should");
+                p++;
+            }
+            var r = new byte[d.Length + c.Banks.Length];
+            Array.Copy(d, 0, r, 0, p);
+            c.Banks.CopyTo(r, p);
+            Array.Copy(d, p, r, p + c.Banks.Length, d.Length - p);
+            BitConverter.GetBytes(banks + c.BankCount).CopyTo(r, 0);
+            return r;
+        }
+
+        /// <summary>NifExport.naf with the copies' tri-shapes after the game's (before its closing u32).</summary>
+        private static byte[] AddShapes(byte[] scene, NafLevel lvl, Copies c)
+        {
+            if (c == null || c.Shapes.Count == 0 || lvl.Shapes.Count == 0) return scene;
+            int countAt = lvl.Shapes[0].CenterAt - 2 - 4;   // the shape count, then '*' and the flags of the first
+            if (BitConverter.ToInt32(scene, countAt) != lvl.Shapes.Count || BitConverter.ToInt32(scene, scene.Length - 4) != 0)
+                throw new ToolException("NifExport.naf is not laid out as expected: room part copies can't be added");
+            int add = c.Shapes.Sum(s => s.Length), end = scene.Length - 4;
+            var r = new byte[scene.Length + add];
+            Array.Copy(scene, 0, r, 0, end);
+            int p = end;
+            foreach (var s in c.Shapes) { s.CopyTo(r, p); p += s.Length; }
+            Array.Copy(scene, end, r, p, 4);
+            BitConverter.GetBytes(lvl.Shapes.Count + c.Shapes.Count).CopyTo(r, countAt);
+            return r;
+        }
+
+        /// <summary>The copies' banks for a level's NifExport.pc.naf (rel: its path in the game folder), or null: for
+        /// Textures.SaveWork, so replacing a texture keeps them.</summary>
+        internal static Copies CopiesFor(string game, string rel)
+        {
+            if (!Path.GetFileName(rel).Equals(NafLevel.ResourceFile, StringComparison.OrdinalIgnoreCase)) return null;
+            string level = Path.GetFileName(Path.GetDirectoryName(rel));
+            var moves = PropMoves.Load(game);
+            var mine = moves.FirstOrDefault(kv => string.Equals(kv.Key, level, StringComparison.OrdinalIgnoreCase)).Value;
+            return BuildCopies(game, level, mine);
         }
 
         // writes the copy, or takes it away when it is the game's own file again

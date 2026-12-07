@@ -534,7 +534,7 @@ namespace DCoTEMods
                                      : Material("obj", o.TextureSets[s.TextureSet], (characters ? 1000000 : 0) + o.Index * 1000 + s.TextureSet, s.Flags)))
                     {
                         var b = new MeshData();
-                        foreach (var s in group) AddObjectShape(b, x, s, world, characters ? null : o);
+                        foreach (var s in group) AddObjectShape(b, x, s, world, o);   // skinned: posed by the skeleton, as the rigid parts are
                         var p = b.Primitive(g);
                         if (p == null) continue;
                         if (group.Key >= 0) p["material"] = group.Key;

@@ -452,7 +452,9 @@ namespace DCoTEMods
                 ? Directory.GetFiles(BigDir(game, rel), "*.dds").Where(f => int.TryParse(Path.GetFileNameWithoutExtension(f), out _))
                     .ToDictionary(f => int.Parse(Path.GetFileNameWithoutExtension(f)), File.ReadAllBytes)
                 : new Dictionary<int, byte[]>();
-            if (big.Count == 0)
+            var copies = RoomParts.CopiesFor(game, rel);   // copies of room parts: their vertex banks go in too
+            if (copies != null && copies.BankCount == 0) copies = null;
+            if (big.Count == 0 && copies == null)
             {
                 if (File.Exists(bas)) File.Delete(bas);
                 if (data.AsSpan().SequenceEqual(orig)) { if (File.Exists(mod)) File.Delete(mod); return; }
@@ -463,7 +465,7 @@ namespace DCoTEMods
             Directory.CreateDirectory(Path.GetDirectoryName(bas));
             File.WriteAllBytes(bas, data);
             Directory.CreateDirectory(Path.GetDirectoryName(mod));
-            File.WriteAllBytes(mod, Expand(rel, data, big));
+            File.WriteAllBytes(mod, RoomParts.InsertBanks(big.Count > 0 ? Expand(rel, data, big) : data, copies));
         }
 
         /// <summary>The file with these textures (id to a whole DDS file) in place of its own.</summary>

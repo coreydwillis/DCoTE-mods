@@ -440,6 +440,8 @@ func _report(rich: bool) -> String:
 		b.append("Look first at %s: this project changed it, and it was the last script to start. Check the names it uses (characters, objects, points, sounds) and any line you added." % (last + ".hfs"))
 	elif changed_any:
 		b.append("This project changed some of the scripts that ran just before: look at those first.")
+	elif scripts.is_empty() and mods.any(func(f: String) -> bool: return f.get_extension().to_lower() == "bat"):
+		b.append("The log doesn't say which scripts ran, but the game loaded this project's scripts from the mods folder (%s) just before. Look first at what this project added or changed in that level: new characters and the lines that start them. Try the run again with Restore Originals on Home, then put the changes back one at a time." % ", ".join(mods.filter(func(f: String) -> bool: return f.get_extension().to_lower() == "bat")))
 	elif not mods.is_empty():
 		b.append("None of the scripts that ran last was changed in this project: the files it read from the mods folder may be the cause. Try the run again with Restore Originals on Home, then put the changes back one at a time.")
 	else:

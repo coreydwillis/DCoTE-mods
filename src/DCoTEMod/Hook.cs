@@ -37,6 +37,9 @@ namespace DCoTEMods
                 return (State.Missing, $"The game has no CoCHD.asi: it reads the mods folder only through another hook (DCoTEHook), if any. " +
                                        $"dcotemod hook --install puts in version {Short(VersionOf(mine))}.");
             Version a = VersionOf(theirs), b = VersionOf(mine);
+            // The launcher restarted its numbers below 1.0 at 0.3.8, so a 1.x hook predates every 0.x one.
+            if (a.Major >= 1 && b.Major == 0)
+                return (State.Older, $"The game's hook {Short(a)} is from before the launcher's version numbers restarted, so it is older than this dcotemod's {Short(b)}.");
             if (a > b) return (State.Newer, $"The game's hook {Short(a)} is newer than this dcotemod's {Short(b)}: kept.");
             if (a < b)
                 return (State.Older, $"The game's hook {Short(a)} is older than this dcotemod's {Short(b)}.");

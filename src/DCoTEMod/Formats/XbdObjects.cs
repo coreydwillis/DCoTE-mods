@@ -31,6 +31,7 @@ namespace DCoTEMods.Formats
         public int Bones;
         public readonly List<Matrix4x4> InverseBind = new List<Matrix4x4>();   // props' skinned shapes: per bone
         public readonly List<int> BoneNodes = new List<int>();
+        public readonly List<string> BoneNames = new List<string>();   // characters' skinned shapes: each bone's name
         public readonly List<XbdBonePalette> Palettes = new List<XbdBonePalette>();   // skinned: which bones each vertex range uses
 
         /// <summary>A skinned vertex's bone number as an index into BoneNodes: through its range's palette.</summary>
@@ -297,6 +298,21 @@ namespace DCoTEMods.Formats
                             o.TextureSets.Add(new NafTextureSet { Diffuse = s.TextureSet, Lightmap = -1, Detail = -1 });
                         }
                         s.TextureSet = set;
+                        // each bone's node: the one its inverse bind matrix undoes, back to the node the mesh hangs
+                        // from (the names don't say: the skeleton's name list is not in node order). The skeleton
+                        // then poses the skinned meshes as it places the rigid parts (the eyes)
+                        var holder = o.NodeFor(s)?.World ?? Matrix4x4.Identity;
+                        foreach (var inv in s.InverseBind)
+                        {
+                            XbdNode best = null;
+                            float err = float.MaxValue;
+                            foreach (var n in o.Nodes)
+                            {
+                                float e = Distance(inv * n.World, holder);
+                                if (e < err) { err = e; best = n; }
+                            }
+                            s.BoneNodes.Add(best != null && err < 5f ? best.Id : -1);
+                        }
                     }
                     o.Shapes.Add(s);
                 }
@@ -307,6 +323,13 @@ namespace DCoTEMods.Formats
             if (r.Pos != r.Length)
                 throw new ToolException($"{Name}.xbd CHAR: {r.Length - r.Pos} bytes left over");
         }
+
+        // how far apart two matrices are: their axes, and their places in metres (game units are cm)
+        private static float Distance(Matrix4x4 a, Matrix4x4 b) =>
+            MathF.Abs(a.M11 - b.M11) + MathF.Abs(a.M12 - b.M12) + MathF.Abs(a.M13 - b.M13)
+            + MathF.Abs(a.M21 - b.M21) + MathF.Abs(a.M22 - b.M22) + MathF.Abs(a.M23 - b.M23)
+            + MathF.Abs(a.M31 - b.M31) + MathF.Abs(a.M32 - b.M32) + MathF.Abs(a.M33 - b.M33)
+            + (MathF.Abs(a.M41 - b.M41) + MathF.Abs(a.M42 - b.M42) + MathF.Abs(a.M43 - b.M43)) / 100f;
 
         private static Matrix4x4 WorldOf(XbdObject o, XbdNode n, int depth)
         {
@@ -347,13 +370,21 @@ namespace DCoTEMods.Formats
             s.Bones = r.I32();
             s.Indices = new ushort[faces * 3];
             for (int k = 0; k < s.Indices.Length; k++) s.Indices[k] = (ushort)r.U16();
+            // the bone combinations, as in a prop's skinned shape (Shape)
             int palette = r.U16(), combos = r.U16();
-            r.Skip(combos * (20 + palette * 4));
+            for (int k = 0; k < combos; k++)
+            {
+                r.I32();                   // attribute
+                int faceStart = r.I32(), faceCount = r.I32(), vertexStart = r.I32(), vertexCount = r.I32();
+                var ids = new int[palette];
+                for (int j = 0; j < palette; j++) ids[j] = r.I32();
+                s.Palettes.Add(new XbdBonePalette { FaceStart = faceStart, FaceCount = faceCount, VertexStart = vertexStart, VertexCount = vertexCount, Bones = ids });
+            }
             r.I32();                       // the most bones one vertex uses
             for (int k = 0; k < s.Bones; k++)
             {
-                r.Skip(64);                // the bone's inverse bind matrix
-                r.Skip(r.U8());            // its name
+                s.InverseBind.Add(Matrix(r));   // the bone's inverse bind matrix
+                s.BoneNames.Add(r.Text(r.U8()).TrimEnd('\0').Trim());   // and its name: ReadCharacters finds its node
             }
             r.Skip(68);                    // a Direct3D material: diffuse, ambient, specular, emissive, power
             if (r.Pos < r.Length && r.PeekByte() == '#')
@@ -618,6 +649,9 @@ namespace DCoTEMods.Formats
         /// below that, the textures shared by all levels (common.pc.xbd).</summary>
         public bool HasTexture(int id) => !Texture(id).IsEmpty;
 
+        /// <summary>Where a level texture id (20000 up) is in the level's .pc.xbd, or -1.</summary>
+        public int TextureSlot(int id) => id >= LevelTextureBase && (id & 0x8000) == 0 ? (levelTexture.TryGetValue(id, out int k) ? k : id - LevelTextureBase) : -1;
+
         public ReadOnlySpan<byte> Texture(int id)
         {
             if (id < 0) return default;
@@ -773,6 +807,21 @@ namespace DCoTEMods.Formats
             for (int i = 0; i < high.Count; i++) levelTexture[high[i]] = n - high.Count + i;
             if (low.Count + own.Count + high.Count > n)
                 Warnings.Add($"the objects and characters name {low.Count + own.Count + high.Count} textures, but {Name}.pc.xbd has {n}");
+            // A character whose colour texture id is one the level's objects use (Joe Sargent's names the bus's) has
+            // its own colour texture just before its normal map, as every character's does: use that one
+            foreach (var c in Characters)
+                foreach (var s in c.Shapes.Where(s => s.Kind == "skinned" && s.TextureSet < c.TextureSets.Count))
+                {
+                    var set = c.TextureSets[s.TextureSet];
+                    if (!Level(set.Diffuse) || !objectIds.Contains(set.Diffuse) || !levelTexture.TryGetValue(s.NormalMap, out int normal) || normal < 1)
+                        continue;
+                    int id = OwnColourBase + normal - 1;
+                    levelTexture[id] = normal - 1;
+                    c.TextureSets[s.TextureSet] = new NafTextureSet { Diffuse = id, Lightmap = set.Lightmap, Detail = set.Detail };
+                }
         }
+
+        // ids for the colour textures found by their normal maps (NumberTextures): above any the game hands out
+        private const int OwnColourBase = 0x10000;
     }
 }
