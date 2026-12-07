@@ -5,6 +5,7 @@
 extends ConfirmationDialog
 
 const SECTION := "pack"
+const PackLogo := preload("res://src/Classes/PackLogo.gd")
 
 @onready var name_edit: LineEdit = %PackName
 @onready var id_label: Label = %PackId
@@ -98,7 +99,7 @@ func popup_export() -> void:
 	settings_box.button_pressed = true
 	sounds_box.button_pressed = sounds > 0
 	_update()
-	popup_centered(Vector2i(int(560 * Global.ui_scale()), 0))
+	popup_centered(Vector2i(int(680 * Global.ui_scale()), 0))
 	name_edit.grab_focus()
 	name_edit.select_all()
 
@@ -142,6 +143,12 @@ func _export() -> void:
 		"--ai-art", "yes" if ai_box.button_pressed else "no",
 		"--ai-note", str(Global.project_value("ai_note", "")),
 		"--made-with", "DCoTE Mod Studio " + str(ProjectSettings.get_setting("application/config/version"))])
+	# the logo from Project Settings: dcotemod checks it again and copies it into the pack
+	var logo: String = PackLogo.project_file(Global.work_dir(), str(Global.project_value("logo", "")))
+	if logo != "" and PackLogo.check(logo) == "":
+		args += PackedStringArray(["--logo", Global.native_path(logo)])
+	else:
+		args.append("--no-logo")
 	if new_game.button_pressed:
 		args.append("--new-game")
 	if not scripts_box.button_pressed:

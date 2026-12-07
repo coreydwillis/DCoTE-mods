@@ -6,15 +6,15 @@
 
 [node name="ProjectSettings" type="AcceptDialog" groups=["project_settings"]]
 title = "Project Settings"
-size = Vector2i(900, 200)
-min_size = Vector2i(760, 0)
+size = Vector2i(1040, 200)
+min_size = Vector2i(900, 0)
 ok_button_text = "Close"
 script = ExtResource("1")
 
 [node name="Content" type="VBoxContainer" parent="."]
 offset_left = 8.0
 offset_top = 8.0
-offset_right = 892.0
+offset_right = 1032.0
 offset_bottom = 150.0
 theme_override_constants/separation = 12
 
@@ -31,7 +31,7 @@ text = "Game Folder"
 
 [node name="GameEdit" type="LineEdit" parent="Content/Grid"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(600, 0)
+custom_minimum_size = Vector2(720, 0)
 layout_mode = 2
 size_flags_horizontal = 3
 tooltip_text = "The folder that holds Engine, Scripts and Pc Sound"
@@ -58,7 +58,7 @@ text = "Work Folder"
 
 [node name="WorkEdit" type="LineEdit" parent="Content/Grid"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(600, 0)
+custom_minimum_size = Vector2(720, 0)
 layout_mode = 2
 size_flags_horizontal = 3
 tooltip_text = "Where the extracted, editable scripts are kept"
@@ -76,7 +76,7 @@ text = "dcotemod.exe"
 
 [node name="ToolEdit" type="LineEdit" parent="Content/Grid"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(600, 0)
+custom_minimum_size = Vector2(720, 0)
 layout_mode = 2
 size_flags_horizontal = 3
 tooltip_text = "The command-line tool that does the work; normally next to this app"

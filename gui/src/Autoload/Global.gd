@@ -622,6 +622,7 @@ func recent_projects() -> Array:
 			out.append({"dir": d, "name": String(cfg.get_value("project", "name", String(d).get_file())),
 				"author": String(cfg.get_value("project", "author", "")),
 				"description": String(cfg.get_value("project", "description", "")),
+				"logo": String(cfg.get_value("project", "logo", "")),
 				"modified": FileAccess.get_modified_time(file)})
 	return out
 

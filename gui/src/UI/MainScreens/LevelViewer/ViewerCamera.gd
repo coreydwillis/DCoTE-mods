@@ -1,6 +1,8 @@
 ## The viewer's camera, driven like the Godot editor's 3D viewport: hold the right mouse button to look around and
 ## move with W A S D (Q and E down and up, Shift faster), the wheel changes the fly speed while looking; the middle
-## mouse button orbits around the point in front, Shift + middle pans, the wheel alone zooms.
+## mouse button orbits around the point in front, Shift + middle pans, the wheel alone zooms. As there, Numpad 5 swaps
+## perspective and orthographic, and Numpad 1, 3 and 7 look from the front, the side and the top (Ctrl: the other side),
+## orthographic until you orbit away.
 extends Camera3D
 
 signal speed_changed(speed: float)
@@ -14,6 +16,7 @@ var _orbiting := false
 var _panning := false
 var _yaw := 0.0
 var _pitch := 0.0
+var _auto_ortho := false   # orthographic because an axis view asked for it: orbiting goes back to perspective
 
 
 func _ready() -> void:
@@ -40,6 +43,38 @@ func frame(box: AABB) -> void:
 
 
 ## How far it draws: View > Quality's draw distance, else far enough for the level.
+## Perspective or orthographic. The orthographic view shows as much as the perspective one does at the orbit point.
+func use_orthographic(on: bool) -> void:
+	_auto_ortho = false
+	if on == (projection == PROJECTION_ORTHOGONAL):
+		return
+	if on:
+		size = maxf(orbit_distance * 2.0 * tan(deg_to_rad(fov * 0.5)), 0.1)
+		projection = PROJECTION_ORTHOGONAL
+	else:
+		projection = PROJECTION_PERSPECTIVE
+
+
+func is_orthographic() -> bool:
+	return projection == PROJECTION_ORTHOGONAL
+
+
+## Looks along an axis at the orbit point, orthographic: "top", "bottom", "front", "back", "right" or "left".
+func view_axis(which: String) -> void:
+	var pivot := global_position - global_transform.basis.z * orbit_distance
+	match which:
+		"top": _pitch = -PI / 2; _yaw = 0.0
+		"bottom": _pitch = PI / 2; _yaw = 0.0
+		"front": _pitch = 0.0; _yaw = 0.0
+		"back": _pitch = 0.0; _yaw = PI
+		"right": _pitch = 0.0; _yaw = PI / 2
+		"left": _pitch = 0.0; _yaw = -PI / 2
+	global_transform.basis = Basis.from_euler(Vector3(_pitch, _yaw, 0))
+	global_position = pivot + global_transform.basis.z * orbit_distance
+	use_orthographic(true)
+	_auto_ortho = true
+
+
 func far_for() -> float:
 	return draw_distance if draw_distance > 0.0 else maxf(1000.0, orbit_distance * 8.0)
 
@@ -80,6 +115,9 @@ func handle_input(event: InputEvent) -> bool:
 				if _looking:
 					fly_speed = clampf(fly_speed * (1.2 if up else 1.0 / 1.2), 0.25, 500.0)
 					speed_changed.emit(fly_speed)
+				elif is_orthographic():
+					size = clampf(size * (1.0 / 1.15 if up else 1.15), 0.1, 20000.0)
+					orbit_distance = size / (2.0 * tan(deg_to_rad(fov * 0.5)))
 				else:
 					var step := orbit_distance * 0.15 * (1.0 if up else -1.0)
 					global_position -= global_transform.basis.z * step
@@ -93,6 +131,8 @@ func handle_input(event: InputEvent) -> bool:
 			global_transform.basis = Basis.from_euler(Vector3(_pitch, _yaw, 0))
 			return true
 		if _orbiting:
+			if _auto_ortho:
+				use_orthographic(false)   # as in Godot: an axis view turns back into perspective when you orbit
 			var pivot := global_position - global_transform.basis.z * orbit_distance
 			_yaw -= mm.relative.x * 0.006
 			_pitch = clampf(_pitch - mm.relative.y * 0.006, -1.55, 1.55)
@@ -100,7 +140,7 @@ func handle_input(event: InputEvent) -> bool:
 			global_position = pivot + global_transform.basis.z * orbit_distance
 			return true
 		if _panning:
-			var k := orbit_distance * 0.0015
+			var k := (size / 700.0) if is_orthographic() else orbit_distance * 0.0015
 			global_position += (-global_transform.basis.x * mm.relative.x + global_transform.basis.y * mm.relative.y) * k
 			return true
 	return false

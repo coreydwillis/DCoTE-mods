@@ -29,6 +29,11 @@ Both screens use the same camera controls as [Levels](levels.md#move-around).
 **World > Characters** gathers everything about one character: its model turning in 3D, every level and variant it
 appears in, and five tabs.
 
+The list holds one row per model. Many story characters have no model of their own and use another character's, so
+the filter also finds the names the scripts give characters (`AddCharacter`): typing a name shows the model it uses,
+with **as** and the name. Hover a row to see every script name that uses its model. This needs the project's
+extracted scripts.
+
 **View**, above the model, picks how it is shown: **Turntable** (it turns, the default), **Front**, **Face Close-Up**,
 **Three Quarter**, **Side**, **Back**, **Top** or **Free Camera**. Drag in the view to turn it, right or middle drag to
 move, and use the wheel to zoom. Any of these switches to **Free Camera**.

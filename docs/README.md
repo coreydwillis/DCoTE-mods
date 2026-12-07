@@ -16,6 +16,8 @@ New here? Start with [Getting started](getting-started.md). To play mods rather 
 
 - [Mod Studio overview](mod-studio.md): the window, menus, projects, Explore mode and settings.
 - [Levels](studio/levels.md): view levels in 3D; move, copy and remove props; add characters, sounds and collision.
+- [The 3D view compared with Godot](studio/3d-view.md): Godot's 3D editor tools, which the Levels view has, and
+  what comes next.
 - [Models and characters](studio/models-and-characters.md): every object and character, with their textures, voice
   lines and spawns.
 - [Textures, sounds, text and shaders](studio/media.md): replace pictures and sounds, edit text, change shaders.

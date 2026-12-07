@@ -12,11 +12,16 @@ const DETAILS := {
 }
 ## Keys edited in a box of several lines.
 const MULTILINE := ["description", "attribution"]
+const PackLogo := preload("res://src/Classes/PackLogo.gd")
+const APP_ICON := preload("res://assets/graphics/icon.svg")
 
 @onready var edits := {"game": %GameEdit, "dcotemod": %ToolEdit}
 var details := {}   # key -> LineEdit
 var ai_box: CheckBox     # project value "ai_art": "yes" or "no"
 var ai_note: LineEdit    # project value "ai_note"
+var logo_preview: TextureRect   # project value "logo": logo.png or logo.jpg in the project folder
+var logo_remove: Button
+var logo_status: Label
 
 
 func _ready() -> void:
@@ -68,6 +73,7 @@ func _add_details() -> void:
 		e.focus_exited.connect(_apply_detail.bind(key))
 		grid.add_child(e)
 		details[key] = e
+	_add_logo_row(grid)
 	_add_ai_row(grid)
 	var content: VBoxContainer = %GameEdit.get_parent().get_parent()
 	content.add_child(grid)
@@ -75,6 +81,89 @@ func _add_details() -> void:
 	var sep := HSeparator.new()
 	content.add_child(sep)
 	content.move_child(sep, 1)
+
+
+## The mod's logo: shown in the project list, on Home, and on the launcher's Mods tab once exported.
+func _add_logo_row(grid: GridContainer) -> void:
+	var l := Label.new()
+	l.text = "Logo"
+	grid.add_child(l)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	logo_preview = TextureRect.new()
+	logo_preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	logo_preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	logo_preview.custom_minimum_size = Vector2(48, 48)
+	row.add_child(logo_preview)
+	var pick := Button.new()
+	pick.text = "Choose..."
+	pick.tooltip_text = PackLogo.RULES + " It is copied into the project folder, and into the mod pack on export"
+	pick.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	pick.pressed.connect(_pick_logo)
+	row.add_child(pick)
+	logo_remove = Button.new()
+	logo_remove.text = "Remove"
+	logo_remove.tooltip_text = "No logo: the app's icon is shown instead"
+	logo_remove.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	logo_remove.pressed.connect(func() -> void:
+		PackLogo.remove(Global.work_dir())
+		Global.set_project_value("logo", "")
+		_fill_logo())
+	row.add_child(logo_remove)
+	logo_status = Label.new()
+	logo_status.theme_type_variation = &"DimLabel"
+	logo_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	logo_status.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	logo_status.clip_text = true
+	row.add_child(logo_status)
+	grid.add_child(row)
+
+
+func _pick_logo() -> void:
+	var fd := FileDialog.new()
+	fd.access = FileDialog.ACCESS_FILESYSTEM
+	fd.use_native_dialog = true
+	fd.file_mode = FileDialog.FILE_MODE_OPEN_FILE
+	fd.title = "Choose a Logo"
+	fd.filters = PackedStringArray(["*.png, *.jpg, *.jpeg ; PNG or JPEG"])
+	fd.file_selected.connect(func(path: String) -> void:
+		set_logo(path)
+		fd.queue_free())
+	fd.canceled.connect(fd.queue_free)
+	add_child(fd)
+	fd.popup_centered_ratio(0.6)
+
+
+## Makes a picture the project's logo, after checking it (also --logo=<file> with --dialog=ProjectSettings, testing).
+func set_logo(path: String) -> void:
+	var got: String = PackLogo.import(path, Global.work_dir())
+	if got.begins_with("!"):
+		Global.log_error("Can't use %s as the logo: %s. %s" % [path.get_file(), got.substr(1), PackLogo.RULES])
+		logo_status.text = "Not used: " + got.substr(1)
+		return
+	if str(Global.project_value("logo", "")) == got:
+		Global.project_changed.emit()   # the same name, a new picture: show it everywhere
+	else:
+		Global.set_project_value("logo", got)
+	_fill_logo()
+
+
+func _fill_logo() -> void:
+	if logo_preview == null:
+		return   # the project opened before this dialog was ready
+	var rel := str(Global.project_value("logo", ""))
+	var tex: Texture2D = PackLogo.project_texture(Global.work_dir(), rel)
+	logo_preview.texture = tex if tex != null else APP_ICON
+	logo_preview.modulate.a = 1.0 if tex != null else 0.4
+	logo_remove.disabled = rel == ""
+	if rel == "":
+		logo_status.text = "None. " + PackLogo.RULES
+	elif tex == null:
+		logo_status.text = "%s can't be shown: choose another picture." % rel
+	else:
+		logo_status.text = "%s, %d x %d" % [rel, tex.get_width(), tex.get_height()]
+	logo_status.tooltip_text = logo_status.text
 
 
 ## AI usage: a box the author ticks if AI made any of the mod's art, with an optional note. Packs carry the answer
@@ -123,6 +212,7 @@ func _fill_details() -> void:
 	ai_box.set_pressed_no_signal(str(Global.project_value("ai_art", "")) == "yes")
 	ai_note.text = str(Global.project_value("ai_note", ""))
 	ai_note.editable = ai_box.button_pressed
+	_fill_logo()
 
 
 func _apply_detail(key: String) -> void:
@@ -138,6 +228,8 @@ func popup_settings() -> void:
 		edits[key].text = _current(key)
 	%WorkEdit.text = Global.work_dir()
 	_fill_details()
+	if Global.cmd_arg("logo") != "":   # --logo=<picture>: choose it as the logo (testing)
+		set_logo(Global.cmd_arg("logo"))
 	reset_size()   # fit the content: the window keeps a size it grew to before
 	popup_centered()
 

@@ -107,6 +107,7 @@ See [Mod packs](mod-packs.md) for the format.
 | `dcotemod mods clear` | Removes what the last apply wrote |
 | `dcotemod pack new <id> [--name N]` | Makes an empty pack to write by hand |
 | `dcotemod pack export --name N [options]` | Makes a pack from your work. See below |
+| `dcotemod pack logo <picture>` | Checks whether a picture can be a pack's logo, and prints its kind and size |
 
 `pack export` options:
 
@@ -116,6 +117,7 @@ See [Mod packs](mod-packs.md) for the format.
 | `--attribution C` | Credits: whose work the mod uses, and their licenses |
 | `--ai-art yes\|no`, `--ai-note T` | Whether AI was used to make the mod's art, and for what. The author's own answer, shown on the launcher's Mods tab. Kept from the last export when left out |
 | `--made-with T`, `--tags a,b` | The tool that made it, and free tags |
+| `--logo PICTURE`, `--no-logo` | Checks the picture and copies it into the pack as its logo, or removes the logo. Kept from the last export when left out. See [Logo](mod-packs.md#logo) |
 | `--new-game` | Marks the pack as needing a new game |
 | `--no-scripts`, `--no-settings`, `--no-sounds`, `--no-levels`, `--no-textures` | Leaves that kind of change out |
 | `--out DIR` | Writes the pack to DIR instead of `<game>\mods\ModPacks\<id>` |

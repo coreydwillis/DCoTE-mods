@@ -65,6 +65,8 @@ const AREAS := [
 var _sc := 1.0   # sizes are in the window's own units: the window scales them (content_scale_factor)
 var _column: VBoxContainer
 var _title: Label
+var _icon: TextureRect
+const PackLogo := preload("res://src/Classes/PackLogo.gd")
 var _subtitle: Label
 var _actions: HBoxContainer
 var _next_panel: PanelContainer
@@ -109,12 +111,12 @@ func _ready() -> void:
 	var hrow := HBoxContainer.new()
 	hrow.add_theme_constant_override("separation", 18)
 	hero.add_child(hrow)
-	var icon := TextureRect.new()
-	icon.texture = ICON
-	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icon.custom_minimum_size = Vector2(72, 72) 
-	hrow.add_child(icon)
+	_icon = TextureRect.new()
+	_icon.texture = ICON
+	_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_icon.custom_minimum_size = Vector2(72, 72)
+	hrow.add_child(_icon)
 	var names := VBoxContainer.new()
 	names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	names.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -493,6 +495,8 @@ func _refresh() -> void:
 	var game_ok := Global.is_game_valid()
 	var extracted := Global.is_extracted()
 	_title.text = Global.project_name() if has else "DCoTE Mod Studio"
+	var logo: Texture2D = PackLogo.project_texture(Global.work_dir(), str(Global.project_value("logo", ""))) if has else null
+	_icon.texture = logo if logo != null else ICON   # the mod's own logo (Project Settings), or the app's icon
 	var sub := ""
 	if has:
 		var d := str(Global.project_value("description", ""))

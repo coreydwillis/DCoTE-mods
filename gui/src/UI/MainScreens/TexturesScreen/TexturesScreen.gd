@@ -6,7 +6,9 @@ extends HSplitContainer
 
 const GROUP_NAMES := {"common": "Shared", "menu": "Menus", "font": "Fonts (view only)"}
 const PART_NAMES := {"objects": "Characters and props", "level": "Scenery"}
-const THUMB := 80
+const THUMB := 80          # the thumbnails' size before you pick one with the slider under the grid
+const THUMB_MIN := 48
+const THUMB_MAX := 256
 const CHANGED_COLOR := Color("ffd07b")   # what you changed, as on the Sounds screen
 enum Show { ALL, CHARACTERS, PROPS, UNUSED, SCREENS }
 
@@ -36,6 +38,10 @@ var character_option: OptionButton
 var user_chip: Button
 var _user_filter := ""          # only textures a model whose name has this uses (set by the Models screen)
 var _big: Window
+var thumb_slider: HSlider
+var _thumb := THUMB          # the thumbnails' size (kept between runs)
+var _thumb_built := 0        # the size the grid's pictures were made at: larger ones are drawn smaller
+var _regrid: Timer           # remakes the pictures a moment after the slider grows them
 var _file_dialog: FileDialog
 
 
@@ -111,15 +117,46 @@ func _ready() -> void:
 	grid.max_columns = 0
 	grid.same_column_width = true
 	grid.icon_mode = ItemList.ICON_MODE_TOP
-	grid.fixed_icon_size = Vector2i(THUMB, THUMB)
-	grid.fixed_column_width = THUMB + 70
+	_thumb = clampi(int(Global.get_kept("textures", "thumb", THUMB)), THUMB_MIN, THUMB_MAX)
+	if Global.cmd_arg("texture-thumb") != "":   # --texture-thumb=N: start at that size (testing)
+		_thumb = clampi(int(Global.cmd_arg("texture-thumb")), THUMB_MIN, THUMB_MAX)
+	grid.fixed_icon_size = Vector2i(_thumb, _thumb)
+	grid.fixed_column_width = _thumb + 70
 	grid.max_text_lines = 2
 	grid.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	grid.item_selected.connect(_on_texture_selected)
+	grid.gui_input.connect(_on_grid_input)
 	middle.add_child(grid)
+	var foot := HBoxContainer.new()
+	middle.add_child(foot)
 	status_label = Label.new()
 	status_label.theme_type_variation = &"DimLabel"
-	middle.add_child(status_label)
+	status_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	status_label.clip_text = true
+	foot.add_child(status_label)
+	# the thumbnails' size: drawn at once, the pictures remade a moment later when they grow
+	var size_label := Label.new()
+	size_label.text = "Size"
+	size_label.theme_type_variation = &"DimLabel"
+	foot.add_child(size_label)
+	thumb_slider = HSlider.new()
+	thumb_slider.min_value = THUMB_MIN
+	thumb_slider.max_value = THUMB_MAX
+	thumb_slider.step = 8
+	thumb_slider.value = _thumb
+	thumb_slider.custom_minimum_size.x = 120
+	thumb_slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	thumb_slider.focus_mode = Control.FOCUS_NONE
+	thumb_slider.tooltip_text = "The thumbnails' size (also Ctrl + mouse wheel over them). Kept for next time"
+	thumb_slider.value_changed.connect(_set_thumb)
+	foot.add_child(thumb_slider)
+	_regrid = Timer.new()
+	_regrid.one_shot = true
+	_regrid.wait_time = 0.25
+	_regrid.timeout.connect(func() -> void:
+		if _thumb > _thumb_built and not _entries.is_empty():
+			_fill_grid())
+	add_child(_regrid)
 
 	# the selected texture's preview, details and actions go to the Inspector (_update_side)
 	preview = TextureRect.new()
@@ -137,6 +174,32 @@ func _ready() -> void:
 			_loaded = false
 			if is_visible_in_tree():
 				_load_list())
+
+
+## The slider under the grid: the thumbnails are drawn at the new size at once; pictures made smaller than it are
+## made again a moment after you stop.
+func _set_thumb(v: float) -> void:
+	_thumb = int(v)
+	grid.fixed_icon_size = Vector2i(_thumb, _thumb)
+	grid.fixed_column_width = _thumb + 70
+	Global.set_kept("textures", "thumb", _thumb)
+	if _thumb > _thumb_built:
+		_regrid.start()
+	grid.ensure_current_is_visible.call_deferred()
+
+
+## Ctrl + mouse wheel over the grid changes the thumbnails' size, as in a file browser.
+func _on_grid_input(e: InputEvent) -> void:
+	var mb := e as InputEventMouseButton
+	if mb == null or not mb.pressed or not mb.ctrl_pressed:
+		return
+	if mb.button_index == MOUSE_BUTTON_WHEEL_UP:
+		thumb_slider.value += 16
+	elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+		thumb_slider.value -= 16
+	else:
+		return
+	grid.accept_event()
 
 
 ## A drop-down that may shrink to fit the window, cutting its text short, instead of widening the row.
@@ -543,6 +606,7 @@ func _fill_grid() -> void:
 	grid.clear()
 	_shown.clear()
 	var keep := _selected
+	_thumb_built = _thumb
 	for k in _entries.size():
 		var e: Dictionary = _entries[k]
 		if not _wanted(e):
@@ -552,7 +616,7 @@ func _fill_grid() -> void:
 		var tex: Texture2D = null
 		if img != null and not img.is_empty():
 			var t := img.duplicate() as Image
-			var s: float = float(THUMB) / maxi(t.get_width(), t.get_height())
+			var s: float = float(_thumb) / maxi(t.get_width(), t.get_height())
 			if s < 1.0:
 				t.resize(maxi(1, int(t.get_width() * s)), maxi(1, int(t.get_height() * s)), Image.INTERPOLATE_BILINEAR)
 			tex = ImageTexture.create_from_image(t)
