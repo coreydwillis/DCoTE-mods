@@ -175,6 +175,36 @@ static func ids_in_text(text: String) -> Array:
 	return out
 
 
+## The carvings (LoreData.STATUES) in a level's room, with the pages that show them: [[statue, [entry ids]], ...].
+static func statues_in_room(level: String, room: int) -> Array:
+	return _statues_where(func(s: Dictionary) -> bool:
+		return String(s["level"]).to_lower() == level.to_lower() and int(s["room"]) == room)
+
+
+## The carvings cut in a texture of a level's scenery (texture id of Backgrounds\<level>\NifExport.pc.naf).
+static func statues_of_texture(rel: String, id: int) -> Array:
+	var p := rel.replace("\\", "/").split("/")
+	if p.size() < 3 or p[0].to_lower() != "backgrounds":
+		return []
+	return _statues_where(func(s: Dictionary) -> bool:
+		return String(s["level"]).to_lower() == p[1].to_lower() and int(s["texture"]) == id)
+
+
+static func _statues_where(test: Callable) -> Array:
+	_build()
+	var out := []
+	for sid: String in LoreData.STATUES:
+		var s: Dictionary = LoreData.STATUES[sid]
+		if not test.call(s):
+			continue
+		var pages := []
+		for x: Dictionary in LoreData.ENTRIES:
+			if (x.get("statues", []) as Array).has(sid):
+				pages.append(x["id"])
+		out.append([s, pages])
+	return out
+
+
 ## The level page for a script folder ("02_streets_one" finds Streets One, whose files are 02_STREETS_ONE_PT1...).
 static func for_folder(folder: String) -> Dictionary:
 	var e := for_level(folder)

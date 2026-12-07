@@ -14,7 +14,7 @@ const ACCENT := Color("57a0ff")
 const PAPER := Color("efe7d4")
 const INK := Color("231e18")
 const INK_LINK := Color("6e2412")
-const PAPER_NAME := "The Lore Chronicle"
+const PAPER_NAME := "Arkham Advertiser"   # the name of one of the papers cut out and pinned up in the game
 const SECTIONS := {"character": "Persons of Note", "group": "Societies and Bodies", "creature": "Strange Matters",
 	"place": "About the Commonwealth", "event": "From the Files", "symbol": "Signs and Marks", "level": "The Case in Chapters"}
 const PICTURE_KINDS := ["poster", "document", "sign", "symbols"]
@@ -34,6 +34,8 @@ var _masthead_font: SystemFont
 var _wide := false               # the page was wide enough for two columns when last shown
 var _pictured := {}               # list keys (_list_key) of the textures the page shows as pictures
 var _pictures_for := ""          # the page whose pictures are being made, so they are made once
+var _figures: Array = []         # groups of [rel, id]: the pictures set into the article, in order (FIGURE marks each)
+var _columns := false            # the article is set in two columns
 var back_button: Button
 var forward_button: Button
 var _current := ""
@@ -43,6 +45,9 @@ var _at := -1
 
 func _ready() -> void:
 	add_to_group("lore_screen")
+	Global.sound_info_changed.connect(func() -> void:   # the quotes come from the voice lines
+		if _current != "" and is_inside_tree():
+			_show(LoreDb.get_entry(_current)))
 	var left := VBoxContainer.new()
 	left.custom_minimum_size.x = 230
 	add_child(left)
@@ -288,11 +293,22 @@ func _show(e: Dictionary) -> void:
 			b += "[center][font_size=13]Further particulars are expected.[/font_size][/center]\n"
 		b += "\n"
 		var paras := LoreDb.body_bbcode(e).split("\n\n")
+		var quote := _quote(e)
+		if quote != "":
+			paras.append(quote)
+		# a poster or a paper the article names is set in after the paragraph that names it
+		var figs := _figure_picks(e, paras)
+		_figures = []
 		var total := 0
-		for para in paras:
-			total += para.length()
+		for i in paras.size():
+			total += paras[i].length()
+			if figs.has(i):
+				_figures.append(figs[i])
+				paras[i] += "[/p]" + FIGURE + JUSTIFIED
+				total += 300
 		_wide = page.size.x >= 620
-		if total > 900 and paras.size() > 1 and _wide:
+		_columns = total > 900 and paras.size() > 1 and _wide
+		if _columns:
 			# two columns, split near the middle
 			var left := PackedStringArray()
 			var right := PackedStringArray()
@@ -302,25 +318,35 @@ func _show(e: Dictionary) -> void:
 					left.append(para)
 				else:
 					right.append(para)
-				run += para.length()
-			b += "[table=2][cell padding=0,0,18,0][fill]%s[/fill][/cell][cell padding=0,0,0,0][fill]%s[/fill][/cell][/table]\n\n" % ["\n\n".join(left), "\n\n".join(right)]
+				run += para.length() + (300 if para.contains(FIGURE) else 0)
+			b += "[table=2][cell padding=0,0,18,0]%s%s[/p][/cell][cell padding=0,0,0,0]%s%s[/p][/cell][/table]\n\n" % [JUSTIFIED, "\n\n".join(left), JUSTIFIED, "\n\n".join(right)]
+		elif page.size.x >= 900:
+			# a short article in a column of its own, as a paper would set it, not stretched across the page
+			b += "[table=3][cell expand=1] [/cell][cell expand=3]%s%s[/p][/cell][cell expand=1] [/cell][/table]\n\n" % [JUSTIFIED, "\n\n".join(paras)]
 		else:
-			b += "[fill]%s[/fill]\n\n" % "\n\n".join(paras)
+			b += JUSTIFIED + "\n\n".join(paras) + "[/p]\n\n"
 	else:
 		b += "[font_size=26]%s[/font_size]\n" % e["title"]
 		b += "[color=#ffffff99]%s%s[/color]\n\n" % [String(e["type"]).capitalize(), "  ·  little written yet" if e.get("stub", false) else ""]
 		b += "[i]%s[/i]\n\n" % e.get("summary", "")
 		for para: String in LoreDb.body_bbcode(e).split("\n\n"):
 			b += para + "\n\n"
+		var quote := _quote(e)
+		if quote != "":
+			b += quote + "\n\n"
+		_figures = []
 	# where it is in the game
 	var game := PackedStringArray()
 	if String(e.get("character", "")) != "":
 		game.append("[url=char:%s]%s on the Characters screen[/url]" % [e["character"], e["character"]])
 	for l: String in e.get("levels", []):
 		game.append("[url=level:%s]%s in the Levels screen[/url]" % [l, l])
-	game.append("[url=text:%s]Lines of the game's text that name %s[/url]" % [_text_words(e), _text_words(e)])
+	game.append("[url=text:%s]Lines of the game's text that name %s[/url]" % [_text_words(e).uri_encode(), _text_words(e)])
+	var spoken := _spoken_lines(e)
+	if not spoken.is_empty():
+		game.append("[url=voice:%s]%s's spoken lines (%d) on the Sounds screen[/url]" % [String(spoken[0]).uri_encode(), _styled(e), spoken[1]])
 	b += _heading("In the game") + "\n".join(Array(game).map(func(s: String) -> String: return "  •  " + s)) + "\n\n"
-	var picks := _picture_picks(e)
+	var picks := _picture_picks(e, _figures.reduce(func(all: Array, g: Array) -> Array: return all + g, []))
 	_pictured = {}
 	for t: Array in picks:
 		if FileAccess.file_exists(_picture_path(t[0], t[1])):
@@ -336,17 +362,24 @@ func _show(e: Dictionary) -> void:
 	page.clear()
 	if np:
 		_masthead()
-	var at := shown.find(PICTURES)
-	page.append_text(shown.left(at))
-	_pictures(e, picks)
-	page.append_text(shown.substr(at + PICTURES.length()))
+	# the text, with the pictures where the markers are
+	var parts := shown.split("\u0001")
+	var fig := 0
+	for k in parts.size():
+		if k % 2 == 0:
+			page.append_text(parts[k])
+		elif parts[k] == "pictures":
+			_pictures(e, picks)
+		elif parts[k] == "figure" and fig < _figures.size():
+			_figure(_figures[fig])
+			fig += 1
 	page.scroll_to_line(0)
 	if Global.cmd_arg("lore-scroll") != "":   # --lore-scroll=<0..1>: scroll down the page (testing)
 		(func() -> void:
 			await get_tree().process_frame
 			var sb := page.get_v_scroll_bar()
 			sb.value = sb.max_value * float(Global.cmd_arg("lore-scroll"))).call()
-	b = b.replace(PICTURES, "")
+	b = b.replace(PICTURES, "").replace(FIGURE, "")
 	# a character's picture beside the article
 	# or its idols and carvings, turning
 	var statues: Array = []
@@ -366,6 +399,9 @@ func _show(e: Dictionary) -> void:
 
 
 const PICTURES := "\u0001pictures\u0001"   # where _show prints the pictures
+const FIGURE := "\u0001figure\u0001"       # where it sets the next of _figures into the article
+## Newspaper paragraphs: justified, but a paragraph's last line (and a one-line paragraph) is set ragged, not stretched.
+const JUSTIFIED := "[p align=fill jst=w,k,tr,sl]"
 
 
 func _heading(text: String) -> String:
@@ -386,11 +422,15 @@ func _masthead() -> void:
 
 ## Up to MAX_PICTURES of the page's textures as pictures with captions, each a link to the Textures screen: posters,
 ## papers and signs first. A picture not made yet is made (dcotemod texture export), then the page is shown again.
-func _picture_picks(e: Dictionary) -> Array:
+func _picture_picks(e: Dictionary, first: Array = []) -> Array:
 	var picks := []
 	if not TextureInfo.is_ready():
 		return picks
 	var seen := {}
+	for t: Array in first:   # the pictures set into the article
+		var fk := TextureInfo.label(t[0], t[1])
+		seen[fk if fk != "" else String(TextureInfo.scanned(t[0], t[1]).get("hash", ""))] = true
+		picks.append(t)
 	var all: Array = TextureInfo.textures_of_lore(e["id"]).duplicate()
 	all.sort_custom(func(a: Array, c: Array) -> bool:
 		return int(PICTURE_KINDS.has(TextureInfo.kind_of(a[0], a[1]))) > int(PICTURE_KINDS.has(TextureInfo.kind_of(c[0], c[1]))))
@@ -520,6 +560,161 @@ static func _text_words(e: Dictionary) -> String:
 	return t.trim_prefix("The ")
 
 
+## The page's textures that its article names (a note's phrases, or a poster's or paper's label), set in after the
+## first paragraph that names them: paragraph index -> [[rel, id], ...]. Three to a page at most.
+func _figure_picks(e: Dictionary, paras: PackedStringArray) -> Dictionary:
+	var out := {}
+	if not TextureInfo.is_ready():
+		return out
+	var plain: Array = []
+	for para in paras:
+		plain.append(_plain(para))
+	var used := {}
+	var count := 0
+	for t: Array in TextureInfo.textures_of_lore(e["id"]):
+		var key := _list_key(t[0], t[1])
+		if used.has(key) or count >= 3:
+			continue
+		used[key] = true
+		var words := _phrases(t[0], t[1])
+		for i in paras.size():
+			if words.any(func(w: String) -> bool: return String(plain[i]).contains(w)):
+				if not out.has(i):
+					out[i] = []
+				out[i].append(t)
+				count += 1
+				break
+	return out
+
+
+## How an article names a texture: its note's phrases, and for a poster, paper, sign or symbols its label (before
+## any colon or comma), in lower case.
+static func _phrases(rel: String, id: int) -> Array:
+	var n := TextureInfo.note(rel, id)
+	var out: Array = Array(n.get("phrases", [])).map(func(w: String) -> String: return w.to_lower())
+	if PICTURE_KINDS.has(TextureInfo.kind_of(rel, id)):
+		var head := TextureInfo.label(rel, id).get_slice(":", 0).get_slice(",", 0).strip_edges().to_lower()
+		if head.length() >= 6:
+			out.append(head)
+	return out
+
+
+static func _plain(bbcode: String) -> String:
+	var re := RegEx.create_from_string("\\[[^\\]]*\\]")
+	return re.sub(bbcode, "", true).to_lower()
+
+
+## Pictures set into the article after a paragraph: side by side, centred in the column, each with its label.
+func _figure(group: Array) -> void:
+	var shown: Array = []
+	for t: Array in group:
+		var path := _picture_path(t[0], t[1])
+		var img := Image.load_from_file(path) if FileAccess.file_exists(path) else null
+		if img:   # one not made yet is made with the page's other pictures, then the page is shown again
+			shown.append([t, ImageTexture.create_from_image(img)])
+	if shown.is_empty():
+		return
+	var column := page.size.x * (0.45 if _columns else 0.55)
+	var w := int(clampf(column * 0.85 / shown.size(), 110, 300))
+	page.push_table(shown.size())
+	for x: Array in shown:
+		var t: Array = x[0]
+		var tex: Texture2D = x[1]
+		page.push_cell()
+		page.set_cell_padding(Rect2(8, 4, 8, 4))
+		page.push_paragraph(HORIZONTAL_ALIGNMENT_CENTER)
+		page.push_meta("tex:%s|%d" % [t[0], t[1]], RichTextLabel.META_UNDERLINE_NEVER)
+		page.add_image(tex, w, int(w * float(tex.get_height()) / maxf(tex.get_width(), 1)), Color.WHITE, INLINE_ALIGNMENT_CENTER, Rect2(), null, false,
+			"Open in the Textures screen")
+		page.pop()
+		var cap := TextureInfo.label(t[0], t[1])
+		page.append_text("\n[font_size=12][i]%s[/i][/font_size]\n" % (cap if cap != "" else TextureInfo.kind_name(TextureInfo.kind_of(t[0], t[1]))).replace("[", "("))
+		page.pop()
+		page.pop()
+	page.pop()
+
+
+## The names a page's person speaks under in the game's voice lines (the Sounds screen's speakers).
+static func _speakers(e: Dictionary) -> PackedStringArray:
+	var out := PackedStringArray(e.get("speakers", []))
+	if e["type"] != "character":
+		return out
+	var who := String(e.get("character", ""))
+	if who != "":
+		out.append("Player (%s)" % who if who == "Jack" else who)
+	var t := String(e["title"])
+	out.append(t)
+	out.append(t.replace(" ", ""))
+	return out
+
+
+## [the speaker with the most lines, how many lines all its speakers have], or [] when it has none (or the voice
+## lines are not read yet).
+func _spoken_lines(e: Dictionary) -> Array:
+	var speakers := _speakers(e)
+	if speakers.is_empty() or Global.sound_info.is_empty():
+		return []
+	var count := {}
+	var total := 0
+	for rel: String in Global.sound_info:
+		for sp in str(Global.sound_info[rel].get("speaker", "")).split(", ", false):
+			if speakers.has(sp):
+				count[sp] = int(count.get(sp, 0)) + 1
+				total += 1
+	if total == 0:
+		return []
+	var best: String = count.keys()[0]
+	for sp: String in count:
+		if count[sp] > count[best]:
+			best = sp
+	return [best, total]
+
+
+## How the paper names a page's person: "Mr. Walters", or the entry's own (styled: "Miss Lawrence").
+static func _styled(e: Dictionary) -> String:
+	if e.has("styled"):
+		return String(e["styled"])
+	var t := String(e["title"])
+	return "Mr. " + t.get_slice(" ", t.get_slice_count(" ") - 1) if e["type"] == "character" else t
+
+
+## A line the page's person says in the game, quoted as a paper of the day would: the entry's chosen line (quote: a
+## voice line's sound file), else the likeliest of the person's lines. Read from your copy of the game, so the
+## words stay in the game. "" when the person says nothing (or the voice lines are not read yet).
+func _quote(e: Dictionary) -> String:
+	var speakers := _speakers(e)
+	if speakers.is_empty() or not Global.is_game_valid():
+		return ""
+	if Global.sound_info.is_empty():
+		Global.load_sound_info.call_deferred()   # sound_info_changed shows the page again (not from inside this one)
+		return ""
+	var want := String(e.get("quote", ""))
+	var best := str(Global.sound_info.get(want, {}).get("text", "")).strip_edges()   # the chosen line, spoken or not
+	var best_score := -1e9
+	for rel: String in Global.sound_info if best == "" else {}:
+		var info: Dictionary = Global.sound_info[rel]
+		var text := str(info.get("text", "")).strip_edges()
+		if text == "" or not Array(str(info.get("speaker", "")).split(", ", false)).any(func(sp: String) -> bool: return speakers.has(sp)):
+			continue
+		var score := -absf(text.length() - 110.0)
+		if not text.right(1) in [".", "!", "?"]:
+			score -= 60
+		if text.begins_with("...") or text.begins_with("("):
+			score -= 60
+		if text.count(" ") < 5:
+			score -= 80
+		if score > best_score:
+			best_score = score
+			best = text
+	if best == "":
+		return ""
+	var said := "\u201c%s\u201d" % best.replace("\"", "'").replace("[", "(").replace("]", ")")
+	var who := _styled(e)
+	var forms := ["%s was heard to remark: %s", "%s is quoted as saying: %s", "In the words of %s: %s",
+		"Pressed upon the matter, %s is reported to have said: %s"]
+	return String(forms[posmod(hash(String(e["id"])), forms.size())]) % [who, said]
+
+
 ## A link in a page: another page, a character, a level or a search of the game's text.
 func follow(link: String) -> void:
 	var kind := link.get_slice(":", 0)
@@ -534,7 +729,10 @@ func follow(link: String) -> void:
 			get_tree().call_group("levels_screen", "open_level", arg)
 		"text":
 			Global.main_screen_requested.emit("Text")
-			get_tree().call_group("text_screen", "search", arg)
+			get_tree().call_group("text_screen", "search", arg.uri_decode())
+		"voice":
+			Global.main_screen_requested.emit("Sounds")
+			Global.sound_filter_requested.emit("speaker", arg.uri_decode())
 		"tex":
 			Global.main_screen_requested.emit("Textures")
 			get_tree().call_group("textures_screen", "show_texture", arg.get_slice("|", 0), int(arg.get_slice("|", 1)))
