@@ -88,7 +88,7 @@ The **Add** menu puts something where you are looking and writes the scripts for
 
 | Item | What it adds |
 |---|---|
-| **Character Spawn Here...** | A character. **Behaves like** a character with its own numbered script folder (Police1) makes a full copy: the folder is copied as the next free number (Police7) with every name in it changed to match, it starts where you clicked, and it is added in the level's script right after the one it copies. Other choices copy only the setup lines, with a name and a weapon |
+| **Character Spawn Here...** | A character. See [Character spawns](#character-spawns) |
 | **Positional Sound Here...** | A sound played at this point, with its range and volume. **Choose a Sound** lists only the sounds this level can play: the ones in its own sound bank and the common bank. A sound from another level's bank is silent, so it is dimmed under **All Sounds**, and its marker says so. **Loop** plays it over and over; the Inspector shows the line that stops it under **Stop With** |
 | **Player Teleport Here...**, **Player Looks Here...** | Moves the player here, or turns the view to this point |
 | **Walk-to Point Here...** | A character walks or runs to this point |
@@ -98,10 +98,26 @@ The **Add** menu puts something where you are looking and writes the scripts for
 | **Collision Box Here** (Cylinder, Ramp, Panel) | A collision shape. See [Collision](#collision) |
 | **Object from This Level Here...** | A copy of any object or item of the level |
 
-Each addition runs **when the level starts** or **when a script you pick runs**, after an optional delay. Select its
+Each addition runs **when the level starts** or **when a script you pick runs**, after an optional delay. A level in
+parts (`02_STREETS_ONE_PT1` to `_PT3`) runs the same main script for every part, so an addition only happens in the
+part it was added to. Many main scripts end each of their states early with `Exit()`; the line that starts an addition
+goes before each `Exit()` that comes after the loading screen closes, as well as at the end, so it runs on a first
+visit too. Select its
 marker to change its settings under **Added by You** in the Inspector. **Duplicate** makes another, **Remove** takes it
 out with its scripts, and **Props > Remove All Added...** removes everything you added. Added scripts are built into
 the level's bundle and go into mod packs.
+
+### Character spawns
+
+| Field | What it does |
+|---|---|
+| **Character** | The bodies this level's archive holds. Type in the filter to narrow the list by name or class. **Other Levels** adds the characters only other levels have, dimmed: the game loads a level's own archive and the common one, so they can't be spawned here yet |
+| **Behaves like** | One of the level's characters to take the name text, stats and weapons from. Choosing a character sets it to the level's own character made with that body, such as Rebecca for Rebecca Lawrence |
+| **Scripts** | **Idle** (the default) gives a clean character that stands where you put it: none of the behaviour scripts or event answers of the one it behaves like are copied, so no script of the game's moves it or talks to it. **Its own** copies them too, and a numbered character (Police1) is copied whole as the next free number (Police7), with its whole script folder renamed to match |
+| **Weapon** | Given with `AddWeapon` and `SelectWeapon` |
+
+A spawn always gets a name no script of the game's uses (Visitor, Visitor2), so the level's scripts for the
+character it copies, which find theirs by name, never reach it.
 
 ## Collision
 

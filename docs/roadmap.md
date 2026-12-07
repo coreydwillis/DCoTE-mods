@@ -40,6 +40,8 @@ Everything is checked on the GOG build. For what is known about the game's data 
 | ⬜ | Tuning tables: the 148 curves in `common.xbd`, 21 named; scale, shift or redraw, carried in packs |
 | ⬜ | More or faster enemies in levels that already spawn waves |
 | ✅ | **Add > Character Spawn Here** copying a police officer |
+| ✅ | Idle spawns that no script of the game's moves; a filtered character list; additions kept to the part of the level they were added to, and started on every state of the main script |
+| ⬜ | Spawning a character from another level: copying its body, textures and animations between archives |
 | ⬜ | Copies of other characters (cultists), with their start and event scripts |
 | ⬜ | Moved character spawns far from where they were (paths, triggers and other scripts that name the place) |
 | 🛠 | Bodies after death: a longer timer, a most-bodies-in-a-level limit, or bodies that never go. Bodies go only by script (`StartDeathFade`, 5 s, then delete); see [Bodies after death](research.md#bodies-after-death) |

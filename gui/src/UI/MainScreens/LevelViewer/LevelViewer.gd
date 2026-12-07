@@ -1220,6 +1220,10 @@ func _added_section(node: Node3D, g: Dictionary) -> Dictionary:
 				set_s.call("weapon", LevelMade.WEAPONS[i]), weapons, maxi(LevelMade.WEAPONS.find(String(s.get("weapon", ""))), 0)])
 			if String(s.get("like", "")) != "":
 				rows.append(["Behaves like", String(s["like"]).get_file(), "Its setup lines are copied from this start script"])
+			if String(s.get("clone", "")) != "1":
+				var idle := String(s.get("idle", "0")) == "1"
+				rows.append(["Scripts", "Idle" if idle else "Its own", "Idle: no script of the game's moves or talks to it. Its own: it runs the behaviour scripts of the one it behaves like", func(i: int) -> void:
+					set_s.call("idle", "1" if i == 0 else "0"), ["Idle", "Its own"], 0 if idle else 1])
 		"sound":
 			rows.append(["Sound", String(s.get("sound", "")).get_file(), String(s.get("sound", ""))])
 			rows.append(["Heard within (m)", String(s.get("range", "50")), "How far away it can be heard", func(t: String) -> void:
@@ -1356,9 +1360,14 @@ func remove_added(g: Dictionary) -> void:
 func remove_all_added() -> void:
 	var errors := []
 	var n := 0
-	for g: Dictionary in LevelMade.groups(Global.work_dir(), level):
-		errors.append_array(LevelMade.remove(Global.work_dir(), g))
+	# read again after each: taking one thing's lines out moves the lines of the others in the same script
+	var gs := LevelMade.groups(Global.work_dir(), level)
+	var left := gs.size()
+	while not gs.is_empty() and left > 0:
+		errors.append_array(LevelMade.remove(Global.work_dir(), gs[0]))
 		n += 1
+		left -= 1
+		gs = LevelMade.groups(Global.work_dir(), level)
 	var copies := 0
 	for id: String in editor.pivots.keys():
 		if editor.is_copy(id):
@@ -2579,6 +2588,15 @@ func _test_add(what: String) -> void:
 		return
 	var d = LevelAdd.open(self, what.get_slice(":", 0).trim_suffix("-open"), view_point_cm())
 	await get_tree().create_timer(4.0).timeout
+	var filtered := Global.cmd_arg("add-filter") != "" or Global.cmd_arg("add-others") != ""
+	if d._model_filter and filtered:
+		# --add-filter=<words> --add-others=1: filter the character list, with the other levels' (testing)
+		await get_tree().create_timer(6.0).timeout
+		d._other_levels.button_pressed = Global.cmd_arg("add-others") != ""
+		d._model_filter.text = Global.cmd_arg("add-filter")
+		d._fill_models()
+		await get_tree().create_timer(1.0).timeout
+		print("test add characters: ", d._model.item_count, " rows, chosen ", d._chosen, ", behaves like ", d._like.get_item_text(d._like.selected), ", scripts ", d._idle.get_item_text(d._idle.selected))
 	if what.ends_with("-open"):   # spawn-open / sound-open: show the dialog (and a list), save its picture, write nothing
 		print("test add dialog: size ", d.size, " window ", get_window().size, " screen ", DisplayServer.screen_get_usable_rect().size)
 		var shot := Global.cmd_arg("screenshot")
@@ -2595,7 +2613,7 @@ func _test_add(what: String) -> void:
 		return
 	if what.begins_with("sound:"):
 		d._set_sound(what.get_slice(":", 1))
-	elif d._like and d._like.item_count > 1:
+	elif d._like and d._like.item_count > 1 and not filtered:
 		d._like.select(1)
 		d._weapon.select(1)
 	var shot2 := Global.cmd_arg("screenshot")
