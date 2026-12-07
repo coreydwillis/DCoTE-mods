@@ -51,6 +51,10 @@ with its level and texture number. Click one to open it on the Textures screen. 
 | **Lines of the game's text that name it** | **Media > Text**, searching your copy of the game's text for the name |
 | **Spoken lines on the Sounds screen** | **Media > Sounds**, filtered to that character's voice lines |
 
+The section also lists who is where, from the characters in each level of your copy of the game. A level's page
+shows **Persons appearing**, and a page with a character shows **Seen in**, the level pages that character turns up
+in. Names that have a page link to it; the rest open on the Characters screen.
+
 **On textures** lists the signs, papers, posters and symbols in the game that belong to the page. Each opens the
 texture on the Textures screen. The list comes from the project's notes on textures and from the writing read on them
 (see [Media](media.md#writing-and-kinds)); until the textures are read, the section offers to read them.

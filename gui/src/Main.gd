@@ -233,7 +233,7 @@ func _on_bottom_collapsed(collapsed: bool) -> void:
 	else:
 		ui_split.dragger_visibility = SplitContainer.DRAGGER_VISIBLE
 		ui_split.split_offset = _split_before
-	ui_split.clamp_split_offset()
+		ui_split.clamp_split_offset()   # (with the dragger hidden it has no dragger to clamp, and Godot reports an error)
 
 
 # ---- confirmation dialog (Global.confirm) -------------------------------------------------------
