@@ -55,6 +55,24 @@ var _regrid: Timer           # remakes the pictures a moment after the slider gr
 var _file_dialog: FileDialog
 var details: Tree            # the Details view: one row per texture, with its kind, writing and Lore
 var details_check: CheckButton
+var _refilter_timer: Timer   # a search is applied a moment after the typing stops
+# The grid is filled a few rows a frame, and its pictures are read on worker threads, so a large view (All
+# Textures) can be scrolled and filtered while it fills.
+var _fill_token := 0          # bumped by each new fill: pictures read for an older one only go to the cache
+var _fill_k := 0              # the next entry the grid has not looked at
+var _fill_keep := -1          # the entry to select once the fill is done
+var _fill_settled := true     # the fill's selection and status are done
+var _thumbs := {}             # "rel|id" -> Texture2D made at _thumbs_size
+var _thumbs_size := 0
+var _icon_rows: Array[int] = []   # grid rows still waiting for their picture, in order
+var _icon_jobs := {}          # job number -> WorkerThreadPool task id
+var _icon_job := 0
+var _icon_mutex := Mutex.new()
+var _icon_done: Array = []    # [job, token, row, key, Image] from the workers
+var _detail_items: Array = [] # grid row -> its Details row
+var _longest_frame_ms := 0    # while the grid fills (tests print it)
+const FILL_BUDGET_USEC := 6000
+const ICON_WORKERS := 4
 
 
 func _ready() -> void:
@@ -82,7 +100,12 @@ func _ready() -> void:
 	filter_edit.clear_button_enabled = true
 	filter_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	filter_edit.custom_minimum_size.x = 160   # the window scales it (content_scale_factor)
-	filter_edit.text_changed.connect(func(_t: String) -> void: _refilter())
+	_refilter_timer = Timer.new()
+	_refilter_timer.one_shot = true
+	_refilter_timer.wait_time = 0.2
+	_refilter_timer.timeout.connect(_refilter)
+	add_child(_refilter_timer)
+	filter_edit.text_changed.connect(func(_t: String) -> void: _refilter_timer.start())
 	head.add_child(filter_edit)
 	show_option = OptionButton.new()
 	for t in ["All Textures", "Characters", "Props", "Not Used by a Model", "Menus and Screens", "With Writing"]:
@@ -351,7 +374,13 @@ func _on_changed(code: int, out: String) -> void:
 				while r != null and String(r.get_metadata(0)) != ALL_ROW:
 					r = r.get_next()
 				if r:
-					r.select(0))
+					r.select(0)
+				var search := Global.cmd_arg("texture-search")   # --texture-search=<text>: typed 8 s later (testing)
+				if search != "":
+					get_tree().create_timer(8.0).timeout.connect(func() -> void:
+						filter_edit.text = search
+						_refilter()
+						print("test search while reading: %d shown, longest frame %d ms" % [_shown.size(), _longest_frame_ms])))
 
 
 ## Opens one texture of a file (Lore pages and the Levels screen link here).
@@ -694,10 +723,10 @@ func _open_group(rels: PackedStringArray, title: String) -> void:
 	_selected = -1
 	_entries.clear()
 	_users = {}
-	grid.clear()
+	_group_done = false
+	_fill_grid()
 	_update_side()
 	title_label.text = "%s   (%d files)" % [title, rels.size()]
-	_group_done = false
 	_load_group(0, _group_token)
 
 
@@ -722,7 +751,7 @@ func _load_group(i: int, token: int) -> void:
 		return
 	if i >= _group_files.size():
 		_group_done = true
-		_fill_grid()
+		_grow_grid()
 		return
 	var rel := _group_files[i]
 	status_label.text = "Reading %d of %d..." % [i + 1, _group_files.size()]
@@ -730,16 +759,19 @@ func _load_group(i: int, token: int) -> void:
 		if token != _group_token:
 			return
 		var got := _parse_info(out, rel) if code == 0 else []
-		if i % 10 == 9:
-			_fill_grid()   # a long folder (All Textures) shows the files read so far (their pictures are made)
-		_entries.append_array(got)
+		var add := func() -> void:
+			if token != _group_token:
+				return
+			_entries.append_array(got)
+			_grow_grid()   # the files read so far show at once; the grid keeps scrolling and filtering
+			_load_group(i + 1, token)
 		var missing := rel.get_extension().to_lower() != "bmp" and got.any(func(e: Dictionary) -> bool:
 			return not FileAccess.file_exists(_cache_dir(rel).path_join("%d.png" % e["id"])))
 		if missing:
 			status_label.text = "Converting %s for viewing (once)..." % rel.get_file()
-			_convert(PackedStringArray(), func() -> void: _load_group(i + 1, token), rel)
+			_convert(PackedStringArray(), add, rel)
 		else:
-			_load_group(i + 1, token))
+			add.call())
 
 
 static func _parse_info(out: String, rel: String) -> Array:
@@ -850,10 +882,14 @@ func _convert(ids: PackedStringArray, then: Callable, rel := "") -> void:
 
 
 func _image(e: Dictionary) -> Image:
+	return Image.load_from_file(_image_path(e))
+
+
+func _image_path(e: Dictionary) -> String:
 	var rel: String = e.get("rel", _rel)
 	if rel.get_extension().to_lower() == "bmp":
-		return Image.load_from_file(Global.game_dir().path_join(rel.replace("\\", "/")))
-	return Image.load_from_file(_cache_dir(rel).path_join("%d.png" % e["id"]))
+		return Global.game_dir().path_join(rel.replace("\\", "/"))
+	return ProjectSettings.globalize_path(_cache_dir(rel).path_join("%d.png" % e["id"]))
 
 
 ## The scan's word on a texture for a tooltip: its kind and the writing read on it.
@@ -870,6 +906,7 @@ func _details_row(e: Dictionary, i: int, name: String, tex: Texture2D) -> void:
 	var rel: String = e.get("rel", _rel)
 	var it := details.create_item(details.get_root())
 	it.set_metadata(0, i)
+	_detail_items.append(it)
 	it.set_text(0, ("* " if e["replaced"] else "") + (name if name != "" else "Texture %d" % e["id"]))
 	it.set_tooltip_text(0, "Texture %d of %s" % [e["id"], rel])
 	if tex != null:
@@ -887,8 +924,15 @@ func _details_row(e: Dictionary, i: int, name: String, tex: Texture2D) -> void:
 	it.set_tooltip_text(3, w if w != "" else "No writing found")
 	var about := PackedStringArray()
 	var what := String(TextureInfo.note(rel, e["id"]).get("what", ""))
-	for l: String in TextureInfo.lore_of(rel, e["id"]):
-		about.append(String(LoreDb.get_entry(l).get("title", l)))
+	var ids: Array = TextureInfo.lore_of(rel, e["id"])
+	if rel.begins_with("Backgrounds"):
+		for x: Array in LoreDb.statues_of_texture(rel, e["id"]):
+			what = (what + " " if what != "" else "") + String(x[0]["caption"])
+			ids.append_array(x[1])
+	for l: String in ids:
+		var t := String(LoreDb.get_entry(l).get("title", l))
+		if not about.has(t):
+			about.append(t)
 	it.set_text(4, ", ".join(about) if not about.is_empty() else what)
 	it.set_tooltip_text(4, (what + "\n" if what != "" else "") + ("Lore: " + ", ".join(about) if not about.is_empty() else ""))
 	if e["replaced"]:
@@ -911,32 +955,79 @@ func _fill_grid() -> void:
 	details.create_item()
 	_show_view()
 	_shown.clear()
-	var keep := _selected
-	_thumb_built = _thumb
-	for k in _entries.size():
-		var e: Dictionary = _entries[k]
-		if not _wanted(e):
-			continue
-		_shown.append(k)
-		var img := _image(e)
-		var tex: Texture2D = null
-		if img != null and not img.is_empty():
-			var t := img.duplicate() as Image
-			var s: float = float(_thumb) / maxi(t.get_width(), t.get_height())
-			if s < 1.0:
-				t.resize(maxi(1, int(t.get_width() * s)), maxi(1, int(t.get_height() * s)), Image.INTERPOLATE_BILINEAR)
-			tex = ImageTexture.create_from_image(t)
-		var name := _name_in(_index.get(e.get("rel", _rel), {}), e["id"])
-		var note_label := TextureInfo.label(e.get("rel", _rel), e["id"])
-		if name == "" and note_label != "":
-			name = note_label
-		var i := grid.add_item("%s%s\n#%d  %dx%d" % ["* " if e["replaced"] else "", name if name != "" else "Texture %d" % e["id"], e["id"], e["w"], e["h"]], tex)
-		if e["replaced"]:
-			Global.mark_changed_item(grid, i)
-		grid.set_item_tooltip(i, "%sTexture %d: %dx%d %s%s%s%s" % [name + "\n" if name != "" else "", e["id"], e["w"], e["h"], e["format"], "\nReplaced by you" if e["replaced"] else "", _users_text(e["id"], 6, e.get("rel", _rel)), _scan_text(e.get("rel", _rel), e["id"])])
-		_details_row(e, i, name, tex)
+	_detail_items.clear()
+	_icon_rows.clear()
+	_fill_token += 1
+	_fill_keep = _selected
+	_fill_k = 0
+	_fill_settled = false
+	if _thumb > _thumbs_size or _thumbs.size() > 6000:
+		_thumbs.clear()
+		_thumbs_size = _thumb
+	_thumb_built = _thumbs_size
+	_grow_grid()
+
+
+## Looks at the entries the grid has not seen yet: the first rows at once, the rest a few a frame.
+func _grow_grid() -> void:
+	_fill_more()
+	set_process(true)
+
+
+func _process(delta: float) -> void:
+	_longest_frame_ms = maxi(_longest_frame_ms, int(delta * 1000.0))
+	var busy := _fill_more()
+	busy = _pump_icons() or busy
+	if not busy:
+		set_process(false)
+
+
+## Adds rows for a frame's time; true while entries are left. Once all are in (and a folder is all read)
+## the selection and status are set.
+func _fill_more() -> bool:
+	var t0 := Time.get_ticks_usec()
+	while _fill_k < _entries.size():
+		_add_row(_fill_k)
+		_fill_k += 1
+		if Time.get_ticks_usec() - t0 > FILL_BUDGET_USEC:
+			return true
+	if not _fill_settled and _group_done:
+		_fill_settled = true
+		_settle_grid()
+	return false
+
+
+func _add_row(k: int) -> void:
+	var e: Dictionary = _entries[k]
+	if not _wanted(e):
+		return
+	_shown.append(k)
+	var rel: String = e.get("rel", _rel)
+	var key := "%s|%d" % [rel, e["id"]]
+	var tex: Texture2D = _thumbs.get(key)
+	var name := _name_in(_index.get(rel, {}), e["id"])
+	var note_label := TextureInfo.label(rel, e["id"])
+	if name == "" and note_label != "":
+		name = note_label
+	if name == "" and rel.begins_with("Backgrounds"):
+		var carved := LoreDb.statues_of_texture(rel, e["id"])
+		if not carved.is_empty():
+			name = " and ".join(PackedStringArray(carved.map(func(x: Array) -> String: return String(x[0]["title"]).trim_prefix("The "))))
+	var i := grid.add_item("%s%s\n#%d  %dx%d" % ["* " if e["replaced"] else "", name if name != "" else "Texture %d" % e["id"], e["id"], e["w"], e["h"]], tex)
+	if e["replaced"]:
+		Global.mark_changed_item(grid, i)
+	grid.set_item_tooltip(i, "%sTexture %d: %dx%d %s%s%s%s" % [name + "\n" if name != "" else "", e["id"], e["w"], e["h"], e["format"], "\nReplaced by you" if e["replaced"] else "", _users_text(e["id"], 6, rel), _scan_text(rel, e["id"])])
+	_details_row(e, i, name, tex)
+	if tex == null:
+		_icon_rows.append(i)
+
+
+func _settle_grid() -> void:
 	var n := _entries.filter(func(e: Dictionary) -> bool: return e["replaced"]).size()
 	status_label.text = "%d texture(s)%s%s. * = replaced by you." % [_entries.size(), (", %d shown" % _shown.size()) if _shown.size() != _entries.size() else "", (", %d replaced" % n) if n > 0 else ""]
+	if _selected != _fill_keep and _selected >= 0 and _shown.has(_selected):
+		return   # you picked one while the grid filled
+	var keep := _fill_keep
 	var pick := Global.cmd_arg("texture-pick")   # --texture-pick=<id> (testing)
 	if _pick_id >= 0:
 		pick = str(_pick_id)
@@ -959,6 +1050,75 @@ func _fill_grid() -> void:
 	else:
 		_selected = -1
 		_update_side()
+
+
+## Takes the pictures the workers made and hands them more rows, those in view first; true while any wait.
+func _pump_icons() -> bool:
+	_icon_mutex.lock()
+	var done := _icon_done
+	_icon_done = []
+	_icon_mutex.unlock()
+	for d: Array in done:
+		WorkerThreadPool.wait_for_task_completion(_icon_jobs[d[0]])
+		_icon_jobs.erase(d[0])
+		var img: Image = d[4]
+		var tex: Texture2D = ImageTexture.create_from_image(img) if img != null else null
+		if tex != null and d[5] == _thumbs_size:
+			_thumbs[d[3]] = tex
+		if d[1] == _fill_token and tex != null:
+			_set_row_icon(d[2], tex)
+	while _icon_jobs.size() < ICON_WORKERS and not _icon_rows.is_empty():
+		var row := _next_icon_row()
+		var e: Dictionary = _entries[_shown[row]]
+		var key := "%s|%d" % [e.get("rel", _rel), e["id"]]
+		if _thumbs.has(key):
+			_set_row_icon(row, _thumbs[key])
+			continue
+		_icon_job += 1
+		_icon_jobs[_icon_job] = WorkerThreadPool.add_task(_read_thumb.bind(_icon_job, _fill_token, row, key, _image_path(e), _thumbs_size))
+	return not _icon_jobs.is_empty() or not _icon_rows.is_empty()
+
+
+func _set_row_icon(row: int, tex: Texture2D) -> void:
+	if row < grid.item_count:
+		grid.set_item_icon(row, tex)
+	if row < _detail_items.size():
+		var it: TreeItem = _detail_items[row]
+		it.set_icon(0, tex)
+		it.set_icon_max_width(0, 32)
+
+
+## The waiting row nearest the top of the view (rows below it first, then those above).
+func _next_icon_row() -> int:
+	var top := grid.get_item_at_position(Vector2(2, 2), false) if grid.visible and grid.item_count > 0 else 0
+	var at := _icon_rows.bsearch(maxi(top, 0))
+	if at >= _icon_rows.size():
+		at = _icon_rows.size() - 1
+	var row: int = _icon_rows[at]
+	_icon_rows.remove_at(at)
+	return row
+
+
+## On a worker thread: reads a picture and makes it thumbnail-sized. Touches no node.
+func _read_thumb(job: int, token: int, row: int, key: String, path: String, size: int) -> void:
+	var img: Image = null
+	if FileAccess.file_exists(path):
+		img = Image.load_from_file(path)
+	if img != null and not img.is_empty():
+		var s: float = float(size) / maxi(img.get_width(), img.get_height())
+		if s < 1.0:
+			img.resize(maxi(1, int(img.get_width() * s)), maxi(1, int(img.get_height() * s)), Image.INTERPOLATE_BILINEAR)
+	else:
+		img = null
+	_icon_mutex.lock()
+	_icon_done.append([job, token, row, key, img, size])
+	_icon_mutex.unlock()
+
+
+func _exit_tree() -> void:
+	for job: int in _icon_jobs:
+		WorkerThreadPool.wait_for_task_completion(_icon_jobs[job])
+	_icon_jobs.clear()
 
 
 ## A user's label with a friendly name where one is known. Characters carry theirs ("c7 Shot Cultist").
@@ -1123,8 +1283,14 @@ func _scan_section(e: Dictionary) -> Dictionary:
 	var s: Dictionary = TextureInfo.scanned(_rel, id)
 	if not s.is_empty():
 		rows.append(["Alpha", String(s.get("alpha", "")).capitalize(), "How the texture uses transparency"])
+	var lore_ids: Array = TextureInfo.lore_of(_rel, id).duplicate()
+	for x: Array in LoreDb.statues_of_texture(_rel, id):   # an idol or carving is cut in it
+		rows.append(["Carving", String(x[0]["title"]), "%s (room %s). The Lore screen shows it turning" % [x[0]["caption"], x[0]["room_name"]]])
+		for l: String in x[1]:
+			if not lore_ids.has(l):
+				lore_ids.append(l)
 	var lore := []
-	for l: String in TextureInfo.lore_of(_rel, id):
+	for l: String in lore_ids:
 		var le := LoreDb.get_entry(l)
 		if le.is_empty():
 			continue
@@ -1204,6 +1370,7 @@ func _after_change(code: int, _out: String, id: int) -> void:
 	if code != 0:
 		return
 	Global.textures_changed.emit(_rel)
+	_thumbs.clear()
 	# the preview cache holds what the game reads: convert this texture again, then reread the list
 	if not _group_files.is_empty():
 		var rels := _group_files
