@@ -947,6 +947,13 @@ func _inspect() -> void:
 				"Resources\\Xbox\\%s.pc.xbd" % (_variant[0] if not _variant.is_empty() else ""), 1, name),
 			"The Textures screen, showing this character's textures"],
 	]
+	# the Lore > Wiki page about this character, if there is one
+	var lore: Dictionary = preload("res://src/Classes/LoreDb.gd").for_character(name)
+	if not lore.is_empty():
+		rows.push_front(["Who", String(lore.get("summary", "")), "From Lore > Wiki"])
+		buttons.push_front(["Read in the Wiki: %s" % lore["title"], func() -> void:
+			Global.main_screen_requested.emit("Wiki")
+			get_tree().call_group("lore_screen", "open", String(lore["id"])), "The Lore > Wiki page, with links to the places and people around them"])
 	if not _weapons.is_empty():
 		rows.append(["Weapons", ", ".join(_weapons.keys()), "What the character's start scripts give it (AddWeapon)"])
 	rows.append(["Spawns", str(spawn_list.item_count), "Where the scripts add it (the Spawns tab)"])

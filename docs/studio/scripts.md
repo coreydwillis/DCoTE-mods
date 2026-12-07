@@ -37,7 +37,7 @@ as you type and underlines problems: red for errors, amber for warnings, with a 
 catches a missing `;`, undeclared names, unknown functions, wrong argument counts, `=` in an `if` and more.
 
 See [The script checker](../safety.md#the-script-checker) for the full list. Turn it off in **Editor Settings >
-Scripts and Media > Check for Mistakes**.
+Scripts > Check for Mistakes**.
 
 ## Snippets
 

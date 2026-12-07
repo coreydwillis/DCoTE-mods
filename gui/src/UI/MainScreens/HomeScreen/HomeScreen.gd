@@ -38,7 +38,7 @@ const STEPS := [
 ## Explore mode's tour: where to look.
 const EXPLORE_STEPS := [
 	["Fly through a level", "World > Levels: pick a level on the left. Hold the right mouse button and use W A S D (Q E down and up, Shift faster). Click a prop to see what it is.", "Open Levels", "Levels", ""],
-	["Meet the characters", "World > Characters: every character, the levels they are in, their textures and voice lines.", "Open Characters", "Characters", ""],
+	["Meet the characters", "Lore > Characters: every character, the levels they are in, their textures and voice lines.", "Open Characters", "Characters", ""],
 	["Turn a model around", "World > Models: any prop or character of a level, on its own, to look at from every side.", "Open Models", "Models", ""],
 	["See the pictures", "Media > Textures: every picture the game draws, from faces to the menus.", "Open Textures", "Textures", ""],
 	["Listen", "Media > Sounds: play any sound, voice line or piece of music, with who says it.", "Open Sounds", "Sounds", ""],

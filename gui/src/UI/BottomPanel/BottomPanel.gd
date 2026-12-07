@@ -32,6 +32,11 @@ var _busy_since := 0
 
 func _ready() -> void:
 	%Version.text = "v" + str(ProjectSettings.get_setting("application/config/version"))
+	# the game's music, left of the version (Editor Settings > General > Music Player)
+	var music := preload("res://src/UI/BottomPanel/MusicPlayer.gd").new()
+	music.name = "MusicPlayer"
+	%Version.get_parent().add_child(music)
+	%Version.get_parent().move_child(music, %Version.get_index())
 	%Clear.pressed.connect(_clear)
 	%Copy.pressed.connect(_copy)
 	%ClearResults.pressed.connect(_clear_results)

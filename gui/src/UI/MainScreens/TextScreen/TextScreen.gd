@@ -390,6 +390,12 @@ func _exit_tree() -> void:
 # ---- the selected line -----------------------------------------------------------------------------
 
 ## Shows a line (its id) in the list and the editor. For the Sounds screen's Edit Subtitle and --text.
+## Shows the lines that have these words (the Lore screen's "In the Game's Text" links here).
+func search(words: String) -> void:
+	filter_edit.text = words
+	_filter_timer.start()
+
+
 func select_line(id: int) -> void:
 	if not _loaded or lines.is_empty():
 		_pending_select = id

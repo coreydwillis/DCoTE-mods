@@ -38,7 +38,8 @@ Anything you changed looks the same on every screen: amber text on a faint amber
 | | **Home** | Ctrl+F1 | See the project's state and changes, follow the step-by-step guide, run project commands | |
 | World | **Levels** | Ctrl+F2 | View a level in 3D, move props, add things, edit collision | [Levels](studio/levels.md) |
 | World | **Models** | Ctrl+F3 | View and export any object in 3D | [Models and characters](studio/models-and-characters.md) |
-| World | **Characters** | Ctrl+F4 | See a character's model, levels, textures, voice lines and spawns | [Models and characters](studio/models-and-characters.md#characters) |
+| Lore | **Wiki** | Ctrl+F11 | Read about the game's people, places and events, linked to the rest of the Studio | [Lore](studio/lore.md) |
+| Lore | **Characters** | Ctrl+F4 | See a character's model, levels, textures, voice lines and spawns | [Models and characters](studio/models-and-characters.md#characters) |
 | Media | **Textures** | Ctrl+F5 | View and replace textures | [Media](studio/media.md#textures) |
 | Media | **Sounds** | Ctrl+F6 | Play, replace and record sounds | [Media](studio/media.md#sounds) |
 | Media | **Text** | Ctrl+F7 | Edit subtitles and on-screen text | [Media](studio/media.md#text) |
@@ -127,9 +128,10 @@ the hook, so a fix to the hook comes with the Studio.
 
 | Page | Settings |
 |---|---|
-| **General** | Startup (project list or last project), reopen the last screen, interface scale, confirmation before putting everything back |
+| **General** | Startup (project list or last project), reopen the last screen, update checks, interface scale, the music player, confirmation before putting everything back |
 | **Levels** | What **View** shows when a level opens, the FPS counter, quality, the map's corner and size, remembering the camera, fly and look speeds, the script check when removing, snap and its steps |
-| **Scripts and Media** | Font size, indent, minimap, wrapping, closing brackets, visible whitespace, mistake checking, change marks, replacement texture size, playing a sound when picked |
+| **Scripts** | Font size, indent, minimap, wrapping, closing brackets, visible whitespace, mistake checking, change marks |
+| **Media** | The default replacement texture size, playing a sound when picked |
 
 **Interface scale.** The app follows Windows' display scaling. **Editor > Interface Scale** sets a fixed scale from
 75% to 300%, or **Auto**.

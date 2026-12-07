@@ -134,7 +134,7 @@ Problem** (F8) steps through them.
 
 The argument rules come from the game's own scripts (`dcotemod functions --signatures`). Run on all 5,285 game
 scripts, the checker flags 11 lines, all real mistakes in the game's scripts. Turn it off in **Editor Settings >
-Scripts and Media > Check for Mistakes**.
+Scripts > Check for Mistakes**.
 
 ## Related
 
