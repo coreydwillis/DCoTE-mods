@@ -187,16 +187,22 @@ static func build(work: String, s: Dictionary, rels: Array, at: Vector3) -> Dict
 				"ActivateCharacter(cNew);"])
 			r[start_rel] = start
 		"sound":
-			# the last argument as the game uses it: 1 plays once; 0 loops, and the game keeps the handle it returns
-			# (in a global) to stop it later with D_StopSound
-			var play := "D_PlaySoundPositional(\"%s\", ptSound, %sF, %sF, %d);" % [Links.script_sound(String(s.get("sound", ""))),
-				ScriptMarkers._num(clampf(_f(s, "volume", 1.0), 0.0, 1.0)), ScriptMarkers._num(_f(s, "range", 50.0) * 100.0),
-				0 if String(s.get("loop", "0")) == "1" else 1]
+			# the last argument is 1, as nearly every call of the game has it. It does not make a sound loop: a sound
+			# loops when its level's XACT bank says so (Loop Count = 65535). Such a sound is played once and its handle
+			# kept, for D_StopSound; any other is played again by the script each time it ends, until the stop flag is set
+			var args := "\"%s\", ptSound, %sF, %sF, 1);" % [Links.script_sound(String(s.get("sound", ""))),
+				ScriptMarkers._num(clampf(_f(s, "volume", 1.0), 0.0, 1.0)), ScriptMarkers._num(_f(s, "range", 50.0) * 100.0)]
 			main.append_array(["Point ptSound;", "ptSound = %s;" % point(at)])
-			if String(s.get("loop", "0")) == "1":
-				main.append_array(["int nSound;", "nSound = " + play, "D_SetGlobalInt(\"%s\", nSound);" % loop_handle(s)])
+			if String(s.get("loop", "0")) != "1":
+				main.append("D_PlaySoundPositional(" + args)
+			elif bank_loops(s):
+				main.append_array(["int nSound;", "nSound = D_PlaySoundPositional(" + args,
+					"D_SetGlobalInt(\"%s\", nSound);" % loop_handle(s)])
 			else:
-				main.append(play)
+				# Wait(0.1F) keeps a sound that can't play (not in the level's bank) from spinning the loop
+				main.append_array(["int nStop;", "D_SetGlobalInt(\"%s\", 0);" % loop_stop(s), "nStop = 0;",
+					"while (nStop == 0)", "{", "    D_PlaySoundPositionalWait(" + args, "    Wait(0.1F);",
+					"    nStop = D_GetGlobalInt(\"%s\");" % loop_stop(s), "}"])
 		"player":
 			main.append_array(["Point ptTo;", "ptTo = %s;" % point(at), "D_PlayerTeleport(ptTo, 0F, 0F, 0F, 0F);"])
 		"look":
@@ -229,9 +235,26 @@ static func build(work: String, s: Dictionary, rels: Array, at: Vector3) -> Dict
 	return r
 
 
-## The global int a looping sound's handle is kept in: "Loop04790Handle".
+## The global int a looping sound's handle is kept in: "Loop04790Handle". Used for a sound its bank loops.
 static func loop_handle(s: Dictionary) -> String:
 	return "Loop%sHandle" % safe(String(s.get("sound", "")).get_file().get_basename(), "Sound")
+
+
+## The global int that ends a loop the script repeats: "Loop04790Stop", set to 1.
+static func loop_stop(s: Dictionary) -> String:
+	return "Loop%sStop" % safe(String(s.get("sound", "")).get_file().get_basename(), "Sound")
+
+
+## Whether the sound's XACT bank loops it by itself (dcotemod sound info, "loops").
+static func bank_loops(s: Dictionary) -> bool:
+	return bool(Global.sound_info.get(String(s.get("sound", "")), {}).get("loops", false))
+
+
+## The line that stops a looping sound added, for a script of your own.
+static func stop_line(s: Dictionary) -> String:
+	if bank_loops(s):
+		return "D_StopSound(D_GetGlobalInt(\"%s\"), 1F);" % loop_handle(s)
+	return "D_SetGlobalInt(\"%s\", 1);" % loop_stop(s)
 
 
 ## The RunScript line that starts a thing added.

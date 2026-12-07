@@ -57,6 +57,7 @@ Everything is checked on the GOG build. For what is known about the game's data 
 | ✅ | Save points and use points shown with their scripts; script markers for every `MakePoint` |
 | ✅ | Each project has its own game state; Explore mode for looking without changing |
 | ✅ | Positional sounds from the Add menu no longer crash the game |
+| ✅ | **Loop** on an added positional sound repeats it (the script replays it; the game's own call has no loop flag) |
 | ⬜ | Removing props, items, room parts and pieces, and their collision |
 | ⬜ | Copies of props and items, and **Duplicate** for room parts (walls, rocks, barriers) |
 | ⬜ | Contact shadows that follow moved props |
