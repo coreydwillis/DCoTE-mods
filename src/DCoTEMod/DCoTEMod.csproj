@@ -11,7 +11,7 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <AssemblyName>dcotemod</AssemblyName>
     <RootNamespace>DCoTEMods</RootNamespace>
-    <Version>0.4.3</Version>
+    <Version>0.4.4</Version>
     <Product>DCoTE-mods</Product>
     <!-- Task Manager shows this as the process description -->
     <AssemblyTitle>dcotemod (DCoTE Mod Studio tool)</AssemblyTitle>
