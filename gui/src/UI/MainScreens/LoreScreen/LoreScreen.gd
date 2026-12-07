@@ -230,7 +230,8 @@ func _apply_look() -> void:
 ## The hint in the bar shows only when it fits whole (cut short, the right-aligned words lost their beginning).
 func _fit_note() -> void:
 	var width := note.get_theme_font(&"font").get_string_size(note.text, HORIZONTAL_ALIGNMENT_LEFT, -1, note.get_theme_font_size(&"font_size")).x
-	note.self_modulate.a = 1.0 if note.size.x >= width else 0.0
+	var room := note.size.x - note.get_theme_stylebox(&"normal").get_minimum_size().x - 2.0   # inside its padding
+	note.self_modulate.a = 1.0 if room >= width else 0.0
 
 
 ## Reads the texture scan (making it only when asked, or checking it when there is one), then shows the page again.
@@ -274,6 +275,15 @@ func _fill() -> void:
 				it.select(0)
 
 
+func _tree_has(id: String) -> bool:
+	var it := tree.get_root()
+	while it:
+		if it.get_metadata(0) == id:
+			return true
+		it = it.get_next_in_tree()
+	return false
+
+
 ## Opens a page by id or by any of its names (Characters and Levels link here by name).
 func open(what: String, remember := true) -> void:
 	var e := LoreDb.get_entry(what)
@@ -300,6 +310,13 @@ func _go(i: int) -> void:
 
 
 func _select_in_tree() -> void:
+	if not _tree_has(_current) and (filter_edit.text != "" or type_option.selected != 0):
+		# the list's search or kind hides the page: cleared, so the page opened is in the list
+		filter_edit.text = ""
+		type_option.select(0)
+		tree.set_block_signals(true)
+		_fill()
+		tree.set_block_signals(false)
 	var it := tree.get_root().get_first_child() if tree.get_root() else null
 	while it:
 		var c := it.get_first_child()

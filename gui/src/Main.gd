@@ -340,11 +340,20 @@ func _cmdline_actions() -> void:
 					for w in get_tree().root.find_children("*", "Window", true, false):
 						if w.visible and w.has_method("open"):
 							w.get_texture().get_image().save_png(shot.get_basename() + "_recorder.png"))
+	var pre := Global.cmd_arg("filter-all")   # --filter-all=<words>: every screen's search, and Changed Only, set (testing: links clear them)
+	if pre != "":
+		for c in main_screen.get_children():
+			if "filter_edit" in c and c.filter_edit is LineEdit:
+				c.filter_edit.text = pre
+				c.filter_edit.text_changed.emit(pre)
+			for check in ["changed_only", "replaced_only"]:
+				if check in c and c.get(check) is BaseButton:
+					c.get(check).button_pressed = true
 	for which in ["speaker", "level"]:
 		var v := Global.cmd_arg("sound-" + which)
 		if v != "":
 			show_main_screen("Sounds")
-			%Sounds.choose_filter(which, v)
+			%Sounds.choose_filter(which, v, true)   # both test flags together
 	Global.sound_filter_requested.connect(func(which: String, v: String) -> void:
 		show_main_screen("Sounds")
 		%Sounds.choose_filter(which, v))

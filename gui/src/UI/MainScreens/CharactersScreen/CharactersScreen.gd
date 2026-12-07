@@ -445,9 +445,11 @@ In the scripts: " + ", ".join(also.slice(0, 12)) + (" and %d more" % (also.size(
 ## Shows a character by its base name ("Cultist"), or by a name the scripts give one ("Henry"); from other
 ## screens too.
 func show_character(name: String) -> void:
-	if not _loaded:
-		_current = name
-		_load()
+	filter_edit.text = ""   # a link from another screen: the list shows the character whatever was searched
+	if not _loaded or _chars.is_empty():
+		_current = name   # shown when the list is read (_on_index), also when it is being read now
+		if not _loaded:
+			_load()
 		return
 	if not _chars.has(name):
 		for n: String in _chars:
