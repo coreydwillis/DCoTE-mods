@@ -310,6 +310,15 @@ func _layout_check() -> void:
 	show_main_screen(cur)
 
 func _cmdline_actions() -> void:
+	var picker := Global.cmd_arg("sound-picker")   # testing: --sound-picker=<level> (or 1: any level) opens Choose a Sound
+	if picker != "":
+		get_tree().create_timer(4.0).timeout.connect(func() -> void:
+			preload("res://src/Classes/SoundPicker.gd").pick(self, func(_r: String) -> void: pass, "", "" if picker == "1" else picker)
+			if Global.cmd_arg("screenshot") != "":   # its own picture: a dialog is a window of its own
+				await get_tree().create_timer(5.0).timeout
+				for w in find_children("*", "ConfirmationDialog", true, false):
+					if w.visible and (w as Window).title == "Choose a Sound":
+						(w as Window).get_texture().get_image().save_png(Global.cmd_arg("screenshot").get_basename() + "_picker.png"))
 	var open := Global.cmd_arg("open")
 	if open != "":
 		var i := open.rfind(":")

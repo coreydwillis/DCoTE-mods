@@ -148,6 +148,19 @@ scripts in groups (general toggles such as the debugger, AI debug info and pause
 552: a press and a release less than half a second apart). Which key sends them is not known yet. Set
 **AllowDebugMenu** to 1 on **Logic > Settings**, **Run**, and try the keys to find it.
 
+## Sound banks
+
+A level plays only the sound effects in its own sound bank and the common one. The exe loads
+`Pc Sound\XACT\<LEVEL>\<LEVEL>.xap` and `Pc Sound\XACT\COMMON\CommonSounds.xap` (its strings name both, and it
+reports "Bank was not found" otherwise). In 01_HOUSE every `D_PlaySoundPositional` of the game plays a sound of the
+01_HOUSE bank. A Studio-added sound from the 03_STREETS_TWO bank played there in silence.
+
+The `.xap` files are XACT project text: a **Wave Bank** with one **Entry** per wave (name, file, format, length) and a
+**Sound Bank** with a **Sound** and a **Cue** per wave. Playing any sound in any level would mean adding those three
+blocks, copied from the bank that has the sound, to the level's `.xap` on install, with a backup, and a mod pack
+carrying the edit as a list of sounds to add. Whether the PC engine reads the `.xap` text at run time or only its
+name needs an in-game test: add one known sound to a copy of 01_HOUSE.xap and play it.
+
 ## Copying room parts
 
 Props are copied by adding a `DYNL` record that draws the same shapes elsewhere. Room parts are shapes of a room in

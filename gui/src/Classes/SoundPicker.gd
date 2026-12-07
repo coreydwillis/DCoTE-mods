@@ -1,31 +1,77 @@
 ## A searchable list of the game's sounds to choose one from: used by the Scripts screen (the sound a call plays)
-## and the Levels screen (a new positional sound). Type to filter by file name, description or speaker; double-click
-## or press Choose. Play tries a sound first. Made in code: SoundPicker.pick(parent, on_pick, start).
+## and the Levels screen (a new positional sound). Type to filter by file name, description, speaker, the scripts
+## that play it or its sound banks; the matching text is highlighted, and a match the short description leaves out
+## is shown after it. Double-click or press Choose. Play tries a sound first.
+## Made in code: SoundPicker.pick(parent, on_pick, start, level).
+##
+## A level plays only the sounds in its own XACT sound bank (Pc Sound\XACT\<level>\<level>.xap) and the common one:
+## the game loads those as the level starts, and a sound from another level's bank is silent. Given a level, the
+## list shows those sounds only, unless All Sounds is ticked.
 extends ConfirmationDialog
 
+const SoundColumns := preload("res://src/Classes/SoundColumns.gd")
 const SOUND_ICON := preload("res://assets/graphics/icons/godot/AudioStreamOggVorbis.svg")
 const CATEGORIES := ["SFX", "Voice", "Music"]
+const NOT_HERE := "the game only plays the sounds of the level's own sound bank (%s) and the common bank, and this sound is in neither. Choose one the sound list shows for this level."
+const MAX_ROWS := 3000
 
 var on_pick := Callable()   # (rel under Pc Sound) -> void
+var level := ""             # the level a sound is chosen for (Levels > Add), or "" for any
 var _filter: LineEdit
 var _category: OptionButton
+var _all_sounds: CheckBox
 var _list: Tree
 var _count: Label
 var _all: PackedStringArray = []
+var _needle := ""
 
 
-## Opens the picker over parent. start: the sound chosen now (Pc Sound path), shown selected.
-static func pick(parent: Node, picked: Callable, start := "") -> void:
+## Opens the picker over parent. start: the sound chosen now (Pc Sound path), shown selected. level: only the
+## sounds that level can play (with an All Sounds box to show the rest).
+static func pick(parent: Node, picked: Callable, start := "", for_level := "") -> void:
 	var d := new()
 	d.on_pick = picked
+	d.level = for_level
 	parent.add_child(d)
 	d._open(start)
+
+
+## The sound bank the game loads for a level: the bank whose name the level's starts with, longest first
+## (03_STREETS_TWO_PT1 -> 03_STREETS_TWO). "" when none is known.
+static func level_bank(lv: String) -> String:
+	var name := lv.to_upper()
+	var best := ""
+	for b: String in _bank_names():
+		if (name == b or name.begins_with(b + "_")) and b.length() > best.length():
+			best = b
+	return best
+
+
+## Whether the game can play this sound in the level: it is in the level's bank or the common one. True when it
+## can't be told (no level, no bank known, the sound descriptions not read yet).
+static func plays_in(rel: String, lv: String) -> bool:
+	return lv == "" or _in_bank(rel, level_bank(lv))
+
+
+## bank: the level's sound bank, from level_bank ("" when not known: then any sound).
+static func _in_bank(rel: String, bank: String) -> bool:
+	if bank == "" or rel == "" or not rel.begins_with("SFX/") or Global.sound_info.is_empty():
+		return true   # voices and music are not checked
+	var banks: Array = Global.sound_info.get(rel, {}).get("banks", [])
+	return bank in banks or "COMMON" in banks
+
+
+static func _bank_names() -> Array:
+	var seen := {}
+	for rel: String in Global.sound_info:
+		for b in Global.sound_info[rel].get("banks", []):
+			seen[String(b)] = true
+	return seen.keys()
 
 
 func _init() -> void:
 	title = "Choose a Sound"
 	ok_button_text = "Choose"
-	min_size = Vector2i(720, 520)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 6)
 	var row := HBoxContainer.new()
@@ -35,11 +81,16 @@ func _init() -> void:
 	_category.item_selected.connect(func(_i: int) -> void: _scan_all())
 	row.add_child(_category)
 	_filter = LineEdit.new()
-	_filter.placeholder_text = "Filter by name, description or speaker"
+	_filter.placeholder_text = "Filter by name, description, speaker, script or sound bank"
 	_filter.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_filter.clear_button_enabled = true
 	_filter.text_changed.connect(func(_t: String) -> void: _fill())
 	row.add_child(_filter)
+	_all_sounds = CheckBox.new()
+	_all_sounds.text = "All Sounds"
+	_all_sounds.visible = false
+	_all_sounds.toggled.connect(func(_on: bool) -> void: _fill())
+	row.add_child(_all_sounds)
 	var play := Button.new()
 	play.text = "Play"
 	play.icon = preload("res://assets/graphics/icons/godot/Play.svg")
@@ -50,14 +101,9 @@ func _init() -> void:
 	row.add_child(play)
 	box.add_child(row)
 	_list = Tree.new()
-	_list.columns = 2
 	_list.hide_root = true
 	_list.column_titles_visible = true
-	_list.set_column_title(0, "Sound")
-	_list.set_column_title(1, "Description")
-	_list.set_column_expand_ratio(0, 1)
-	_list.set_column_expand_ratio(1, 3)
-	_list.set_column_clip_content(1, true)
+	_list.custom_minimum_size.y = 360
 	_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_list.item_activated.connect(func() -> void: _choose())
 	box.add_child(_list)
@@ -66,6 +112,8 @@ func _init() -> void:
 	box.add_child(_count)
 	add_child(box)
 	confirmed.connect(_choose)
+	# the descriptions and sound banks may still be being read when it opens: filled again once they are
+	Global.sound_info_changed.connect(_refill)
 	canceled.connect(queue_free)
 	close_requested.connect(queue_free)
 
@@ -73,9 +121,21 @@ func _init() -> void:
 func _open(start: String) -> void:
 	var cat := CATEGORIES.find(start.get_slice("/", 0)) if start != "" else 0
 	_category.select(maxi(cat, 0))
+	var bank := level_bank(level) if level != "" else ""
+	if bank != "":
+		_all_sounds.tooltip_text = "Off: only the sounds %s can play (its sound bank, %s, and the common one). On: every sound; the others are dimmed, as the game won't play them here" % [level, bank]
+		_all_sounds.button_pressed = start != "" and not plays_in(start, level)
 	_scan_all(start)
-	popup_centered()
+	var scale := get_tree().root.content_scale_factor
+	content_scale_factor = scale
+	min_size = Vector2i(Vector2(900, 520) * scale)
+	var screen := Vector2(DisplayServer.screen_get_usable_rect(get_tree().root.current_screen).size) / scale
+	popup_centered(Vector2i(Vector2(minf(1500, screen.x * 0.92), minf(700, screen.y * 0.85)) * scale))
 	_filter.grab_focus.call_deferred()
+	if Global.cmd_arg("picker-filter") != "":   # testing: type into the filter (--picker-all=1: tick All Sounds)
+		_all_sounds.button_pressed = Global.cmd_arg("picker-all") != ""
+		_filter.text = Global.cmd_arg("picker-filter")
+		_fill()
 
 
 func _scan_all(start := "") -> void:
@@ -98,29 +158,75 @@ func _scan(root: String, rel: String) -> void:
 			_scan(root, rel + "/" + d)
 
 
+## Sound | Note | Played By | Levels, with Speaker and Text instead of Note for voice lines.
+func _set_columns(voice: bool) -> void:
+	var titles := ["Sound", "Speaker", "Text", "Played By", "Levels"] if voice else ["Sound", "Note", "Played By", "Levels"]
+	var ratios := [2, 2, 5, 4, 2] if voice else [2, 3, 5, 2]
+	_list.columns = titles.size()
+	for c in titles.size():
+		_list.set_column_title(c, titles[c])
+		_list.set_column_title_alignment(c, HORIZONTAL_ALIGNMENT_LEFT)
+		_list.set_column_expand_ratio(c, ratios[c])
+		_list.set_column_custom_minimum_width(c, (200 if voice else 130) if c == 0 else 80)
+		_list.set_column_clip_content(c, c > 0)
+
+
 func _fill(select := "") -> void:
+	var voice: bool = CATEGORIES[_category.selected] == "Voice"
+	_set_columns(voice)
 	_list.clear()
 	var root := _list.create_item()
-	var needle := _filter.text.strip_edges().to_lower()
+	_needle = _filter.text.strip_edges().to_lower()
+	var bank := level_bank(level) if level != "" else ""
+	_all_sounds.visible = bank != ""
+	var only_here := bank != "" and not _all_sounds.button_pressed
+	var needle_of := func() -> String: return _needle
 	var n := 0
+	var here := 0
 	for rel in _all:
-		var desc := Global.sound_description(rel)
-		var sp: String = Global.sound_info.get(rel, {}).get("speaker", "")
-		if needle != "" and not (rel.to_lower().contains(needle) or desc.to_lower().contains(needle) or sp.to_lower().contains(needle)):
+		var plays := _in_bank(rel, bank)
+		if only_here and not plays:
+			continue
+		here += 1
+		if not SoundColumns.matches(rel, _needle):
 			continue
 		n += 1
-		if n > 3000:
-			break   # the filter narrows it; thousands of rows are slow to build
+		if n > MAX_ROWS:
+			continue   # counted, not shown: thousands of rows are slow to build
+		var info: Dictionary = Global.sound_info.get(rel, {})
+		var played := SoundColumns.scripts(rel, _needle)
+		var lv := SoundColumns.levels(rel, _needle)
+		var cells := [rel.get_file() if voice else rel.substr(rel.find("/") + 1)]
+		if voice:
+			cells.append(String(info.get("speaker", "")))
+		cells.append(SoundColumns.note(rel))
+		cells.append(", ".join(played))
+		cells.append(", ".join(lv))
 		var it := _list.create_item(root)
-		it.set_text(0, rel.substr(rel.find("/") + 1))
 		it.set_icon(0, SOUND_ICON)
-		it.set_text(1, desc if sp == "" else "%s: %s" % [sp, desc])
-		it.set_tooltip_text(1, it.get_text(1))
+		for c in cells.size():
+			if c > 0:
+				SoundColumns.highlight(_list, it, c, needle_of)
+			it.set_text(c, cells[c])
+			it.set_tooltip_text(c, cells[c])
+			if not plays:
+				it.set_custom_color(c, Color(1, 1, 1, 0.4))
+		it.set_tooltip_text(0, "Pc Sound/" + rel)
+		it.set_tooltip_text(cells.size() - 2, "Played by %d script(s):\n%s" % [played.size(), "\n".join(played)] if not played.is_empty() else "No script plays it by name (the game engine may)")
+		if not plays:
+			it.set_tooltip_text(cells.size() - 1, "Silent in %s: %s" % [level, NOT_HERE % bank])
 		it.set_metadata(0, rel)
 		if rel == select:
 			it.select(0)
 			_list.scroll_to_item.call_deferred(it)
-	_count.text = "%d of %d sounds%s" % [mini(n, 3000), _all.size(), " (type to narrow it down)" if n > 3000 else ""]
+	var of := " that %s can play" % level if only_here else ""
+	_count.text = "%d of %d sounds%s%s" % [mini(n, MAX_ROWS), here if only_here else _all.size(), of,
+		" (type to narrow it down)" if n > MAX_ROWS else ""]
+
+
+func _refill() -> void:
+	var it := _list.get_selected()
+	_fill(String(it.get_metadata(0)) if it else "")
 
 
 func _choose() -> void:

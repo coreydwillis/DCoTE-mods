@@ -14,6 +14,7 @@ const LevelMade := preload("res://src/UI/MainScreens/LevelViewer/LevelMade.gd")
 const LevelObjectPicker := preload("res://src/UI/MainScreens/LevelViewer/LevelObjectPicker.gd")
 const Gizmo := preload("res://src/UI/MainScreens/LevelViewer/Gizmo.gd")
 const ScriptRefs := preload("res://src/UI/MainScreens/LevelViewer/ScriptRefs.gd")
+const SoundPickerScript := preload("res://src/Classes/SoundPicker.gd")
 const CHANGED_COLOR := Color("ffd07b")
 const TOOLS := [
 	[Gizmo.Mode.SELECT, "res://assets/graphics/icons/ToolSelect.svg", "Select (Q): click a prop to pick it"],
@@ -1250,7 +1251,14 @@ func _added_section(node: Node3D, g: Dictionary) -> Dictionary:
 			rows.append(["Player within (m)", String(s.get("range", "0")), "It happens when the player comes this close (0: at once)", func(t: String) -> void:
 				if t.strip_edges().is_valid_float():
 					set_s.call("range", ScriptMarkers._num(clampf(float(t), 0, 100)))])
-	return {"name": "Added by You", "text": "Made with Add. A change here writes its scripts again (they stay where they are; the marker keeps its place).", "rows": rows, "buttons": buttons}
+	var text := "Made with Add. A change here writes its scripts again (they stay where they are; the marker keeps its place)."
+	if String(s.get("kind", "")) == "sound":
+		buttons.push_front(["Choose Another Sound...", func() -> void:
+			SoundPickerScript.pick(self, func(rel: String) -> void: set_s.call("sound", rel), String(s.get("sound", "")), level),
+			"Pick the sound it plays: the list shows the sounds this level can play"])
+		if not SoundPickerScript.plays_in(String(s.get("sound", "")), level):
+			text = "SILENT IN THIS LEVEL. " + (SoundPickerScript.NOT_HERE % SoundPickerScript.level_bank(level)) + "\n\n" + text
+	return {"name": "Added by You", "text": text, "rows": rows, "buttons": buttons}
 
 
 func _change_added(g: Dictionary, s: Dictionary) -> void:
