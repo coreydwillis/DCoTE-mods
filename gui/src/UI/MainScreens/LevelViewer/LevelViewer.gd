@@ -18,6 +18,7 @@ const ScriptRefs := preload("res://src/UI/MainScreens/LevelViewer/ScriptRefs.gd"
 const SoundPickerScript := preload("res://src/Classes/SoundPicker.gd")
 const TextureInfo := preload("res://src/Classes/TextureInfo.gd")
 const LoreDb := preload("res://src/Classes/LoreDb.gd")
+const LoreData := preload("res://src/Classes/LoreData.gd")
 const CHANGED_COLOR := Color("ffd07b")
 const TOOLS := [
 	[Gizmo.Mode.SELECT, "res://assets/graphics/icons/ToolSelect.svg", "Select (Q): click a prop to pick it"],
@@ -2994,7 +2995,7 @@ func _inspect_prop(id: String) -> void:
 				["Textures of the Level Geometry", func() -> void:
 					Global.main_screen_requested.emit("Textures")
 					get_tree().call_group("textures_screen", "show_file", "Backgrounds\\%s\\NifExport.pc.naf" % lv, 0, ""),
-					"The textures of this level's rooms"]]}]}, self)
+					"The textures of this level's rooms"]]}] + _carving_sections(lv, id)}, self)
 		return
 	rows.append_array(editor.name_rows(id))
 	var links := []
@@ -3046,6 +3047,31 @@ func _story_sections(lv: String, object: String) -> Array:
 		"text": "From its textures: the project's notes and the writing Windows' text recognition read on them."}]
 
 
+## The idols and carvings a room holds (LoreData.STATUES), and the Lore pages that show them turning.
+func _carving_sections(lv: String, id: String) -> Array:
+	var n := id.trim_prefix("R").get_slice(".", 0)
+	if not n.is_valid_int():
+		return []
+	var rows := []
+	var buttons := []
+	var seen := {}
+	for x: Array in LoreDb.statues_in_room(lv, int(n)):
+		var s: Dictionary = x[0]
+		rows.append(["Carving", String(s["title"]), String(s["caption"])])
+		for l: String in x[1]:
+			var e := LoreDb.get_entry(l)
+			if e.is_empty() or seen.has(l):
+				continue
+			seen[l] = true
+			buttons.append(["Lore: %s" % e["title"], func() -> void:
+				Global.main_screen_requested.emit("Lore")
+				get_tree().call_group("lore_screen", "open", l), String(e.get("summary", ""))])
+	if rows.is_empty():
+		return []
+	return [{"name": "Carvings Here", "rows": rows, "buttons": buttons,
+		"text": "This room holds carvings the Lore screen shows turning beside the pages they depict."}]
+
+
 ## The level's Lore page, and the pages its signs, papers and symbols belong to.
 func _level_story() -> Array:
 	if not TextureInfo.is_ready():
@@ -3058,6 +3084,11 @@ func _level_story() -> Array:
 		for l: String in TextureInfo.lore_of(t[0], t[1]):
 			if not ids.has(l):
 				ids.append(l)
+	for sid: String in LoreData.STATUES:   # the pages of the idols and carvings that stand here
+		if String(LoreData.STATUES[sid]["level"]).to_lower() == level.to_lower():
+			for e: Dictionary in LoreDb.entries():
+				if (e.get("statues", []) as Array).has(sid) and not ids.has(e["id"]):
+					ids.append(e["id"])
 	var buttons := []
 	for l: String in ids.slice(0, 16):
 		var e := LoreDb.get_entry(l)

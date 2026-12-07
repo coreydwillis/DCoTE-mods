@@ -12,14 +12,21 @@ creatures, places, events or levels. Pages marked **(stub)** have little written
 
 Underlined words open another page. **Back** and **Forward** (Alt+Left and Alt+Right) go through the pages you read.
 
-**Newspaper**, on the bar, prints each page as a Massachusetts newspaper of the 1920s: a masthead, a headline, the
-summary under it, and a long story in two columns when the page is wide enough. Turn it off for the Studio's own
-look, where links are blue. The choice is kept for next time.
+**Newspaper**, on the bar, prints each page as the *Arkham Advertiser*, the paper named on a clipping in the game: a
+masthead, a headline, the summary under it, and a long story in two columns when the page is wide enough. A short
+story is set in one narrower column, and a one-line paragraph is not stretched across it. Turn it off for the Studio's
+own look, where links are blue. The choice is kept for next time.
+
+**Quotes.** A character who speaks in the game is quoted near the end of the page, as a paper of the day would
+report it, for example *Miss Lawrence is quoted as saying*. The words are read from your copy of the game's voice
+lines, so they show once the Sounds screen has indexed the speech. **Spoken lines on the Sounds screen**, under
+**In the game**, lists all of that character's lines there.
 
 **Pictures.** A character's page shows the character's model beside the story, as a mug shot against a height chart.
 **Turning Portrait** shows it turning slowly in a photographer's studio instead. Pages of the Order's gods, its
 hall and the refinery show the idols and carvings that stand in those levels, turning in the studio, with **<** and
-**>** to go between them. Pages with posters, newspaper
+**>** to go between them. When the story names a poster, a paper or a report the game shows, the picture is set into
+the story after that paragraph, with a caption, as a newspaper would print it. Pages with more posters, newspaper
 cuttings or signs print up to six of them under **As Pictured** (**Pictures** in the Studio's look), each captioned
 with its level and texture number. Click one to open it on the Textures screen. **Also on textures** lists the rest. Pictures and models are made from your copy of the game the first time a page needs them.
 
@@ -30,6 +37,7 @@ with its level and texture number. Click one to open it on the Textures screen. 
 | **on the Characters screen** | **Lore > Characters** on that character |
 | **in the Levels screen** | The level file in **World > Levels** |
 | **Lines of the game's text that name it** | **Media > Text**, searching your copy of the game's text for the name |
+| **Spoken lines on the Sounds screen** | **Media > Sounds**, filtered to that character's voice lines |
 
 **On textures** lists the signs, papers, posters and symbols in the game that belong to the page. Each opens the
 texture on the Textures screen. The list comes from the project's notes on textures and from the writing read on them
@@ -44,12 +52,14 @@ has a page, its Inspector shows who they are and **Read in the Wiki**.
 
 ## Elsewhere in the Studio
 
-- **Levels.** A level's Inspector has a **Story** section: the level's page, and the pages its signs and papers
-  belong to. A prop the game gives no name is named from its textures' notes, and its **What It Shows** section lists
+- **Levels.** A level's Inspector has a **Story** section: the level's page, and the pages its signs, papers and
+  carvings belong to. A room with an idol or carving has a **Carvings Here** section that names each one and links
+  the pages that show it. A prop the game gives no name is named from its textures' notes, and its **What It Shows** section lists
   their writing and Lore pages.
 - **Scripts.** A script's Inspector has a **Lore** section: its level's page, its characters' pages, and pages whose
   names its strings have. The bar under the code adds **Wiki** links for names on the caret's line.
-- **Textures.** Each texture's Lore pages are in its Inspector and in the **About** column of **Details**.
+- **Textures.** Each texture's Lore pages are in its Inspector and in the **About** column of **Details**. A scenery
+  texture an idol is carved in is named after the idol, and its Inspector says which room it stands in.
 
 ## Adding to it
 
@@ -63,6 +73,10 @@ The wiki lives in `gui/src/Classes/LoreData.gd`, one entry per page. Each entry 
 character on the Characters screen; `levels` lists level files. `words` lists fragments that tie the page to writing
 on textures, such as a surname on a gravestone. `statues` lists ids from `STATUES` at the top of the file; each
 names a level, a room number, a texture and a caption, and `part` picks one of two figures that share a texture.
+`quote` names a voice file (`Voice/<folder>/<id>.ogg`) to quote; without it, a line is picked from those spoken by
+the page's `character` or `speakers` (the speaker names in the game's scripts). `styled` is how the paper names the
+person, such as Miss Lawrence. In `TextureNotes.gd`, a note's `phrases` are the words in a story that set that
+picture into it.
 Types are character, group, creature, place, event, symbol and level.
 
 `LoreDb` indexes the entries, so other screens can put names to what they show: `LoreDb.find(name)`,
