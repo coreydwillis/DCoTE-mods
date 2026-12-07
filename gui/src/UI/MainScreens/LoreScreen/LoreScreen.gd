@@ -121,6 +121,7 @@ func _ready() -> void:
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	note.tooltip_text = "Written for the Studio in its own words: no game text is copied here. The game's own lines are a link away (In the game)"
 	note.clip_text = true
+	note.resized.connect(_fit_note)
 	bar.add_child(note)
 	page = RichTextLabel.new()
 	page.bbcode_enabled = true
@@ -205,6 +206,7 @@ func _apply_look() -> void:
 		page.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
 		page.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 		note.text = "Underlined words are links"
+		_fit_note()
 	else:
 		paper.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 		for c in ["default_color", "selection_color"]:
@@ -217,7 +219,14 @@ func _apply_look() -> void:
 		page.remove_theme_stylebox_override("normal")
 		page.remove_theme_stylebox_override("focus")
 		note.text = "Blue words are links"
+		_fit_note()
 	portrait.set_newspaper(on)
+
+
+## The hint in the bar shows only when it fits whole (cut short, the right-aligned words lost their beginning).
+func _fit_note() -> void:
+	var width := note.get_theme_font(&"font").get_string_size(note.text, HORIZONTAL_ALIGNMENT_LEFT, -1, note.get_theme_font_size(&"font_size")).x
+	note.self_modulate.a = 1.0 if note.size.x >= width else 0.0
 
 
 ## Reads the texture scan (making it only when asked, or checking it when there is one), then shows the page again.
@@ -314,6 +323,7 @@ func _show(e: Dictionary) -> void:
 		game.append("[url=char:%s]%s on the Characters screen[/url]" % [e["character"], e["character"]])
 	for l: String in e.get("levels", []):
 		game.append("[url=level:%s]%s in the Levels screen[/url]" % [l, l])
+	game.append_array(_cast_lines(e))
 	game.append("[url=text:%s]Lines of the game's text that name %s[/url]" % [_text_words(e).uri_encode(), _text_words(e)])
 	var spoken := _spoken_lines(e)
 	if not spoken.is_empty():
@@ -356,6 +366,69 @@ func _show(e: Dictionary) -> void:
 		var f := FileAccess.open(Global.cmd_arg("lore-dump"), FileAccess.WRITE)
 		if f:
 			f.store_string(b)
+
+
+## Who is where, from the models of every level in your copy of the game (LorePortrait._models): on a level's page
+## the people and creatures in it, on a page with a character the level pages it is seen in. Names with a page of
+## their own link to it, the rest to the Characters screen. Until the list is read, nothing; the page is shown again
+## when it is.
+func _cast_lines(e: Dictionary) -> PackedStringArray:
+	var out := PackedStringArray()
+	if not Global.is_game_valid():
+		return out
+	if not LorePortrait._listed:
+		var id := String(e["id"])
+		LorePortrait._list_models(func() -> void:
+			if is_inside_tree() and _current == id and not _edition() and LorePortrait._listed:
+				var sb := page.get_v_scroll_bar()
+				var at := sb.value
+				_show(LoreDb.get_entry(id))
+				await get_tree().process_frame
+				sb.value = at)
+		return out
+	var at_level := func(archive: String, levels: Array) -> bool:
+		return levels.any(func(l: String) -> bool: return archive.nocasecmp_to(l) == 0)
+	if String(e["type"]) == "level":
+		var levels: Array = e.get("levels", [])
+		var names := {}   # shown name -> link
+		for base: String in LorePortrait._models:
+			for v: Array in LorePortrait._models[base]:
+				if not at_level.call(String(v[0]), levels):
+					continue
+				var name := LorePortrait._base_name(String(v[2]))
+				var page_of := LoreDb.for_character(name)
+				if not page_of.is_empty() and page_of["id"] != e["id"]:
+					names[String(page_of["title"])] = "[url=lore:%s]%s[/url]" % [page_of["id"], page_of["title"]]
+				elif not names.has(name):
+					names[name] = "[url=char:%s]%s[/url]" % [name, name]
+				break
+		if not names.is_empty():
+			var keys := names.keys()
+			keys.sort()
+			out.append("Persons appearing: " + ", ".join(keys.map(func(k: String) -> String: return names[k])))
+	else:
+		var who := {}   # model names of this page: its character and any alias the game lists
+		for n: String in [String(e.get("character", ""))] + Array(e.get("aliases", [])):
+			if n != "" and LorePortrait._models.has(n.to_lower()) and LoreDb.for_character(n).get("id", "") == e["id"]:
+				who[n.to_lower()] = true
+		var seen := {}   # level page id -> its first place in the game, for the order
+		for base: String in who:
+			for v: Array in LorePortrait._models[base]:
+				var lv := LoreDb.for_level(String(v[0]))
+				if not lv.is_empty() and lv["id"] != e["id"]:
+					seen[lv["id"]] = mini(int(seen.get(lv["id"], 1 << 30)), _level_order(String(v[0])))
+		if not seen.is_empty():
+			var ids := seen.keys()
+			ids.sort_custom(func(a: String, b: String) -> bool: return seen[a] < seen[b])
+			out.append("Seen in: " + ", ".join(ids.map(func(i: String) -> String:
+				return "[url=lore:%s]%s[/url]" % [i, LoreDb.get_entry(i)["title"]])))
+	return out
+
+
+## A level file's place in the story, for ordering: its chapter number, the side levels last.
+static func _level_order(archive: String) -> int:
+	var n := archive.get_slice("_", 0)
+	return int(n) * 10 + int(archive.right(1)) if n.is_valid_int() else 1000
 
 
 ## One article: its headline and summary, the story (in two columns when long and the page is wide, with the
