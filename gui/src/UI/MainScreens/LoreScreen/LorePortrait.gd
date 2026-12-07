@@ -1,10 +1,12 @@
-## A character's picture for a Lore page, from its model in your copy of the game: a police mug shot (from the front,
-## head and shoulders, against a height chart) or a portrait turning slowly in a photographer's studio. In the Lore
-## page's newspaper look it is printed in sepia. It also shows the idols and carvings of a page (LoreData.STATUES),
-## cut from their room in the level, turning in the studio.
+## A character's picture for a Lore page, from its model in your copy of the game, posed (dcotemod model export
+## --pose) and lit by one strong lamp. Its style comes from the page (LoreDb.portrait_style): a police mug shot (from
+## the front, head and shoulders, against a height chart) for those jailed and the villains; a photographer's
+## portrait against a plain backdrop for other people; a dark and misty backdrop for gods and things of myth. Each can
+## also turn slowly instead. In the Lore page's newspaper look it is printed in sepia. It also shows the idols and
+## carvings of a page (LoreData.STATUES), cut from their room in the level, turning against the dark backdrop.
 extends VBoxContainer
 
-const CACHE_VERSION := "v9"   # the Models screen's (ModelsScreen.CACHE_VERSION): the same converted files
+const CACHE_VERSION := "v10"   # the Models screen's (ModelsScreen.CACHE_VERSION): the same converted files
 const INCH := 0.0254
 ## The game's people are drawn a little over life size: the chart reads a model's height times this, so the man you
 ## play stands about six feet in his hat.
@@ -15,7 +17,12 @@ static var _listed := false
 static var _listing := false
 static var _waiting: Array[Callable] = []
 
-var mug := true                 # the mug shot; false: the studio portrait, turning
+var mug := true                 # the still picture (a mug shot in that style); false: turning
+var style := "studio"           # mugshot, studio or mystery (LoreDb.portrait_style)
+var pose := "attention"         # the pose the model is exported in (CharacterPoses in dcotemod)
+var _lamp: OmniLight3D          # the one strong light, placed for the style
+var _env: Environment
+const POSE_CACHE := "p3"        # bump when the poses change, so the posed models are made again
 var newspaper := true           # sepia, on the page's paper
 var _frame: Control             # draws the backdrop: the height chart or the studio's grey
 var _vpc: SubViewportContainer
@@ -59,6 +66,18 @@ func _init() -> void:
 	_vp.add_child(_turn)
 	_cam = Camera3D.new()
 	_vp.add_child(_cam)
+	var env := Environment.new()
+	_env = env
+	env.background_mode = Environment.BG_CLEAR_COLOR
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color.WHITE
+	env.ambient_light_energy = 0.45
+	var we := WorldEnvironment.new()
+	we.environment = env
+	_vp.add_child(we)
+	_lamp = OmniLight3D.new()
+	_lamp.shadow_enabled = true
+	_vp.add_child(_lamp)
 	_placard = Label.new()
 	_placard.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_placard.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
@@ -83,7 +102,7 @@ func _init() -> void:
 	_mode = Button.new()
 	_mode.toggle_mode = true
 	_mode.text = "Turning Portrait"
-	_mode.tooltip_text = "Show the character turning slowly, as in a photographer's studio, instead of the mug shot"
+	_mode.tooltip_text = "Show the character turning slowly instead of the still picture"
 	_mode.toggled.connect(func(on: bool) -> void:
 		mug = not on
 		Global.set_kept("lore", "portrait_turning", on)
@@ -110,19 +129,26 @@ func _init() -> void:
 	add_child(_picker)
 
 
-## The mug shot is for characters; statues always turn.
-func _mugshot() -> bool:
+## The still picture is for characters; statues always turn.
+func _still() -> bool:
 	return mug and _statues.is_empty()
 
 
+func _mugshot() -> bool:
+	return _still() and style == "mugshot"
+
+
 func _process(delta: float) -> void:
-	if _shown and not _mugshot() and is_visible_in_tree():
+	if _shown and not _still() and is_visible_in_tree():
 		_turn.rotate_y(delta * 0.45)
 
 
-## Shows a character by its name on the Characters screen, preferring a model of one of the levels given.
-func show_character(name: String, levels: Array = []) -> void:
+## Shows a character by its name on the Characters screen, preferring a model of one of the levels given, in a
+## style (mugshot, studio, mystery) and a pose (attention, clasped, behind, akimbo).
+func show_character(name: String, levels: Array = [], a_style := "studio", a_pose := "attention") -> void:
 	_name = name
+	style = a_style
+	pose = a_pose if Global.cmd_arg("lore-pose") == "" else Global.cmd_arg("lore-pose")   # --lore-pose=<name> (testing)
 	_statues = []
 	_middle = -1.0
 	_across = 0.0
@@ -151,6 +177,7 @@ func show_character(name: String, levels: Array = []) -> void:
 func show_statues(key: String, list: Array) -> void:
 	_name = key
 	_statues = list
+	style = "mystery"
 	_mode.visible = false
 	_picker.visible = list.size() > 1
 	_show_statue(int(Global.cmd_arg("lore-statue")) if Global.cmd_arg("lore-statue") != "" else 0)   # --lore-statue=<n> (testing)
@@ -267,6 +294,37 @@ func _show_carving(path: String, texture: int, part := -1) -> void:
 	_place_camera()
 
 
+## The exported models carry no normals, which the lamp needs: smooth ones, made from the triangles. Vertices at the
+## same place (split at a texture seam) share theirs, so no seam shows.
+static func _with_normals(mesh: Mesh) -> Mesh:
+	var out := ArrayMesh.new()
+	for s in mesh.get_surface_count():
+		var arrays := mesh.surface_get_arrays(s)
+		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var idx: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(verts.size()))
+		var sums := {}   # a position (rounded) -> the sum of its faces' normals
+		var keys := PackedStringArray()
+		keys.resize(verts.size())
+		for v in verts.size():
+			keys[v] = "%.3f,%.3f,%.3f" % [verts[v].x, verts[v].y, verts[v].z]
+		for t in range(0, idx.size() - 2, 3):
+			var a := verts[idx[t]]
+			var n := (verts[idx[t + 2]] - a).cross(verts[idx[t + 1]] - a)   # Godot's front faces wind clockwise
+			for k in 3:
+				var key := keys[idx[t + k]]
+				sums[key] = sums.get(key, Vector3.ZERO) + n
+		var normals := PackedVector3Array()
+		normals.resize(verts.size())
+		for v in verts.size():
+			var n: Vector3 = sums.get(keys[v], Vector3.UP)
+			normals[v] = n.normalized() if n.length_squared() > 0.0 else Vector3.UP
+		arrays[Mesh.ARRAY_NORMAL] = normals
+		arrays[Mesh.ARRAY_TANGENT] = null
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		out.surface_set_material(s, mesh.surface_get_material(s))
+	return out
+
+
 static func _bounds(points: PackedVector3Array) -> AABB:
 	var box := AABB(points[0], Vector3.ZERO)
 	for p in points:
@@ -280,7 +338,7 @@ static func _carving_shader() -> Shader:
 	if _shader == null:
 		_shader = Shader.new()
 		_shader.code = """shader_type spatial;
-render_mode unshaded, cull_disabled;
+render_mode cull_disabled;
 uniform sampler2D tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform vec3 uv_scale = vec3(1.0);
 uniform vec3 uv_offset = vec3(0.0);
@@ -365,7 +423,7 @@ static func _base_name(label: String) -> String:
 
 
 func _load(archive: String, id: String) -> void:
-	var path := ProjectSettings.globalize_path("user://cache/models/%s/%s_%s.glb" % [CACHE_VERSION, archive, id])
+	var path := ProjectSettings.globalize_path("user://cache/lore/models/%s_%s/%s_%s_%s.glb" % [CACHE_VERSION, POSE_CACHE, archive, id, pose])
 	_want = path
 	if FileAccess.file_exists(path):
 		_show_file(path)
@@ -376,7 +434,7 @@ func _load(archive: String, id: String) -> void:
 		await Global.busy_changed
 	if _want != path:
 		return
-	Global.run(PackedStringArray(["model", "export", archive, id, "--out", path]) + Global.game_args(), func(code: int, _out: String) -> void:
+	Global.run(PackedStringArray(["model", "export", archive, id, "--out", path, "--pose", pose]) + Global.game_args(), func(code: int, _out: String) -> void:
 		if not is_instance_valid(self) or _want != path:
 			return
 		if code == 0 and FileAccess.file_exists(path):
@@ -403,13 +461,16 @@ func _show_file(path: String) -> void:
 	for mi: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
 		if mi.mesh == null:
 			continue
+		mi.mesh = _with_normals(mi.mesh)
 		var textured := false
 		for s in mi.mesh.get_surface_count():
 			var m := (mi.get_surface_override_material(s) if mi.get_surface_override_material(s) else mi.mesh.surface_get_material(s)) as BaseMaterial3D
 			if m == null:
 				continue
 			m = m.duplicate()
-			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+			m.roughness = 0.85
+			m.metallic_specular = 0.2
 			m.cull_mode = BaseMaterial3D.CULL_DISABLED
 			if m.albedo_texture == null:
 				m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -444,6 +505,7 @@ func _place_camera() -> void:
 	if _height <= 0.0:
 		_frame.queue_redraw()
 		return
+	_place_lamp()
 	if _mugshot():
 		_turn.rotation = Vector3.ZERO
 		_cam.projection = Camera3D.PROJECTION_ORTHOGONAL
@@ -453,6 +515,19 @@ func _place_camera() -> void:
 		_cam.rotation = Vector3.ZERO
 		_cam.near = 0.01
 		_cam.far = _height * 8.0
+	elif _still():
+		# a sitter's portrait: three-quarters to the camera, from the knees up, the hat inside the frame
+		_turn.rotation = Vector3(0, -0.4, 0)
+		_cam.projection = Camera3D.PROJECTION_PERSPECTIVE
+		_cam.fov = 28
+		_cam.keep_aspect = Camera3D.KEEP_HEIGHT
+		var shown := _height * 0.9
+		var d := shown * 0.5 / tan(deg_to_rad(14.0))
+		var look := _height * 0.56
+		_cam.position = Vector3(0, look + _height * 0.06, d)
+		_cam.look_at(Vector3(0, look, 0))
+		_cam.near = 0.01
+		_cam.far = d * 4.0
 	else:
 		_cam.projection = Camera3D.PROJECTION_PERSPECTIVE
 		_cam.fov = 32
@@ -470,6 +545,28 @@ func _place_camera() -> void:
 	_frame.queue_redraw()
 
 
+## One strong lamp: a flash beside the camera for a mug shot, a high key light to the side in the studio, and a low,
+## cold light from below for things of myth.
+func _place_lamp() -> void:
+	var h := maxf(_height, 0.1)
+	var big := maxf(h, _across)
+	_lamp.omni_range = big * 6.0
+	_lamp.omni_attenuation = 1.2
+	if _mugshot():
+		_lamp.position = Vector3(h * 0.3, h * 1.0, h * 1.2)
+		_lamp.light_color = Color(1.0, 0.98, 0.94)
+		_lamp.light_energy = 2.2
+	elif style == "mystery":
+		_lamp.position = Vector3(big * 0.55, h * 0.05, big * 0.7)
+		_lamp.light_color = Color(0.72, 0.9, 0.85)
+		_lamp.light_energy = 3.0
+	else:
+		_lamp.position = Vector3(-h * 0.7, h * 1.15, h * 0.75)
+		_lamp.light_color = Color(1.0, 0.9, 0.78)
+		_lamp.light_energy = 2.4
+	_env.ambient_light_energy = 0.22 if style == "mystery" else 0.42
+
+
 func _mug_span() -> float:
 	return _height * 0.46
 
@@ -480,6 +577,9 @@ func _mug_middle() -> float:
 
 func _draw_backdrop() -> void:
 	var r := Rect2(Vector2.ZERO, _frame.size)
+	if style == "mystery":
+		_draw_mystery(r)
+		return
 	if not _mugshot() or _height <= 0.0:
 		# a photographer's backdrop: dark at the edges, light behind the sitter
 		var top := Color("6f675c") if newspaper else Color("3b4048")
@@ -510,3 +610,25 @@ func _draw_backdrop() -> void:
 			var text := "%d' %d\"" % [inches / 12, inches % 12]
 			_frame.draw_string(font, Vector2(4, y - 3), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(ink, 0.8))
 			_frame.draw_string(font, Vector2(r.size.x - 40, y - 3), text, HORIZONTAL_ALIGNMENT_RIGHT, 36, 11, Color(ink, 0.8))
+
+
+## Gods and things of myth: a dark ground, a faint glow behind the figure and bands of mist low down.
+func _draw_mystery(r: Rect2) -> void:
+	var dark := Color("1c1712") if newspaper else Color("0b1013")
+	var glow := Color("8a7a60") if newspaper else Color("2f5a55")
+	var mist := Color("b5a689") if newspaper else Color("5f8a86")
+	_frame.draw_rect(r, dark)
+	var c := Vector2(r.size.x * 0.5, r.size.y * 0.45)
+	var reach := maxf(r.size.x, r.size.y) * 0.7
+	for k in range(14, 0, -1):
+		_frame.draw_circle(c, reach * k / 14.0, Color(glow, 0.05))
+	var seed := 7
+	for band in 6:
+		var y := r.size.y * (0.62 + band * 0.07)
+		var pts := PackedVector2Array()
+		var x := 0.0
+		while x <= r.size.x + 12.0:
+			seed = (seed * 1103515245 + 12345) & 0x7fffffff
+			pts.append(Vector2(x, y + sin(x * 0.03 + band * 1.7) * 6.0 + float(seed % 7) - 3.0))
+			x += 12.0
+		_frame.draw_polyline(pts, Color(mist, 0.08 + band * 0.02), 10.0 + band * 3.0, true)

@@ -175,6 +175,25 @@ static func ids_in_text(text: String) -> Array:
 	return out
 
 
+const POSES := ["clasped", "behind", "akimbo", "attention"]
+
+## How a page's picture is taken: "mugshot" (an entry's portrait field, for those jailed and the villains), "mystery"
+## for creatures and symbols, else "studio".
+static func portrait_style(e: Dictionary) -> String:
+	if e.has("portrait"):
+		return String(e["portrait"])
+	return "mystery" if String(e.get("type", "")) in ["creature", "symbol"] else "studio"
+
+
+## The pose for a page's picture: an entry's pose field, standing to attention for a mug shot, else one of POSES.
+static func portrait_pose(e: Dictionary) -> String:
+	if e.has("pose"):
+		return String(e["pose"])
+	if portrait_style(e) == "mugshot":
+		return "attention"
+	return POSES[posmod(hash(String(e.get("id", ""))), POSES.size())]
+
+
 ## The carvings (LoreData.STATUES) in a level's room, with the pages that show them: [[statue, [entry ids]], ...].
 static func statues_in_room(level: String, room: int) -> Array:
 	return _statues_where(func(s: Dictionary) -> bool:
@@ -237,4 +256,22 @@ static func for_script(folder: String, characters: Array, text: String) -> Array
 		if not seen.has(id):
 			out.append([id, "Named in it"])
 			seen[id] = true
+	return out
+
+
+## The Full Edition's pages (LoreData.EDITION): [[title, [entries]], ...]. Entries no page names go on the last.
+static func edition() -> Array:
+	_build()
+	var out := []
+	var placed := {}
+	for p: Array in LoreData.EDITION:
+		var list := []
+		for id: String in p[1]:
+			if _by_id.has(id) and not placed.has(id):
+				list.append(_by_id[id])
+				placed[id] = true
+		out.append([p[0], list])
+	for e: Dictionary in LoreData.ENTRIES:
+		if not placed.has(e["id"]):
+			out.back()[1].append(e)
 	return out

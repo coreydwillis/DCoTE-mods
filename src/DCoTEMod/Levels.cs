@@ -9,7 +9,8 @@
 //   dcotemod level names <LEVEL> [--all]                       the names of its doors, pickups and other dynamic objects
 //   dcotemod level uses <LEVEL>                                the spots the player can use (look at, press) and their scripts
 //   dcotemod model list [<LEVEL>]                              archives, or the objects and characters in one
-//   dcotemod model export <LEVEL> <n,cN|all> [--out F.glb] [--no-textures] [--scale S]   (cN: character N)
+//   dcotemod model export <LEVEL> <n,cN|all> [--out F.glb] [--no-textures] [--scale S] [--pose NAME]   (cN: character N;
+//                            --pose attention, clasped, behind or akimbo: characters posed for a picture)
 // The .glb files are for viewing on your own PC (DCoTE Mod Studio's Levels and Models screens, Blender, any glTF
 // viewer). They hold the game's geometry and textures, so they must not be shared or committed.
 using System;
@@ -241,6 +242,9 @@ namespace DCoTEMods
                     foreach (var kv in ObjectItems.Spread(o, ObjectItems.Groups(o))) offsets[kv.Key] = kv.Value;
                 if (offsets.Count > 0) ex.ShapeOffset = s => offsets.TryGetValue(s, out var v) ? v : Vector3.Zero;
             }
+            if (opts.Get("pose") is string pose)   // --pose NAME: characters posed for a picture (CharacterPoses)
+                foreach (var c in x.Characters.Where(c => chars == null || chars.Contains(c.Index)))
+                    CharacterPoses.Apply(c, pose, opts.Flag("bones"));
             ex.AddObjects(x, only);
             ex.AddCharacters(x, chars);
             Write(opts.Get("out") ?? $"{x.Name}_{which.Replace(',', '_')}.glb", ex.Finish(x.Name, "objects"), watch);

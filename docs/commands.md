@@ -220,7 +220,7 @@ point `U<n>`, a copy of a prop `C<n>-<k>` and a copy of an item `C<n>.<i>-<k>`. 
 |---|---|
 | `dcotemod model list [<archive>] [--all]` | Lists the object archives, or the objects in one. A character line ends with its class and variant. `common` is the shared archive |
 | `dcotemod model items <archive> [<n>]` | The items of an object that piles several things in one place (the weapons of `common`) |
-| `dcotemod model export <archive> <n,n\|all> [--out F] [--no-textures] [--scale S]` | Writes objects to a `.glb`. `<n>.<node>` exports one item; `--spread` lays the items side by side |
+| `dcotemod model export <archive> <n,n\|all> [--out F] [--no-textures] [--scale S] [--pose P]` | Writes objects to a `.glb`. `<n>.<node>` exports one item; `--spread` lays the items side by side; `--pose` stands characters in a pose (`attention`, `clasped`, `behind`, `akimbo`) instead of arms out |
 | `dcotemod model places <level> [--moved] [--rooms] [--pieces]` | Where each prop and item is, with its size and meshes |
 | `dcotemod model tree <level> <n>[.k]` | The nodes of a prop or item |
 | `dcotemod model moves [--json]` | Lists what is moved |
