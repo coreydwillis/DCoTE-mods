@@ -129,6 +129,13 @@ static func build(work: String, s: Dictionary, rels: Array, at: Vector3) -> Dict
 	var kind := String(s.get("kind", ""))
 	var main_rel: String = rels[0]
 	var main := PackedStringArray([HEADER % describe(s), settings_line(s), "Print(\"%s\");" % main_rel.get_file()])
+	# a level in parts (02_STREETS_ONE_PT1, _PT2, _PT3) runs the same main script for each part: a thing added in one
+	# part would also happen in the others, at this part's coordinates (off the map there, or a character whose body
+	# that part's archive lacks)
+	var part := String(s.get("part", ""))
+	if part != "":
+		main.append_array(["String szDcoteLevel;", "szDcoteLevel = D_GetCurrentLevel();",
+			"if (szDcoteLevel != \"%s\")" % part, "{", "    Exit();", "}"])
 	var delay := _f(s, "delay", 0.0)
 	if delay > 0.0:
 		main.append("Wait(%sF);" % ScriptMarkers._num(delay))
@@ -145,9 +152,25 @@ static func build(work: String, s: Dictionary, rels: Array, at: Vector3) -> Dict
 			var has_name := false
 			if like_rel != "" and FileAccess.file_exists(work.path_join(like_rel)):
 				start.append("// Set up like %s" % like_rel.get_file())
+				var idle := String(s.get("idle", "0")) == "1"
+				var behaviour_rx := RegEx.create_from_string("^\\s*(RunScript\\w*|SetEventResponse)\\s*\\(")
+				# a status a start script sets in several branches (Rebecca's ResourceID, per part of the level): the
+				# first only, as the lines are copied without their branches
+				var status_rx := RegEx.create_from_string("^SetStatus\\w*\\(\\s*Me\\s*,\\s*\"([^\"]+)\"")
+				var statuses := {}
 				for l in TextCodec.read_file(work.path_join(like_rel)).split("\n"):
 					if setup_rx.search(l):
 						var t := l.strip_edges()
+						var sm := status_rx.search(t)
+						if sm:
+							if statuses.has(sm.get_string(1).to_lower()):
+								continue
+							statuses[sm.get_string(1).to_lower()] = true
+						# idle: none of its behaviour scripts or event answers run on it; a stat preset
+						# (GENERAL/DefaultStatusSettings) is only numbers and stays
+						if idle and behaviour_rx.search(t) and not t.to_lower().contains("status"):
+							start.append("// idle, so left out: %s" % t.replace("//", "/ /"))
+							continue
 						var why := unsafe_reason(work, t, 0, {})
 						if why != "":
 							start.append("// left out: %s (%s)" % [t.replace("//", "/ /"), why])
@@ -331,6 +354,85 @@ static func insert_at(work: String, target: String, when: String) -> int:
 		while at > 0 and lines[at - 1].strip_edges() == "":
 			at -= 1
 	return at
+
+
+## The model each character of the level is added with: its start script (as scripts name it, lower case, with /)
+## -> "class/variant" (the variant as CreateModel takes it, from 0), from the AddCharacter and CreateModel lines.
+static func character_models(work: String, level: String) -> Dictionary:
+	var add_rx := RegEx.create_from_string("AddCharacter\\(\\s*\"[^\"]+\"\\s*,\\s*\"([^\"]+)\"\\s*,\\s*\"([^\"]+)\"\\s*\\)")
+	var cm_rx := RegEx.create_from_string("CreateModel\\(\\s*\"([^\"]+)\"\\s*,\\s*(\\d+)\\s*,\\s*(\\d+)\\s*\\)")
+	var texts := []
+	var models := {}
+	for rel: String in index(work, level).values():
+		var t := text_of(work, rel)
+		if t.contains("AddCharacter") or t.contains("CreateModel"):
+			texts.append(t)
+			for m in cm_rx.search_all(t):
+				models[m.get_string(1).to_lower()] = "%s/%s" % [m.get_string(2), m.get_string(3)]
+	var r := {}
+	for t: String in texts:
+		for m in add_rx.search_all(t):
+			var cv := String(models.get(m.get_string(1).to_lower(), ""))
+			if cv != "":
+				r[m.get_string(2).replace("\\", "/").to_lower()] = cv
+	return r
+
+
+## Every place the RunScript line goes in target, last first: [line index, indent]. For the level starting, the end
+## of its main script and also just before each Exit() that ends a branch after the level is set up (a
+## D_CloseLoadingScreen earlier in that branch): many main scripts end each of their states with Exit()
+## (02_STREETS_ONE on a first visit, 05, 06, 07, 09), and a line only at the end never ran there. Only one of them
+## runs each time, as Exit() ends the script. An Exit() before the loading screen closes is left alone: things
+## started that early reach characters not made yet.
+static func insert_points(work: String, target: String, when: String) -> Array:
+	var end := insert_at(work, target, when)
+	if when != "level":
+		return [[end, ""]]
+	var lines := text_of(work, target).split("\n")
+	var r := []
+	var set_up := [false]   # per open block: the loading screen closed earlier in it or a block around it
+	var last_exit := -1
+	for i in lines.size():
+		var t := lines[i].strip_edges()
+		if t == "" or t.begins_with("//"):
+			continue
+		last_exit = -1
+		if t == "{":
+			set_up.append(set_up[-1])
+			continue
+		if t == "}":
+			if set_up.size() > 1:
+				set_up.pop_back()
+			continue
+		if t.contains("D_CloseLoadingScreen"):
+			set_up[-1] = true
+		if t.begins_with("Exit()"):
+			if set_up.size() == 1:
+				last_exit = i
+			if set_up[-1]:
+				r.append([i, lines[i].substr(0, lines[i].length() - lines[i].strip_edges(true, false).length())])
+	if last_exit < 0:   # after a last top-level Exit(), the end is never reached (the line before it is there)
+		r.append([end, ""])
+	r.reverse()
+	return r
+
+
+## Puts line at every place insert_points gives, last first. [the first line number (1-based), error or ""].
+static func _insert_all(work: String, target: String, when: String, line: String) -> Array:
+	var points := insert_points(work, target, when)
+	for p: Array in points:
+		var e := _insert(work, target, int(p[0]), String(p[1]) + line)
+		if e != "":
+			return [0, e]
+	return [int(points[-1][0]) + 1, ""]
+
+
+## The part of a level in parts a thing is added to ("02_STREETS_ONE_PT1"), or "" for a level of one part.
+static func part_of(work: String, level: String) -> String:
+	var folder := level_folder(work, level)
+	if folder == "" or folder.get_file().to_lower() == level.to_lower():
+		return ""
+	return level.to_upper()
 
 
 ## What can start a thing added: [label, "level" | "script", rel]: the level starting (its main script), then each
@@ -542,7 +644,12 @@ static func add(work: String, level: String, s: Dictionary, at: Vector3) -> Dict
 		var rel := free_rel(work, dcote, b, taken)
 		taken[rel.to_lower()] = true
 		rels.append(rel)
-	if String(s.get("kind", "")) == "spawn" and not clone_source(work, String(s.get("like", ""))).is_empty():
+	var part := part_of(work, level)
+	if part != "":
+		s["part"] = part
+	else:
+		s.erase("part")
+	if is_full_copy(work, s):
 		return clone(work, level, s, at)
 	if String(s.get("kind", "")) == "spawn":
 		unique_names(work, level, folder, s, [])
@@ -556,12 +663,17 @@ static func add(work: String, level: String, s: Dictionary, at: Vector3) -> Dict
 		if e != "":
 			return {"error": e}
 	var target := String(s["target"])
-	var line := insert_at(work, target, String(s.get("when", "script")))
-	var e := _insert(work, target, line, run_line(s, rels[0]))
-	if e != "":
-		return {"error": "Adding the RunScript line: " + e, "made": rels}
+	var ins := _insert_all(work, target, String(s.get("when", "script")), run_line(s, rels[0]))
+	if ins[1] != "":
+		return {"error": "Adding the RunScript line: " + ins[1], "made": rels}
 	ScriptMarkers.clear_cache(level)
-	return {"made": rels, "target": target, "line": line + 1}
+	return {"made": rels, "target": target, "line": ins[0]}
+
+
+## Whether a spawn is made as a full copy of one of the level's numbered characters (all its scripts): not when idle.
+static func is_full_copy(work: String, s: Dictionary) -> bool:
+	return String(s.get("kind", "")) == "spawn" and String(s.get("idle", "0")) != "1" \
+		and not clone_source(work, String(s.get("like", ""))).is_empty()
 
 
 # ---- a full copy of one of the level's characters -------------------------------------------------------
@@ -702,6 +814,10 @@ static func clone(work: String, level: String, s: Dictionary, at: Vector3) -> Di
 	var cv := "cDcote" + safe(name, "Copy")
 	parts.append_array(["Character %s;" % cv, "%s = AddCharacter(\"%s\", \"%s\", \"%s\");" % [cv, name, model, script_name(entry)],
 		"ActivateCharacter(%s);" % cv])
+	var part := String(s.get("part", ""))
+	if part != "":
+		var sv := "szDcote" + safe(name, "Copy")
+		parts = ["String %s;" % sv, "%s = D_GetCurrentLevel();" % sv, "if (%s == \"%s\") {" % [sv, part]] + parts + ["}"]
 	var line := String(added["indent"]) + " ".join(parts) + "   // %s %s" % [describe(s), MARK]
 	var e := _insert(work, main_rel, int(added["line"]) + 1, line)
 	if e != "":
@@ -918,7 +1034,12 @@ static func remove(work: String, g: Dictionary) -> Array:
 ## RunScript line. Returns the errors.
 static func change(work: String, level: String, g: Dictionary, s: Dictionary) -> Array:
 	var old: Dictionary = g["settings"]
-	if String(old.get("clone", "")) == "1" or (String(s.get("kind", "")) == "spawn" and not clone_source(work, String(s.get("like", ""))).is_empty()):
+	var part := part_of(work, level)
+	if part != "":
+		s["part"] = part
+	else:
+		s.erase("part")
+	if String(old.get("clone", "")) == "1" or is_full_copy(work, s):
 		var errs := remove(work, g)
 		var at0: Vector3 = g["at"] if g["at"] != null else Vector3.ZERO
 		var r := add(work, level, s, at0)
@@ -938,22 +1059,15 @@ static func change(work: String, level: String, g: Dictionary, s: Dictionary) ->
 		var e := write(work, rel, texts[rel])
 		if e != "":
 			errors.append(e)
+	# the RunScript lines are taken out and put in again: one made before the lines went in before each Exit() as
+	# well gets them now
 	var line := run_line(s, rels[0])
-	if String(s.get("target", "")) != String(old.get("target", "")) or (g["starts"] as Array).is_empty():
-		var gone := {"starts": g["starts"], "files": [], "main": g["main"]}
-		errors.append_array(remove(work, gone))
-		var target := String(s.get("target", ""))
-		if target != "":
-			var e := _insert(work, target, insert_at(work, target, String(s.get("when", "script"))), line)
-			if e != "":
-				errors.append(e)
-	else:
-		for st: Array in g["starts"]:
-			if st[2] != line:
-				var se := _editor()
-				var e: String = se.replace_line(st[0], st[1], st[2], line) if se and se.has_method("replace_line") \
-					else ScriptRefs.replace_line_in_file(work.path_join(st[0]), st[1], st[2], line)
-				if e != "":
-					errors.append(e)
+	var gone := {"starts": g["starts"], "files": [], "main": g["main"]}
+	errors.append_array(remove(work, gone))
+	var target := String(s.get("target", ""))
+	if target != "":
+		var ins := _insert_all(work, target, String(s.get("when", "script")), line)
+		if ins[1] != "":
+			errors.append(ins[1])
 	ScriptMarkers.clear_cache(level)
 	return errors

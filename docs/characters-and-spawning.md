@@ -79,6 +79,19 @@ level's models, textures and animations are packed into its own `.xbd` files, wi
 The `08_boat` level ships a developer script in its `$debug` folder that spawns Deep Ones: a good model for spawning
 on demand.
 
+## Levels in parts
+
+Some levels are split into parts, each with its own archive: `02_STREETS_ONE_PT1`, `_PT2` and `_PT3`. The game
+loads one part at a time (`D_LoadSubLevel`), and each part runs the level's main script again from the top. The
+script tells them apart with `D_GetCurrentLevel()`. Each part's archive holds only the bodies used there: Ramona
+Waites is in `02_STREETS_ONE_PT2` only, while Rebecca Lawrence is in all three.
+
+## Characters from other levels
+
+`dcotemod model list --all` lists the bodies in every archive with their class and variant. A body in another
+level's archive can't be spawned yet. Copying one means moving its `CHAR` record, its textures and vertex buffers in
+the `.pc.xbd`, and its animations, which are not decoded yet (see [Research notes](research.md#animations)).
+
 ## Placement
 
 Positions are world coordinates, `MakePoint(x, y, z)`. To find a spot, use the Levels screen (the view's point is
