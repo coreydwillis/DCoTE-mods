@@ -289,11 +289,20 @@ func _show_shared() -> void:
 	_shared_redo.visible = ready
 	# found the game, nothing extracted: start now, once per game folder (a failed one waits for the button)
 	if visible and not ready and not st.is_empty() and _auto_tried != Global.game_dir() and Global.cmd_arg("no-auto-extract") == "":
-		if Global.is_busy():
-			return   # busy_changed shows this again when the other task is done
-		_auto_tried = Global.game_dir()
-		Workflow.make_shared(false)
-		_show_shared()
+		_auto_start.call_deferred()   # after startup has reopened the last project, if it does
+
+
+func _auto_start() -> void:
+	await get_tree().process_frame
+	if not visible or Global.making_shared or _auto_tried == Global.game_dir():   # visible: no project is open
+		return
+	if Global.is_busy():
+		return   # busy_changed shows this again when the other task is done
+	if bool(Global.shared_status().get("ready", true)):
+		return
+	_auto_tried = Global.game_dir()
+	Workflow.make_shared(false)
+	_show_shared()
 
 
 func _on_progress(done: int, total: int, label: String) -> void:

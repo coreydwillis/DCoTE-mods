@@ -133,6 +133,10 @@ the hook, so a fix to the hook comes with the Studio.
 | **Scripts** | Font size, indent, minimap, wrapping, closing brackets, visible whitespace, mistake checking, change marks |
 | **Media** | The default replacement texture size, playing a sound when picked |
 
+**Music player.** The status bar plays the game's own music in a random order, straight from the game folder. Use
+**Back** (the start of the track, or the track before), **Play/Pause**, **Stop** and **Next**. The music pauses
+while the game runs or a sound plays. Turn the player off in **Editor Settings > General**.
+
 **Interface scale.** The app follows Windows' display scaling. **Editor > Interface Scale** sets a fixed scale from
 75% to 300%, or **Auto**.
 
