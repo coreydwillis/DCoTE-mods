@@ -18,8 +18,8 @@ look, where links are blue. The choice is kept for next time.
 
 **Pictures.** A character's page shows the character's model beside the story, as a mug shot against a height chart.
 **Turning Portrait** shows it turning slowly in a photographer's studio instead. Pages with posters, newspaper
-cuttings or signs print up to six of them under **As Pictured** (**Pictures** in the Studio's look). Click one to open
-it on the Textures screen. Pictures and models are made from your copy of the game the first time a page needs them.
+cuttings or signs print up to six of them under **As Pictured** (**Pictures** in the Studio's look), each captioned
+with its level and texture number. Click one to open it on the Textures screen. **Also on textures** lists the rest. Pictures and models are made from your copy of the game the first time a page needs them.
 
 **In the game**, at the end of each page, links the rest of the Studio:
 
