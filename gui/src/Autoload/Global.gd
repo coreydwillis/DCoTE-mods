@@ -1095,6 +1095,9 @@ func play_sound(rel: String, original := false) -> void:
 	stop_sound()
 	# the original: the backup if the sound is replaced, else the file itself
 	var path := sound_dir().path_join(SOUND_BACKUP + "/" + rel if original and is_sound_replaced(rel) else rel)
+	if not FileAccess.file_exists(path):
+		log_error("Could not play %s: the file is missing" % path)
+		return
 	var stream := AudioStreamOggVorbis.load_from_file(path)
 	if stream == null:
 		log_error("Could not play " + path)

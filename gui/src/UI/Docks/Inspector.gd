@@ -281,7 +281,8 @@ func _show_sound() -> void:
 	var path := Global.sound_dir().path_join(rel)
 	var replaced := Global.is_sound_replaced(rel)
 	var busy := Global.is_busy()
-	var stream := AudioStreamOggVorbis.load_from_file(path)
+	var found := FileAccess.file_exists(path)
+	var stream: AudioStreamOggVorbis = AudioStreamOggVorbis.load_from_file(path) if found else null
 	_category("AudioStreamOggVorbis")
 	_property("Game File", "Pc Sound/" + rel)
 	if rel.begins_with("SFX/"):
@@ -295,7 +296,7 @@ func _show_sound() -> void:
 		if fmt != "":
 			_property("Format", fmt, "A replacement is converted to this")
 		f.close()
-	_property("Status", "Replaced (original backed up)" if replaced else "Original")
+	_property("Status", "Missing from the game folder" if not found else "Replaced (original backed up)" if replaced else "Original")
 	stream = null
 	_show_sound_description()
 	_category("Preview")
