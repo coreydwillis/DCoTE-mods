@@ -17,7 +17,9 @@ summary under it, and a long story in two columns when the page is wide enough. 
 look, where links are blue. The choice is kept for next time.
 
 **Pictures.** A character's page shows the character's model beside the story, as a mug shot against a height chart.
-**Turning Portrait** shows it turning slowly in a photographer's studio instead. Pages with posters, newspaper
+**Turning Portrait** shows it turning slowly in a photographer's studio instead. Pages of the Order's gods, its
+hall and the refinery show the idols and carvings that stand in those levels, turning in the studio, with **<** and
+**>** to go between them. Pages with posters, newspaper
 cuttings or signs print up to six of them under **As Pictured** (**Pictures** in the Studio's look), each captioned
 with its level and texture number. Click one to open it on the Textures screen. **Also on textures** lists the rest. Pictures and models are made from your copy of the game the first time a page needs them.
 
@@ -59,7 +61,9 @@ The wiki lives in `gui/src/Classes/LoreData.gd`, one entry per page. Each entry 
 `aliases` (other names the game's files and scripts use), a one-line `summary` and a `body`. In the body, `[[id]]` or
 `[[id|words]]` links another page, and other pages' names are linked by themselves. `character` names the
 character on the Characters screen; `levels` lists level files. `words` lists fragments that tie the page to writing
-on textures, such as a surname on a gravestone. Types are character, group, creature, place, event, symbol and level.
+on textures, such as a surname on a gravestone. `statues` lists ids from `STATUES` at the top of the file; each
+names a level, a room number, a texture and a caption, and `part` picks one of two figures that share a texture.
+Types are character, group, creature, place, event, symbol and level.
 
 `LoreDb` indexes the entries, so other screens can put names to what they show: `LoreDb.find(name)`,
 `LoreDb.for_character(name)` and `LoreDb.for_level(level)` each read a dictionary.

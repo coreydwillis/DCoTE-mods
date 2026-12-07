@@ -7,11 +7,26 @@
 ## Each entry: id, type (see LoreDb.TYPES), title, aliases (other names the text and the game's files use, for links
 ## and lookups), summary (one line), body (paragraphs; [[id]] or [[id|words]] links another entry, and other entries'
 ## titles and aliases are linked by themselves), and where it is in the game: character (its name on the Characters
-## screen), levels (level names, as the Levels screen lists them). stub: little is known yet, add to it.
+## screen), levels (level names, as the Levels screen lists them), statues (STATUES ids: carvings in the levels,
+## shown turning beside the article). stub: little is known yet, add to it.
 ##
 ## The game's own words stay in the game: the Lore screen finds an entry's name in the game's text and links the
 ## lines (the Text screen), so what the characters say is read from your copy of the game, never from here.
 extends RefCounted
+
+## Idols and carvings in the game's levels, for the pages they depict: where each stands (its level file, the room's
+## number and name as the Levels screen lists them) and the texture it is carved in (part: one of two figures that
+## share it), so the Lore page can export that room from your copy of the game and show only the carving.
+const STATUES := {
+	"temple_idol": {"level": "07_ESOTERIC_ORDER_PT2", "room": 21, "room_name": "NDLRM_EO_TEMPLE", "texture": 93,
+		"title": "The Winged Idol", "caption": "The winged idol of the Order's temple, as it stands in the hall."},
+	"fish_idol_1": {"level": "07_ESOTERIC_ORDER_PT2", "room": 21, "room_name": "NDLRM_EO_TEMPLE", "texture": 94, "part": 0,
+		"title": "The First Idol of the Pair", "caption": "One of a pair of idols in the Order's temple, believed to stand for Dagon and Mother Hydra."},
+	"fish_idol_2": {"level": "07_ESOTERIC_ORDER_PT2", "room": 21, "room_name": "NDLRM_EO_TEMPLE", "texture": 94, "part": 1,
+		"title": "The Second Idol of the Pair", "caption": "The second idol of the pair, facing its fellow across the temple."},
+	"shrine_carving": {"level": "06_REFINERY_PT5", "room": 64, "room_name": "NDLRM_CTHULHU_SHRINE_STAIRS_04", "texture": 131,
+		"title": "The Shrine Carving", "caption": "A carved head of many tentacles, found on the shrine stairs beneath the refinery."},
+}
 
 const ENTRIES := [
 	# ---- characters ----------------------------------------------------------------------------------
@@ -75,12 +90,15 @@ const ENTRIES := [
 		"summary": "People of the sea, servants of Dagon and Mother Hydra.",
 		"body": "The Deep Ones dwell in cities beneath the sea, the nearest of them [[yha_nthlei]] beyond [[devil_reef]]. Age does not kill them. Under the bargain struck by [[obed_marsh]], they gave [[innsmouth]] fish and gold in return for sacrifice and for children with the townspeople, whose descendants carry the [[innsmouth_look]]. They worship [[dagon]] and [[mother_hydra]]. Their account is set down in Mr. Lovecraft's The Shadow over Innsmouth."},
 	{"id": "dagon", "type": "creature", "title": "Dagon", "aliases": ["Father Dagon"],
+		"statues": ["fish_idol_1", "fish_idol_2"],
 		"summary": "Vast elder of the Deep Ones, worshipped by the Order.",
 		"body": "Dagon is the giant father of the [[deep_ones]], and with [[mother_hydra]] the deity of the [[esoteric_order_of_dagon]]. Mr. Walters encounters it at sea in the course of the [[federal_raid]].\n\nThe [[order_hall]] honors it in stained glass, and plaques there and in the [[air_filled_tunnels]] set its name beside those of [[cthulhu]] and Hydra."},
 	{"id": "mother_hydra", "type": "creature", "title": "Mother Hydra", "aliases": ["Hydra"],
+		"statues": ["fish_idol_1", "fish_idol_2"],
 		"summary": "Consort of Dagon and mother of the Deep Ones.",
 		"body": "Mother Hydra rules with [[dagon]] over the [[deep_ones]]. The road to her lies beneath [[devil_reef]], in [[yha_nthlei]].\n\nHer name is set in the stained glass of the [[order_hall]], beside that of [[dagon]]."},
 	{"id": "cthulhu", "type": "creature", "title": "Cthulhu", "aliases": [],
+		"statues": ["temple_idol", "shrine_carving"],
 		"summary": "Great sleeper of the deep, named with Dagon and Hydra.",
 		"body": "Cthulhu is the Great Old One who lies dreaming in a sunken city, as told in Mr. Lovecraft's The Call of Cthulhu (1928). His name is found upon plaques in the [[order_hall]] and in the [[air_filled_tunnels]], set between [[dagon]] and [[mother_hydra]]. The [[esoteric_order_of_dagon]] counts him among its gods."},
 	{"id": "great_race", "type": "creature", "title": "Great Race of Yith", "aliases": ["Yith", "Yithian", "Yithians"],
@@ -112,9 +130,11 @@ const ENTRIES := [
 		"summary": "Innsmouth's hotel, where Mr. Walters nearly met his death on the first night.",
 		"body": "The Gilman House is the one hotel left in [[innsmouth]], and there [[jack_walters]] takes a room. The town comes for him in the night, and he escapes with nothing in his hands. The flight through the hotel and across the rooftops is the most celebrated passage of the case, and is drawn from Mr. Lovecraft's tale.\n\nThe hotel's sign bids guests welcome. Nearby, a notice warns that the bridge is dangerous and is used at the traveler's own risk."},
 	{"id": "marsh_refinery", "type": "place", "title": "Marsh Refinery", "aliases": ["the refinery", "Refinery"],
+		"statues": ["shrine_carving"],
 		"summary": "Gold refinery of the Marsh family.",
 		"body": "The [[marsh_family]] refine gold in [[innsmouth]], and it is a strange gold, come up from the sea by way of the [[deep_ones]]. The [[refinery]] chapters pass through the works.\n\nThe refinery's signs show a reception office, numbered loading bays, and brass plates for a generator room, a bucket control and a pressure release valve. Sheets of [[cult_glyphs]] are found within, so the Order's writing reaches even the works."},
 	{"id": "order_hall", "type": "place", "title": "Hall of the Esoteric Order", "aliases": ["Order Hall", "the Order's hall"],
+		"statues": ["temple_idol", "fish_idol_1", "fish_idol_2"],
 		"summary": "Temple of the Esoteric Order of Dagon in Innsmouth.",
 		"body": "Formerly a Masonic hall, the building is now the temple of the [[esoteric_order_of_dagon]]. The [[esoteric_order_levels]] go within.\n\nInside, stained glass bears the names of [[mother_hydra|Hydra]] and [[dagon]], plaques set Dagon, [[cthulhu]] and Hydra side by side, and gold ornament covers the walls. Sheets of [[cult_glyphs]] belong to the hall. One picture among its textures still carries the artists' placeholder for symbols meant for the vents."},
 	{"id": "devil_reef", "type": "place", "title": "Devil Reef", "aliases": ["Devil's Reef"],
@@ -156,6 +176,7 @@ const ENTRIES := [
 
 	# ---- groups -----------------------------------------------------------------------------------------
 	{"id": "esoteric_order_of_dagon", "type": "group", "title": "Esoteric Order of Dagon", "aliases": ["the Order", "Order of Dagon", "Esoteric Order"],
+		"statues": ["temple_idol", "fish_idol_1", "fish_idol_2"],
 		"summary": "The cult of Innsmouth, devoted to Dagon and Mother Hydra.",
 		"body": "Founded by [[obed_marsh]], the Order took over the churches and lodges of [[innsmouth]] and now governs the town. Its members serve [[dagon]] and [[mother_hydra]], keep faith with the [[deep_ones]], and deal with outsiders who ask questions. Its temple is the [[order_hall]]."},
 	{"id": "marsh_family", "type": "group", "title": "The Marsh Family", "aliases": ["Marshes", "the Marshes"],
