@@ -162,11 +162,13 @@ Mod packs (folders in <game>\mods\ModPacks, see docs/mod-packs.md; the Complete 
   dcotemod mods clear                        remove what apply wrote
   dcotemod pack new <id> [--name N]          an empty pack to fill by hand
   dcotemod pack export --name N [--id I] [--author A] [--description D] [--version V] [--attribution C]
-                       [--ai-art yes|no [--ai-note TEXT]]
+                       [--ai-art yes|no [--ai-note TEXT]] [--logo PICTURE|--no-logo]
                        [--new-game] [--no-scripts|--no-settings|--no-sounds|--no-levels|--no-textures] [--out DIR]
                                              a pack from your work: script edits, new scripts, settings, sounds,
                                              textures, moved props, text, collision, use points, tables and
                                              shaders, never the game's own files
+  dcotemod pack logo <picture>               whether a picture can be a pack's logo (PNG or JPEG, 64 to 512
+                                             pixels, near square, at most 512 KB)
 
 Settings XMLs built into the game's exe (weapons, inventory, AI, ...):
   dcotemod xml list                          their names

@@ -22,7 +22,8 @@ const TOOLS := [
 	[Gizmo.Mode.SCALE, "res://assets/graphics/icons/ToolScale.svg", "Scale (R): drag a cube, away from the middle to grow. Hold Ctrl to snap (the steps are in Editor Settings)"],
 ]
 
-enum ViewMenu { TEXTURES, LIGHTING, LIGHTMAPS, ROOMS, OBJECTS, WIREFRAME, FRAME, ISOLATE, HELPERS, ANIMATED, MARKERS, COLLISION, FPS, PATHS }
+enum ViewMenu { TEXTURES, LIGHTING, LIGHTMAPS, ROOMS, OBJECTS, WIREFRAME, FRAME, ISOLATE, HELPERS, ANIMATED, MARKERS, COLLISION, FPS, PATHS,
+	OVERDRAW, ORTHO, VIEW_TOP, VIEW_FRONT, VIEW_SIDE }
 
 ## View > Quality: [name, tip, 3D render scale, MSAA, draw distance in m (0: as far as the level goes)]. Lower ones
 ## draw fewer pixels and less far, for big levels on slower graphics cards.
@@ -45,7 +46,7 @@ var _materials: Array[BaseMaterial3D] = []
 var _lightmaps := {}  # material -> Texture2D
 # the baked lighting is very dark without the game's dynamic lights, so it starts off
 var _show := {"textures": true, "lighting": false, "lightmaps": false, "rooms": true, "objects": true, "helpers": false,
-	"wireframe": false, "animated": false, "markers": true, "collision": false, "fps": false, "paths": true}
+	"wireframe": false, "overdraw": false, "animated": false, "markers": true, "collision": false, "fps": false, "paths": true}
 var _isolated: Node3D
 var _filling := false
 var _load_thread: Thread
@@ -179,6 +180,8 @@ func _ready() -> void:
 	popup.set_item_tooltip(popup.get_item_index(ViewMenu.ANIMATED), "Skinned props (ropes, arms, creatures) the game poses by animation. Without it they show in their rest pose, which looks scrambled")
 	popup.add_separator()
 	popup.add_check_item("Wireframe", ViewMenu.WIREFRAME)
+	popup.add_check_item("Overdraw", ViewMenu.OVERDRAW)
+	popup.set_item_tooltip(popup.get_item_index(ViewMenu.OVERDRAW), "Every surface drawn see-through and added up, as in Godot's Overdraw view: bright areas are drawn many times over (layered glass, fog cards, hidden rooms), which is what slows a level down")
 	popup.add_check_item("FPS Counter", ViewMenu.FPS)
 	popup.set_item_tooltip(popup.get_item_index(ViewMenu.FPS), "Frames drawn each second in the corner of the view (it counts while the view changes: an idle view is not redrawn)")
 	_quality_menu = PopupMenu.new()
@@ -192,6 +195,14 @@ func _ready() -> void:
 	popup.set_item_tooltip(popup.item_count - 1, "Fewer pixels and a shorter draw distance make big levels smoother on slower graphics cards (Editor Settings > Levels too)")
 	popup.add_separator()
 	popup.add_item("Frame Selection", ViewMenu.FRAME, KEY_F)
+	# as in Godot's 3D view: perspective or orthographic, and views along the axes (orthographic until you orbit)
+	popup.add_check_item("Orthographic", ViewMenu.ORTHO, KEY_KP_5)
+	popup.set_item_tooltip(popup.get_item_index(ViewMenu.ORTHO), "No perspective: sizes and distances read true, for lining things up. The wheel zooms. Numpad 5")
+	popup.add_item("Top View", ViewMenu.VIEW_TOP, KEY_KP_7)
+	popup.add_item("Front View", ViewMenu.VIEW_FRONT, KEY_KP_1)
+	popup.add_item("Side View", ViewMenu.VIEW_SIDE, KEY_KP_3)
+	for id in [ViewMenu.VIEW_TOP, ViewMenu.VIEW_FRONT, ViewMenu.VIEW_SIDE]:
+		popup.set_item_tooltip(popup.get_item_index(id), "Looks along the axis at the point in front of you, orthographic until you orbit (middle mouse). With Ctrl on the number pad: from the other side")
 	# camera bookmarks, as in other level editors: Ctrl+1..9 keeps the view, 1..9 goes back to it (per level)
 	_bookmarks_menu = PopupMenu.new()
 	_bookmarks_menu.name = "Bookmarks"
@@ -2060,6 +2071,12 @@ func _setup_editing() -> void:
 		if _uses_level == level:
 			_refresh_use_places())
 	editor.built.connect(func() -> void:
+		if Global.cmd_arg("view-axis") != "":   # --view-axis=top|front|right|...|ortho: an axis view (testing)
+			if Global.cmd_arg("view-axis") == "ortho":
+				camera.use_orthographic(true)
+			else:
+				camera.view_axis(Global.cmd_arg("view-axis"))
+			_sync_view_menu()
 		_load_shapes()
 		_removed_seen = _removed_now()
 		_removed_level = level
@@ -3315,7 +3332,7 @@ func _apply_view() -> void:
 			m.detail_albedo = lm
 			m.detail_uv_layer = BaseMaterial3D.DETAIL_UV_2
 			m.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MUL
-	viewport.debug_draw = Viewport.DEBUG_DRAW_WIREFRAME if _show["wireframe"] else Viewport.DEBUG_DRAW_DISABLED
+	viewport.debug_draw = Viewport.DEBUG_DRAW_WIREFRAME if _show["wireframe"] else Viewport.DEBUG_DRAW_OVERDRAW if _show["overdraw"] else Viewport.DEBUG_DRAW_DISABLED
 	if _collision:
 		_collision.visible = _show["collision"]
 	if _scene:
@@ -3390,6 +3407,11 @@ func _update_fps() -> void:
 		return
 	var fps := Engine.get_frames_per_second()
 	_fps_label.text = "%d FPS  %.1f ms  %s" % [fps, 1000.0 / maxf(fps, 1.0), QUALITY[_quality()][0]]
+	# what the last frame drew, as Godot's View Information shows it
+	var objects := viewport.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_OBJECTS_IN_FRAME)
+	var prims := viewport.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME)
+	var calls := viewport.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME)
+	_fps_label.text += "\n%d objects  %s triangles  %d draw calls" % [objects, ("%.1f M" % (prims / 1000000.0)) if prims >= 1000000 else ("%.0f K" % (prims / 1000.0)) if prims >= 10000 else str(prims), calls]
 
 
 func _quality() -> int:
@@ -3416,7 +3438,17 @@ func _on_view_menu(id: int) -> void:
 		ViewMenu.LIGHTMAPS: _show["lightmaps"] = not _show["lightmaps"]
 		ViewMenu.ROOMS: _show["rooms"] = not _show["rooms"]
 		ViewMenu.OBJECTS: _show["objects"] = not _show["objects"]
-		ViewMenu.WIREFRAME: _show["wireframe"] = not _show["wireframe"]
+		ViewMenu.WIREFRAME:
+			_show["wireframe"] = not _show["wireframe"]
+			_show["overdraw"] = false
+		ViewMenu.OVERDRAW:
+			_show["overdraw"] = not _show["overdraw"]
+			_show["wireframe"] = false
+		ViewMenu.ORTHO:
+			camera.use_orthographic(not camera.is_orthographic())
+		ViewMenu.VIEW_TOP: camera.view_axis("top")
+		ViewMenu.VIEW_FRONT: camera.view_axis("front")
+		ViewMenu.VIEW_SIDE: camera.view_axis("right")
 		ViewMenu.HELPERS: _show["helpers"] = not _show["helpers"]
 		ViewMenu.ANIMATED: _show["animated"] = not _show["animated"]
 		ViewMenu.MARKERS: _show["markers"] = not _show["markers"]
@@ -3437,9 +3469,10 @@ func _on_view_menu(id: int) -> void:
 func _sync_view_menu() -> void:
 	var p := view_menu.get_popup()
 	var keys := {ViewMenu.TEXTURES: "textures", ViewMenu.LIGHTING: "lighting", ViewMenu.LIGHTMAPS: "lightmaps",
-		ViewMenu.ROOMS: "rooms", ViewMenu.OBJECTS: "objects", ViewMenu.HELPERS: "helpers", ViewMenu.WIREFRAME: "wireframe", ViewMenu.ANIMATED: "animated", ViewMenu.MARKERS: "markers", ViewMenu.COLLISION: "collision", ViewMenu.FPS: "fps", ViewMenu.PATHS: "paths"}
+		ViewMenu.ROOMS: "rooms", ViewMenu.OBJECTS: "objects", ViewMenu.HELPERS: "helpers", ViewMenu.WIREFRAME: "wireframe", ViewMenu.OVERDRAW: "overdraw", ViewMenu.ANIMATED: "animated", ViewMenu.MARKERS: "markers", ViewMenu.COLLISION: "collision", ViewMenu.FPS: "fps", ViewMenu.PATHS: "paths"}
 	for id in keys:
 		p.set_item_checked(p.get_item_index(id), _show[keys[id]])
+	p.set_item_checked(p.get_item_index(ViewMenu.ORTHO), camera.is_orthographic())
 
 
 # ---- content tree -----------------------------------------------------------------------------------
@@ -3857,6 +3890,17 @@ func _on_viewport_input(event: InputEvent) -> void:
 		return
 	if event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo:
 		var k := event as InputEventKey
+		# the number pad, as in Godot: 5 perspective or orthographic, 7 top, 1 front, 3 side (Ctrl: the other side)
+		var axis := {KEY_KP_7: ["top", "bottom"], KEY_KP_1: ["front", "back"], KEY_KP_3: ["right", "left"]}
+		if k.keycode == KEY_KP_5 or axis.has(k.keycode):
+			if k.keycode == KEY_KP_5:
+				camera.use_orthographic(not camera.is_orthographic())
+			else:
+				camera.view_axis(axis[k.keycode][1 if k.ctrl_pressed else 0])
+			_sync_view_menu()
+			_update_overlay()
+			viewport_container.accept_event()
+			return
 		if k.keycode >= KEY_1 and k.keycode <= KEY_9 and not k.alt_pressed and not k.shift_pressed:
 			if k.ctrl_pressed:
 				bookmark_view(k.keycode - KEY_0)

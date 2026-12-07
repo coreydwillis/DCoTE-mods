@@ -65,13 +65,17 @@ An area opens on the screen it showed last.
 A project is one mod: a folder with a `project.dcotemod` file (name, author, version, description, attribution, AI usage) and
 the project's extracted scripts, sound notes, settings edits and difficulty tuning.
 
+**Logo.** Choose a logo in **Project > Project Settings**: a PNG or JPEG picture, square or near square, 64 x 64 to
+512 x 512 pixels and at most 512 KB. It is copied into the project folder, shown in the project list and on **Home**,
+and goes into the mod pack on export. See [Logo](mod-packs.md#logo).
+
 | Command | What it does |
 |---|---|
 | **File > New Project** | Creates a mod and its folder |
 | **File > Open Project**, **Open Recent** | Opens another project, offering to save open scripts first |
 | **File > Save Project** | Saves the open scripts and the project file |
 | **File > Close Project** | Returns to the project list |
-| **Project > Project Settings** | The mod's name, version, author, description, attribution and AI usage, the game folder and the project folder |
+| **Project > Project Settings** | The mod's name, version, author, description, attribution, logo and AI usage, the game folder and the project folder |
 | **Project > Reset Game to Original** | Undoes everything the project changed in the game. The project's own files are kept |
 
 **Each project has its own game.** A new project starts from the game as it shipped. When you open another project,

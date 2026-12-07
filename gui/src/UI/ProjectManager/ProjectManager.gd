@@ -13,6 +13,7 @@ const CLEAR_ICON := preload("res://assets/graphics/icons/godot/Clear.svg")
 const BROWSE_ICON := preload("res://assets/graphics/icons/godot/FolderBrowse.svg")
 const APP_ICON := preload("res://assets/graphics/icon.svg")
 const EXPLORE_ICON := preload("res://assets/graphics/icons/Explore.svg")
+const PackLogo := preload("res://src/Classes/PackLogo.gd")
 const SORTS := ["Last Edited", "Name", "Path"]
 
 var list: VBoxContainer
@@ -265,7 +266,8 @@ func _add_row(p: Dictionary) -> void:
 	h.add_theme_constant_override("separation", 10)
 	b.add_child(h)
 	var icon := TextureRect.new()
-	icon.texture = APP_ICON
+	var logo: Texture2D = PackLogo.project_texture(dir, String(p.get("logo", "")))   # the mod's own logo, or the app's icon
+	icon.texture = logo if logo != null else APP_ICON
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icon.custom_minimum_size = Vector2(56, 44)

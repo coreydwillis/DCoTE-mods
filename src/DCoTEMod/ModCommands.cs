@@ -155,12 +155,13 @@ namespace DCoTEMods
 
         public static int Pack(Options opts)
         {
-            string sub = opts.Arg(0, "pack command (new, export)");
+            string sub = opts.Arg(0, "pack command (new, export, logo)");
             switch (sub)
             {
                 case "new": return New(opts);
                 case "export": return Export(opts);
-                default: throw new ToolException($"unknown pack command '{sub}' (new, export)");
+                case "logo": return LogoCheck(opts);
+                default: throw new ToolException($"unknown pack command '{sub}' (new, export, logo)");
             }
         }
 
@@ -184,6 +185,63 @@ namespace DCoTEMods
             Directory.CreateDirectory(p.FilesDir);
             Console.WriteLine("Created " + Path.Combine(folder, ModPack.FileName));
             return 0;
+        }
+
+        /// <summary>pack logo &lt;file&gt;: whether a picture can be a pack's logo (PackLogo's rules). Prints its kind and
+        /// size, or why not (exit 1). The Mod Studio runs it when you pick a logo.</summary>
+        private static int LogoCheck(Options opts)
+        {
+            string file = Path.GetFullPath(opts.Arg(1, "picture file"));
+            string why = PackLogo.CheckFile(file, out string kind, out int w, out int h);
+            if (why != null)
+                throw new ToolException(why);
+            Console.WriteLine($"ok	{kind}	{w}x{h}	{new FileInfo(file).Length}");
+            return 0;
+        }
+
+        /// <summary>Copies the author's logo into the pack as logo.png or logo.jpg, after checking it, or removes the
+        /// pack's logo (--no-logo). Neither: the pack keeps the logo it has, if it still passes.</summary>
+        private static void SetLogo(ModPack p, Options opts)
+        {
+            string src = opts.Get("logo");
+            bool remove = opts.Flag("no-logo") || src != null && src.Trim().Length == 0;
+            string kind = null;
+            int w = 0, h = 0;
+            if (!remove && src != null)
+            {
+                src = Path.GetFullPath(src);
+                string why = PackLogo.CheckFile(src, out kind, out w, out h);
+                if (why != null)
+                    throw new ToolException(why + " (" + src + ")");
+            }
+            if (remove || src != null)
+                foreach (string old in new[] { "logo.png", "logo.jpg" })
+                {
+                    string f = Path.Combine(p.Folder, old);
+                    if (File.Exists(f) && (remove || !string.Equals(Path.GetFullPath(f), Path.GetFullPath(src), StringComparison.OrdinalIgnoreCase)))
+                        File.Delete(f);
+                }
+            if (remove)
+            {
+                p.Logo = "";
+                return;
+            }
+            if (src != null)
+            {
+                string name = kind == "png" ? "logo.png" : "logo.jpg";
+                string dest = Path.Combine(p.Folder, name);
+                Directory.CreateDirectory(p.Folder);
+                if (!string.Equals(src, Path.GetFullPath(dest), StringComparison.OrdinalIgnoreCase))
+                    File.Copy(src, dest, true);
+                p.Logo = name;
+                Console.WriteLine($"  logo {name} ({w} x {h})");
+                return;
+            }
+            if (p.Logo.Length > 0 && p.LogoFile(out string bad) == null)
+            {
+                Console.WriteLine("  logo left out: " + bad);
+                p.Logo = "";
+            }
         }
 
         /// <summary>Makes a pack from the work folder's changed scripts, the Studio's settings tweaks and the
@@ -386,6 +444,7 @@ namespace DCoTEMods
             if (p.NewGame)
                 p.Changes.Add("Start a new game to see the changes");
 
+            SetLogo(p, opts);
             p.Save();
             Console.WriteLine($"Exported '{p.Name}' to {folder}");
             if (p.Scripts.Count + p.Settings.Count + p.OverrideFiles().Count + p.Levels.Count + p.Text.Count + p.Textures.Count + p.Collision.Count + p.Uses.Count + p.Tables.Count + p.Shaders.Count == 0)

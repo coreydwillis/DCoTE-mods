@@ -22,14 +22,19 @@ Open **World > Levels** and pick a level. It is converted on first use (about te
 | Frame the selection | F |
 | Keep a view (bookmark) | Ctrl+1 to Ctrl+9 |
 | Return to a bookmark | 1 to 9 |
+| Perspective or orthographic | Numpad 5, or **View > Orthographic** |
+| Top, front and side views | Numpad 7, 1 and 3 (with Ctrl, from the other side), or the **View** menu |
 
 Each level opens where you last looked from.
 
 **The tree** lists the rooms and the objects with their items. Tick a row to show or hide it; select it and choose
 **Isolate** to see it alone; tick **Moved** to list only what you changed.
 
-**The View menu** turns textures, baked lighting, lightmaps, untextured surfaces, wireframe, script markers and
-collision on or off. **Quality** (Full, Balanced, Fast, Fastest) and the **FPS Counter** help on slower PCs.
+**The View menu** turns textures, baked lighting, lightmaps, untextured surfaces, wireframe, overdraw, script markers
+and collision on or off. **Quality** (Full, Balanced, Fast, Fastest) and the **FPS Counter** help on slower PCs. The
+FPS counter also shows how many objects, triangles and draw calls the last frame drew. **Overdraw** draws every
+surface see-through and added up: bright areas are drawn many times over. An axis view is orthographic until you
+orbit away, as in Godot. See [The 3D View Compared with Godot](3d-view.md) for what is still missing.
 **View > Walk-to Paths** draws dotted orange lines between the points a character walks to in one script, in
 script order, with an arrow at each end, so you can see the way they go.
 
