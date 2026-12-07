@@ -37,6 +37,8 @@ the **Speaker**.
 - **Search** matches names, descriptions and subtitles. The **Speaker**, **Level** and **Source** lists narrow the
   results.
 - The Inspector shows the subtitle (**Edit Subtitle**), the scripts that play the sound, and your note.
+- If a sound's file is not in your game folder, its **Status** reads **Missing from the game folder** and it can't be
+  played.
 
 | Command | What it does |
 |---|---|
