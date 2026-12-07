@@ -26,7 +26,7 @@ Both screens use the same camera controls as [Levels](levels.md#move-around).
 
 ![The Characters screen, showing a character's spawns](../images/characters.png)
 
-**World > Characters** gathers everything about one character: its model turning in 3D, every level and variant it
+**Lore > Characters** gathers everything about one character: its model turning in 3D, every level and variant it
 appears in, and five tabs.
 
 The list holds one row per model. Many story characters have no model of their own and use another character's, so
@@ -35,8 +35,10 @@ with **as** and the name. Hover a row to see every script name that uses its mod
 extracted scripts.
 
 **View**, above the model, picks how it is shown: **Turntable** (it turns, the default), **Front**, **Face Close-Up**,
-**Three Quarter**, **Side**, **Back**, **Top** or **Free Camera**. Drag in the view to turn it, right or middle drag to
-move, and use the wheel to zoom. Any of these switches to **Free Camera**.
+**Three Quarter**, **Side**, **Back**, **Top** or **Free Camera**. The free camera works as in Levels: middle drag (or
+left drag) orbits, Shift + middle drag pans, the wheel zooms, and holding the right button looks around while W, A, S,
+D, Q and E fly. F starts over. Any of these switches to **Free Camera**. When a character has a page in
+[Lore > Wiki](lore.md), the Inspector links it.
 
 | Tab | What it lists |
 |---|---|

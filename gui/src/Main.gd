@@ -35,6 +35,7 @@ func _ready() -> void:
 	_base_min_size = get_window().min_size
 	Global.confirm = _confirm
 	Global.leave_project = _leave_project
+	add_child(preload("res://src/Classes/UpdateCheck.gd").new())   # Help > Check for Updates, and once a day
 	var dialog := preload("res://src/UI/ProjectManager/NewProjectDialog.gd").new()
 	dialog.name = "NewProjectDialog"
 	%Dialogs.add_child(dialog)
@@ -57,6 +58,10 @@ func _ready() -> void:
 	logs.name = "Logs"
 	logs.visible = false
 	main_screen.add_child(logs)
+	var wiki := preload("res://src/UI/MainScreens/LoreScreen/LoreScreen.gd").new()   # Lore > Wiki
+	wiki.name = "Wiki"
+	wiki.visible = false
+	main_screen.add_child(wiki)
 	confirm_dialog.confirmed.connect(_on_confirmed)
 	top_menu.main_screen_selected.connect(show_main_screen)
 	Global.script_status_changed.connect(_open_after_extract)

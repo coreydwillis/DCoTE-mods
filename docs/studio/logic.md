@@ -7,12 +7,20 @@
 **Logic > Settings** lists the 25 settings XMLs built into the game's exe: about 5,000 values, such as weapon
 damage, magazine sizes, ammo capacity, pickups, AI health, senses and speeds, and god mode.
 
+The list on the left names each XML in plain words (**Player and Game**, **Weapons**, **Enemies and NPCs**...);
+hover one for its file name.
+
 1. Find a value. **Game Value** shows the original.
 2. Edit it in the **Value** column.
-3. Export a mod pack to use it in the game.
+3. **Run** (or **Install into Game**) to try it, or export a mod pack to share it.
 
-Changes are kept in the project's `settings.json`. They reach the game only through a [mod pack](../mod-packs.md),
-because the XMLs live inside the exe.
+Changes are kept in the project's `settings.json`. **Run** and **Install** write them to `mods\Settings\<name>.xml`,
+which the game hook reads in place of the XML inside the exe (`dcotemod xml apply`). A [mod pack](../mod-packs.md)
+carries them to other players.
+
+> [!NOTE]
+> The game reads its settings when it starts: quit and start it again after a change. Some values, such as the
+> developer debug switches, may do nothing in the released game.
 
 ## Difficulty
 

@@ -8,7 +8,7 @@ signal main_screen_selected(screen_name: String)
 enum ProjectMenu { NEW_PROJECT, OPEN_PROJECT, SAVE_PROJECT, CLOSE_PROJECT, SETTINGS, EXTRACT, BUILD, INSTALL, RESTORE, VERIFY, EXPORT_PACK, OPEN_PACKS, OPEN_GAME, OPEN_WORK, QUIT, IMPORT_PACK, RESET_GAME, EXPLORE_GAME, RUN, STOP }
 ## Editor and View share these ids (both menus go to _on_editor_menu).
 enum EditorMenu { TOGGLE_BOTTOM, SCREENSHOT, FULLSCREEN, OPEN_DATA, SETTINGS, EXPLORE }
-enum HelpMenu { DOCS, SCRIPTING_DOCS, ISSUES, ABOUT, GETTING_STARTED }
+enum HelpMenu { DOCS, SCRIPTING_DOCS, ISSUES, ABOUT, GETTING_STARTED, UPDATES }
 
 @onready var file_menu: PopupMenu = %File
 @onready var project_menu: PopupMenu = %Project
@@ -20,12 +20,13 @@ enum HelpMenu { DOCS, SCRIPTING_DOCS, ISSUES, ABOUT, GETTING_STARTED }
 @onready var stop_button: Button = %Stop
 ## The three areas of the app and their screens, in sub-tab order.
 const AREAS := [
-	["World", preload("res://assets/graphics/icons/World.svg"), "The levels in 3D with their props, every model, and the characters", ["Levels", "Models", "Characters"]],
+	["World", preload("res://assets/graphics/icons/World.svg"), "The levels in 3D with their props, and every model", ["Levels", "Models"]],
+	["Lore", preload("res://assets/graphics/icons/Lore.svg"), "The game's story: a wiki of its people, places and events, and every character", ["Wiki", "Characters"]],
 	["Media", preload("res://assets/graphics/icons/Media.svg"), "The game's pictures, sounds, text and shaders", ["Textures", "Sounds", "Text", "Shaders"]],
 	["Logic", preload("res://assets/graphics/icons/Logic.svg"), "How the game plays: the level scripts, the game's settings, the difficulty, and the game's log", ["Scripts", "Settings", "Difficulty", "Logs"]],
 ]
 ## Ctrl+F1, F2, ... open these screens.
-const SHORTCUT_ORDER := ["Home", "Levels", "Models", "Characters", "Textures", "Sounds", "Text", "Scripts", "Settings", "Difficulty"]
+const SHORTCUT_ORDER := ["Home", "Levels", "Models", "Characters", "Textures", "Sounds", "Text", "Scripts", "Settings", "Difficulty", "Wiki"]
 const ACCENT := Color("57a0ff")
 
 var _home: Button
@@ -163,6 +164,13 @@ func _build_areas() -> void:
 		lb.icon = preload("res://assets/graphics/icons/godot/StatusWarning.svg")
 		lb.tooltip_text = "The game's log, live while it runs, and what was running when it crashed"
 		main_screens.add_child(lb)
+	if main_screens.get_node_or_null("Wiki") == null:   # Lore > Wiki's tab (its screen is made in Main)
+		var wb := Button.new()
+		wb.name = "Wiki"
+		wb.text = "Wiki"
+		wb.icon = preload("res://assets/graphics/icons/Lore.svg")
+		wb.tooltip_text = "The game's story as a wiki: characters, places, groups, creatures, events and levels, linked to each other and to the rest of the Studio"
+		main_screens.add_child(wb)
 	var screens := {}
 	for b: Button in main_screens.get_children():
 		screens[String(b.name)] = b
@@ -431,6 +439,8 @@ func _setup_help_menu() -> void:
 	m.add_separator()
 	m.add_item("Report a Bug", HelpMenu.ISSUES)
 	m.add_separator()
+	m.add_item("Check for Updates...", HelpMenu.UPDATES)
+	m.set_item_tooltip(m.get_item_index(HelpMenu.UPDATES), "Ask GitHub whether a newer DCoTE Mod Studio is out (Editor Settings > General checks once a day by itself)")
 	m.add_item("About DCoTE Mod Studio", HelpMenu.ABOUT)
 	m.id_pressed.connect(_on_help_menu)
 
@@ -518,6 +528,8 @@ func _on_help_menu(id: int) -> void:
 			OS.shell_open(Global.ISSUES_URL)
 		HelpMenu.ABOUT:
 			get_tree().call_group("about_dialog", "popup_centered")
+		HelpMenu.UPDATES:
+			get_tree().call_group("update_check", "check", true)
 
 
 ## Project > Import Mod Pack: a .zip into the game's mod packs (dcotemod mods import), as the launcher does.

@@ -23,6 +23,7 @@ Open **World > Levels** and pick a level. It is converted on first use (about te
 | Keep a view (bookmark) | Ctrl+1 to Ctrl+9 |
 | Return to a bookmark | 1 to 9 |
 | Perspective or orthographic | Numpad 5, or **View > Orthographic** |
+| Back to the normal view | **View > Normal View (Perspective)**, or the button at the top of the view |
 | Top, front and side views | Numpad 7, 1 and 3 (with Ctrl, from the other side), or the **View** menu |
 
 Each level opens where you last looked from.
@@ -30,12 +31,16 @@ Each level opens where you last looked from.
 **The tree** lists the rooms and the objects with their items. Tick a row to show or hide it; select it and choose
 **Isolate** to see it alone; tick **Moved** to list only what you changed.
 
-**The View menu** turns textures, baked lighting, lightmaps, untextured surfaces, wireframe, overdraw, script markers
-and collision on or off. **Quality** (Full, Balanced, Fast, Fastest) and the **FPS Counter** help on slower PCs. The
+**The View menu** has four parts. **Level** turns textures, baked lighting, lightmaps, rooms, objects, untextured
+surfaces, animated objects and collision on or off. **Script Items** shows or hides everything the scripts place, and
+**Script Item Types** picks each kind (spawns, walk-to points, sounds and the others) and the walk-to paths, kept
+between runs. **Display** holds wireframe, overdraw, the FPS counter and **Quality**. **Camera** holds **Normal View
+(Perspective)**, **Frame Selection**, the orthographic and axis views, bookmarks and the map. While the view is
+orthographic, a **Back to Normal View** button sits at its top. **Quality** (Full, Balanced, Fast, Fastest) and the **FPS Counter** help on slower PCs. The
 FPS counter also shows how many objects, triangles and draw calls the last frame drew. **Overdraw** draws every
 surface see-through and added up: bright areas are drawn many times over. An axis view is orthographic until you
 orbit away, as in Godot. See [The 3D View Compared with Godot](3d-view.md) for what is still missing.
-**View > Walk-to Paths** draws dotted orange lines between the points a character walks to in one script, in
+**View > Script Item Types > Walk-to Paths** draws dotted orange lines between the points a character walks to in one script, in
 script order, with an arrow at each end, so you can see the way they go.
 
 **The map** shows the level from above. Click an item to select it, double-click to go there, use the wheel to zoom
@@ -59,7 +64,7 @@ metres, the turn, tilt and roll in degrees, and the scale.
 | **Undo** (Ctrl+Z), **Redo** (Ctrl+Shift+Z) | Each drag or typed value is one step |
 | **Put Back** | Returns the selected props to where the game has them |
 | **Props > Put Back Everything in This Level...** | Returns everything in the level. **Put Back All Props and Parts...** and **Put Back All Script Markers...** return only those |
-| **Duplicate** (Ctrl+D) | Copies the selected object or item 1 m along X. Copies are listed in green with **(1)**, **(2)** and so on |
+| **Duplicate** (Ctrl+D) | Copies the selected object, item or room part (a wall, rock or barrier) 1 m along X. Copies are listed in green with **(1)**, **(2)** and so on. A whole room can't be copied |
 | **Remove** (Delete) | Takes the selection out of the level, with its collision. Removed things are listed in red; **Bring Back** returns them |
 | **Add > Object from This Level Here...** | Copies any object or item of the level to where the view is looking |
 

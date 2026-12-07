@@ -129,8 +129,9 @@ Godot_v4.7.2-stable_mono_win64.exe --path gui -- --section=Settings
 | `--scale=1.5` | Use this interface scale |
 | `--menu=0` | Open a top menu (0 File, 1 Project, 2 Editor, 3 Help) and print where it opens |
 | `--dialog=ProjectSettings` | Open a dialog (ProjectSettings, About, ExportPack, EditorSettings) or the `Editor` menu |
-| `--settings-tab=1` | With `--dialog=EditorSettings`, show a page (0 General, 1 Levels, 2 Scripts and Media) |
-| `--task=verify` | Start Verify Tool Chain, to see the progress bar |
+| `--settings-tab=1` | With `--dialog=EditorSettings`, show a page (0 General, 1 Levels, 2 Scripts, 3 Media) |
+| `--lore=<id or name>` | Open Lore > Wiki on a page |
+| `--update-check=1` | Check for updates at once and print the result |
 | `--screenshot=out.png [--wait=6]` | Save a picture of the window (or of the dialog or menu) after loading, then quit |
 
 **Screens**

@@ -23,9 +23,13 @@ fonts.
 **Main Menu Picture**, the first row, opens the picture behind the main menu. Fonts are view only. Replaced textures
 are marked with `*`.
 
-**Larger textures.** A replacement is scaled to the original's size. To keep a larger picture's size (rounded to a
-power of 2, up to 4096), set **Editor Settings > Scripts and Media > Replacement Size** to **Use the Picture's
-Size**.
+**Larger textures.** When your picture's size differs from the texture's, **Replace** asks: resize it to the
+texture's size, or **Use the Picture's Size** (rounded to a power of 2, up to 4096) for a sharper texture.
+**Editor Settings > Media > Default Replacement Size** picks which button comes first.
+
+**Folders.** Click a level or a folder such as **Menus** in the list to see the textures of all its files at once.
+**Show > Menus and Screens** lists the menu and font files and the screens in the shared file. Double-click a texture
+to view it large.
 
 Mod packs carry your pictures, never the game's files.
 

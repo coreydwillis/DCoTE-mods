@@ -701,7 +701,7 @@ func is_extracted() -> bool:
 
 ## Screens that work before the scripts are extracted. The others read the extracted scripts (and what extract
 ## unpacks with them), and show empty pages without them.
-const BEFORE_EXTRACT := ["Home", "Logs"]
+const BEFORE_EXTRACT := ["Home", "Logs", "Wiki"]
 
 
 ## Whether a project is open whose scripts are not extracted yet: then only Home and Logs open.

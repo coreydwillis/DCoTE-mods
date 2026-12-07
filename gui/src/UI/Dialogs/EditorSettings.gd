@@ -124,12 +124,15 @@ func _general() -> GridContainer:
 	_choice(g, "startup", "On Startup", "What the app shows when it starts: the project list, or the project you had open last",
 		[["list", "Show the Project List"], ["last", "Open the Last Project"]], "list")
 	_check(g, "restore_screen", "Reopen the Last Screen", "Open the screen (Levels, Scripts, ...) you were on when the project was closed", true)
+	_check(g, "check_updates", "Check for Updates", "Once a day at startup, ask GitHub whether a newer DCoTE Mod Studio is out, and say so (Help > Check for Updates asks now). Nothing is downloaded by itself", true)
 	_heading(g, "Interface")
 	var scales := [["auto", "Auto (%d%%)" % roundi(Global.auto_ui_scale() * 100)]]
 	for v: float in Global.UI_SCALES:
 		scales.append([str(v), "%d%%" % roundi(v * 100)])
 	_choice(g, "ui_scale", "Interface Scale", "How large the interface is drawn. Takes effect at once", scales, "auto")
 	(_rows["ui_scale"] as OptionButton).item_selected.connect(func(_i: int) -> void: Global.apply_ui_scale())
+	_check(g, "music_player", "Music Player", "A small player in the status bar for the game's own music, in a random order. It pauses while the game runs and while a sound plays", true)
+	_check(g, "music_autoplay", "Play Music at Startup", "Start the music player when the app opens", false)
 	_check(g, "confirm_put_back_all", "Ask Before Putting Everything Back", "Ask first when Put Back All would undo every move in a level", true)
 	return g
 

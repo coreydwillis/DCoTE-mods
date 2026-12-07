@@ -132,6 +132,7 @@ The 25 settings XMLs built into `CoCMainWin32.exe`.
 | `dcotemod xml dump <name>\|--all [--out DIR]` | Prints an XML, or saves them for your own reading. Don't share them |
 | `dcotemod xml values <name>\|--all [--original]` | Lists every value with its path; `--original` adds the game's value |
 | `dcotemod xml get <name> <path>` | Prints one value, such as `xml get Inventory tommygunammo/Max_Quantity` |
+| `dcotemod xml apply` | Writes the work folder's `settings.json` to `mods\Settings\<name>.xml`, which the game hook reads (`install` and the Studio's **Run** do this) |
 | `dcotemod xml set <name> <path> <value>`, `xml set <name> <path> --reset` | Records a change in the work folder's `settings.json`, for `pack export` |
 
 ## Difficulty and enemies
