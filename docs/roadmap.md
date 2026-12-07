@@ -64,6 +64,8 @@ Everything was checked on the GOG build. For what is known about the game's data
 | 🛠 | Copying room parts (walls, rocks, barriers) |
 | 🛠 | Placing and animating cameras |
 | 🛠 | Animations |
+| ✅ | 3D view: orthographic and axis views (Numpad 5, 7, 1, 3), Overdraw, and draw counts in the FPS counter |
+| 🛠 | 3D view tools from Godot: snap to floor, ruler, grid, marker kinds, local space. See [The 3D View Compared with Godot](studio/3d-view.md) |
 | ❓ | New areas: needs geometry, navigation and packed data together |
 
 ## Media
@@ -73,6 +75,7 @@ Everything was checked on the GOG build. For what is known about the game's data
 | ✅ | Sound browser: play, replace, restore, record over, and find the scripts that play a sound |
 | ✅ | Text: edit any line, with links to its voice line and script lines |
 | ✅ | Textures: view and replace any texture, written to the `mods` folder |
+| ✅ | Textures: a thumbnail size slider, kept between runs |
 | ✅ | Replaced textures (the main menu picture too) and edited text in the game |
 | ✅ | Recording over a sound and replacing it in the game |
 | 🧪 | Larger textures than the game's |
@@ -84,6 +87,7 @@ Everything was checked on the GOG build. For what is known about the game's data
 | Status | Feature |
 |---|---|
 | ✅ | Mod packs applied through the `mods` folder by the launcher's Mods tab, with zip import |
+| 🧪 | Mod pack logos: set in Project Settings, checked and copied on export, shown in the Studio and the launcher |
 | ✅ | Packs carry script edits, new scripts, settings, sounds, textures, text, moved props, collision, use points, tuning tables and shaders, never game files |
 | 🧪 | Logs screen: the live game log and crash reports, checked with sample logs |
 | ✅ | The game hook kept current from the Studio, so modded bundles larger than the game's load |
@@ -146,6 +150,18 @@ Asked for and not built yet, roughly in the order they will be worked on.
   fit. Names for textures found by reading their words and what they show.
 - [ ] **Lore** under World: facts about the people and places, gathered from the game's text and from what textures
   show (newspaper clippings), kept in the user's project.
+- [ ] **Every character covered** on the Characters screen. The list is built from the character models in each
+  level's archive: 53 classes and 69 named models, every class the scripts register. Still to cover:
+  - [x] Story characters with no model of their own, who use another's (one uses the Inmate's, others a Marine's or
+    the Sailor Captain's): the filter finds them by the names the scripts give them.
+  - [ ] Rows of their own for those characters, with their spawns, voice lines and scripts.
+  - [ ] Creatures built as level objects rather than characters (bosses and set pieces): find them among the
+    skinned objects and list them.
+  - [ ] `06_REFINERY_EXPLOSION.xbd` has no `.pc.xbd` beside it, so `model list` skips it: find where its resources
+    are and read it.
+  - [ ] Characters seen only in cutscenes, and the player's own body (other than the mirror image).
+  - [ ] The unused older archives (`HOUSE.xbd`, `02_STREETS_ONE.xbd`, `05_STREETS_THREE.xbd`, `07_ESOTERIC_ORDER.xbd`)
+    hold extra variants the game never loads: leave them out, or show them marked as unused.
 - [ ] **Weapon textures**: the textures `common.pc.xbd` holds only as 4x4 stand-ins, found through the resource id
   tables that Trololp's exporter reads.
 - [ ] **Help links**: each screen links to its page in the docs.

@@ -115,8 +115,27 @@ older `<game>\ModPacks` folder are moved into `mods\ModPacks` the first time the
 | `tags` | Free words, such as `cheat`, `balance` or `sounds`. Shown on the Mods tab |
 | `ai_art` | `"yes"` if the author says AI was used to make the mod's art, `"no"` if not. Left out when the author did not say. Shown on the Mods tab |
 | `ai_note` | What AI was used for, in the author's words. Only with `"ai_art": "yes"` |
+| `logo` | The pack's logo: a picture in the pack folder, such as `"logo.png"`. Shown in the Mod Studio and on the Mods tab. See [Logo](#logo) |
 
 The other fields hold the changes, described below.
+
+## Logo
+
+A pack can carry a logo. The Mod Studio and the launcher show it next to the pack's name, and show their own icon
+when a pack has none or its logo fails a check.
+
+| Rule | Limit |
+|---|---|
+| **Kind** | PNG or JPEG, known by the file's first bytes, not only its name |
+| **File size** | 512 KB at most |
+| **Picture size** | 64 x 64 to 512 x 512 pixels |
+| **Shape** | Square or near square: the long side at most 1.25 times the short one |
+| **Place** | A file in the pack folder: no `..`, no drive or absolute path, and no link out of the pack |
+
+The size is read from the file's header before the picture is decoded, and a picture whose decoded size differs is
+refused. Set the logo in **Project > Project Settings**; **Export Mod Pack** checks it and copies it into the pack as
+`logo.png` or `logo.jpg`. From the command line, `pack export --logo <picture>` does the same and
+`dcotemod pack logo <picture>` checks a picture.
 
 ## Script edits
 

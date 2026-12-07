@@ -22,6 +22,10 @@ var _current := ""
 var _variant: Array = []
 var _model: Node3D
 var _replaced := {}   # "file|id" -> true
+## base name -> the names the scripts give characters that use its models (AddCharacter): many story characters
+## have no model of their own (one uses the Inmate's, another a Marine's), so the list finds them by these too
+var _aliases := {}
+var _aliases_work := ""
 
 var filter_edit: LineEdit
 var char_list: ItemList
@@ -368,6 +372,7 @@ func _on_index(code: int, out: String) -> void:
 		Global.load_sound_info()
 	_fill_chars()
 	status_label.text = "%d characters. Pick one on the left." % _chars.size()
+	_scan_aliases()
 	var wanted := Global.cmd_arg("character")   # --character=<name>[,<name>...] (testing): each in turn, 3 s apart
 	if wanted != "":
 		var names := wanted.split(",")
@@ -391,21 +396,29 @@ func _fill_chars() -> void:
 	var names := _chars.keys()
 	names.sort_custom(func(a: String, b: String) -> bool: return a.naturalnocasecmp_to(b) < 0)
 	for n: String in names:
+		var also: Array = _aliases.get(n, [])
+		var as_name := ""   # the script name the filter found it by
 		if f != "" and not n.containsn(f):
-			continue
+			var hit: Array = also.filter(func(a: String) -> bool: return a.containsn(f))
+			if hit.is_empty():
+				continue
+			as_name = hit[0]
 		var levels := {}
 		for v: Array in _chars[n]["variants"]:
 			levels[v[0]] = true
-		var i := char_list.add_item("%s  (%d)" % [n, levels.size()])
+		var i := char_list.add_item("%s  (%d)%s" % [n, levels.size(), "  as " + as_name if as_name != "" else ""])
 		char_list.set_item_metadata(i, n)
-		char_list.set_item_tooltip(i, "%s: %d model(s) in %d level(s)" % [n, _chars[n]["variants"].size(), levels.size()])
+		char_list.set_item_tooltip(i, "%s: %d model(s) in %d level(s)%s" % [n, _chars[n]["variants"].size(), levels.size(),
+			"
+In the scripts: " + ", ".join(also.slice(0, 12)) + (" and %d more" % (also.size() - 12) if also.size() > 12 else "") if not also.is_empty() else ""])
 		if n == _current:
 			char_list.select(i)
 
 
 # ---- one character -----------------------------------------------------------------------------
 
-## Shows a character by its base name ("Cultist"); from other screens too.
+## Shows a character by its base name ("Cultist"), or by a name the scripts give one ("Henry"); from other
+## screens too.
 func show_character(name: String) -> void:
 	if not _loaded:
 		_current = name
@@ -414,6 +427,10 @@ func show_character(name: String) -> void:
 	if not _chars.has(name):
 		for n: String in _chars:
 			if n.nocasecmp_to(name) == 0:
+				name = n
+	if not _chars.has(name):
+		for n: String in _aliases:
+			if (_aliases[n] as Array).any(func(a: String) -> bool: return a.nocasecmp_to(name) == 0):
 				name = n
 	if not _chars.has(name):
 		status_label.text = "No character called %s." % name
@@ -508,6 +525,68 @@ func _scan_character(name: String) -> void:
 		if m:
 			classes[int(m.get_string(1))] = true
 	WorkerThreadPool.add_task(_scan.bind(_scan_id, name, classes, Global.work_dir()))
+
+
+## The names the scripts give characters (AddCharacter), by the model they use: read once per project, on a worker
+## thread. A model is made in the same level folder (CreateModel(name, class, variant)), so the class finds the
+## character on the list. Numbered names (Hybrid12) are kept once, without the number.
+func _scan_aliases() -> void:
+	var work := Global.work_dir()
+	if _aliases_work == work or not DirAccess.dir_exists_absolute(work.path_join("src")):
+		return
+	_aliases_work = work
+	var by_class := {}   # class -> base names
+	for n: String in _chars:
+		var crx := RegEx.create_from_string("class (\\d+)")
+		for v: Array in _chars[n]["variants"]:
+			var m := crx.search(String(v[4]))
+			if m:
+				by_class[int(m.get_string(1))] = by_class.get(int(m.get_string(1)), []) + [n]
+	WorkerThreadPool.add_task(_find_aliases.bind(work, by_class))
+
+
+func _find_aliases(work: String, by_class: Dictionary) -> void:
+	var texts := _scripts_text(work)
+	var rx_create := RegEx.create_from_string(_rx_create.get_pattern())
+	var rx_add := RegEx.create_from_string("AddCharacter\\(\\s*\"([^\"]*)\"\\s*,\\s*\"([^\"]*)\"")
+	var rx_num := RegEx.create_from_string("[\\d_]+$")
+	var models := {}   # "level|model name" -> class
+	for rel: String in texts:
+		var text: String = texts[rel]
+		if text.contains("CreateModel("):
+			for cm in rx_create.search_all(text):
+				models[Markers.level_folder_of(rel).to_lower() + "|" + cm.get_string(1).to_lower()] = int(cm.get_string(2))
+	var out := {}   # base name -> {script name: true}
+	for rel: String in texts:
+		var text: String = texts[rel]
+		if not text.contains("AddCharacter("):
+			continue
+		for am in rx_add.search_all(text):
+			var cls: int = models.get(Markers.level_folder_of(rel).to_lower() + "|" + am.get_string(2).to_lower(), -1)
+			var who := rx_num.sub(am.get_string(1), "")
+			if who == "":
+				continue
+			for n: String in by_class.get(cls, []):
+				if n.replace(" ", "").nocasecmp_to(who) == 0:
+					continue
+				if not out.has(n):
+					out[n] = {}
+				out[n][who] = true
+	_aliases_done.call_deferred(work, out)
+
+
+func _aliases_done(work: String, out: Dictionary) -> void:
+	if work != Global.work_dir():
+		return
+	_aliases.clear()
+	for n: String in out:
+		var names: Array = out[n].keys()
+		names.sort_custom(func(a: String, b: String) -> bool: return a.naturalnocasecmp_to(b) < 0)
+		_aliases[n] = names
+	_fill_chars()
+	if Global.cmd_arg("character-filter") != "":   # --character-filter=<text>: type it in the filter (testing)
+		filter_edit.text = Global.cmd_arg("character-filter")
+		_fill_chars()
 
 
 ## The scripts' text, read once per work folder (on the worker thread).

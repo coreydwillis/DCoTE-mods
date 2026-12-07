@@ -9,7 +9,8 @@
 **Media > Textures** lists the game's textures by group: level textures, level objects, shared objects, menus and
 fonts.
 
-1. Pick a file to see its textures as thumbnails, then pick a texture to see it larger.
+1. Pick a file to see its textures as thumbnails, then pick a texture to see it larger. The **Size** slider under the
+   thumbnails, or Ctrl + mouse wheel over them, changes their size. The size is kept for next time.
 2. Select **Replace...** and choose a picture (`.png`, `.jpg`, `.webp`, `.tga` and other common formats).
 3. The picture is encoded in the original's format and written to the `mods` folder.
 
