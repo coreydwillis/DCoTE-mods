@@ -32,6 +32,7 @@ var _serif_bold: SystemFont
 var _serif_italic: SystemFont
 var _masthead_font: SystemFont
 var _wide := false               # the page was wide enough for two columns when last shown
+var _pictured := {}               # list keys (_list_key) of the textures the page shows as pictures
 var _pictures_for := ""          # the page whose pictures are being made, so they are made once
 var back_button: Button
 var forward_button: Button
@@ -319,6 +320,11 @@ func _show(e: Dictionary) -> void:
 		game.append("[url=level:%s]%s in the Levels screen[/url]" % [l, l])
 	game.append("[url=text:%s]Lines of the game's text that name %s[/url]" % [_text_words(e), _text_words(e)])
 	b += _heading("In the game") + "\n".join(Array(game).map(func(s: String) -> String: return "  •  " + s)) + "\n\n"
+	var picks := _picture_picks(e)
+	_pictured = {}
+	for t: Array in picks:
+		if FileAccess.file_exists(_picture_path(t[0], t[1])):
+			_pictured[_list_key(t[0], t[1])] = true
 	b += PICTURES + _textures_bbcode(e)
 	var from := LoreDb.linked_from(e["id"])
 	if not from.is_empty():
@@ -332,7 +338,7 @@ func _show(e: Dictionary) -> void:
 		_masthead()
 	var at := shown.find(PICTURES)
 	page.append_text(shown.left(at))
-	_pictures(e)
+	_pictures(e, picks)
 	page.append_text(shown.substr(at + PICTURES.length()))
 	page.scroll_to_line(0)
 	if Global.cmd_arg("lore-scroll") != "":   # --lore-scroll=<0..1>: scroll down the page (testing)
@@ -356,7 +362,7 @@ const PICTURES := "\u0001pictures\u0001"   # where _show prints the pictures
 
 func _heading(text: String) -> String:
 	if _newspaper():
-		return "[center][font_size=15][b]%s[/b][/font_size][/center]\n" % text.to_upper()
+		return "[font_size=15][b]%s[/b][/font_size]\n" % text.to_upper()
 	return "[font_size=18]%s[/font_size]\n" % text
 
 
@@ -372,10 +378,10 @@ func _masthead() -> void:
 
 ## Up to MAX_PICTURES of the page's textures as pictures with captions, each a link to the Textures screen: posters,
 ## papers and signs first. A picture not made yet is made (dcotemod texture export), then the page is shown again.
-func _pictures(e: Dictionary) -> void:
-	if not TextureInfo.is_ready():
-		return
+func _picture_picks(e: Dictionary) -> Array:
 	var picks := []
+	if not TextureInfo.is_ready():
+		return picks
 	var seen := {}
 	var all: Array = TextureInfo.textures_of_lore(e["id"]).duplicate()
 	all.sort_custom(func(a: Array, c: Array) -> bool:
@@ -390,6 +396,10 @@ func _pictures(e: Dictionary) -> void:
 		picks.append(t)
 		if picks.size() >= MAX_PICTURES:
 			break
+	return picks
+
+
+func _pictures(e: Dictionary, picks: Array) -> void:
 	if picks.is_empty():
 		return
 	var missing := {}   # rel -> ids to make
@@ -411,7 +421,7 @@ func _pictures(e: Dictionary) -> void:
 		return
 	page.append_text(_heading("Pictures") if not _newspaper() else _heading("As Pictured"))
 	var w := 170
-	page.push_table(mini(images.size(), 3))
+	page.push_table(mini(images.size(), clampi(int(page.size.x / 200.0), 2, MAX_PICTURES)))
 	for x: Array in images:
 		var t: Array = x[0]
 		var tex: Texture2D = x[1]
@@ -424,7 +434,8 @@ func _pictures(e: Dictionary) -> void:
 		var cap := TextureInfo.label(t[0], t[1])
 		if cap == "":
 			cap = TextureInfo.kind_name(TextureInfo.kind_of(t[0], t[1]))
-		page.append_text("\n[font_size=12][i]%s[/i][/font_size]\n" % cap.replace("[", "("))
+		page.append_text("\n[font_size=12][i]%s[/i]\n[color=%s]%s #%d[/color][/font_size]\n" % [cap.replace("[", "("),
+			"#6b5d4c" if _newspaper() else "#ffffff88", _where(t[0]), t[1]])
 		page.pop()
 		page.pop()
 	page.pop()
@@ -453,7 +464,7 @@ func _make_pictures(missing: Dictionary, for_page: String) -> void:
 ## The textures that show something of this page (from the project's notes and the writing read on them), each a
 ## link to the Textures screen.
 func _textures_bbcode(e: Dictionary) -> String:
-	var head := _heading("On textures")
+	var head := _heading("Also on textures" if not _pictured.is_empty() else "On textures")
 	if not TextureInfo.is_ready():
 		return head + "  •  [url=scan:]Read the game's textures for writing and signs[/url] (once, about a minute)\n\n"
 	var all := TextureInfo.textures_of_lore(e["id"])
@@ -467,17 +478,30 @@ func _textures_bbcode(e: Dictionary) -> String:
 		var rel: String = t[0]
 		var id: int = t[1]
 		var what := TextureInfo.label(rel, id)
-		var key := what if what != "" else TextureInfo.writing(rel, id)
-		if seen.has(key):
+		var key := _list_key(rel, id)
+		if seen.has(key) or _pictured.has(key):   # a picture above already shows it
 			continue
 		seen[key] = true
 		if rows.size() >= MAX_TEXTURES:
 			more += 1
 			continue
-		var where := rel.get_slice("\\", 1) if rel.begins_with("Backgrounds") else rel.get_file().get_basename().get_basename()
+		var where := _where(rel)
 		var shown := what if what != "" else "Writing: " + TextureInfo.writing(rel, id).replace("\n", " / ").left(60)
 		rows.append("  •  [url=tex:%s|%d]%s[/url]  [color=#ffffff88](%s, texture %d)[/color]" % [rel, id, shown.replace("[", "(").replace("]", ")"), where, id])
+	if rows.is_empty():
+		return ""
 	return head + "\n".join(rows) + ("\n  •  and %d more" % more if more > 0 else "") + "\n\n"
+
+
+## One texture as the list counts it: by its note's label, else its writing (the same sign is in many levels).
+static func _list_key(rel: String, id: int) -> String:
+	var what := TextureInfo.label(rel, id)
+	return what if what != "" else TextureInfo.writing(rel, id)
+
+
+## Where a texture is: its level ("02_STREETS_ONE_PT1"), or its file's name.
+static func _where(rel: String) -> String:
+	return rel.get_slice("\\", 1) if rel.begins_with("Backgrounds") else rel.get_file().get_basename().get_basename()
 
 
 ## The words to look for in the game's text: the plainest name (a character's own, else the title without notes).
