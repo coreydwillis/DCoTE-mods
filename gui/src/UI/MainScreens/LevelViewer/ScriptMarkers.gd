@@ -154,6 +154,8 @@ static func clear_cache(level: String) -> void:
 
 
 static func _triggers_dir(work: String, rel: String, r: Dictionary) -> void:
+	if not DirAccess.dir_exists_absolute(work.path_join(rel)):   # a project whose scripts are still being copied
+		return
 	for d in DirAccess.get_directories_at(work.path_join(rel)):
 		_triggers_dir(work, rel.path_join(d), r)
 	for f in DirAccess.get_files_at(work.path_join(rel)):
@@ -212,6 +214,8 @@ static func scan(work: String, level: String, changed := {}, originals := "") ->
 
 static func _scan_dir(work: String, rel: String, merged: Dictionary, changed: Dictionary, originals: String) -> void:
 	var dir := work.path_join(rel)
+	if not DirAccess.dir_exists_absolute(dir):
+		return
 	for d in DirAccess.get_directories_at(dir):
 		_scan_dir(work, rel.path_join(d), merged, changed, originals)
 	for f in DirAccess.get_files_at(dir):

@@ -79,7 +79,7 @@ func _open() -> void:
 	_work = Global.work_dir()
 	_folder = LevelMade.level_folder(_work, level)
 	if _folder == "":
-		Global.log_error("No script folder of %s in the project: extract the scripts first (Scripts screen)." % level)
+		Global.log_error("No script folder of %s in the project: reset the scripts (Project > Reset Scripts to the Game's)." % level)
 		queue_free()
 		return
 	title = "New: " + String(LevelMade.KINDS[kind][0]).trim_suffix(" Here...")

@@ -533,7 +533,7 @@ func _inspect() -> void:
 	var u: Array = uses.get(id, [])
 	var sec := {"name": "In the Scripts"}
 	if not Global.is_extracted():
-		sec["text"] = "Extract the scripts to see which show this line."
+		sec["text"] = "Shown once the game's scripts are copied into the project."
 	elif _uses_state != "done":
 		sec["text"] = "Reading the scripts..."
 	elif u.is_empty():

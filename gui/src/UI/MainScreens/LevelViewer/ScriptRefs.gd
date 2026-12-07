@@ -104,6 +104,8 @@ static func scripts(work: String, level: String) -> PackedStringArray:
 
 static func _walk(work: String, rel: String, out: PackedStringArray) -> void:
 	var dir := work.path_join(rel)
+	if not DirAccess.dir_exists_absolute(dir):
+		return
 	for f in DirAccess.get_files_at(dir):
 		if f.get_extension().to_lower() == "hfs":
 			out.append(rel.path_join(f))

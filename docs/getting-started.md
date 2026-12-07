@@ -31,10 +31,11 @@ You need:
 Open the Studio and select **File > New Project**. Name your mod and describe it. The project folder is created in
 `Documents\DCoTE-mods\projects`. If the game folder was not found, set it in **Project > Project Settings**.
 
-**2. Extract the scripts**
+**2. Wait for the scripts**
 
-Select **Extract Scripts** on the **Home** screen. The Studio unpacks and decompiles the level scripts into the
-project. This takes a minute or two and is needed once per project.
+The first time the Studio finds the game, the project list extracts the game's scripts once, with a progress bar
+under **Game Scripts**. This takes a minute or two, and projects can't be created or opened until it is done. After
+that, each new project copies the scripts in the background in a few seconds, with nothing to select.
 
 **3. Make a change**
 

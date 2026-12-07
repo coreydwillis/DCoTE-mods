@@ -367,6 +367,9 @@ func save_project() -> void:
 ## named from the last mod pack export. remember: make it the project that opens next time.
 func open_project(dir: String, remember := true, fresh := false, switch_state := true) -> bool:
 	dir = dir.replace("\\", "/").trim_suffix("/")
+	if making_shared:
+		log_error("The game's scripts are being extracted: open the project when that is done.")
+		return false
 	if explore and dir != explore_dir():
 		set_explore(false)   # a project of yours opens for editing
 	if not DirAccess.dir_exists_absolute(dir):
@@ -454,6 +457,9 @@ func _project_file(dir: String) -> ConfigFile:
 ## Makes a project folder and opens it; false if the folder already holds a project.
 func new_project(name: String, description: String, dir: String, author: String = "") -> bool:
 	dir = dir.replace("\\", "/").trim_suffix("/")
+	if making_shared:
+		log_error("The game's scripts are being extracted: create the project when that is done.")
+		return false
 	if FileAccess.file_exists(dir.path_join(PROJECT_FILE)):
 		log_error("There is a project in that folder already: " + dir)
 		return false
@@ -501,8 +507,17 @@ const EXPLORE_FOLDER := "user://explore"
 ## them into its own work folder, which it then changes.
 const SHARED_SCRIPTS := "user://shared-scripts"
 
+## True while the project list's Extract Game Scripts runs: projects can't be created or opened until it is done.
+var making_shared := false
 
-## Whether the shared extraction is there for this game, so a project's Extract Scripts only copies.
+
+## The folder of the shared extraction (testing: --shared-dir=<folder>, so test runs never replace the real one).
+func shared_dir() -> String:
+	var test := cmd_arg("shared-dir").replace("\\", "/")
+	return test if test != "" else ProjectSettings.globalize_path(SHARED_SCRIPTS)
+
+
+## Whether the shared extraction is there for this game, so a project only copies it.
 func has_shared_scripts() -> bool:
 	return bool(shared_status().get("ready", false))
 
@@ -518,7 +533,7 @@ func shared_status(refresh := false) -> Dictionary:
 	if not is_game_valid() or runner.exe_path == "" or not FileAccess.file_exists(runner.exe_path):
 		return _shared_status
 	var out := []
-	var args := PackedStringArray(["shared", "--cache", ProjectSettings.globalize_path(SHARED_SCRIPTS), "--json"]) + game_args()
+	var args := PackedStringArray(["shared", "--cache", shared_dir(), "--json"]) + game_args()
 	if OS.execute(runner.exe_path, args, out, false) == 0:
 		for line: String in "\n".join(out).split("\n", false):
 			if line.strip_edges().begins_with("{"):

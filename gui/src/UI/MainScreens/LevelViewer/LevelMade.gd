@@ -354,6 +354,8 @@ static func index(work: String, level: String) -> Dictionary:
 
 
 static func _index(work: String, rel: String, r: Dictionary) -> void:
+	if not DirAccess.dir_exists_absolute(work.path_join(rel)):
+		return
 	for d in DirAccess.get_directories_at(work.path_join(rel)):
 		_index(work, rel.path_join(d), r)
 	for f in DirAccess.get_files_at(work.path_join(rel)):
@@ -508,7 +510,7 @@ static func unique_names(work: String, level: String, folder: String, s: Diction
 static func add(work: String, level: String, s: Dictionary, at: Vector3) -> Dictionary:
 	var folder := level_folder(work, level)
 	if folder == "":
-		return {"error": "No script folder of %s in the project: extract the scripts first (Scripts screen)." % level}
+		return {"error": "No script folder of %s in the project: reset the scripts (Project > Reset Scripts to the Game's)." % level}
 	var dcote := folder.path_join("dcote")
 	DirAccess.make_dir_recursive_absolute(work.path_join(dcote))
 	var rels := []
@@ -846,6 +848,8 @@ static func groups(work: String, level: String) -> Array:
 
 
 static func _read_all(work: String, rel: String, out: Dictionary) -> void:
+	if not DirAccess.dir_exists_absolute(work.path_join(rel)):
+		return
 	for d in DirAccess.get_directories_at(work.path_join(rel)):
 		_read_all(work, rel.path_join(d), out)
 	for f in DirAccess.get_files_at(work.path_join(rel)):

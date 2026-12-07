@@ -305,8 +305,8 @@ static var _index_of := ""
 ## The project's scripts with this file name (lower case, without .hfs), relative to the project folder.
 static func scripts_named(name: String) -> Array:
 	var work := Global.work_dir()
-	if work == "":
-		return []
+	if work == "" or not DirAccess.dir_exists_absolute(work.path_join("src")):
+		return []   # no scripts yet (still being copied): nothing is kept, so they are read once they are there
 	if _index_of != work:
 		_index = {}
 		_index_of = work

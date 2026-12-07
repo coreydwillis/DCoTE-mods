@@ -253,7 +253,7 @@ func _apply_extract_gate() -> void:
 		b.modulate.a = 0.45 if gated else 1.0
 		var tip: String = b.get_meta("tip", b.tooltip_text)
 		b.set_meta("tip", tip)
-		b.tooltip_text = tip + ("\n\nExtract the scripts first (Project > Extract Scripts, or click to be asked)." if gated else "")
+		b.tooltip_text = tip + ("\n\nOpens once the game's scripts are copied into the project (a few seconds)." if gated else "")
 
 
 func area_of(screen: String) -> String:
@@ -345,7 +345,7 @@ func _setup_project_menu() -> void:
 	var m := project_menu
 	m.add_item("Project Settings...", ProjectMenu.SETTINGS)
 	m.add_separator()
-	m.add_item("Extract Scripts...", ProjectMenu.EXTRACT)
+	m.add_item("Reset Scripts to the Game's...", ProjectMenu.EXTRACT)
 	m.add_shortcut(shortcut_for("build_project"), ProjectMenu.BUILD)
 	m.set_item_text(m.get_item_index(ProjectMenu.BUILD), "Build Changed Scripts")
 	m.add_item("Install into Game...", ProjectMenu.INSTALL)

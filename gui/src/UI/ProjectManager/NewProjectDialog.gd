@@ -109,7 +109,6 @@ func _create() -> void:
 	Global.leave_project.call(_make.bind(mod_name, desc, dir, author))
 
 
+# the project copies the game's scripts by itself as it opens (Main: project_changed), in the background
 func _make(mod_name: String, desc: String, dir: String, author: String) -> void:
-	if Global.new_project(mod_name, desc, dir, author) and Global.is_game_valid():
-		Global.confirm.call("Extract the game's scripts into %s now?\nIt takes about half a minute." % mod_name,
-			"Extract Scripts", Workflow.extract)
+	Global.new_project(mod_name, desc, dir, author)

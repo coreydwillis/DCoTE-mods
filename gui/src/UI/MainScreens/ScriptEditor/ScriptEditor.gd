@@ -1243,7 +1243,7 @@ func find_in_files(text: String, case_sensitive := false) -> void:
 	if text == "":
 		return
 	if not Global.is_extracted():
-		Global.log_error("Extract the scripts first: Project > Extract Scripts.")
+		Global.log_error("The game's scripts are still being copied into the project: search when that is done.")
 		return
 	_stop_search()
 	var files: PackedStringArray = get_tree().get_first_node_in_group("filesystem_dock").scripts

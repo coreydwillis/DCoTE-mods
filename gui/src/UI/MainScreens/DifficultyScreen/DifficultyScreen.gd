@@ -88,7 +88,7 @@ func _on_scripts_changed() -> void:
 
 func _load() -> void:
 	if not Global.is_extracted():
-		status_label.text = "Extract the scripts first (Project > Extract Scripts): these values live in them."
+		status_label.text = "The game's scripts are still being copied into the project: these values live in them."
 		tree.clear()
 		return
 	_loaded = true

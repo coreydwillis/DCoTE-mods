@@ -8,6 +8,7 @@ signal game_text_changed(id: int, text: String, changed: bool)
 signal game_running_changed(running: bool)
 
 var game_running := false
+const WAIT_SCRIPTS := "The game's scripts are still being copied into the project: try again when that is done."
 var _game_poll: Timer
 
 
@@ -49,35 +50,40 @@ func extract() -> void:
 	if not _need_game():
 		return
 	if Global.is_extracted():
-		Global.confirm.call("This project already has its scripts.\nExtracting again copies them fresh from the shared extraction (the project list's Extract Game Scripts) and LOSES this project's script edits.", "Replace", _run_extract.bind(true))
+		Global.confirm.call("Reset this project's scripts to the game's?\nThey are copied fresh from the game scripts on the project list, and this project's script changes are LOST.", "Reset Scripts", _run_extract.bind(true))
 	else:
 		_run_extract(false)
 
 
 ## Project list > Extract Game Scripts: makes the shared extraction every project copies from (rebuild: makes it
-## again, for when it seems wrong). Projects keep their own copies until they extract again.
-func make_shared(rebuild: bool) -> void:
+## again, for when it seems wrong). Projects keep their own copies until they reset their scripts.
+## then: called once it is made (the project list's Create or Edit that waited for it).
+func make_shared(rebuild: bool, then := Callable()) -> void:
 	if Global.extracting:
 		Global.log_message("The scripts are being extracted already.")
 		return
 	if not Global.is_game_valid():
 		Global.log_error("Set the game folder first: open a project, then Project > Project Settings.")
 		return
-	var args := PackedStringArray(["shared", "--cache", ProjectSettings.globalize_path(Global.SHARED_SCRIPTS),
+	var args := PackedStringArray(["shared", "--cache", Global.shared_dir(),
 		"--rebuild" if rebuild else "--make"]) + Global.game_args()
 	Global.extracting = Global.run(args, func(code: int, _out: String) -> void:
 		Global.extracting = false
+		Global.making_shared = false
 		Global.shared_status(true)
 		Global.settings_changed.emit("shared")
 		if code == 0:
-			Global.log_message("The game's scripts are extracted. Each project's Extract Scripts now copies them in seconds.", Global.LogKind.SUCCESS))
+			Global.log_message("The game's scripts are extracted. Every project copies them when it opens.", Global.LogKind.SUCCESS)
+			if then.is_valid():
+				then.call())
+	Global.making_shared = Global.extracting
 	Global.settings_changed.emit("shared")
 
 
 func _run_extract(force: bool) -> void:
 	# the game's scripts are decompiled once, into a read-only folder every project copies from
 	var args := PackedStringArray(["extract"]) + Global.game_args() + Global.work_args() \
-		+ PackedStringArray(["--cache", ProjectSettings.globalize_path(Global.SHARED_SCRIPTS)])
+		+ PackedStringArray(["--cache", Global.shared_dir()])
 	if force:
 		args.append("--force")
 	Global.extracting = Global.run(args, _after_extract)   # false when it could not start
@@ -89,7 +95,7 @@ func _after_extract(code: int, _out: String) -> void:
 	Global.settings_changed.emit("work")
 	Global.refresh_script_status()
 	if code == 0:
-		Global.log_message("Scripts extracted. Open one from the FileSystem dock.", Global.LogKind.SUCCESS)
+		Global.log_message("The game's scripts are in the project. Open one from the FileSystem dock.", Global.LogKind.SUCCESS)
 
 
 ## Saves open scripts and rebuilds the changed ones. then_call(ok: bool) runs afterwards.
@@ -115,7 +121,7 @@ func build(then_call := Callable()) -> void:
 		Global.log_error("Open or create a project first: Project > New Project or Open Project.")
 		return
 	if not Global.is_extracted():
-		Global.log_error("Extract the scripts first: Project > Extract Scripts.")
+		Global.log_error(WAIT_SCRIPTS)
 		return
 	if not Global.save_all_scripts.call():
 		return
@@ -548,7 +554,7 @@ func offer_voice_line(rel: String, text: String) -> void:
 ## Lists the scripts that play a sound in the Search Results panel.
 func find_sound_uses(rel: String) -> void:
 	if not Global.is_extracted():
-		Global.log_error("Extract the scripts first (Project > Extract Scripts) to search them.")
+		Global.log_error(WAIT_SCRIPTS)
 		return
 	Global.run(PackedStringArray(["sound", "find", rel]) + Global.work_args(), _on_sound_found.bind(rel), true)
 

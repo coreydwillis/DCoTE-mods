@@ -557,7 +557,7 @@ func _add_use_point(at: Vector3) -> void:
 			var work := Global.work_dir()
 			var folder := LevelMade.level_folder(work, level)
 			if folder == "":
-				Global.log_error("No script folder of %s in the project: extract the scripts first." % level)
+				Global.log_error("No script folder of %s in the project: reset the scripts (Project > Reset Scripts to the Game's)." % level)
 				return
 			DirAccess.make_dir_recursive_absolute(work.path_join(folder.path_join("dcote")))
 			var base := "Use" + (name.capitalize().replace(" ", "") if name != "" else "Point")

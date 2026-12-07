@@ -67,14 +67,9 @@ func _ready() -> void:
 	Global.script_status_changed.connect(_open_after_extract)
 	Global.project_changed.connect(func() -> void:
 		_after_extract_screen = ""
-		# the project list's shared extraction is there: a project without its own copy takes one now, unasked
-		# (seconds), so a new project is ready to use straight away
-		if Global.needs_extract() and not Global.extracting and not Global.explore and Global.is_game_valid() \
-				and bool(Global.shared_status(true).get("ready", false)):
-			Global.log_message("Copying the game's scripts into this project from the shared extraction...")
-			if Global.current_screen != "" and not Global.current_screen in Global.BEFORE_EXTRACT:
-				_after_extract_screen = Global.current_screen
-			Workflow.extract()
+		# a project without its own copy of the game's scripts takes one now, unasked, in the background: copied
+		# from the project list's extraction (made first if it is somehow missing)
+		_copy_scripts()
 		# a screen opened before the project (--section, or the last one) is checked again now
 		if Global.needs_extract() and Global.current_screen != "" and not Global.current_screen in Global.BEFORE_EXTRACT:
 			show_main_screen.call_deferred(Global.current_screen))
@@ -129,11 +124,10 @@ func show_main_screen(screen_name: String) -> void:
 	# the other screens read the extracted scripts: before that they would be empty, so the first step comes first
 	if Global.needs_extract() and not screen_name in Global.BEFORE_EXTRACT:
 		_after_extract_screen = screen_name
+		if not Global.extracting:
+			_copy_scripts()
 		if Global.extracting:
-			Global.log_message("The scripts are being extracted: %s opens when that is done." % screen_name)
-		else:
-			Global.confirm.call("%s needs the game's scripts, and this project has not extracted them yet.\n\nExtract them now? %s" % [screen_name, "It takes a few seconds: they are copied from the shared extraction." if Global.has_shared_scripts() else "The first time it takes a minute or two; after that every project copies them in seconds."],
-				"Extract Scripts", Workflow.extract)
+			Global.log_message("The game's scripts are being copied into the project: %s opens when that is done." % screen_name)
 		screen_name = "Home"
 	var target := main_screen.get_node_or_null(NodePath(screen_name))
 	if target == null:
@@ -148,6 +142,27 @@ func show_main_screen(screen_name: String) -> void:
 		Global.set_kept("last_screen", Global.work_dir().md5_text(), screen_name)   # Editor Settings > Reopen the Last Screen
 	Global.replay_selection()
 	_fit_min_width.call_deferred()
+
+
+## Copies the game's scripts into the open project if it has none yet: no question, in the background (the
+## progress bar shows it). Explore mode inside a project leaves it as it is.
+func _copy_scripts() -> void:
+	if not Global.needs_extract() or Global.extracting or Global.explore or not Global.is_game_valid():
+		return
+	if Global.is_busy():   # another task first: then copy (one dcotemod runs at a time)
+		if not Global.busy_changed.is_connected(_copy_when_idle):
+			Global.busy_changed.connect(_copy_when_idle)
+		return
+	Global.log_message("Copying the game's scripts into this project...")
+	if Global.current_screen != "" and not Global.current_screen in Global.BEFORE_EXTRACT:
+		_after_extract_screen = Global.current_screen
+	Workflow.extract()
+
+
+func _copy_when_idle(busy: bool) -> void:
+	if not busy:
+		Global.busy_changed.disconnect(_copy_when_idle)
+		_copy_scripts.call_deferred()
 
 
 ## Opens the screen asked for before the scripts were extracted, once they are.

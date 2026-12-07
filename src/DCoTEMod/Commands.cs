@@ -111,9 +111,12 @@ namespace DCoTEMods
             string shared = EnsureShared(scripts, cache, rebuild, out bool made);
             if (!made)
                 Console.WriteLine($"Copying the shared extraction of the game's scripts from {shared}.");
-            foreach (string d in ExtractedDirs)
-                if (Directory.Exists(Path.Combine(shared, d)))
-                    CopyTree(Path.Combine(shared, d), Path.Combine(w.Root, d));
+            var dirs = ExtractedDirs.Where(d => Directory.Exists(Path.Combine(shared, d))).ToList();
+            long total = dirs.Sum(d => (long)Directory.GetFiles(Path.Combine(shared, d), "*", SearchOption.AllDirectories).Length);
+            long copied = 0;
+            foreach (string d in dirs)
+                CopyTree(Path.Combine(shared, d), Path.Combine(w.Root, d),
+                         () => Progress.Report(++copied, total, "Copying the game's scripts"));
             Directory.CreateDirectory(w.Meta);
             foreach (string m in ExtractedMeta)
                 if (File.Exists(Path.Combine(shared, ".dcotemod", m)))
@@ -188,13 +191,16 @@ namespace DCoTEMods
             return Convert.ToHexString(h, 0, 8).ToLowerInvariant();
         }
 
-        private static void CopyTree(string from, string to)
+        private static void CopyTree(string from, string to, Action each = null)
         {
             Directory.CreateDirectory(to);
             foreach (string d in Directory.GetDirectories(from, "*", SearchOption.AllDirectories))
                 Directory.CreateDirectory(Path.Combine(to, Path.GetRelativePath(from, d)));
             foreach (string f in Directory.GetFiles(from, "*", SearchOption.AllDirectories))
+            {
                 CopyWritable(f, Path.Combine(to, Path.GetRelativePath(from, f)));
+                each?.Invoke();
+            }
         }
 
         // the project's copy is its own: not read-only like the shared one
@@ -216,6 +222,7 @@ namespace DCoTEMods
         private static int ExtractInto(Workspace w, string scripts)
         {
             var sw = Stopwatch.StartNew();
+            Progress.Step("Unpacking the game's script bundles");
             w.Unpack(scripts, Console.WriteLine);
 
             var failures = new List<string>();

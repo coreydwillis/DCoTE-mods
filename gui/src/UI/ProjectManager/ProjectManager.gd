@@ -29,6 +29,11 @@ var _group := ButtonGroup.new()
 var _shared_label: Label
 var _shared_button: Button
 var _shared_redo: Button
+var _shared_bar: ProgressBar
+var _shared_step: Label
+var _locked: Array[Button] = []   # turned off while the game's scripts are extracted
+var _auto_tried := ""             # the game folder the extraction was started for by itself (once per run)
+var _failed := false
 
 
 func _ready() -> void:
@@ -73,10 +78,12 @@ func _ready() -> void:
 	var tools := HBoxContainer.new()
 	tools.add_theme_constant_override("separation", 6)
 	page.add_child(tools)
-	_tool(tools, "Create", EDIT_ICON, "Name a new mod and make a folder for it (Ctrl+N)", _new_project)
-	_tool(tools, "Import", LOAD_ICON, "Open a project file (project.dcotemod) from any folder", _browse)
-	_tool(tools, "Scan", BROWSE_ICON, "Find the projects in a folder and add them to the list", _scan)
-	var look := _tool(tools, "Explore the Game", EXPLORE_ICON, "Look at everything the game has (levels lit, models, characters, pictures, sounds, text) with nothing to edit and nothing changed. No project needed", Global.open_explore)
+	_locked.append(_tool(tools, "Create", EDIT_ICON, "Name a new mod and make a folder for it (Ctrl+N)", _new_project))
+	_locked.append(_tool(tools, "Import", LOAD_ICON, "Open a project file (project.dcotemod) from any folder", _browse))
+	_locked.append(_tool(tools, "Scan", BROWSE_ICON, "Find the projects in a folder and add them to the list", _scan))
+	var look := _tool(tools, "Explore the Game", EXPLORE_ICON, "Look at everything the game has (levels lit, models, characters, pictures, sounds, text) with nothing to edit and nothing changed. No project needed", func() -> void:
+		_when_ready(Global.open_explore))
+	_locked.append(look)
 	look.add_theme_color_override("font_color", Color("57a0ff"))
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -136,6 +143,9 @@ func _ready() -> void:
 	_remove_missing = _tool(side, "Remove Missing", CLEAR_ICON, "Take projects whose folders are gone off the list", func() -> void:
 		Global.remove_missing_projects()
 		refresh())
+	_locked.append(_actions[0])   # Edit
+	_locked.append(_actions[2])   # Remove
+	_locked.append(_remove_missing)
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	side.add_child(spacer)
@@ -148,14 +158,35 @@ func _ready() -> void:
 	_shared_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_shared_label.custom_minimum_size.x = 200
 	side.add_child(_shared_label)
-	_shared_button = _tool(side, "Extract Game Scripts", LOAD_ICON, "Decompile the game's scripts once (about half a minute) into a read-only folder. Each project's Extract Scripts then copies them in seconds", func() -> void:
+	_shared_bar = ProgressBar.new()
+	_shared_bar.visible = false
+	_shared_bar.max_value = 1
+	side.add_child(_shared_bar)
+	_shared_step = Label.new()
+	_shared_step.theme_type_variation = &"DimLabel"
+	_shared_step.add_theme_font_size_override("font_size", 12)
+	_shared_step.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_shared_step.custom_minimum_size.x = 200
+	_shared_step.visible = false
+	side.add_child(_shared_step)
+	_shared_button = _tool(side, "Extract Game Scripts", LOAD_ICON, "Get the game's scripts ready (a minute or two, once). Every project then copies them in seconds", func() -> void:
 		Workflow.make_shared(false))
-	_shared_redo = _tool(side, "Extract Again", CLEAR_ICON, "Decompile the game's scripts again, if the shared extraction seems wrong. Projects keep their own copies until they extract again", func() -> void:
-		Global.confirm.call("Decompile the game's scripts again?\nProjects keep their own copies; a project's Extract Scripts copies the new one.", "Extract Again", Workflow.make_shared.bind(true)))
+	_shared_redo = _tool(side, "Extract Again", CLEAR_ICON, "Extract the game's scripts again, if they seem wrong. Projects keep their own copies until they reset their scripts", func() -> void:
+		Global.confirm.call("Extract the game's scripts again?\nProjects keep their own copies; Project > Reset Scripts to the Game's copies the new ones.", "Extract Again", Workflow.make_shared.bind(true)))
 	side.add_child(HSeparator.new())
 	Global.settings_changed.connect(func(what: String) -> void:
+		if what == "game":
+			Global.shared_status(true)   # another game folder: is it extracted?
 		if what in ["shared", "work", "game"] and visible:
 			_show_shared())
+	Global.progress_changed.connect(_on_progress)
+	Global.busy_changed.connect(func(busy: bool) -> void:
+		if not busy and visible:
+			_show_shared.call_deferred())
+	Global.message_logged.connect(func(line: String, kind: Global.LogKind) -> void:
+		if kind == Global.LogKind.ERROR and Global.making_shared:
+			_failed = true
+			_shared_step.text = line)
 	_tool(side, "Quit", null, "Close DCoTE Mod Studio", func() -> void: get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST))
 	count_label = Label.new()
 	count_label.theme_type_variation = &"DimLabel"
@@ -177,7 +208,7 @@ func _tool(parent: Control, text: String, tex: Texture2D, tooltip: String, actio
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if not visible or not event is InputEventKey or not event.pressed:
+	if not visible or not event is InputEventKey or not event.pressed or Global.making_shared:
 		return
 	if event.keycode == KEY_N and event.ctrl_pressed:
 		_new_project()
@@ -227,22 +258,79 @@ func _fill() -> void:
 
 
 ## Whether the game's scripts are extracted for every project to copy, and the buttons that make it.
+## Started by itself: when the game is found and its scripts are not extracted yet, they are, once, here on the
+## project list, so no project has to wait for it.
 func _show_shared() -> void:
-	if Global.extracting:
-		_shared_label.text = "Extracting the game's scripts (about half a minute)..."
+	var making := Global.making_shared
+	_set_locked(making)
+	_shared_bar.visible = making
+	_shared_step.visible = making or _failed
+	if making:
+		_shared_label.text = "Getting the game's scripts ready. This happens once and takes a minute or two; projects open when it is done."
 		_shared_button.visible = false
 		_shared_redo.visible = false
 		return
+	if Global.extracting:   # a project's copy (not shown here)
+		return
 	var st := Global.shared_status()
 	var ready: bool = st.get("ready", false)
+	if ready:
+		_failed = false
+		_shared_step.visible = false
 	if st.is_empty():
-		_shared_label.text = "Set the game folder (Project Settings) to extract the game's scripts."
+		_shared_label.text = "The game folder isn't set. Create or open a project, then set it in Project > Project Settings; the game's scripts are then made ready here."
 	elif ready:
-		_shared_label.text = "Extracted: %d scripts, %s. Every project copies them." % [int(st.get("scripts", 0)), st.get("made", "")]
+		_shared_label.text = "Ready: %d scripts (extracted %s). New projects copy them in seconds." % [int(st.get("scripts", 0)), st.get("made", "")]
+	elif _failed:
+		_shared_label.text = "The game's scripts could not be extracted. Press Extract Game Scripts to try again."
 	else:
-		_shared_label.text = "Not extracted yet. Extract once; every project then copies them in seconds."
+		_shared_label.text = "The game's scripts aren't extracted yet."
 	_shared_button.visible = not ready and not st.is_empty()
 	_shared_redo.visible = ready
+	# found the game, nothing extracted: start now, once per game folder (a failed one waits for the button)
+	if visible and not ready and not st.is_empty() and _auto_tried != Global.game_dir() and Global.cmd_arg("no-auto-extract") == "":
+		if Global.is_busy():
+			return   # busy_changed shows this again when the other task is done
+		_auto_tried = Global.game_dir()
+		Workflow.make_shared(false)
+		_show_shared()
+
+
+func _on_progress(done: int, total: int, label: String) -> void:
+	if not Global.making_shared:
+		return
+	if total > 0:
+		_shared_bar.indeterminate = false
+		_shared_bar.max_value = total
+		_shared_bar.value = done
+		_shared_step.text = "%s: %d of %d" % [label, done, total]
+	else:
+		_shared_bar.indeterminate = true
+		_shared_step.text = label + "..."
+
+
+## While the game's scripts are extracted nothing can make or open a project.
+func _set_locked(on: bool) -> void:
+	for b in _locked:
+		b.disabled = on or (b in _actions and _selected == "")
+	for r: Button in _rows.values():
+		r.disabled = on
+	if on:
+		_remove_missing.disabled = true
+	else:
+		_remove_missing.disabled = Global.missing_projects().is_empty()
+
+
+## Runs action now, or after the game's scripts are extracted if they aren't yet (and the game is set).
+func _when_ready(action: Callable) -> void:
+	if Global.making_shared:
+		return
+	var st := Global.shared_status()
+	if not st.is_empty() and not bool(st.get("ready", false)):
+		Workflow.make_shared(false, action)
+		_show_shared()
+	else:
+		action.call()
 
 
 func _add_row(p: Dictionary) -> void:
@@ -317,12 +405,13 @@ static func _when(unix: int) -> String:
 
 func _update_buttons() -> void:
 	for b in _actions:
-		b.disabled = _selected == ""
+		b.disabled = _selected == "" or (Global.making_shared and b in _locked)
 
 
 func _open_selected() -> void:
-	if _selected != "":
-		Global.open_project(_selected)
+	if _selected != "" and not Global.making_shared:
+		var dir := _selected
+		_when_ready(func() -> void: Global.open_project(dir))
 
 
 func _remove_selected() -> void:
@@ -333,11 +422,11 @@ func _remove_selected() -> void:
 
 
 func _new_project() -> void:
-	get_tree().call_group("new_project", "popup_new")
+	_when_ready(func() -> void: get_tree().call_group("new_project", "popup_new"))
 
 
 func _browse() -> void:
-	browse_project(self)
+	_when_ready(browse_project.bind(self))
 
 
 func _scan() -> void:

@@ -8,7 +8,7 @@ The Studio does no conversion work itself. Every action runs `dcotemod.exe`, and
 ## Getting started
 
 1. Select **File > New Project**, then name and describe your mod.
-2. Select **Extract Scripts** on **Home**. The first time, the Studio decompiles the game's scripts into a shared, read-only folder (`%APPDATA%\DCoTE Mod Studio\shared-scripts`), which takes about half a minute. Every project, this one included, gets its own copy of that folder in a few seconds, and changes only its copy. The project list shows under **Game Scripts** whether the shared extraction is there: **Extract Game Scripts** makes it ahead of time, and **Extract Again** makes it again if it seems wrong. **Extract Scripts** in a project that already has its scripts copies them fresh, and loses that project's script edits.
+2. Wait a few seconds while the project copies the game's scripts. The game's scripts are extracted only once, by the project list: when the Studio finds the game and they aren't extracted yet, it starts by itself and shows a progress bar under **Game Scripts**. Projects can't be created or opened until it is done. The extracted copy is kept read-only in `%APPDATA%\DCoTE Mod Studio\shared-scripts`. Every project gets its own copy as it opens, in the background, and changes only its copy. **Extract Again** on the project list extracts them again if they seem wrong. **Project > Reset Scripts to the Game's** copies them into a project fresh, and loses that project's script changes.
 3. Make your changes on any screen.
 4. Select **Run** (F5) to build, install and start the game.
 5. Start a **New Game** to see script and prop changes.

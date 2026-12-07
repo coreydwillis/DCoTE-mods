@@ -85,7 +85,7 @@ func _fill() -> void:
 
 	var scripts_root := _folder(root, "Scripts", Global.work_dir(), false)
 	if not Global.is_extracted():
-		_note(scripts_root, "Not extracted yet: Project > Extract Scripts")
+		_note(scripts_root, "Being copied from the game scripts...")
 	var n := 0
 	var folders := {}
 	for rel in scripts:
