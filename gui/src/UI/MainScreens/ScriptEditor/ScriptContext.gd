@@ -111,7 +111,7 @@ func line_links(text: String, whole: String, rel: String) -> Array:
 		for id: String in LoreDb.ids_in_text(" ".join(said)).slice(0, 3):
 			var e := LoreDb.get_entry(id)
 			r.append(["Wiki: %s" % e["title"], func() -> void:
-				Global.main_screen_requested.emit("Lore")
+				Global.main_screen_requested.emit("Wiki")
 				get_tree().call_group("lore_screen", "open", id), String(e.get("summary", "")) + "\nOpens it in Lore > Wiki"])
 	# a line of text said or shown
 	for sm in _rx_say.search_all(text):

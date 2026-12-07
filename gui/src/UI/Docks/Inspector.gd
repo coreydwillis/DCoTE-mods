@@ -282,7 +282,7 @@ func _script_links(script_rel: String, text: String) -> void:
 			var e := LoreDb.get_entry(x[0])
 			var id: String = x[0]
 			_button(String(e["title"]), null, "%s. Opens it in Lore > Wiki" % x[1], func() -> void:
-				Global.main_screen_requested.emit("Lore")
+				Global.main_screen_requested.emit("Wiki")
 				get_tree().call_group("lore_screen", "open", id))
 
 

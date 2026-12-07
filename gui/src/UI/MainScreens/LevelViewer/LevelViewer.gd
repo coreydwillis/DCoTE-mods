@@ -3039,7 +3039,7 @@ func _story_sections(lv: String, object: String) -> Array:
 		var e := LoreDb.get_entry(l)
 		if not e.is_empty():
 			buttons.append(["Lore: %s" % e["title"], func() -> void:
-				Global.main_screen_requested.emit("Lore")
+				Global.main_screen_requested.emit("Wiki")
 				get_tree().call_group("lore_screen", "open", l), String(e.get("summary", ""))])
 	if rows.is_empty() and buttons.is_empty():
 		return []
@@ -3064,7 +3064,7 @@ func _carving_sections(lv: String, id: String) -> Array:
 				continue
 			seen[l] = true
 			buttons.append(["Lore: %s" % e["title"], func() -> void:
-				Global.main_screen_requested.emit("Lore")
+				Global.main_screen_requested.emit("Wiki")
 				get_tree().call_group("lore_screen", "open", l), String(e.get("summary", ""))])
 	if rows.is_empty():
 		return []
@@ -3094,7 +3094,7 @@ func _level_story() -> Array:
 		var e := LoreDb.get_entry(l)
 		if not e.is_empty():
 			buttons.append([("Lore: %s" % e["title"]) if l != String(page.get("id", "")) else "About This Level: %s" % e["title"], func() -> void:
-				Global.main_screen_requested.emit("Lore")
+				Global.main_screen_requested.emit("Wiki")
 				get_tree().call_group("lore_screen", "open", l), String(e.get("summary", ""))])
 	if buttons.is_empty():
 		return []
