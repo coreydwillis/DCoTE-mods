@@ -3,6 +3,7 @@
 ## can be played, replaced, restored or given a note; double-click plays it.
 extends VBoxContainer
 
+const SoundColumns := preload("res://src/Classes/SoundColumns.gd")
 const CATEGORIES := ["SFX", "Voice", "Music"]
 const SOUND_ICON := preload("res://assets/graphics/icons/godot/AudioStreamOggVorbis.svg")
 const CHANGED_COLOR := Color("ffd07b")
@@ -214,17 +215,23 @@ func _scan(root: String, rel_dir: String, out: PackedStringArray) -> void:
 			_scan(root, rel_dir + "/" + d, out)
 
 
-## Order | Sound | Description | Status, with a Speaker column after Sound for voice lines.
-## Order is where the scripts first use the sound, in level order: 1 is the first.
+## Order | Sound | Note | Played By | Levels, with Speaker and Text instead of Note for voice lines. A replaced
+## sound's row is coloured (and Replaced Only lists them). Order is where the scripts first use the sound, in level
+## order: 1 is the first.
 func _set_columns(voice: bool) -> void:
-	list.columns = 5 if voice else 4
-	var titles := ["Order", "Sound", "Speaker", "Description", "Status"] if voice else ["Order", "Sound", "Description", "Status"]
-	var ratios := [1, 3, 2, 6, 1] if voice else [1, 2, 6, 1]
+	list.columns = 6 if voice else 5
+	var titles := ["Order", "Sound", "Speaker", "Text", "Played By", "Levels"] if voice else ["Order", "Sound", "Note", "Played By", "Levels"]
+	# Order and Sound keep their width (0: fixed); the others share what is left
+	var ratios := [0, 0, 2, 4, 3, 2] if voice else [0, 0, 2, 3, 2]
+	var fixed := {0: 52, 1: 160 if voice else 86}
 	if sort_by_order:
 		titles[0] = "Order ▲"
 	for i in titles.size():
 		list.set_column_title(i, titles[i])
-		list.set_column_expand_ratio(i, ratios[i])
+		list.set_column_expand(i, ratios[i] > 0)
+		if ratios[i] > 0:
+			list.set_column_expand_ratio(i, ratios[i])
+		list.set_column_custom_minimum_width(i, fixed.get(i, 36))
 		list.set_column_clip_content(i, i > 1)
 		list.set_column_title_alignment(i, HORIZONTAL_ALIGNMENT_LEFT)
 
@@ -243,9 +250,9 @@ static func _order_of(rel: String) -> int:
 
 func _fill() -> void:
 	var voice: bool = CATEGORIES[category.selected] == "Voice"
-	if list.columns != (5 if voice else 4):
+	if list.columns != (6 if voice else 5):
 		_set_columns(voice)
-	var dc := 3 if voice else 2   # the Description column
+	var dc := 3 if voice else 2   # the Note (or Text) column; Played By and Levels follow it
 	var want_speaker := _filter_value(speaker_filter)
 	var want_level := _filter_value(level_filter)
 	var want_source: int = source_filter.get_selected_id()
@@ -261,7 +268,7 @@ func _fill() -> void:
 			var ob := _order_of(b)
 			return oa < ob or (oa == ob and a < b))
 	for rel in rows:
-		var desc := Global.sound_description(rel)
+		var desc := SoundColumns.note(rel)
 		var info: Dictionary = Global.sound_info.get(rel, {})
 		var speaker: String = info.get("speaker", "")
 		if want_speaker != ANY and not (speaker == "" if want_speaker == UNKNOWN else want_speaker in speaker.split(", ")):
@@ -270,19 +277,22 @@ func _fill() -> void:
 			continue
 		if want_source != Source.ANY and (info.has("uses") or info.has("speaker")) != (want_source == Source.SCRIPT):
 			continue
-		if needle != "" and not (rel.to_lower().contains(needle) or desc.to_lower().contains(needle) or speaker.to_lower().contains(needle)):
+		if not SoundColumns.matches(rel, needle):
 			continue
 		var is_replaced := replaced.has(rel)
 		if replaced_only.button_pressed and not is_replaced:
 			continue
 		var it := list.create_item(root)
+		for c in range(2, dc + 3):   # not Sound: it has an icon
+			SoundColumns.highlight(list, it, c, _needle_now)
 		# voice lines: the file name only (the Level filter and the tooltip give the folder)
 		if info.has("order"):
 			it.set_text(0, str(int(info["order"])))
 			it.set_tooltip_text(0, "Where the scripts first use it, in level order (1 is the first). Click the title to sort")
 		it.set_text_alignment(0, HORIZONTAL_ALIGNMENT_RIGHT)
-		it.set_text(1, rel.get_file() if voice else rel.substr(rel.find("/") + 1))
-		it.set_tooltip_text(1, "Pc Sound/" + rel)
+		# without .ogg: every sound is one
+		it.set_text(1, (rel.get_file() if voice else rel.substr(rel.find("/") + 1)).trim_suffix(".ogg"))
+		it.set_tooltip_text(1, "Pc Sound/" + rel + ("\nReplaced: the original is kept in Pc Sound/" + Global.SOUND_BACKUP if is_replaced else ""))
 		it.set_icon(1, SOUND_ICON)
 		if voice:
 			it.set_text(2, speaker)
@@ -295,9 +305,12 @@ func _fill() -> void:
 		it.set_tooltip_text(dc, desc)
 		if Global.sound_notes.has(rel):
 			it.set_custom_color(dc, NOTE_COLOR)
-		elif not (info.has("text") or info.has("description")):
-			it.set_custom_color(dc, DIM_COLOR)
-		it.set_text(dc + 1, "Replaced" if is_replaced else "")
+		var played := SoundColumns.scripts(rel, needle)
+		it.set_text(dc + 1, ", ".join(played))
+		it.set_tooltip_text(dc + 1, "Played by %d script(s):\n%s" % [played.size(), "\n".join(played)] if not played.is_empty() else "No script plays it by name (the game engine may)")
+		var lv := SoundColumns.levels(rel, needle)
+		it.set_text(dc + 2, ", ".join(lv))
+		it.set_tooltip_text(dc + 2, ("In the sound banks of: " if rel.begins_with("SFX/") else "Level: ") + ", ".join(lv) if not lv.is_empty() else "")
 		if is_replaced:
 			Global.mark_changed(it)
 		it.set_metadata(0, rel)
@@ -311,6 +324,10 @@ func _fill() -> void:
 		list.scroll_to_item(sel_item)
 	count_label.text = "%d of %d %s sounds shown, %d replaced" % [n, all_sounds.size(), CATEGORIES[category.selected], replaced.size()]
 	count_label.tooltip_text = "The originals of replaced sounds are kept in Pc Sound/%s" % Global.SOUND_BACKUP
+
+
+func _needle_now() -> String:
+	return filter_edit.text.strip_edges().to_lower()
 
 
 func _on_selected() -> void:

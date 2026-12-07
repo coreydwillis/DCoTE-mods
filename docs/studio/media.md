@@ -35,11 +35,12 @@ Mod packs carry your pictures, never the game's files.
 
 ## Sounds
 
-**Media > Sounds** lists the sound effects, voice lines and music, each with a **Description** and, for voice lines,
-the **Speaker**.
+**Media > Sounds** lists the sound effects, voice lines and music in columns: **Note** (your note, or what the sound
+is), **Played By** (the scripts that play it) and **Levels** (the sound banks that hold an effect, or a voice line's
+level). Voice lines show **Speaker** and **Text** instead of **Note**. A replaced sound's row is coloured.
 
-- **Search** matches names, descriptions and subtitles. The **Speaker**, **Level** and **Source** lists narrow the
-  results.
+- **Search** matches every column. The text found is highlighted, and the script or level names that match come
+  first in their cell. The **Speaker**, **Level** and **Source** lists narrow the results.
 - The Inspector shows the subtitle (**Edit Subtitle**), the scripts that play the sound, and your note.
 - If a sound's file is not in your game folder, its **Status** reads **Missing from the game folder** and it can't be
   played.

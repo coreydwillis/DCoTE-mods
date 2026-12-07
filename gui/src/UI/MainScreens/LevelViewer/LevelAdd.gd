@@ -127,7 +127,7 @@ func _open() -> void:
 			_sound_button = Button.new()
 			_sound_button.text = "Choose a Sound..."
 			_sound_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			_sound_button.pressed.connect(func() -> void: SoundPicker.pick(self, _set_sound, _sound))
+			_sound_button.pressed.connect(func() -> void: SoundPicker.pick(self, _set_sound, _sound, level))
 			row.add_child(_sound_button)
 			var play := Button.new()
 			play.icon = preload("res://assets/graphics/icons/godot/Play.svg")
@@ -202,7 +202,7 @@ func _open() -> void:
 		h.add_theme_constant_override("separation", 12)
 		h.add_child(box)
 		_preview = ModelPreview.new()
-		_preview.custom_minimum_size = Vector2(240, 300)
+		_preview.custom_minimum_size = Vector2(380, 380)
 		h.add_child(_preview)
 		add_child(h)
 	else:
@@ -210,7 +210,7 @@ func _open() -> void:
 	_apply_prefill()
 	var scale := get_tree().root.content_scale_factor
 	content_scale_factor = scale
-	popup_centered(Vector2i(Vector2(900 if wide else 640, 0) * scale))
+	popup_centered(Vector2i(Vector2(1180 if wide else 860, 0) * scale))
 	get_ok_button().disabled = (kind == "sound" and _sound == "") or (kind == "path" and _whos.is_empty())
 	if _name:
 		_name.grab_focus.call_deferred()
@@ -291,7 +291,9 @@ static func _next_name(n: String) -> String:
 
 func _set_sound(rel: String) -> void:
 	_sound = rel
-	_sound_button.text = rel
+	var plays := SoundPicker.plays_in(rel, level)
+	_sound_button.text = rel if plays else "%s  (not in this level's sound bank: silent here)" % rel
+	_sound_button.tooltip_text = "" if plays else SoundPicker.NOT_HERE % SoundPicker.level_bank(level)
 	_record.disabled = false
 	get_ok_button().disabled = false
 

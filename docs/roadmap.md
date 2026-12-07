@@ -63,7 +63,8 @@ Everything is checked on the GOG build. For what is known about the game's data 
 | ⬜ | Moved, turned-off and added save points and use points, and copied Elder Signs |
 | ⬜ | Collision: edit as OBJ, cuts, moved loose pieces; collision follows moved props |
 | ⬜ | Add menu: player look, walk-to, named and glance points |
-| ⬜ | Positional sounds heard in the game |
+| ⬜ | Positional sounds heard in the game: **Choose a Sound** lists only the sounds the level's sound bank and the common bank hold, and marks a silent one |
+| ❓ | Any sound in any level: adding a sound to a level's sound bank (see [Sound banks](research.md#sound-banks)) |
 | ✅ | 3D view: orthographic and axis views, **Normal View**, Overdraw, draw counts; the View menu in Level, Script Items, Display and Camera |
 | 🛠 | Use point radius shown and edited; why a moved use point (the police car) stopped working |
 | ⬜ | Removing script markers: the script line is turned off, and **Turn Back On** returns it |

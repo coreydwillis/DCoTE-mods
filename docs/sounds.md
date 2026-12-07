@@ -11,7 +11,7 @@ Everything is under the game's `Pc Sound` folder, almost all of it Ogg Vorbis.
 | `SFX\` | About 4,100 sound effects with numeric names (`01002.ogg`), plus a few named ones |
 | `Voice\<LEVEL>\` | Spoken lines, one folder per level, with numeric names |
 | `Music\<AREA>\` | Music stems, one folder per area |
-| `XACT\<LEVEL>\` | Per-level sound bank projects from the Xbox tool chain |
+| `XACT\<LEVEL>\` | Each level's sound bank (an XACT project, `<LEVEL>.xap`), plus `COMMON\CommonSounds.xap` |
 
 Scripts name a sound by a path that is not the real file. The engine maps `"Sound/SFX/01234.wav"` to
 `Pc Sound\SFX\01234.ogg`; voice lines work the same way under `Sound/Voice/...`.
@@ -45,7 +45,13 @@ files.
 Other ways to change sounds:
 
 - **Play an existing sound somewhere new.** Add a `D_PlaySound...` call to a script, or use **Add > Positional Sound
-  Here...** on the Levels screen.
+  Here...** on the Levels screen. The sound must be in that level's sound bank or the common one.
+
+> [!IMPORTANT]
+> A level plays only the sound effects in its own sound bank and the common bank. The game loads
+> `Pc Sound\XACT\<LEVEL>\<LEVEL>.xap` and `XACT\COMMON\CommonSounds.xap` as the level starts. A script that plays a
+> sound from another level's bank does nothing, with no error. **Media > Sounds** shows each effect's banks under
+> **Levels**.
 - **Add a new sound file** with a new number. Untested: it works only if the engine opens sounds by name.
 
 ## Converting audio
