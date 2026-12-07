@@ -1,6 +1,7 @@
 ## A character's picture for a Lore page, from its model in your copy of the game: a police mug shot (from the front,
 ## head and shoulders, against a height chart) or a portrait turning slowly in a photographer's studio. In the Lore
-## page's newspaper look it is printed in sepia.
+## page's newspaper look it is printed in sepia. It also shows the idols and carvings of a page (LoreData.STATUES),
+## cut from their room in the level, turning in the studio.
 extends VBoxContainer
 
 const CACHE_VERSION := "v9"   # the Models screen's (ModelsScreen.CACHE_VERSION): the same converted files
@@ -28,6 +29,12 @@ var _caption: Label
 var _mode: Button
 var _name := ""
 var _want := ""
+var _statues: Array = []        # the statues shown (LoreData.STATUES values); empty: a character
+var _statue_at := 0
+var _picker: HBoxContainer      # the previous and next statue
+var _picker_label: Label
+var _middle := -1.0             # a statue's middle height (the turning view looks there); -1: half its height
+var _across := 0.0             # a statue's width as it turns (the view fits it); 0: a character
 
 
 func _init() -> void:
@@ -85,16 +92,42 @@ func _init() -> void:
 	add_child(_mode)
 	mug = not bool(Global.get_kept("lore", "portrait_turning", false))
 	_mode.set_pressed_no_signal(not mug)
+	_picker = HBoxContainer.new()
+	_picker.alignment = BoxContainer.ALIGNMENT_CENTER
+	var prev := Button.new()
+	prev.text = "<"
+	prev.tooltip_text = "The previous statue"
+	prev.pressed.connect(func() -> void: _show_statue(_statue_at - 1))
+	_picker.add_child(prev)
+	_picker_label = Label.new()
+	_picker.add_child(_picker_label)
+	var next := Button.new()
+	next.text = ">"
+	next.tooltip_text = "The next statue"
+	next.pressed.connect(func() -> void: _show_statue(_statue_at + 1))
+	_picker.add_child(next)
+	_picker.visible = false
+	add_child(_picker)
+
+
+## The mug shot is for characters; statues always turn.
+func _mugshot() -> bool:
+	return mug and _statues.is_empty()
 
 
 func _process(delta: float) -> void:
-	if _shown and not mug and is_visible_in_tree():
+	if _shown and not _mugshot() and is_visible_in_tree():
 		_turn.rotate_y(delta * 0.45)
 
 
 ## Shows a character by its name on the Characters screen, preferring a model of one of the levels given.
 func show_character(name: String, levels: Array = []) -> void:
 	_name = name
+	_statues = []
+	_middle = -1.0
+	_across = 0.0
+	_picker.visible = false
+	_mode.visible = true
 	_placard.text = name.to_upper()
 	_caption.text = "Reading the game's characters..."
 	_list_models(func() -> void:
@@ -113,6 +146,161 @@ func show_character(name: String, levels: Array = []) -> void:
 		_load(pick[0], pick[1]))
 
 
+## Shows a page's statues (LoreData.STATUES values), the first of them; more than one gets a picker. key names them,
+## so the page knows whether they are already shown.
+func show_statues(key: String, list: Array) -> void:
+	_name = key
+	_statues = list
+	_mode.visible = false
+	_picker.visible = list.size() > 1
+	_show_statue(int(Global.cmd_arg("lore-statue")) if Global.cmd_arg("lore-statue") != "" else 0)   # --lore-statue=<n> (testing)
+
+
+func _show_statue(i: int) -> void:
+	if _statues.is_empty():
+		return
+	_statue_at = posmod(i, _statues.size())
+	var st: Dictionary = _statues[_statue_at]
+	_picker_label.text = "%d of %d" % [_statue_at + 1, _statues.size()]
+	var level := String(st["level"])
+	var room := int(st["room"])
+	var path := ProjectSettings.globalize_path("user://cache/lore/statues/%s_room%d.glb" % [level, room])
+	var want := "%s#%d.%d" % [path, int(st["texture"]), int(st.get("part", -1))]
+	_want = want
+	var done := func() -> void:
+		_caption.text = String(st.get("caption", st.get("title", "")))
+		_show_carving(path, int(st["texture"]), int(st.get("part", -1)))
+	if FileAccess.file_exists(path):
+		done.call()
+		return
+	_caption.text = "Developing the picture (the room is converted once)..."
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	while Global.is_busy():
+		await Global.busy_changed
+	if _want != want:
+		return
+	Global.run(PackedStringArray(["level", "export", level, "--rooms", str(room), "--no-objects", "--out", path]) + Global.game_args(),
+		func(code: int, _out: String) -> void:
+			if not is_instance_valid(self) or _want != want:
+				return
+			if code == 0 and FileAccess.file_exists(path):
+				done.call()
+			else:
+				_caption.text = "No picture: converting the room failed.", true)
+
+
+## Shows the parts of a room drawn with one of the level's textures (the glb names them level_<id>), and hides the rest.
+## part: when the texture draws two figures standing apart (a pair of idols), 0 or 1 shows one of them; -1 both.
+func _show_carving(path: String, texture: int, part := -1) -> void:
+	var doc := GLTFDocument.new()
+	var state := GLTFState.new()
+	var scene: Node3D = doc.generate_scene(state) if doc.append_from_file(path, state) == OK else null
+	if _shown:
+		_shown.queue_free()
+		_shown = null
+	if scene == null:
+		_caption.text = "No picture: the room could not be read."
+		return
+	_shown = scene
+	_turn.rotation = Vector3.ZERO
+	_turn.add_child(scene)
+	var hidden := StandardMaterial3D.new()
+	hidden.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	hidden.albedo_color = Color(0, 0, 0, 0)
+	var image := "level_%d" % texture
+	var kept: Array = []                  # [mesh instance, surface, its material]
+	var points := PackedVector3Array()    # the kept parts' corners, in the scene
+	for mi: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh == null:
+			continue
+		var xf := mi.global_transform
+		for s in mi.mesh.get_surface_count():
+			var m := mi.mesh.surface_get_material(s) as BaseMaterial3D
+			if m == null or m.albedo_texture == null or m.albedo_texture.resource_name != image:
+				mi.set_surface_override_material(s, hidden)
+				continue
+			kept.append([mi, s, m])
+			for v: Vector3 in mi.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]:
+				points.append(xf * v)
+	if points.is_empty():
+		_caption.text = "No picture: the carving is not in that room."
+		_height = 0.0
+		_place_camera()
+		return
+	var box := _bounds(points)
+	if part >= 0:
+		# the widest gap across the floor parts the two figures
+		var axis := 0 if box.size.x >= box.size.z else 2
+		var at: Array = []
+		for p in points:
+			at.append(p[axis])
+		at.sort()
+		var cut := 0.0
+		var gap := 0.0
+		for k in range(1, at.size()):
+			if at[k] - at[k - 1] > gap:
+				gap = at[k] - at[k - 1]
+				cut = (at[k] + at[k - 1]) * 0.5
+		if gap > box.size[axis] * 0.2:
+			var mine := PackedVector3Array()
+			for p in points:
+				if (p[axis] > cut) == (part == 1):
+					mine.append(p)
+			box = _bounds(mine)
+	var keep := box.grow(maxf(box.size.length() * 0.02, 0.01))
+	for k: Array in kept:
+		var mi: MeshInstance3D = k[0]
+		var m: BaseMaterial3D = k[2]
+		var local := mi.global_transform.affine_inverse() * keep
+		var sm := ShaderMaterial.new()
+		sm.shader = _carving_shader()
+		sm.set_shader_parameter("tex", m.albedo_texture)
+		sm.set_shader_parameter("uv_scale", m.uv1_scale)
+		sm.set_shader_parameter("uv_offset", m.uv1_offset)
+		sm.set_shader_parameter("keep_low", local.position)
+		sm.set_shader_parameter("keep_high", local.end)
+		mi.set_surface_override_material(int(k[1]), sm)
+	scene.position = -Vector3(box.get_center().x, box.position.y, box.get_center().z)   # on the floor, turning about its middle
+	_height = maxf(box.size.y, 0.1)
+	_across = Vector2(box.size.x, box.size.z).length()
+	_middle = box.size.y * 0.5
+	_place_camera()
+
+
+static func _bounds(points: PackedVector3Array) -> AABB:
+	var box := AABB(points[0], Vector3.ZERO)
+	for p in points:
+		box = box.expand(p)
+	return box
+
+
+## Draws a carving's texture, unlit from both sides, only inside the box given (in the mesh's own space).
+static var _shader: Shader
+static func _carving_shader() -> Shader:
+	if _shader == null:
+		_shader = Shader.new()
+		_shader.code = """shader_type spatial;
+render_mode unshaded, cull_disabled;
+uniform sampler2D tex : source_color, filter_linear_mipmap, repeat_enable;
+uniform vec3 uv_scale = vec3(1.0);
+uniform vec3 uv_offset = vec3(0.0);
+uniform vec3 keep_low;
+uniform vec3 keep_high;
+varying vec3 local;
+void vertex() {
+	local = VERTEX;
+	UV = UV * uv_scale.xy + uv_offset.xy;
+}
+void fragment() {
+	if (any(lessThan(local, keep_low)) || any(greaterThan(local, keep_high))) {
+		discard;
+	}
+	ALBEDO = texture(tex, UV).rgb;
+}
+"""
+	return _shader
+
+
 func set_newspaper(on: bool) -> void:
 	newspaper = on
 	if on:
@@ -124,6 +312,7 @@ func set_newspaper(on: bool) -> void:
 	else:
 		_vpc.material = null
 	_caption.add_theme_color_override("font_color", Color("3a3128") if on else Color(1, 1, 1, 0.7))
+	_picker_label.add_theme_color_override("font_color", Color("3a3128") if on else Color(1, 1, 1, 0.7))
 	_frame.queue_redraw()
 
 
@@ -255,7 +444,7 @@ func _place_camera() -> void:
 	if _height <= 0.0:
 		_frame.queue_redraw()
 		return
-	if mug:
+	if _mugshot():
 		_turn.rotation = Vector3.ZERO
 		_cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 		_cam.keep_aspect = Camera3D.KEEP_HEIGHT
@@ -268,12 +457,16 @@ func _place_camera() -> void:
 		_cam.projection = Camera3D.PROJECTION_PERSPECTIVE
 		_cam.fov = 32
 		_cam.keep_aspect = Camera3D.KEEP_HEIGHT
-		var dist := _height * 0.62 / tan(deg_to_rad(16.0))
-		_cam.position = Vector3(0, _height * 0.62, dist)
-		_cam.look_at(Vector3(0, _height * 0.5, 0))
+		var view := _height * 1.24
+		if _across > 0.0 and _frame.size.x > 0.0:
+			view = maxf(view, _across * 1.08 * _frame.size.y / _frame.size.x)
+		var dist := view * 0.5 / tan(deg_to_rad(16.0))
+		var mid := _middle if _middle >= 0.0 else _height * 0.5
+		_cam.position = Vector3(0, mid + _height * 0.12, dist)
+		_cam.look_at(Vector3(0, mid, 0))
 		_cam.near = 0.01
 		_cam.far = dist * 4.0
-	_placard.visible = mug
+	_placard.visible = _mugshot()
 	_frame.queue_redraw()
 
 
@@ -287,7 +480,7 @@ func _mug_middle() -> float:
 
 func _draw_backdrop() -> void:
 	var r := Rect2(Vector2.ZERO, _frame.size)
-	if not mug or _height <= 0.0:
+	if not _mugshot() or _height <= 0.0:
 		# a photographer's backdrop: dark at the edges, light behind the sitter
 		var top := Color("6f675c") if newspaper else Color("3b4048")
 		var mid := Color("b8ad98") if newspaper else Color("6c7480")

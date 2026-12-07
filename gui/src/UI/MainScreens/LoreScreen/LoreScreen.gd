@@ -348,9 +348,17 @@ func _show(e: Dictionary) -> void:
 			sb.value = sb.max_value * float(Global.cmd_arg("lore-scroll"))).call()
 	b = b.replace(PICTURES, "")
 	# a character's picture beside the article
-	portrait.visible = String(e.get("character", "")) != "" and Global.is_game_valid()
-	if portrait.visible and portrait._name != String(e["character"]):
-		portrait.show_character(String(e["character"]), e.get("levels", []))
+	# or its idols and carvings, turning
+	var statues: Array = []
+	for id: String in e.get("statues", []):
+		if LoreDb.LoreData.STATUES.has(id):
+			statues.append(LoreDb.LoreData.STATUES[id])
+	var who := String(e.get("character", ""))
+	portrait.visible = (who != "" or not statues.is_empty()) and Global.is_game_valid()
+	if portrait.visible and who != "" and portrait._name != who:
+		portrait.show_character(who, e.get("levels", []))
+	elif portrait.visible and who == "" and portrait._name != "statues:" + String(e["id"]):
+		portrait.show_statues("statues:" + String(e["id"]), statues)
 	if Global.cmd_arg("lore-dump") != "":   # --lore-dump=<file>: the page's BBCode, for testing
 		var f := FileAccess.open(Global.cmd_arg("lore-dump"), FileAccess.WRITE)
 		if f:
