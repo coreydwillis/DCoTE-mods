@@ -111,13 +111,23 @@ the level's bundle and go into mod packs.
 
 | Field | What it does |
 |---|---|
-| **Character** | The bodies this level's archive holds. Type in the filter to narrow the list by name or class. **Other Levels** adds the characters only other levels have, dimmed: the game loads a level's own archive and the common one, so they can't be spawned here yet |
+| **Character** | The bodies this level's archive holds. Type in the filter to narrow the list by name or class. **Other Levels** adds the characters only other levels have, dimmed. Click one to see it and the level it comes from: the game loads a level's own archive and the common one, so they can't be spawned here yet |
 | **Behaves like** | One of the level's characters to take the name text, stats and weapons from. Choosing a character sets it to the level's own character made with that body, such as Rebecca for Rebecca Lawrence |
 | **Scripts** | **Idle** (the default) gives a clean character that stands where you put it: none of the behaviour scripts or event answers of the one it behaves like are copied, so no script of the game's moves it or talks to it. **Its own** copies them too, and a numbered character (Police1) is copied whole as the next free number (Police7), with its whole script folder renamed to match |
 | **Weapon** | Given with `AddWeapon` and `SelectWeapon` |
+| **Changes** | **Hunts the Player**: the character goes after the player on sight and keeps chasing and attacking. **Can't Be Hurt**: the player's attacks don't land on it |
 
 A spawn always gets a name no script of the game's uses (Visitor, Visitor2), so the level's scripts for the
 character it copies, which find theirs by name, never reach it.
+
+Both checkboxes are also in the Inspector when you select a spawn.
+
+### Change the Game's Characters
+
+Select a red **Characters placed** marker to see **Character Changes** in the Inspector, with **Hunts the Player**
+and **Can't Be Hurt** for each character placed there. Ticking one adds a small script that waits for the character
+and changes it; clearing both takes the script out. A character the level's own scripts take over later, in a cutscene
+for example, may go back to what those scripts tell it to do.
 
 ## Collision
 

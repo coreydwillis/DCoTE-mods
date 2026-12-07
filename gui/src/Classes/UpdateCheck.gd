@@ -45,7 +45,10 @@ func _on_done(result: int, code: int, _headers: PackedStringArray, body: PackedB
 		return
 	var latest := String(data.get("tag_name", "")).trim_prefix("v")
 	var mine := String(ProjectSettings.get_setting("application/config/version"))
+	# opened in the browser when asked: only the project's own pages on GitHub, whatever the answer says
 	var url := String(data.get("html_url", PAGE))
+	if not url.begins_with("https://github.com/coreydwillis/DCoTE-mods/"):
+		url = PAGE
 	if is_newer(latest, mine):
 		Global.log_message("DCoTE Mod Studio %s is out (you have %s): %s" % [latest, mine, url], Global.LogKind.SUCCESS)
 		# say it once per version unless asked

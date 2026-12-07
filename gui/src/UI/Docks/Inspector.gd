@@ -152,6 +152,21 @@ func _choice(label: String, choices: Array, selected: int, tooltip: String, on_p
 	content.add_child(row)
 
 
+## A checkbox: ticking or clearing it calls on_toggle with its state.
+func _check(label: String, on: bool, tooltip: String, on_toggle: Callable) -> void:
+	if Global.explore:
+		_property(label, "Yes" if on else "No", tooltip)
+		return
+	var c := CheckBox.new()
+	c.text = label
+	c.button_pressed = on
+	c.tooltip_text = tooltip
+	c.toggled.connect(func(v: bool) -> void:
+		if v != on:
+			on_toggle.call(v))
+	content.add_child(c)
+
+
 func _button(text: String, tex: Texture2D, tooltip: String, action: Callable, disabled := false) -> Button:
 	var b := Button.new()
 	b.text = text
@@ -201,6 +216,8 @@ func _show_info() -> void:
 		for r: Array in sec.get("rows", []):
 			if r.size() > 5 and r[3] is Callable and r[4] is Array:   # [name, value, tip, on_pick(index), choices, selected]
 				_choice(str(r[0]), r[4], int(r[5]), str(r[2]), r[3])
+			elif r.size() == 4 and r[1] is bool and r[3] is Callable:   # [name, on, tip, on_toggle(on)]
+				_check(str(r[0]), r[1], str(r[2]), r[3])
 			else:
 				_property(str(r[0]), str(r[1]), str(r[2]) if r.size() > 2 else "", r[3] if r.size() > 3 and r[3] is Callable else Callable())
 		for b: Array in sec.get("buttons", []):

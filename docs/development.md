@@ -164,6 +164,10 @@ Godot_v4.7.2-stable_mono_win64.exe --path gui -- --section=Settings
 | `--test-add=pick:4.62` | Add a copy of an object or item where the view looks |
 | `--test-add=spawn-open [--open-list=2]` | Open the Character Spawn dialog (or `sound-open`) and save its picture |
 | `--add-filter=<words> [--add-others=1]` | With `--test-add=spawn` or `spawn-open`: filter the character list, with the other levels' characters |
+| `--add-pick=<row>` | With `--add-filter`: click that row of the character list |
+| `--add-hunt=1` | With `--add-filter`: tick **Hunts the Player** and **Can't Be Hurt** |
+| `--add-wait=<s>` | With `--test-add`: how long the dialog stays open before OK (default 4) |
+| `--test-add=tweak:<name>[:off]` | Turn hunting and can't be hurt on (or off) for one of the level's characters |
 | `--then=change\|dup\|remove\|removeall` | After `--test-add`, change, duplicate or remove the added item, or remove everything added |
 | `--refs-test=1\|undo` | Remove the selected prop, turning off the script lines that name it, then optionally undo |
 | `--map-strip=1`, `--map-test=1`, `--map-drag=DX,DY` | Test the map's controls, presets and resizing |

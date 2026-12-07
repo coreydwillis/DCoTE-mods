@@ -27,6 +27,7 @@ const KINDS := {
 	"path": ["Walk-to Point Here...", "A character of this level walks or runs here (MoveToPositionEx)", "path"],
 	"stored": ["Named Point Here...", "A point stored under a name (D_SetGlobalPoint), for your scripts to read with D_GetGlobalPoint", "stored"],
 	"glance": ["Glance Point Here...", "Something nearby characters glance at when they come close (CreateGlancePoint)", "look"],
+	"tweak": ["Character Changes", "A character of the level hunts the player, or the player's attacks can't hurt it", "character"],
 	"event": ["Event Here...", "Something happens to the player (lower sanity, hurt, give an item, shake the camera), when they come near this point or when the level or an event starts it", "distance"],
 }
 ## The order of the kinds in the Add menu.
@@ -86,6 +87,13 @@ static func describe(s: Dictionary) -> String:
 			return "glance point %s" % s.get("name", "")
 		"event":
 			return "event: %s" % String(s.get("line", "")).strip_edges().get_slice("(", 0)
+		"tweak":
+			var what := []
+			if String(s.get("hunt", "0")) == "1":
+				what.append("hunts the player")
+			if String(s.get("immune", "0")) == "1":
+				what.append("can't be hurt")
+			return "%s %s" % [s.get("who", "someone"), " and ".join(what) if not what.is_empty() else "unchanged"]
 	return "something added"
 
 
@@ -115,10 +123,61 @@ static func base_names(s: Dictionary) -> Array:
 			return ["Glance" + safe(String(s.get("name", "")), "Point")]
 		"event":
 			return ["Event" + safe(String(s.get("line", "")).strip_edges().get_slice("(", 0).trim_prefix("D_"), "Here")]
+		"tweak":
+			return ["Change" + safe(String(s.get("who", "")), "Someone")]
 	return ["Added"]
 
 
 # ---- writing -----------------------------------------------------------------------------------------
+
+## The scripts a character can be given, shared by everything added to a level: <level folder>/dcotelib/<file>.
+## Each waits first, so the character's own start script has set it up (and can't undo the change). Hunting is how
+## the game's own scripts turn a character on the player (the marines in 07, the coast hybrids in 05): the player
+## made a target, the character unfriendly and turned on the player, seeing far and keeping track a long time, its
+## other scripts stopped, then Attack. Losing track of the player runs it again.
+const HUNT_FILE := "huntplayer.hfs"
+const IMMUNE_FILE := "cantbehurt.hfs"
+
+
+static func lib_rel(work: String, level: String, file: String) -> String:
+	var folder := level_folder(work, level)
+	return "" if folder == "" else folder.path_join("dcotelib").path_join(file)
+
+
+## Writes the level's shared character scripts when missing. "" or what went wrong.
+static func ensure_lib(work: String, level: String) -> String:
+	var hunt := lib_rel(work, level, HUNT_FILE)
+	if hunt == "":
+		return "No script folder of %s in the project." % level
+	var texts := {
+		hunt: PackedStringArray(["// Made by the DCoTE Mod Studio: run on a character, it hunts the player until one of them dies",
+			"Print(\"%s\");" % HUNT_FILE, "Wait(2F);", "StopAllScripts(Me);", "SetStatus(Player, \"CanBeAITarget\", 1F);",
+			"SetStatus(Me, \"Friendly\", 0F);", "SetStatus(Me, \"TurnOnPlayer\", 1F);", "SetStatus(Me, \"VisionRange\", 40000F);",
+			"SetStatus(Me, \"LosingTrackTime\", 300F);",
+			"SetEventResponse(\"LostTrackOfPlayer\", \"%s\", 1F);" % script_name(hunt), "Attack(Player, 0.9F);"]),
+		lib_rel(work, level, IMMUNE_FILE): PackedStringArray(["// Made by the DCoTE Mod Studio: run on a character, the player's attacks can't hurt it",
+			"Print(\"%s\");" % IMMUNE_FILE, "Wait(1F);", "SetStatus(Me, \"Hittable\", 0F);"]),
+	}
+	for rel: String in texts:
+		if FileAccess.file_exists(work.path_join(rel)):
+			continue
+		DirAccess.make_dir_recursive_absolute(work.path_join(rel.get_base_dir()))
+		var e := write(work, rel, texts[rel])
+		if e != "":
+			return e
+	return ""
+
+
+## The lines that give a character the shared scripts s asks for: on "Me" (its start script) with RunScript, or on a
+## character variable with RunScriptEx, as the game starts scripts on others. level_dir: the level's script folder.
+static func lib_lines(s: Dictionary, level_dir: String, on := "Me") -> PackedStringArray:
+	var r := PackedStringArray()
+	for pair: Array in [["immune", IMMUNE_FILE], ["hunt", HUNT_FILE]]:
+		if String(s.get(pair[0], "0")) != "1":
+			continue
+		var name := script_name(level_dir.path_join("dcotelib").path_join(pair[1]))
+		r.append("RunScript(\"%s\", 1F, 3);" % name if on == "Me" else "RunScriptEx(%s, \"%s\", 1F, 4);" % [on, name])
+	return r
 
 static func point(cm: Vector3) -> String:
 	return "MakePoint(%sF, %sF, %sF)" % [ScriptMarkers._num(cm.x), ScriptMarkers._num(cm.y), ScriptMarkers._num(cm.z)]
@@ -199,6 +258,7 @@ static func build(work: String, s: Dictionary, rels: Array, at: Vector3) -> Dict
 			start.append("Point ptStart;")
 			start.append("ptStart = %s;" % point(at))
 			start.append("TeleportToPosition(ptStart);")
+			start.append_array(lib_lines(s, main_rel.get_base_dir().get_base_dir()))
 			# as the game does it: a model made under its own name (CreateModel, then AddCharacter), and a character
 			# name no other script uses. Spawns made before kept "reuse" (the level's model, no CreateModel): written
 			# again they get their own (unique_names)
@@ -254,6 +314,13 @@ static func build(work: String, s: Dictionary, rels: Array, at: Vector3) -> Dict
 			var line := String(s.get("line", "")).strip_edges()
 			if line != "":
 				main.append(line if line.ends_with(";") else line + ";")
+		"tweak":
+			# the character may be added later, or only in some states of the level: wait until it is in the level
+			var who := String(s.get("who", "")).replace("\"", "")
+			main.append_array(["int nDcoteHere;", "nDcoteHere = 0;", "while (nDcoteHere == 0)", "{", "    Wait(0.5F);",
+				"    nDcoteHere = IsCharacterAliveAndActive(\"%s\");" % who, "}", "Character cDcoteWho;",
+				"cDcoteWho = GetCharacterByName(\"%s\");" % who])
+			main.append_array(lib_lines(s, main_rel.get_base_dir().get_base_dir(), "cDcoteWho"))
 	r[main_rel] = main
 	return r
 
@@ -645,10 +712,14 @@ static func add(work: String, level: String, s: Dictionary, at: Vector3) -> Dict
 		taken[rel.to_lower()] = true
 		rels.append(rel)
 	var part := part_of(work, level)
-	if part != "":
+	if part != "" and String(s.get("kind", "")) != "tweak":   # a character is the same one in every part
 		s["part"] = part
 	else:
 		s.erase("part")
+	if String(s.get("hunt", "0")) == "1" or String(s.get("immune", "0")) == "1":
+		var le := ensure_lib(work, level)
+		if le != "":
+			return {"error": le}
 	if is_full_copy(work, s):
 		return clone(work, level, s, at)
 	if String(s.get("kind", "")) == "spawn":
@@ -786,6 +857,11 @@ static func clone(work: String, level: String, s: Dictionary, at: Vector3) -> Di
 			lines.insert(0, HEADER % describe(s))
 			if start_pt == "":
 				lines.append_array(["Point ptDcoteStart;", "ptDcoteStart = %s;" % point(at), "TeleportToPosition(ptDcoteStart);"])
+			# hunting and can't be hurt: at the top, as the start script may end early with Exit(); the scripts wait
+			# for it to finish its setup
+			var extra := lib_lines(s, level_folder(work, level))
+			for k in extra.size():
+				lines.insert(2 + k, extra[k])
 		DirAccess.make_dir_recursive_absolute(work.path_join(new_dir))
 		var e := write(work, rel, lines)
 		if e != "":
@@ -997,6 +1073,31 @@ static func _read_all(work: String, rel: String, out: Dictionary) -> void:
 			out[p] = text_of(work, p)
 
 
+## The change made to one of the level's characters (by name), or {}.
+static func tweak_of(groups_: Array, who: String) -> Dictionary:
+	for g: Dictionary in groups_:
+		var st: Dictionary = g["settings"]
+		if String(st.get("kind", "")) == "tweak" and String(st.get("who", "")).to_lower() == who.to_lower():
+			return g
+	return {}
+
+
+## Turns hunting ("hunt") or can't be hurt ("immune") on or off for one of the level's characters: the change is
+## added, written again, or taken out when nothing is left on. Returns the errors.
+static func set_tweak(work: String, level: String, who: String, key: String, on: bool) -> Array:
+	var g := tweak_of(groups(work, level), who)
+	var s: Dictionary = (g["settings"] as Dictionary).duplicate() if not g.is_empty() else {"kind": "tweak", "who": who}
+	s[key] = "1" if on else "0"
+	if String(s.get("hunt", "0")) != "1" and String(s.get("immune", "0")) != "1":
+		var errs := remove(work, g) if not g.is_empty() else []
+		ScriptMarkers.clear_cache(level)
+		return errs
+	if g.is_empty():
+		var r := add(work, level, s, Vector3.ZERO)
+		return [r["error"]] if r.has("error") else []
+	return change(work, level, g, s)
+
+
 ## The thing added that a script belongs to (any of its scripts), or {}.
 static func group_of(work: String, level: String, rel: String) -> Dictionary:
 	rel = rel.replace("\\", "/").to_lower()
@@ -1035,10 +1136,14 @@ static func remove(work: String, g: Dictionary) -> Array:
 static func change(work: String, level: String, g: Dictionary, s: Dictionary) -> Array:
 	var old: Dictionary = g["settings"]
 	var part := part_of(work, level)
-	if part != "":
+	if part != "" and String(s.get("kind", "")) != "tweak":
 		s["part"] = part
 	else:
 		s.erase("part")
+	if String(s.get("hunt", "0")) == "1" or String(s.get("immune", "0")) == "1":
+		var le := ensure_lib(work, level)
+		if le != "":
+			return [le]
 	if String(old.get("clone", "")) == "1" or is_full_copy(work, s):
 		var errs := remove(work, g)
 		var at0: Vector3 = g["at"] if g["at"] != null else Vector3.ZERO

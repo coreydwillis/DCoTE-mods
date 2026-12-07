@@ -34,6 +34,8 @@ var _model_filter: LineEdit
 var _other_levels: CheckBox
 var _like: OptionButton
 var _idle: OptionButton
+var _hunt: CheckBox
+var _immune: CheckBox
 var _weapon: OptionButton
 var _who: OptionButton
 var _run: OptionButton
@@ -52,8 +54,11 @@ var _line: LineEdit
 var _events := []             # [title, line] of ScriptSnippets.EVENTS
 var _preview: ModelPreview
 var _models := []             # [label, class, variant, id ("c3"), made by the level's scripts]
-var _others := []             # characters only other levels have: [label, class, variant, [archives]]
-var _shown := []              # per row of _model: an index into _models, or -1 (another level's: can't be chosen)
+var _others := []             # characters only other levels have: [label, class, variant, [archives], id in the first]
+var _shown := []              # per row of _model: an index into _models, -2 - an index into _others, or -1 (a note)
+var _pick_note: Label         # under the list: why another level's character can't be added
+static var _all_out := ""     # model list --all, read once (it reads every level's archive: slow) when first asked
+static var _all_reading := false
 var _chosen := -1             # the index into _models chosen
 var _likes := []              # [label, start script rel]
 var _like_models := []        # per _likes: the "class/variant" (from 0) that character is made with, or ""
@@ -119,14 +124,23 @@ func _open() -> void:
 			_other_levels = CheckBox.new()
 			_other_levels.text = "Other Levels"
 			_other_levels.tooltip_text = "Also list the characters of the other levels. Their bodies are packed only in those levels' archives, and the game loads a level's own archive and the common one, so they can't be spawned here yet"
-			_other_levels.toggled.connect(func(_on: bool) -> void: _fill_models())
+			_other_levels.toggled.connect(func(on: bool) -> void:
+				if on:
+					_read_all_models()
+				_fill_models())
 			filter_row.add_child(_other_levels)
 			pick.add_child(filter_row)
 			_model = ItemList.new()
-			_model.custom_minimum_size.y = 170
+			_model.custom_minimum_size.y = 140
 			_model.add_item("(reading the level...)", null, false)
 			_model.item_selected.connect(_on_model_picked)
 			pick.add_child(_model)
+			_pick_note = Label.new()
+			_pick_note.theme_type_variation = &"DimLabel"
+			_pick_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			_pick_note.custom_minimum_size.x = 420
+			_pick_note.visible = false
+			pick.add_child(_pick_note)
 			_row(grid, "Character", pick, "Which of the level's character models: only models this level loads can be spawned in it")
 			_like = _row(grid, "Behaves like", OptionButton.new(), "A character with a numbered script folder of its own (Police1) is copied whole, as the next free number (Police7): its folder of scripts is copied with every name in it changed to the new one, it starts where you clicked, and it is added in the level's script right after the one it copies, the way the game adds its own. Name and Weapon are then not used.\nOthers: copies the setup lines (status values, weapons, the behaviour scripts it starts). Their walks, waits and cutscene lines are not copied") as OptionButton
 			_like.add_item("(nobody: just stands there)")
@@ -142,6 +156,17 @@ func _open() -> void:
 			_idle = _row(grid, "Scripts", OptionButton.new(), "Idle: a clean character that only stands where you put it. It gets the name text, stats and weapons of the one it behaves like, but none of its behaviour scripts or event answers, so no script of the game's moves or talks to it.\nIts own: it also runs the behaviour scripts of the one it behaves like (a numbered one, such as Police1, is copied whole as Police7)") as OptionButton
 			_idle.add_item("Idle: stands there, no scripts of the game's")
 			_idle.add_item("Its own: behaves like the one chosen")
+			_hunt = CheckBox.new()
+			_hunt.text = "Hunts the Player"
+			_hunt.tooltip_text = "It turns on the player, sees far, keeps track of them and attacks until one of them dies, as the game's own scripts turn the marines on Jack. A character with no weapon fights with its hands, if its body can. Give it a weapon above"
+			_immune = CheckBox.new()
+			_immune.text = "Can't Be Hurt"
+			_immune.tooltip_text = "The player's attacks don't hurt it (Hittable 0, as the game sets it for characters in its scenes)"
+			var checks := HBoxContainer.new()
+			checks.add_theme_constant_override("separation", 16)
+			checks.add_child(_hunt)
+			checks.add_child(_immune)
+			_row(grid, "Changes", checks, "")
 			_weapon = _row(grid, "Weapon", OptionButton.new(), "Given with AddWeapon and SelectWeapon") as OptionButton
 			for w: String in WEAPONS:
 				_weapon.add_item(w if w != "" else "(none, or the one it behaves like has)")
@@ -278,6 +303,9 @@ func _apply_prefill() -> void:
 				_like.select(i)
 	if _idle:
 		_idle.select(0 if String(s.get("idle", "0")) == "1" else 1)
+	if _hunt:
+		_hunt.button_pressed = String(s.get("hunt", "0")) == "1"
+		_immune.button_pressed = String(s.get("immune", "0")) == "1"
 	if _weapon and s.has("weapon"):
 		_weapon.select(maxi(WEAPONS.find(String(s["weapon"])), 0))
 	if String(s.get("sound", "")) != "" and _sound_button:
@@ -358,13 +386,30 @@ func _on_models(code: int, out: String) -> void:
 	if prefill.is_empty():
 		_match_like()
 	_show_model()
-	# then the other levels' characters, for Other Levels
+	if _all_out != "":
+		_on_all_models(0, _all_out)
+
+
+## Other Levels: every level's characters, read once for all dialogs and only when asked, so the slow read never
+## holds up what the Levels screen runs after adding (the marker and its model).
+func _read_all_models() -> void:
+	if _all_out != "":
+		_on_all_models(0, _all_out)
+		return
+	if _all_reading:
+		return
+	_all_reading = true
+	if _preview:
+		_preview.show_text("Reading the other levels' characters...")
 	viewer.editor._run(PackedStringArray(["model", "list", "--all"]) + Global.game_args(), _on_all_models)
 
 
 ## The characters of every level (model list --all): the ones this level's archive lacks go to _others.
 func _on_all_models(code: int, out: String) -> void:
-	if code != 0 or not is_instance_valid(_model):
+	_all_reading = false
+	if code == 0 and out != "":
+		_all_out = out
+	if code != 0 or not is_instance_valid(_model) or _models.is_empty():
 		return
 	var here := {}
 	for c: Array in _models:
@@ -382,12 +427,12 @@ func _on_all_models(code: int, out: String) -> void:
 		if here.has(key):
 			continue
 		if not by.has(key):
-			by[key] = [m.get_string(2), int(m.get_string(3)), int(m.get_string(4)), []]
+			by[key] = [m.get_string(2), int(m.get_string(3)), int(m.get_string(4)), [], m.get_string(1)]
 		by[key][3].append(l.left(tab))
 	_others = by.values()
 	_others.sort_custom(func(a: Array, b: Array) -> bool: return String(a[0]).naturalnocasecmp_to(b[0]) < 0)
-	if _other_levels.button_pressed or _model_filter.text.strip_edges() != "":
-		_fill_models()
+	_fill_models()
+	_show_model()
 
 
 ## The rows of the character list: this level's characters, then (Other Levels) the other levels', each kept when it
@@ -420,16 +465,20 @@ func _fill_models() -> void:
 			_model.set_item_tooltip(_model.item_count - 1, "The level's scripts never make a character of this model (it may be the player's own, or one the level only shows): spawning it may fail or freeze the game")
 		if i == _chosen:
 			_model.select(_model.item_count - 1)
+	var others_shown := 0
 	if _other_levels.button_pressed:
-		for o: Array in _others:
+		for oi in _others.size():
+			var o: Array = _others[oi]
 			var levels := ", ".join((o[3] as Array).slice(0, 3)) + (", ..." if (o[3] as Array).size() > 3 else "")
-			var text := "%s  (class %d, in %s)" % [o[0], o[1], levels]
+			var text := "%s  (class %d, only in %s)" % [o[0], o[1], levels]
 			if not fits.call(text + " " + " ".join(o[3])):
 				continue
-			_model.add_item(text, null, false)
-			_model.set_item_disabled(_model.item_count - 1, true)
-			_model.set_item_tooltip(_model.item_count - 1, "Only in %s. The game loads this level's own archive and the common one, so this body isn't there to spawn; copying a character's body between archives isn't possible yet" % ", ".join(o[3]))
-			_shown.append(-1)
+			# dimmed, but it can be clicked: it shows its body and why it can't be added
+			_model.add_item(text)
+			_model.set_item_custom_fg_color(_model.item_count - 1, Color(1, 1, 1, 0.45))
+			_model.set_item_tooltip(_model.item_count - 1, "Only in %s: see the note under the list" % ", ".join(o[3]))
+			_shown.append(-2 - oi)
+			others_shown += 1
 	if _model.item_count == 0:
 		_model.add_item("(no character fits the filter)", null, false)
 		_shown.append(-1)
@@ -439,15 +488,37 @@ func _fill_models() -> void:
 		_model.select(_shown.find(first))
 		_match_like()
 		_show_model()
-	get_ok_button().disabled = first < 0
+	elif first < 0:
+		_chosen = -1
+		if _preview:
+			_preview.show_text("None of this level's characters fits the filter" if others_shown == 0 else "Pick a character to see it")
+	_set_pick_note("" if first >= 0 or others_shown == 0 else "Only other levels have these characters (dimmed). The game loads the level's own archive and the common one, so their bodies aren't in %s to spawn. Copying a body between archives isn't possible yet." % level)
+	get_ok_button().disabled = _chosen < 0
 
 
 func _on_model_picked(row: int) -> void:
-	if row < 0 or row >= _shown.size() or int(_shown[row]) < 0:
+	if row < 0 or row >= _shown.size() or int(_shown[row]) == -1:
 		return
-	_chosen = int(_shown[row])
+	var k := int(_shown[row])
+	if k <= -2:   # another level's: its body from that level's archive, and why it can't be added here
+		var o: Array = _others[-2 - k]
+		_chosen = -1
+		get_ok_button().disabled = true
+		if _preview:
+			_preview.show_model(String(o[3][0]), String(o[4]), viewer.editor._run)
+		_set_pick_note("%s is only in %s. The game loads the level's own archive and the common one, so this body isn't in %s to spawn. Copying a body between archives isn't possible yet: pick a character of this level (not dimmed)." % [o[0], ", ".join(o[3]), level])
+		return
+	_chosen = k
+	get_ok_button().disabled = false
+	_set_pick_note("")
 	_match_like()
 	_show_model()
+
+
+func _set_pick_note(t: String) -> void:
+	if _pick_note:
+		_pick_note.text = t
+		_pick_note.visible = t != ""
 
 
 ## Behaves like: the level's character made with the chosen model (Rebecca for Rebecca Lawrence), when there is one.
@@ -480,6 +551,8 @@ func settings() -> Dictionary:
 			s["model"] = [c[0], str(c[1]), str(c[2])]
 			s["like"] = _likes[_like.selected][1]
 			s["idle"] = "1" if _idle.selected == 0 else "0"
+			s["hunt"] = "1" if _hunt.button_pressed else "0"
+			s["immune"] = "1" if _immune.button_pressed else "0"
 			s["weapon"] = WEAPONS[_weapon.selected]
 		"sound":
 			s["sound"] = _sound

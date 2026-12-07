@@ -135,7 +135,9 @@ func _next() -> void:
 	var job: Array = _queue[0]
 	var started := Global.run(job[0], func(code: int, out: String) -> void:
 		_queue.pop_front()
-		(job[1] as Callable).call(code, out)
+		# a job's caller may be gone (a dialog closed while its list was read): the queue goes on all the same
+		if (job[1] as Callable).is_valid():
+			(job[1] as Callable).call(code, out)
 		var args: PackedStringArray = job[0]
 		if args.size() > 1 and args[0] == "model" and args[1] == "move" and not _queue.any(func(j: Array) -> bool: return (j[0] as PackedStringArray).slice(0, 2) == PackedStringArray(["model", "move"])):
 			moves_written.emit()
