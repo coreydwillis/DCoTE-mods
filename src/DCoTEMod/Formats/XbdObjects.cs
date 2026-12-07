@@ -808,12 +808,22 @@ namespace DCoTEMods.Formats
             if (low.Count + own.Count + high.Count > n)
                 Warnings.Add($"the objects and characters name {low.Count + own.Count + high.Count} textures, but {Name}.pc.xbd has {n}");
             // A character whose colour texture id is one the level's objects use (Joe Sargent's names the bus's) has
-            // its own colour texture just before its normal map, as every character's does: use that one
+            // its own colour texture just before its normal map, as every character's does: use that one. Not when
+            // other characters share the normal map (the FBI agents and Hoover in 06_REFINERY_PT1): their colour ids
+            // are right, and the texture before the shared normal map is someone else's (there, a rifle)
+            var normalUsers = new Dictionary<int, HashSet<XbdObject>>();
+            foreach (var c in Characters)
+                foreach (var s in c.Shapes.Where(s => s.Kind == "skinned"))
+                {
+                    if (!normalUsers.TryGetValue(s.NormalMap, out var who)) normalUsers[s.NormalMap] = who = new HashSet<XbdObject>();
+                    who.Add(c);
+                }
             foreach (var c in Characters)
                 foreach (var s in c.Shapes.Where(s => s.Kind == "skinned" && s.TextureSet < c.TextureSets.Count))
                 {
                     var set = c.TextureSets[s.TextureSet];
-                    if (!Level(set.Diffuse) || !objectIds.Contains(set.Diffuse) || !levelTexture.TryGetValue(s.NormalMap, out int normal) || normal < 1)
+                    if (!Level(set.Diffuse) || !objectIds.Contains(set.Diffuse) || !levelTexture.TryGetValue(s.NormalMap, out int normal) || normal < 1
+                        || normalUsers[s.NormalMap].Count > 1)
                         continue;
                     int id = OwnColourBase + normal - 1;
                     levelTexture[id] = normal - 1;
