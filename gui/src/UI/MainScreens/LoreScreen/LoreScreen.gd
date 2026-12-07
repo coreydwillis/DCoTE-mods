@@ -36,6 +36,10 @@ var _pictured := {}               # list keys (_list_key) of the textures the pa
 var _pictures_for := ""          # the page whose pictures are being made, so they are made once
 var _figures: Array = []         # groups of [rel, id]: the pictures set into the article, in order (FIGURE marks each)
 var _columns := false            # the article is set in two columns
+var _fig_at := 0                 # the next of _figures to print
+var edition_button: Button       # the Full Edition: every page in one paper, in order (_show_edition)
+var _edition_key := ""           # the look and width the Full Edition was made for
+var _anchors := {}               # entry id -> its headline's paragraph in the Full Edition
 var back_button: Button
 var forward_button: Button
 var _current := ""
@@ -99,8 +103,19 @@ func _ready() -> void:
 		if _current != "":
 			_show(LoreDb.get_entry(_current)))
 	bar.add_child(newspaper_button)
+	edition_button = Button.new()
+	edition_button.text = "Full Edition"
+	edition_button.toggle_mode = true
+	edition_button.button_pressed = bool(Global.get_kept("lore", "edition", false)) or Global.cmd_arg("lore-edition") != ""   # --lore-edition=1 (testing)
+	edition_button.tooltip_text = "Every page in one long newspaper, in the order things happened, a page of the paper for each period. Picking a page in the list scrolls to it"
+	edition_button.toggled.connect(func(on: bool) -> void:
+		Global.set_kept("lore", "edition", on)
+		_edition_key = ""
+		if _current != "":
+			_show(LoreDb.get_entry(_current)))
+	bar.add_child(edition_button)
 	note = Label.new()
-	note.text = "Blue words open another page"
+	note.text = "Blue words are links"
 	note.theme_type_variation = &"DimLabel"
 	note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -118,7 +133,7 @@ func _ready() -> void:
 	page.add_theme_constant_override("line_separation", 6)
 	page.meta_clicked.connect(func(m: Variant) -> void: follow(String(m)))
 	page.resized.connect(func() -> void:   # two columns only where they fit
-		if _current != "" and _newspaper() and (page.size.x >= 620) != _wide:
+		if _current != "" and (_newspaper() or _edition()) and (page.size.x >= 620) != _wide:
 			_show.call_deferred(LoreDb.get_entry(_current)))
 	paper = PanelContainer.new()
 	paper.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -162,6 +177,10 @@ func _newspaper() -> bool:
 	return newspaper_button.button_pressed
 
 
+func _edition() -> bool:
+	return edition_button.button_pressed
+
+
 ## The newspaper look, or the Studio's: the paper behind the page, its type and ink.
 func _apply_look() -> void:
 	var on := _newspaper()
@@ -185,7 +204,7 @@ func _apply_look() -> void:
 		page.meta_underlined = true
 		page.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
 		page.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-		note.text = "Underlined words open another page"
+		note.text = "Underlined words are links"
 	else:
 		paper.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 		for c in ["default_color", "selection_color"]:
@@ -197,7 +216,7 @@ func _apply_look() -> void:
 		page.meta_underlined = false
 		page.remove_theme_stylebox_override("normal")
 		page.remove_theme_stylebox_override("focus")
-		note.text = "Blue words open another page"
+		note.text = "Blue words are links"
 	portrait.set_newspaper(on)
 
 
@@ -283,10 +302,69 @@ func _select_in_tree() -> void:
 func _show(e: Dictionary) -> void:
 	back_button.disabled = _at <= 0
 	forward_button.disabled = _at >= _history.size() - 1
+	if _edition():
+		_show_edition(e)
+		return
 	var np := _newspaper()
+	_figures = []
+	var b := _article(e, np)
+	# where it is in the game
+	var game := PackedStringArray()
+	if String(e.get("character", "")) != "":
+		game.append("[url=char:%s]%s on the Characters screen[/url]" % [e["character"], e["character"]])
+	for l: String in e.get("levels", []):
+		game.append("[url=level:%s]%s in the Levels screen[/url]" % [l, l])
+	game.append("[url=text:%s]Lines of the game's text that name %s[/url]" % [_text_words(e).uri_encode(), _text_words(e)])
+	var spoken := _spoken_lines(e)
+	if not spoken.is_empty():
+		game.append("[url=voice:%s]%s's spoken lines (%d) on the Sounds screen[/url]" % [String(spoken[0]).uri_encode(), _styled(e), spoken[1]])
+	b += _heading("In the game") + "\n".join(Array(game).map(func(s: String) -> String: return "  •  " + s)) + "\n\n"
+	var picks := _picture_picks(e, _figures.reduce(func(all: Array, g: Array) -> Array: return all + g, []))
+	_pictured = {}
+	for t: Array in picks:
+		if FileAccess.file_exists(_picture_path(t[0], t[1])):
+			_pictured[_list_key(t[0], t[1])] = true
+	b += PICTURES + _textures_bbcode(e)
+	var from := LoreDb.linked_from(e["id"])
+	if not from.is_empty():
+		b += _heading("Pages that link here") + "  ·  ".join(from.map(func(x: Dictionary) -> String: return "[url=lore:%s]%s[/url]" % [x["id"], x["title"]])) + "\n"
+	page.clear()
+	if np:
+		_masthead()
+	_fig_at = 0
+	_print(b, np, e, picks)
+	page.scroll_to_line(0)
+	if Global.cmd_arg("lore-scroll") != "":   # --lore-scroll=<0..1>: scroll down the page (testing)
+		(func() -> void:
+			await get_tree().process_frame
+			var sb := page.get_v_scroll_bar()
+			sb.value = sb.max_value * float(Global.cmd_arg("lore-scroll"))).call()
+	b = b.replace(PICTURES, "").replace(FIGURE, "")
+	# a character's picture beside the article
+	# or its idols and carvings, turning
+	var statues: Array = []
+	for id: String in e.get("statues", []):
+		if LoreDb.LoreData.STATUES.has(id):
+			statues.append(LoreDb.LoreData.STATUES[id])
+	var who := String(e.get("character", ""))
+	portrait.visible = (who != "" or not statues.is_empty()) and Global.is_game_valid()
+	if portrait.visible and who != "" and (portrait._name != who or portrait.style != LoreDb.portrait_style(e)):
+		portrait.show_character(who, e.get("levels", []), LoreDb.portrait_style(e), LoreDb.portrait_pose(e))
+	elif portrait.visible and who == "" and portrait._name != "statues:" + String(e["id"]):
+		portrait.show_statues("statues:" + String(e["id"]), statues)
+	if Global.cmd_arg("lore-dump") != "":   # --lore-dump=<file>: the page's BBCode, for testing
+		var f := FileAccess.open(Global.cmd_arg("lore-dump"), FileAccess.WRITE)
+		if f:
+			f.store_string(b)
+
+
+## One article: its headline and summary, the story (in two columns when long and the page is wide, with the
+## pictures it names set in: their groups are added to _figures, a FIGURE marker for each) and its quote.
+func _article(e: Dictionary, np: bool, full := false) -> String:
 	var b := ""
 	if np:
-		b += "[center][font_size=13]%s   ·   MASSACHUSETTS   ·   PRICE TWO CENTS[/font_size][/center]\n" % SECTIONS.get(String(e["type"]), "General News").to_upper()
+		var section := String(SECTIONS.get(String(e["type"]), "General News")).to_upper()
+		b += "[center][font_size=13]%s[/font_size][/center]\n" % (section if full else section + "   ·   MASSACHUSETTS   ·   PRICE TWO CENTS")
 		b += "[center][font_size=30][b]%s[/b][/font_size][/center]\n" % String(e["title"]).to_upper()
 		b += "[center][i]%s[/i][/center]\n" % e.get("summary", "")
 		if e.get("stub", false):
@@ -298,7 +376,6 @@ func _show(e: Dictionary) -> void:
 			paras.append(quote)
 		# a poster or a paper the article names is set in after the paragraph that names it
 		var figs := _figure_picks(e, paras)
-		_figures = []
 		var total := 0
 		for i in paras.size():
 			total += paras[i].length()
@@ -334,72 +411,67 @@ func _show(e: Dictionary) -> void:
 		var quote := _quote(e)
 		if quote != "":
 			b += quote + "\n\n"
-		_figures = []
-	# where it is in the game
-	var game := PackedStringArray()
-	if String(e.get("character", "")) != "":
-		game.append("[url=char:%s]%s on the Characters screen[/url]" % [e["character"], e["character"]])
-	for l: String in e.get("levels", []):
-		game.append("[url=level:%s]%s in the Levels screen[/url]" % [l, l])
-	game.append("[url=text:%s]Lines of the game's text that name %s[/url]" % [_text_words(e).uri_encode(), _text_words(e)])
-	var spoken := _spoken_lines(e)
-	if not spoken.is_empty():
-		game.append("[url=voice:%s]%s's spoken lines (%d) on the Sounds screen[/url]" % [String(spoken[0]).uri_encode(), _styled(e), spoken[1]])
-	b += _heading("In the game") + "\n".join(Array(game).map(func(s: String) -> String: return "  •  " + s)) + "\n\n"
-	var picks := _picture_picks(e, _figures.reduce(func(all: Array, g: Array) -> Array: return all + g, []))
-	_pictured = {}
-	for t: Array in picks:
-		if FileAccess.file_exists(_picture_path(t[0], t[1])):
-			_pictured[_list_key(t[0], t[1])] = true
-	b += PICTURES + _textures_bbcode(e)
-	var from := LoreDb.linked_from(e["id"])
-	if not from.is_empty():
-		b += _heading("Pages that link here") + "  ·  ".join(from.map(func(x: Dictionary) -> String: return "[url=lore:%s]%s[/url]" % [x["id"], x["title"]])) + "\n"
+	return b
+
+
+const PICTURES := "\u0001pictures\u0001"   # where _show prints the pictures
+const FIGURE := "\u0001figure\u0001"       # where it sets the next of _figures into the article
+## Prints BBCode on the page: links in the look's colour, the pictures where the markers are.
+func _print(b: String, np: bool, e: Dictionary = {}, picks: Array = []) -> void:
 	var link := (INK_LINK if np else ACCENT).to_html(false)
 	var shown := b.replace("[url=", "[color=#%s][url=" % link).replace("[/url]", "[/url][/color]")
 	if np:   # the dim notes in ink, not the dark theme's grey
 		shown = shown.replace("[color=#ffffff88]", "[color=#6b5d4c]").replace("[color=#ffffff99]", "[color=#6b5d4c]")
-	page.clear()
-	if np:
-		_masthead()
-	# the text, with the pictures where the markers are
 	var parts := shown.split("\u0001")
-	var fig := 0
 	for k in parts.size():
 		if k % 2 == 0:
 			page.append_text(parts[k])
 		elif parts[k] == "pictures":
 			_pictures(e, picks)
-		elif parts[k] == "figure" and fig < _figures.size():
-			_figure(_figures[fig])
-			fig += 1
-	page.scroll_to_line(0)
-	if Global.cmd_arg("lore-scroll") != "":   # --lore-scroll=<0..1>: scroll down the page (testing)
-		(func() -> void:
-			await get_tree().process_frame
-			var sb := page.get_v_scroll_bar()
-			sb.value = sb.max_value * float(Global.cmd_arg("lore-scroll"))).call()
-	b = b.replace(PICTURES, "").replace(FIGURE, "")
-	# a character's picture beside the article
-	# or its idols and carvings, turning
-	var statues: Array = []
-	for id: String in e.get("statues", []):
-		if LoreDb.LoreData.STATUES.has(id):
-			statues.append(LoreDb.LoreData.STATUES[id])
-	var who := String(e.get("character", ""))
-	portrait.visible = (who != "" or not statues.is_empty()) and Global.is_game_valid()
-	if portrait.visible and who != "" and portrait._name != who:
-		portrait.show_character(who, e.get("levels", []))
-	elif portrait.visible and who == "" and portrait._name != "statues:" + String(e["id"]):
-		portrait.show_statues("statues:" + String(e["id"]), statues)
-	if Global.cmd_arg("lore-dump") != "":   # --lore-dump=<file>: the page's BBCode, for testing
-		var f := FileAccess.open(Global.cmd_arg("lore-dump"), FileAccess.WRITE)
-		if f:
-			f.store_string(b)
+		elif parts[k] == "figure" and _fig_at < _figures.size():
+			_figure(_figures[_fig_at])
+			_fig_at += 1
 
 
-const PICTURES := "\u0001pictures\u0001"   # where _show prints the pictures
-const FIGURE := "\u0001figure\u0001"       # where it sets the next of _figures into the article
+## The Full Edition: every page in one long paper, in the order things happened (LoreDb.edition), a page of the
+## paper for each period, with a rule and the next page's number between them. Made once for a look and width;
+## opening a page scrolls to its article.
+func _show_edition(e: Dictionary) -> void:
+	back_button.disabled = _at <= 0
+	forward_button.disabled = _at >= _history.size() - 1
+	portrait.visible = false
+	var np := _newspaper()
+	var key := "%s|%s|%d" % [np, page.size.x >= 620, Global.sound_info.size()]
+	if key != _edition_key:
+		_edition_key = key
+		_wide = page.size.x >= 620
+		page.clear()
+		_figures = []
+		_fig_at = 0
+		_anchors = {}
+		if np:
+			_masthead()
+		var pages := LoreDb.edition()
+		for n in pages.size():
+			var title := String(pages[n][0])
+			var page_at := maxi(page.get_paragraph_count() - 2, 0)   # the page's first article opens at the break before it
+			if np:
+				_print("[center][font_size=13]PAGE %d   ·   %s   ·   %s[/font_size][/center][hr height=1 width=100%%]\n\n" % [n + 1, PAPER_NAME.to_upper(), title.to_upper()], np)
+			else:
+				_print("[font_size=22]%s[/font_size]\n[color=#ffffff99]Page %d[/color]\n\n" % [title, n + 1], np)
+			var list: Array = pages[n][1]
+			for k in list.size():
+				var a: Dictionary = list[k]
+				_anchors[a["id"]] = page_at if k == 0 else page.get_paragraph_count()
+				_print(_article(a, np, true), np)
+				if k < list.size() - 1:
+					_print("[hr height=1 width=30%%]\n\n" if np else "\n", np)
+			if n < pages.size() - 1:
+				_print(("[right][font_size=12][i]Continued on Page %d[/i][/font_size][/right][hr height=4 width=100%%][hr height=1 width=100%%]\n\n" if np else "[right][color=#ffffff99]Page %d follows[/color][/right]\n\n") % (n + 2), np)
+	if _anchors.has(e.get("id", "")):
+		page.scroll_to_paragraph.call_deferred(int(_anchors[e["id"]]))
+
+
 ## Newspaper paragraphs: justified, but a paragraph's last line (and a one-line paragraph) is set ragged, not stretched.
 const JUSTIFIED := "[p align=fill jst=w,k,tr,sl]"
 

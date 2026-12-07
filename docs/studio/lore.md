@@ -17,15 +17,27 @@ masthead, a headline, the summary under it, and a long story in two columns when
 story is set in one narrower column, and a one-line paragraph is not stretched across it. Turn it off for the Studio's
 own look, where links are blue. The choice is kept for next time.
 
+**Full Edition**, beside it, prints every page in one long paper, in the order things happened. Each page of the
+paper covers one period, from the myths of the deep, through Innsmouth in 1846, Boston in 1915 and the lost years, to
+the events of 1922. A rule and the next page's number mark each page break. Picking a page in the list, or clicking a
+link, scrolls the paper to that article.
+
 **Quotes.** A character who speaks in the game is quoted near the end of the page, as a paper of the day would
 report it, for example *Miss Lawrence is quoted as saying*. The words are read from your copy of the game's voice
 lines, so they show once the Sounds screen has indexed the speech. **Spoken lines on the Sounds screen**, under
 **In the game**, lists all of that character's lines there.
 
-**Pictures.** A character's page shows the character's model beside the story, as a mug shot against a height chart.
-**Turning Portrait** shows it turning slowly in a photographer's studio instead. Pages of the Order's gods, its
-hall and the refinery show the idols and carvings that stand in those levels, turning in the studio, with **<** and
-**>** to go between them. When the story names a poster, a paper or a report the game shows, the picture is set into
+**Pictures.** A character's page shows the character's model beside the story, posed and lit by one strong lamp:
+
+| Who | Picture |
+|---|---|
+| Those jailed, and the villains | A police mug shot against a height chart, standing to attention, lit by a flash |
+| Other people, such as Miss Lawrence | A portrait against a plain studio backdrop, in a pose of its own: hands clasped, hands behind the back, hands on hips, or standing straight |
+| Gods and things of myth | A dark backdrop with a faint glow and mist, lit from below |
+
+**Turning Portrait** shows the figure turning slowly instead. Pages of the Order's gods, its hall and the refinery
+show the idols and carvings that stand in those levels, turning against the dark backdrop, with **<** and **>** to go
+between them. When the story names a poster, a paper or a report the game shows, the picture is set into
 the story after that paragraph, with a caption, as a newspaper would print it. Pages with more posters, newspaper
 cuttings or signs print up to six of them under **As Pictured** (**Pictures** in the Studio's look), each captioned
 with its level and texture number. Click one to open it on the Textures screen. **Also on textures** lists the rest. Pictures and models are made from your copy of the game the first time a page needs them.
@@ -71,7 +83,9 @@ The wiki lives in `gui/src/Classes/LoreData.gd`, one entry per page. Each entry 
 `aliases` (other names the game's files and scripts use), a one-line `summary` and a `body`. In the body, `[[id]]` or
 `[[id|words]]` links another page, and other pages' names are linked by themselves. `character` names the
 character on the Characters screen; `levels` lists level files. `words` lists fragments that tie the page to writing
-on textures, such as a surname on a gravestone. `statues` lists ids from `STATUES` at the top of the file; each
+on textures, such as a surname on a gravestone. `portrait` set to `mugshot` gives the page a mug shot, and `pose` picks one of `attention`, `clasped`, `behind` and
+`akimbo` (without it, one is picked for the page). `EDITION`, at the top of the file, orders the pages for the Full
+Edition. `statues` lists ids from `STATUES` at the top of the file; each
 names a level, a room number, a texture and a caption, and `part` picks one of two figures that share a texture.
 `quote` names a voice file (`Voice/<folder>/<id>.ogg`) to quote; without it, a line is picked from those spoken by
 the page's `character` or `speakers` (the speaker names in the game's scripts). `styled` is how the paper names the
