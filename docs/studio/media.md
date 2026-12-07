@@ -9,7 +9,8 @@
 **Media > Textures** lists the game's textures by group: level textures, level objects, shared objects, menus and
 fonts.
 
-1. Pick a file to see its textures as thumbnails, then pick a texture to see it larger. The **Size** slider under the
+1. Pick a **Place** and a **Part** at the top to see their textures as thumbnails, then pick a texture to see it
+   larger. The **Size** slider under the
    thumbnails, or Ctrl + mouse wheel over them, changes their size. The size is kept for next time.
 2. Select **Replace...** and choose a picture (`.png`, `.jpg`, `.webp`, `.tga` and other common formats).
 3. The picture is encoded in the original's format and written to the `mods` folder.
@@ -20,16 +21,17 @@ fonts.
 | **Restore Original** | Puts the game's texture back |
 | **Export PNG...** | Saves the texture as a PNG |
 
-**Main Menu Picture**, the first row, opens the picture behind the main menu. Fonts are view only. Replaced textures
+**Main Menu Picture**, beside **Part**, opens the picture behind the main menu. Fonts are view only. Replaced textures
 are marked with `*`.
 
 **Larger textures.** When your picture's size differs from the texture's, **Replace** asks: resize it to the
 texture's size, or **Use the Picture's Size** (rounded to a power of 2, up to 4096) for a sharper texture.
 **Editor Settings > Media > Default Replacement Size** picks which button comes first.
 
-**Folders.** Click a level or a folder such as **Menus** in the list to see the textures of all its files at once.
-**All Textures**, near the top of the list, shows every file listed. Pair it with a category to see one kind across
-the whole game, such as every poster. The first time, each file is made viewable once, which takes a while. The grid
+**Place and Part.** **Place** picks a level, the shared files, the menus or the fonts; **Part** picks a level's
+**Scenery** (its rooms) or its **Characters and Props**, or both. Each place shows how many of its textures pass the
+other filters, and places with none are greyed out. **All Places** shows every file at once. Pair it with a category
+to see one kind across the whole game, such as every poster. The choice is kept for next time. The first time, each file is made viewable once, which takes a while. The grid
 fills as each file is read and the thumbnails load in the background, those in view first, so you can scroll, search
 and change filters while it works.
 **Show > Menus and Screens** lists the menu and font files and the screens in the shared file. Double-click a texture

@@ -22,7 +22,7 @@ var _rel := ""                   # the file shown (in a folder's view, the picke
 var _group_files := PackedStringArray()   # a folder's files when a folder is shown, else empty
 var _group_token := 0             # bumped when what is shown changes, so a folder still loading stops
 var _group_done := true           # the folder's files are all read
-var _all_open := false            # All Textures is shown: files a filter brings back are read into it
+var _all_open := false            # several files are shown (the Place and Part filters): files a filter brings back are read in
 var _entries: Array = []         # [{id, w, h, format, mips, size, replaced, rel}]
 var _selected := -1              # index into _entries
 var _users := {}                 # texture id -> [[kind, level, label], ...] for the open file
@@ -32,11 +32,10 @@ var _shown: Array[int] = []      # grid row -> index into _entries (the filter h
 var _pick_id := -1               # a texture to pick once its file is read (Main Menu Picture)
 const MENU_FILE := "Resources\\Xbox\\common.pc.xbd"
 const MENU_ID := 54              # the main menu background in common.pc.xbd (dcotemod texture index names it)
-const MENU_ROW := "@menu"
-const ALL_ROW := "@all"          # the list's All Textures row: every file listed, read into one grid
 
 var filter_edit: LineEdit
-var files: Tree
+var place_option: OptionButton    # where: All Places, a level, Shared, Menus, Fonts (item metadata: _place_key)
+var part_option: OptionButton     # a level's Scenery or its Characters and Props (metadata: the file kind, "" both)
 var title_label: Label
 var grid: ItemList
 var preview: TextureRect
@@ -78,21 +77,40 @@ const ICON_WORKERS := 4
 func _ready() -> void:
 	add_to_group("textures_screen")
 	split_offset = 0
-	var left := VBoxContainer.new()
-	left.custom_minimum_size.x = 190
-	add_child(left)
-	files = Tree.new()
-	files.hide_root = true
-	files.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	files.item_selected.connect(_on_file_selected)
-	left.add_child(files)
-
 	var right := HBoxContainer.new()
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	add_child(right)
 	var middle := VBoxContainer.new()
 	middle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right.add_child(middle)
+	# where the textures are: a place and a part of it (the files they are read from), then what they are
+	var where := HBoxContainer.new()
+	middle.add_child(where)
+	place_option = OptionButton.new()
+	place_option.tooltip_text = "Where the textures are: one level, the shared files, the menus or the fonts, or All Places for every file at once (the first time, each file is made viewable once, which takes a while). The numbers count the textures that pass the filters"
+	place_option.item_selected.connect(func(_i: int) -> void:
+		Global.set_kept("textures", "place", _place())
+		_fill_places()
+		_open_selection())
+	_narrow(place_option)
+	place_option.size_flags_stretch_ratio = 1.0
+	where.add_child(place_option)
+	part_option = OptionButton.new()
+	part_option.tooltip_text = "A level's scenery (its rooms, NifExport.pc.naf) or its characters and props (its .pc.xbd), or both"
+	for x: Array in [["All Parts", ""], ["Scenery", "level"], ["Characters and Props", "objects"]]:
+		part_option.add_item(x[0])
+		part_option.set_item_metadata(part_option.item_count - 1, x[1])
+	part_option.item_selected.connect(func(_i: int) -> void:
+		Global.set_kept("textures", "part", _part())
+		_fill_places()
+		_open_selection())
+	_narrow(part_option)
+	where.add_child(part_option)
+	var menu_button := Button.new()
+	menu_button.text = "Main Menu Picture"
+	menu_button.tooltip_text = "The picture behind the main menu (texture %d of %s). Replace it with your own: pick Use the Picture's Size when you replace it, so a larger picture stays sharper" % [MENU_ID, MENU_FILE]
+	menu_button.pressed.connect(open_menu_picture)
+	where.add_child(menu_button)
 	var head := HBoxContainer.new()
 	middle.add_child(head)
 	filter_edit = LineEdit.new()
@@ -110,12 +128,12 @@ func _ready() -> void:
 	show_option = OptionButton.new()
 	for t in ["All Textures", "Characters", "Props", "Not Used by a Model", "Menus and Screens", "With Writing"]:
 		show_option.add_item(t)
-	show_option.tooltip_text = "Only the textures characters or props use, as the Models screen reads them, or the menus and screens (the main menu background, the inventory, the font); or, from the texture scan, those with writing on them. The list on the left keeps only the files that have some"
+	show_option.tooltip_text = "Only the textures characters or props use, as the Models screen reads them, or the menus and screens (the main menu background, the inventory, the font); or, from the texture scan, those with writing on them. The Place list keeps only the places that have some"
 	show_option.item_selected.connect(func(_i: int) -> void: _refilter())
 	_narrow(show_option)
 	head.add_child(show_option)
 	category_option = OptionButton.new()
-	category_option.tooltip_text = "What the textures show, from the texture scan: what they look like, the writing read on them, the project's notes and the Lore pages they belong to. A texture can be in more than one. Pick All Textures on the left to see one kind across the whole game"
+	category_option.tooltip_text = "What the textures show, from the texture scan: what they look like, the writing read on them, the project's notes and the Lore pages they belong to. A texture can be in more than one. Pick All Places to see one kind across the whole game"
 	category_option.item_selected.connect(func(_i: int) -> void: _refilter())
 	_narrow(category_option)
 	head.add_child(category_option)
@@ -149,7 +167,7 @@ func _ready() -> void:
 	user_chip.size_flags_stretch_ratio = 0.6
 	head.add_child(user_chip)
 	title_label = Label.new()
-	title_label.text = "Pick a file on the left."
+	title_label.text = "Reading the list of textures..."
 	title_label.clip_text = true
 	title_label.theme_type_variation = &"DimLabel"
 	middle.add_child(title_label)
@@ -352,7 +370,6 @@ func _on_index(code: int, out: String) -> void:
 
 func _on_changed(code: int, out: String) -> void:
 	_parse_changed(code, out)
-	title_label.text = "Pick a file on the left."
 	_after_lists()
 	# what each texture looks like and the writing on it: made once (about a minute), then only checked
 	TextureInfo.ensure(func() -> void:
@@ -367,14 +384,13 @@ func _on_changed(code: int, out: String) -> void:
 				for i in category_option.item_count:
 					names.append(category_option.get_item_text(i))
 				print("test categories: ", ", ".join(names))
-			_fill_files()
+			_fill_places()
 			_fill_grid()
-			if Global.cmd_arg("texture-all") != "":   # --texture-all=1: the All Textures row (testing)
-				var r := files.get_root().get_first_child()
-				while r != null and String(r.get_metadata(0)) != ALL_ROW:
-					r = r.get_next()
-				if r:
-					r.select(0)
+			if Global.cmd_arg("texture-all") != "":   # --texture-all=1: All Places (testing)
+				_select_meta(place_option, "")
+				_select_meta(part_option, "")
+				_fill_places()
+				_open_selection()
 				var search := Global.cmd_arg("texture-search")   # --texture-search=<text>: typed 8 s later (testing)
 				if search != "":
 					get_tree().create_timer(8.0).timeout.connect(func() -> void:
@@ -407,14 +423,26 @@ func _parse_changed(code: int, out: String) -> void:
 
 
 func _after_lists() -> void:
-	_fill_files()
-	if Global.cmd_arg("menu-picture") != "":   # --menu-picture=1: the Main Menu Picture row (testing)
+	_fill_places()
+	if Global.cmd_arg("menu-picture") != "":   # --menu-picture=1: the Main Menu Picture (testing)
 		open_menu_picture()
 		return
 	var wanted := Global.cmd_arg("texture-file")   # --texture-file=<rel>: open one (testing)
 	if wanted != "":
 		_set_user_filter(Global.cmd_arg("texture-user"), false)   # --texture-user=<name> (testing)
 		_open(wanted.replace("/", "\\"))
+		return
+	if _rel == "" and _group_files.is_empty():
+		# the place and part picked last time (the first level the first time)
+		var first := ""
+		for c in _containers:
+			if c[0] == "level" or c[0] == "objects":
+				first = _place_key(c[0], c[1])
+				break
+		_select_meta(place_option, String(Global.get_kept("textures", "place", first)))
+		_select_meta(part_option, String(Global.get_kept("textures", "part", "")))
+		_fill_places()
+		_open_selection()
 
 
 static func _label(kind: String, rel: String) -> String:
@@ -502,7 +530,12 @@ func _fill_categories() -> void:
 
 
 func _refilter() -> void:
-	_fill_files()
+	_fill_places()
+	if _all_open:
+		_extend_group(_selected_rels())
+	elif _rel != "" and _rel != MENU_FILE and _narrowed() and not _selected_rels().has(_rel):
+		_open_selection()   # the open file was filtered away: show what is left
+		return
 	_fill_grid()
 
 
@@ -565,104 +598,125 @@ func _count(kind: String, rel: String) -> int:
 	return n
 
 
-func _fill_files() -> void:
-	files.clear()
-	var root := files.create_item()
-	var groups := {}    # group key -> TreeItem
-	var totals := {}    # group key -> matching count (-1: not known)
-	var first: TreeItem = null
-	# the main menu's picture: one texture of the shared file, on top so it is found
-	if _containers.any(func(c: Array) -> bool: return c[1] == MENU_FILE) and (filter_edit.text.strip_edges() == "" or "main menu picture".contains(filter_edit.text.strip_edges().to_lower())):
-		var mi := files.create_item(root)
-		mi.set_text(0, "Main Menu Picture")
-		mi.set_tooltip_text(0, "The picture behind the main menu (texture %d of %s). Replace it with your own: pick Use the Picture's Size when you replace it, so a larger picture stays sharper" % [MENU_ID, MENU_FILE])
-		mi.set_metadata(0, MENU_ROW)
-		if _changed.has(MENU_FILE):
-			Global.mark_changed(mi)
-	var all_row: TreeItem = null
-	if not _containers.is_empty():
-		all_row = files.create_item(root)
-		all_row.set_text(0, "All Textures")
-		all_row.set_tooltip_text(0, "Every texture of the files listed in one grid. Pick a filter above (Posters and Adverts, Writing, Characters) to see all of that kind across the game. The first time, each file is read and made viewable once, which takes a while")
-		all_row.set_metadata(0, ALL_ROW)
-		if _all_open:
-			all_row.select(0)
+## A file's place: its level (01_HOUSE), or its kind for the menus, the fonts and the shared files.
+static func _place_key(kind: String, rel: String) -> String:
+	var level := _level_of(kind, rel)
+	return level if level != "" else kind
+
+
+func _place() -> String:
+	return String(place_option.get_item_metadata(place_option.selected)) if place_option.selected >= 0 else ""
+
+
+func _part() -> String:
+	return String(part_option.get_item_metadata(part_option.selected)) if part_option.selected >= 0 else ""
+
+
+static func _select_meta(o: OptionButton, value: String) -> void:
+	for i in o.item_count:
+		if String(o.get_item_metadata(i)) == value:
+			o.select(i)
+			return
+
+
+## Fills the Place and Part lists: every place, with how many of its textures pass the filters (a place with none
+## is greyed out), and which parts the picked place has. * marks a place with textures you replaced.
+func _fill_places() -> void:
+	var keep := _place()
+	var counts := {}     # place -> matching textures (-1: not known until its files are read)
+	var parts := {}      # place -> {kind: true} of its files that match
+	var order: Array[String] = []
+	var changed := {}
 	var all_total := 0
-	var listed := PackedStringArray()
 	for c in _containers:
+		var key := _place_key(c[0], c[1])
+		if not order.has(key):
+			order.append(key)
+		if _changed.has(c[1]):
+			changed[key] = true
 		var n := _count(c[0], c[1])
 		if n == 0:
 			continue
-		listed.append(c[1])
+		counts[key] = -1 if n < 0 or int(counts.get(key, 0)) < 0 else int(counts.get(key, 0)) + n
+		if not parts.has(key):
+			parts[key] = {}
+		parts[key][c[0]] = true
 		all_total = -1 if n < 0 or all_total < 0 else all_total + n
-		var level := _level_of(c[0], c[1])
-		var key: String = level if level != "" else String(c[0])
-		if not groups.has(key):
-			var g := files.create_item(root)
-			g.set_text(0, level.capitalize() if level != "" else GROUP_NAMES.get(c[0], c[0]))
-			g.set_tooltip_text(0, level if level != "" else "")
-			g.set_metadata(0, null)
-			g.collapsed = level == "" and c[0] in ["menu", "font"] and filter_edit.text.strip_edges() == "" and not changed_only.button_pressed
-			groups[key] = g
-			totals[key] = 0
-		var it := files.create_item(groups[key])
-		var text: String = PART_NAMES.get(c[0], _label(c[0], c[1])) if level != "" else _label(c[0], c[1])
-		it.set_text(0, text + (" (%d)" % n if n > 0 else ""))
-		it.set_tooltip_text(0, c[1])
-		it.set_metadata(0, c[1])
-		totals[key] = -1 if n < 0 or totals[key] < 0 else totals[key] + n
-		if _changed.has(c[1]):
-			Global.mark_changed(it)
-			it.set_tooltip_text(0, "%s
-%d texture(s) replaced by you" % [c[1], _changed[c[1]]])
-			Global.mark_changed(groups[key])
-		if c[1] == _rel and _group_files.is_empty() and not _all_open:
-			it.select(0)
-		if first == null:
-			first = it
-	if all_row and all_total > 0:
-		all_row.set_text(0, "All Textures (%d)" % all_total)
-	if _all_open:
-		_extend_group(listed)
-	for key in groups:
-		if not _all_open and not _group_files.is_empty() and _child_rels(groups[key]) == _group_files:
-			groups[key].select(0)
-		if totals[key] > 0:
-			var g: TreeItem = groups[key]
-			g.set_text(0, "%s (%d)" % [g.get_text(0), totals[key]])
-	# the open file was filtered away: open the first one left
-	if _rel != "" and not _all_open and files.get_selected() == null and first != null and _narrowed():
-		first.select(0)
+	place_option.clear()
+	place_option.add_item("All Places" + (" (%d)" % all_total if all_total > 0 else ""))
+	place_option.set_item_metadata(0, "")
+	for key in order:
+		var name: String = key.capitalize() if not GROUP_NAMES.has(key) else GROUP_NAMES[key]
+		var n: int = counts.get(key, 0)
+		place_option.add_item(name + (" (%d)" % n if n > 0 else "") + ("  *" if changed.has(key) else ""))
+		place_option.set_item_metadata(place_option.item_count - 1, key)
+		place_option.set_item_disabled(place_option.item_count - 1, not counts.has(key))
+		place_option.set_item_tooltip(place_option.item_count - 1, key + ("\nHas textures you replaced" if changed.has(key) else ""))
+	_select_meta(place_option, keep)
+	# the parts are a level's two files; the shared files, menus and fonts have one kind each
+	var here: Dictionary = parts.get(keep, {}) if keep != "" else {"level": true, "objects": true}
+	part_option.disabled = keep != "" and GROUP_NAMES.has(keep)
+	for i in part_option.item_count:
+		var kind := String(part_option.get_item_metadata(i))
+		part_option.set_item_disabled(i, kind != "" and not here.has(kind))
 
 
-func _on_file_selected() -> void:
-	var it := files.get_selected()
-	if it == null:
+## The files the Place and Part filters pick, that have textures passing the other filters.
+func _selected_rels() -> PackedStringArray:
+	var out := PackedStringArray()
+	var place := _place()
+	var part := _part() if not part_option.disabled else ""
+	for c in _containers:
+		if place != "" and _place_key(c[0], c[1]) != place:
+			continue
+		if part != "" and c[0] != part:
+			continue
+		if _count(c[0], c[1]) == 0:
+			continue
+		out.append(c[1])
+	return out
+
+
+func _selection_title() -> String:
+	var place := _place()
+	var title: String = "All Places" if place == "" else (place.capitalize() if not GROUP_NAMES.has(place) else GROUP_NAMES[place])
+	var part := _part()
+	if part != "" and not part_option.disabled:
+		title += ", " + PART_NAMES.get(part, part)
+	return title
+
+
+## Shows what the Place and Part filters pick: one file, or all of its files' textures in one grid.
+func _open_selection() -> void:
+	var rels := _selected_rels()
+	if rels.is_empty():
+		_group_token += 1
+		_all_open = false
+		_group_done = true
+		_group_files = PackedStringArray()
+		_rel = ""
+		_entries.clear()
+		_selected = -1
+		_fill_grid()
+		_update_side()
+		title_label.text = "%s: no textures pass the filters." % _selection_title()
 		return
-	if it.get_metadata(0) == null:
-		# a level or folder: all its files' textures in the grid
-		it.collapsed = false
-		var rels := _child_rels(it)
-		if not rels.is_empty() and (rels != _group_files or _all_open):
-			_all_open = false
-			_open_group(rels, it.get_text(0))
+	if rels.size() == 1:
+		if rels[0] != _rel or not _group_files.is_empty():
+			_open(rels[0])
 		return
-	if String(it.get_metadata(0)) == ALL_ROW:
-		if not _all_open:
-			var rels := PackedStringArray()
-			var g := files.get_root().get_first_child()
-			while g != null:
-				rels.append_array(_child_rels(g))
-				g = g.get_next()
-			_all_open = true
-			_open_group(rels, "All Textures")
-		return
-	_all_open = false
-	if String(it.get_metadata(0)) == MENU_ROW:
-		open_menu_picture()
-		return
-	if String(it.get_metadata(0)) != _rel or not _group_files.is_empty():
-		_open(String(it.get_metadata(0)))
+	_open_group(rels, _selection_title())
+	_all_open = true
+
+
+## Sets the Place and Part filters to a file's (without opening anything): links from other screens open a file.
+func _show_place_of(rel: String) -> void:
+	for c in _containers:
+		if c[1] == rel:
+			_select_meta(place_option, _place_key(c[0], c[1]))
+			_select_meta(part_option, c[0] if c[0] == "level" or c[0] == "objects" else "")
+			_fill_places()
+			return
 
 
 ## The main menu's picture, picked in the shared file (File > Change the Main Menu Picture, the list's first row).
@@ -704,17 +758,6 @@ func _cache_dir(rel: String) -> String:
 	return "user://cache/textures".path_join(rel.replace("\\", "/"))
 
 
-## The files under a level or folder row of the list.
-func _child_rels(it: TreeItem) -> PackedStringArray:
-	var rels := PackedStringArray()
-	var c := it.get_first_child()
-	while c != null:
-		if c.get_metadata(0) != null and String(c.get_metadata(0)) != MENU_ROW:
-			rels.append(String(c.get_metadata(0)))
-		c = c.get_next()
-	return rels
-
-
 ## A level's or folder's files, read one after the other into one grid.
 func _open_group(rels: PackedStringArray, title: String) -> void:
 	_group_token += 1
@@ -740,7 +783,7 @@ func _extend_group(listed: PackedStringArray) -> void:
 		return
 	var start := _group_files.size()
 	_group_files.append_array(more)
-	title_label.text = "All Textures   (%d files)" % _group_files.size()
+	title_label.text = "%s   (%d files)" % [_selection_title(), _group_files.size()]
 	if _group_done:
 		_group_done = false
 		_load_group(start, _group_token)
@@ -785,6 +828,7 @@ static func _parse_info(out: String, rel: String) -> Array:
 
 
 func _open(rel: String) -> void:
+	_show_place_of(rel)
 	_group_token += 1
 	_all_open = false
 	_group_done = true
@@ -1381,7 +1425,7 @@ func _after_change(code: int, _out: String, id: int) -> void:
 		_convert(PackedStringArray([str(id)]), func() -> void: _run(PackedStringArray(["texture", "info", _rel]), _on_info))
 	_run(PackedStringArray(["texture", "changed"]), func(c: int, o: String) -> void:
 		_parse_changed(c, o)
-		_fill_files())
+		_fill_places())
 
 
 func _export() -> void:
