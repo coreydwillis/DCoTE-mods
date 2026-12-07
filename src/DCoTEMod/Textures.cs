@@ -29,7 +29,7 @@ namespace DCoTEMods
 
         public static int Run(Options opts)
         {
-            string sub = opts.Arg(0, "texture command (list, info, export, replace, restore, users, index, changed)");
+            string sub = opts.Arg(0, "texture command (list, info, export, replace, restore, users, index, scan, changed)");
             string game = Game.Locate(opts);
             switch (sub)
             {
@@ -43,10 +43,11 @@ namespace DCoTEMods
                 case "restore": return Restore(game, opts);
                 case "users": return Users(game, Rel(opts.Arg(1, "file")));
                 case "index": return Index(game);
+                case "scan": return TextureScan.Run(game, opts);
                 case "changed":
                     foreach (var e in Changed(game)) Console.WriteLine(e);
                     return 0;
-                default: throw new ToolException($"unknown texture command '{sub}' (list, info, export, replace, restore, users, index, changed)");
+                default: throw new ToolException($"unknown texture command '{sub}' (list, info, export, replace, restore, users, index, scan, changed)");
             }
         }
 
@@ -72,7 +73,7 @@ namespace DCoTEMods
         }
 
         /// <summary>The copy the game reads: the one in the mods folder if there is one.</summary>
-        private static string Effective(string game, string rel)
+        internal static string Effective(string game, string rel)
         {
             string mod = Path.Combine(Game.ModsDir(game), rel);
             return File.Exists(mod) ? mod : Path.Combine(game, rel);
@@ -80,7 +81,7 @@ namespace DCoTEMods
 
         /// <summary>Where each texture of a file is: id to (offset, size). Taken from the game's own copy; a copy in the
         /// mods folder has the same layout.</summary>
-        private static Dictionary<int, (int Offset, int Size)> Layout(string game, string rel)
+        internal static Dictionary<int, (int Offset, int Size)> Layout(string game, string rel)
         {
             string file = Path.Combine(game, rel);
             if (!File.Exists(file)) throw new ToolException("no such file in the game folder: " + rel);
@@ -121,8 +122,8 @@ namespace DCoTEMods
             return t;
         }
 
-        private static bool IsTga(string rel) => rel.EndsWith(".tga", StringComparison.OrdinalIgnoreCase);
-        private static bool IsBmp(string rel) => rel.EndsWith(".bmp", StringComparison.OrdinalIgnoreCase);
+        internal static bool IsTga(string rel) => rel.EndsWith(".tga", StringComparison.OrdinalIgnoreCase);
+        internal static bool IsBmp(string rel) => rel.EndsWith(".bmp", StringComparison.OrdinalIgnoreCase);
 
         private static int Info(string game, string rel)
         {
@@ -426,7 +427,7 @@ namespace DCoTEMods
         /// <summary>The copy laid out as the game's file, while some texture of it is larger.</summary>
         public static string BasePath(string game, string rel) => Path.Combine(Game.ModsDir(game), BigFolder, rel);
 
-        private static string BigDir(string game, string rel) => Path.Combine(Game.ModsDir(game), BigFolder, rel + ".bigger");
+        internal static string BigDir(string game, string rel) => Path.Combine(Game.ModsDir(game), BigFolder, rel + ".bigger");
 
         /// <summary>A larger texture of a file (a whole DDS file), or null.</summary>
         public static byte[] Bigger(string game, string rel, int id)

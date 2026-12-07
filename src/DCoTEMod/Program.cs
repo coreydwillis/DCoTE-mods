@@ -245,6 +245,8 @@ Textures (edited copies go to <game>\mods\<same path>; the game's own files are 
   dcotemod texture restore <file> [<id>] | --all
   dcotemod texture changed                   the textures replaced
   dcotemod texture users <file>              the props and characters that use each texture
+  dcotemod texture scan --out FILE           what each texture looks like and the writing on it (Windows text
+                                             recognition), as JSON; --files A,B, --rescan, --no-ocr
 
 Inspection:
   dcotemod disasm <file.bin>                 header, values and opcodes of one compiled script

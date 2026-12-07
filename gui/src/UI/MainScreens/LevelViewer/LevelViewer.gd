@@ -15,6 +15,8 @@ const LevelObjectPicker := preload("res://src/UI/MainScreens/LevelViewer/LevelOb
 const Gizmo := preload("res://src/UI/MainScreens/LevelViewer/Gizmo.gd")
 const ScriptRefs := preload("res://src/UI/MainScreens/LevelViewer/ScriptRefs.gd")
 const SoundPickerScript := preload("res://src/Classes/SoundPicker.gd")
+const TextureInfo := preload("res://src/Classes/TextureInfo.gd")
+const LoreDb := preload("res://src/Classes/LoreDb.gd")
 const CHANGED_COLOR := Color("ffd07b")
 const TOOLS := [
 	[Gizmo.Mode.SELECT, "res://assets/graphics/icons/ToolSelect.svg", "Select (Q): click a prop to pick it"],
@@ -2910,7 +2912,7 @@ func _inspect_prop(id: String) -> void:
 				["Copies", str(counts["copies"]), "Added copies (green in the list)"], ["Removed", str(counts["removed"]), "Taken out of the level (red in the list)"],
 				["Markers moved", str(nm), "Script markers moved from where the game's scripts have them"]],
 				"text": "Click a prop, or a part of a room (a barrier, a rock, a wall), in the view, on the map or in the list to move, turn or scale it. Changes to props and parts show in the game in a New Game: a saved game keeps where things were."}
-				] + ([{"name": "Put Back", "buttons": [["Put Back Everything...", _on_props_menu.bind(3), "Everything in this level as the game has it"]]}] if any else [])}, self)
+				] + _level_story() + ([{"name": "Put Back", "buttons": [["Put Back Everything...", _on_props_menu.bind(3), "Everything in this level as the game has it"]]}] if any else [])}, self)
 			_level_inspected = true
 		return
 	_level_inspected = false
@@ -3005,7 +3007,72 @@ func _inspect_prop(id: String) -> void:
 			["Textures of the Level", func() -> void:
 				Global.main_screen_requested.emit("Textures")
 				get_tree().call_group("textures_screen", "show_file", "Resources\\Xbox\\%s.pc.xbd" % lv, 0, ""),
-				"The textures of this level's characters and props"]]}]}, self)
+				"The textures of this level's characters and props"]]}] + _story_sections(lv, g)}, self)
+
+
+## What a prop's textures tell (the project's notes, the writing read on them) and the Lore pages they belong to.
+func _story_sections(lv: String, object: String) -> Array:
+	if not TextureInfo.is_ready():
+		_read_texture_info()
+		return []
+	var texs := TextureInfo.textures_of_object(lv, object)
+	var rows := []
+	var seen := {}
+	for t: Array in texs:
+		var what := String(TextureInfo.note(t[0], t[1]).get("what", ""))
+		var w := TextureInfo.writing(t[0], t[1]).replace(String.chr(10), " / ")
+		for x: String in [what, w]:
+			if x != "" and not seen.has(x):
+				seen[x] = true
+				rows.append(["Shows" if x == what else "Writing", x, "Texture %d of %s" % [t[1], t[0]]])
+	var buttons := []
+	for l: String in TextureInfo.object_lore(lv, object):
+		var e := LoreDb.get_entry(l)
+		if not e.is_empty():
+			buttons.append(["Lore: %s" % e["title"], func() -> void:
+				Global.main_screen_requested.emit("Lore")
+				get_tree().call_group("lore_screen", "open", l), String(e.get("summary", ""))])
+	if rows.is_empty() and buttons.is_empty():
+		return []
+	return [{"name": "What It Shows", "rows": rows.slice(0, 8), "buttons": buttons,
+		"text": "From its textures: the project's notes and the writing Windows' text recognition read on them."}]
+
+
+## The level's Lore page, and the pages its signs, papers and symbols belong to.
+func _level_story() -> Array:
+	if not TextureInfo.is_ready():
+		_read_texture_info()
+	var ids := []
+	var page := LoreDb.for_level(level)
+	if not page.is_empty():
+		ids.append(page["id"])
+	for t: Array in TextureInfo.lettered_in_level(level):
+		for l: String in TextureInfo.lore_of(t[0], t[1]):
+			if not ids.has(l):
+				ids.append(l)
+	var buttons := []
+	for l: String in ids.slice(0, 16):
+		var e := LoreDb.get_entry(l)
+		if not e.is_empty():
+			buttons.append([("Lore: %s" % e["title"]) if l != String(page.get("id", "")) else "About This Level: %s" % e["title"], func() -> void:
+				Global.main_screen_requested.emit("Lore")
+				get_tree().call_group("lore_screen", "open", l), String(e.get("summary", ""))])
+	if buttons.is_empty():
+		return []
+	return [{"name": "Story", "text": String(page.get("summary", "")) + ("" if TextureInfo.is_ready() else " (Open the Textures screen once to read the level's signs.)"), "buttons": buttons}]
+
+
+var _reading_textures := false
+
+## Reads the texture scan if there is one (it is made on the Textures screen), then shows the Inspector again.
+func _read_texture_info() -> void:
+	if _reading_textures or not TextureInfo.has_scan():
+		return
+	_reading_textures = true
+	TextureInfo.ensure(func() -> void:
+		_reading_textures = false
+		if is_visible_in_tree():
+			_inspect_prop(editor.selected if editor else ""), false)
 
 
 ## Several props selected: what they are, and putting them back together.

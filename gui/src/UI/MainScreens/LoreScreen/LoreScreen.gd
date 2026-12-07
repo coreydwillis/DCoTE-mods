@@ -5,6 +5,8 @@ extends HSplitContainer
 
 const LoreDb := preload("res://src/Classes/LoreDb.gd")
 const Links := preload("res://src/Classes/Links.gd")
+const TextureInfo := preload("res://src/Classes/TextureInfo.gd")
+const MAX_TEXTURES := 14   # textures listed on a page
 const ACCENT := Color("57a0ff")
 
 var filter_edit: LineEdit
@@ -85,7 +87,19 @@ func _ready() -> void:
 	_fill()
 	var first := Global.cmd_arg("lore")   # --lore=<id or name> (testing)
 	open(first if first != "" else "innsmouth")
-	visibility_changed.connect(func() -> void: if is_visible_in_tree() and _current != "": _inspect())
+	visibility_changed.connect(func() -> void:
+		if is_visible_in_tree() and _current != "":
+			_inspect()
+			_read_textures(false))
+
+
+## Reads the texture scan (making it only when asked, or checking it when there is one), then shows the page again.
+func _read_textures(make: bool) -> void:
+	if TextureInfo.is_ready() and not make:
+		return
+	TextureInfo.ensure(func() -> void:
+		if _current != "":
+			_show(LoreDb.get_entry(_current)), make or TextureInfo.has_scan())
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -174,11 +188,46 @@ func _show(e: Dictionary) -> void:
 		game.append("[url=level:%s]%s in the Levels screen[/url]" % [l, l])
 	game.append("[url=text:%s]Lines of the game's text that name %s[/url]" % [_text_words(e), _text_words(e)])
 	b += "[font_size=18]In the game[/font_size]\n" + "\n".join(Array(game).map(func(s: String) -> String: return "  •  " + s)) + "\n\n"
+	b += _textures_bbcode(e)
 	var from := LoreDb.linked_from(e["id"])
 	if not from.is_empty():
 		b += "[font_size=18]Pages that link here[/font_size]\n" + "  ·  ".join(from.map(func(x: Dictionary) -> String: return "[url=lore:%s]%s[/url]" % [x["id"], x["title"]])) + "\n"
 	page.text = b.replace("[url=", "[color=#%s][url=" % ACCENT.to_html(false)).replace("[/url]", "[/url][/color]")
 	page.scroll_to_line(0)
+	if Global.cmd_arg("lore-dump") != "":   # --lore-dump=<file>: the page's BBCode, for testing
+		var f := FileAccess.open(Global.cmd_arg("lore-dump"), FileAccess.WRITE)
+		if f:
+			f.store_string(b)
+
+
+## The textures that show something of this page (from the project's notes and the writing read on them), each a
+## link to the Textures screen.
+func _textures_bbcode(e: Dictionary) -> String:
+	var head := "[font_size=18]On textures[/font_size]\n"
+	if not TextureInfo.is_ready():
+		return head + "  •  [url=scan:]Read the game's textures for writing and signs[/url] (once, about a minute)\n\n"
+	var all := TextureInfo.textures_of_lore(e["id"])
+	if all.is_empty():
+		return ""
+	# one row per picture: the same sign is copied into many levels
+	var seen := {}
+	var rows := PackedStringArray()
+	var more := 0
+	for t: Array in all:
+		var rel: String = t[0]
+		var id: int = t[1]
+		var what := TextureInfo.label(rel, id)
+		var key := what if what != "" else TextureInfo.writing(rel, id)
+		if seen.has(key):
+			continue
+		seen[key] = true
+		if rows.size() >= MAX_TEXTURES:
+			more += 1
+			continue
+		var where := rel.get_slice("\\", 1) if rel.begins_with("Backgrounds") else rel.get_file().get_basename().get_basename()
+		var shown := what if what != "" else "Writing: " + TextureInfo.writing(rel, id).replace("\n", " / ").left(60)
+		rows.append("  •  [url=tex:%s|%d]%s[/url]  [color=#ffffff88](%s, texture %d)[/color]" % [rel, id, shown.replace("[", "(").replace("]", ")"), where, id])
+	return head + "\n".join(rows) + ("\n  •  and %d more" % more if more > 0 else "") + "\n\n"
 
 
 ## The words to look for in the game's text: the plainest name (a character's own, else the title without notes).
@@ -204,6 +253,11 @@ func follow(link: String) -> void:
 		"text":
 			Global.main_screen_requested.emit("Text")
 			get_tree().call_group("text_screen", "search", arg)
+		"tex":
+			Global.main_screen_requested.emit("Textures")
+			get_tree().call_group("textures_screen", "show_texture", arg.get_slice("|", 0), int(arg.get_slice("|", 1)))
+		"scan":
+			_read_textures(true)
 
 
 func _inspect() -> void:

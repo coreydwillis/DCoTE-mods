@@ -19,6 +19,7 @@ signal moves_written   ## the moves are in the level's copy (after the last "mod
 signal built
 
 const Gizmo := preload("res://src/UI/MainScreens/LevelViewer/Gizmo.gd")
+const TextureInfo := preload("res://src/Classes/TextureInfo.gd")
 const NO_MOVE := [0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0]
 # snap steps: Editor Settings > Levels
 static func _snap_move() -> float: return maxf(Global.get_number("snap_move", 0.1), 0.001)
@@ -355,7 +356,9 @@ func label(id: String) -> String:
 			var kind: String = KINDS.get(names[k][0][0], [String(names[k][0][0]).capitalize()])[0]
 			kinds[kind] = kinds.get(kind, 0) + 1
 	if kinds.is_empty():
-		return "Object " + id
+		# none named by the game: what its textures show, when the texture scan knows ("Object 12: Wanted Poster")
+		var hint := TextureInfo.object_hint(level, id)
+		return ("Object %s: %s" % [id, hint]) if hint != "" else "Object " + id
 	var order := kinds.keys()
 	order.sort_custom(func(a: String, b: String) -> bool: return kinds[a] > kinds[b])
 	var said := []

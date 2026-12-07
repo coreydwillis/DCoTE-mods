@@ -7,6 +7,9 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net9.0</TargetFramework>
+    <!-- on Windows, the Windows target: texture scan uses Windows' own text recognition (Windows.Media.Ocr) -->
+    <TargetFramework Condition="'$(OS)' == 'Windows_NT' and ('$(RuntimeIdentifier)' == '' or $(RuntimeIdentifier.StartsWith('win')))">net9.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion Condition="$(TargetFramework.Contains('windows'))">10.0.17763.0</SupportedOSPlatformVersion>
     <Nullable>disable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
     <AssemblyName>dcotemod</AssemblyName>
