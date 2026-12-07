@@ -1,0 +1,319 @@
+## A character's picture for a Lore page, from its model in your copy of the game: a police mug shot (from the front,
+## head and shoulders, against a height chart) or a portrait turning slowly in a photographer's studio. In the Lore
+## page's newspaper look it is printed in sepia.
+extends VBoxContainer
+
+const CACHE_VERSION := "v9"   # the Models screen's (ModelsScreen.CACHE_VERSION): the same converted files
+const INCH := 0.0254
+## The game's people are drawn a little over life size: the chart reads a model's height times this, so the man you
+## play stands about six feet in his hat.
+const LIFE := 0.88
+
+static var _models := {}        # character name (lower case) -> [[archive, id, label], ...]
+static var _listed := false
+static var _listing := false
+static var _waiting: Array[Callable] = []
+
+var mug := true                 # the mug shot; false: the studio portrait, turning
+var newspaper := true           # sepia, on the page's paper
+var _frame: Control             # draws the backdrop: the height chart or the studio's grey
+var _vpc: SubViewportContainer
+var _vp: SubViewport
+var _cam: Camera3D
+var _turn: Node3D
+var _shown: Node3D
+var _height := 0.0              # the shown model's height (its feet at 0)
+var _placard: Label
+var _caption: Label
+var _mode: Button
+var _name := ""
+var _want := ""
+
+
+func _init() -> void:
+	add_theme_constant_override("separation", 4)
+	_frame = Control.new()
+	_frame.custom_minimum_size = Vector2(200, 260)
+	_frame.clip_contents = true
+	_frame.draw.connect(_draw_backdrop)
+	_frame.resized.connect(_place_camera)
+	add_child(_frame)
+	_vpc = SubViewportContainer.new()
+	_vpc.stretch = true
+	_vpc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_vpc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_frame.add_child(_vpc)
+	_vp = SubViewport.new()
+	_vp.own_world_3d = true
+	_vp.transparent_bg = true
+	_vp.msaa_3d = Viewport.MSAA_4X
+	_vpc.add_child(_vp)
+	_turn = Node3D.new()
+	_vp.add_child(_turn)
+	_cam = Camera3D.new()
+	_vp.add_child(_cam)
+	_placard = Label.new()
+	_placard.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_placard.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	_placard.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_placard.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_placard.offset_bottom = -8
+	_placard.add_theme_font_size_override("font_size", 12)
+	_placard.add_theme_color_override("font_color", Color("f2efe6"))
+	var plate := StyleBoxFlat.new()
+	plate.bg_color = Color(0.08, 0.08, 0.08, 0.92)
+	plate.content_margin_left = 8
+	plate.content_margin_right = 8
+	plate.content_margin_top = 2
+	plate.content_margin_bottom = 2
+	_placard.add_theme_stylebox_override("normal", plate)
+	_frame.add_child(_placard)
+	_caption = Label.new()
+	_caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_caption.custom_minimum_size.x = 180
+	add_child(_caption)
+	_mode = Button.new()
+	_mode.toggle_mode = true
+	_mode.text = "Turning Portrait"
+	_mode.tooltip_text = "Show the character turning slowly, as in a photographer's studio, instead of the mug shot"
+	_mode.toggled.connect(func(on: bool) -> void:
+		mug = not on
+		Global.set_kept("lore", "portrait_turning", on)
+		_place_camera())
+	_mode.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	add_child(_mode)
+	mug = not bool(Global.get_kept("lore", "portrait_turning", false))
+	_mode.set_pressed_no_signal(not mug)
+
+
+func _process(delta: float) -> void:
+	if _shown and not mug and is_visible_in_tree():
+		_turn.rotate_y(delta * 0.45)
+
+
+## Shows a character by its name on the Characters screen, preferring a model of one of the levels given.
+func show_character(name: String, levels: Array = []) -> void:
+	_name = name
+	_placard.text = name.to_upper()
+	_caption.text = "Reading the game's characters..."
+	_list_models(func() -> void:
+		if _name != name or not is_instance_valid(self):
+			return
+		var vs: Array = _models.get(name.to_lower(), [])
+		if vs.is_empty():
+			_caption.text = "No model of %s in the game." % name
+			return
+		var pick: Array = vs[0]
+		for v: Array in vs:   # a level the page names, and the plain model before a variant
+			var in_level := levels.any(func(l: String) -> bool: return String(v[0]).nocasecmp_to(l) == 0)
+			if in_level and (not levels.any(func(l: String) -> bool: return String(pick[0]).nocasecmp_to(l) == 0) or String(v[2]) == name):
+				pick = v
+		_caption.text = "%s, from %s." % [name, String(pick[0]).capitalize()]
+		_load(pick[0], pick[1]))
+
+
+func set_newspaper(on: bool) -> void:
+	newspaper = on
+	if on:
+		var sh := Shader.new()
+		sh.code = "shader_type canvas_item;\nvoid fragment() {\n\tvec4 c = texture(TEXTURE, UV);\n\tfloat g = dot(c.rgb, vec3(0.299, 0.587, 0.114));\n\tCOLOR = vec4(g * 1.06, g * 0.94, g * 0.76, c.a);\n}\n"
+		var m := ShaderMaterial.new()
+		m.shader = sh
+		_vpc.material = m
+	else:
+		_vpc.material = null
+	_caption.add_theme_color_override("font_color", Color("3a3128") if on else Color(1, 1, 1, 0.7))
+	_frame.queue_redraw()
+
+
+## The characters of every level (dcotemod model list --all), read once for all pages.
+static func _list_models(then: Callable) -> void:
+	if _listed:
+		then.call()
+		return
+	_waiting.append(then)
+	if _listing:
+		return
+	_listing = true
+	while Global.is_busy():
+		await Global.busy_changed
+	Global.run(PackedStringArray(["model", "list", "--all"]) + Global.game_args(), func(code: int, out: String) -> void:
+		if code == 0:
+			for l in out.split("\n", false):
+				var tab := l.find("\t")
+				if tab < 0:
+					continue
+				var t := l.substr(tab + 1).strip_edges()
+				var id := t.get_slice(" ", 0)
+				if not (id.begins_with("c") and id.substr(1).is_valid_int()):
+					continue
+				var rest := t.substr(id.length()).strip_edges()
+				var label := rest.split("  ", false)[0] if rest != "" else ""
+				var base := _base_name(label).to_lower()
+				if base == "":
+					continue
+				if not _models.has(base):
+					_models[base] = []
+				_models[base].append([l.left(tab), id, _base_name(label) if label.contains(" Variant") else label])
+		_listed = code == 0
+		_listing = false
+		var w := _waiting.duplicate()
+		_waiting.clear()
+		for c: Callable in w:
+			if c.is_valid():
+				c.call(), true)
+
+
+## A model's character name without its variant ("Cultist Variant #2" is a Cultist), as the Models screen names it.
+static func _base_name(label: String) -> String:
+	var n := label
+	for cut in [" Variant", " #", " - "]:
+		var k := n.find(cut)
+		if k > 0:
+			n = n.left(k)
+	return n.strip_edges()
+
+
+func _load(archive: String, id: String) -> void:
+	var path := ProjectSettings.globalize_path("user://cache/models/%s/%s_%s.glb" % [CACHE_VERSION, archive, id])
+	_want = path
+	if FileAccess.file_exists(path):
+		_show_file(path)
+		return
+	_caption.text = "Developing the picture (the model is converted once)..."
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	while Global.is_busy():
+		await Global.busy_changed
+	if _want != path:
+		return
+	Global.run(PackedStringArray(["model", "export", archive, id, "--out", path]) + Global.game_args(), func(code: int, _out: String) -> void:
+		if not is_instance_valid(self) or _want != path:
+			return
+		if code == 0 and FileAccess.file_exists(path):
+			_caption.text = "%s, from %s." % [_name, archive.capitalize()]
+			_show_file(path)
+		else:
+			_caption.text = "No picture: converting the model failed.", true)
+
+
+func _show_file(path: String) -> void:
+	var doc := GLTFDocument.new()
+	var state := GLTFState.new()
+	var scene: Node3D = doc.generate_scene(state) if doc.append_from_file(path, state) == OK else null
+	if _shown:
+		_shown.queue_free()
+		_shown = null
+	if scene == null:
+		_caption.text = "No picture: the model could not be read."
+		return
+	_shown = scene
+	_turn.rotation = Vector3.ZERO
+	_turn.add_child(scene)
+	var boxes: Array[AABB] = []
+	for mi: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh == null:
+			continue
+		var textured := false
+		for s in mi.mesh.get_surface_count():
+			var m := (mi.get_surface_override_material(s) if mi.get_surface_override_material(s) else mi.mesh.surface_get_material(s)) as BaseMaterial3D
+			if m == null:
+				continue
+			m = m.duplicate()
+			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			m.cull_mode = BaseMaterial3D.CULL_DISABLED
+			if m.albedo_texture == null:
+				m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+				m.albedo_color.a = 0.0
+			else:
+				textured = true
+			mi.set_surface_override_material(s, m)
+		if textured:
+			boxes.append(mi.global_transform * mi.get_aabb())
+	if boxes.is_empty():
+		return
+	# the biggest group of parts near each other (a character's body sits at the origin, rigid parts where it stands)
+	var best: Array[AABB] = []
+	for a in boxes:
+		var group: Array[AABB] = []
+		for b in boxes:
+			if a.get_center().distance_to(b.get_center()) <= 4.0:
+				group.append(b)
+		if group.size() > best.size():
+			best = group
+	var box := best[0]
+	for b in best:
+		box = box.merge(b)
+	scene.position = -Vector3(box.get_center().x, box.position.y, box.get_center().z)   # feet at 0, turning about its middle
+	_height = maxf(box.size.y, 0.1)
+	_place_camera()
+
+
+## The mug shot: from the front, orthographic so the height chart's lines are true, head and shoulders. The
+## portrait: the whole figure in perspective, a little from above.
+func _place_camera() -> void:
+	if _height <= 0.0:
+		_frame.queue_redraw()
+		return
+	if mug:
+		_turn.rotation = Vector3.ZERO
+		_cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+		_cam.keep_aspect = Camera3D.KEEP_HEIGHT
+		_cam.size = _mug_span()
+		_cam.position = Vector3(0, _mug_middle(), _height * 3.0)
+		_cam.rotation = Vector3.ZERO
+		_cam.near = 0.01
+		_cam.far = _height * 8.0
+	else:
+		_cam.projection = Camera3D.PROJECTION_PERSPECTIVE
+		_cam.fov = 32
+		_cam.keep_aspect = Camera3D.KEEP_HEIGHT
+		var dist := _height * 0.62 / tan(deg_to_rad(16.0))
+		_cam.position = Vector3(0, _height * 0.62, dist)
+		_cam.look_at(Vector3(0, _height * 0.5, 0))
+		_cam.near = 0.01
+		_cam.far = dist * 4.0
+	_placard.visible = mug
+	_frame.queue_redraw()
+
+
+func _mug_span() -> float:
+	return _height * 0.46
+
+
+func _mug_middle() -> float:
+	return _height - _mug_span() * 0.5 + _height * 0.05
+
+
+func _draw_backdrop() -> void:
+	var r := Rect2(Vector2.ZERO, _frame.size)
+	if not mug or _height <= 0.0:
+		# a photographer's backdrop: dark at the edges, light behind the sitter
+		var top := Color("6f675c") if newspaper else Color("3b4048")
+		var mid := Color("b8ad98") if newspaper else Color("6c7480")
+		var bottom := Color("4a443b") if newspaper else Color("23262b")
+		_frame.draw_polygon(PackedVector2Array([r.position, Vector2(r.end.x, 0), Vector2(r.end.x, r.size.y * 0.55), Vector2(0, r.size.y * 0.55)]),
+			PackedColorArray([top, top, mid, mid]))
+		_frame.draw_polygon(PackedVector2Array([Vector2(0, r.size.y * 0.55), Vector2(r.end.x, r.size.y * 0.55), r.end, Vector2(0, r.end.y)]),
+			PackedColorArray([mid, mid, bottom, bottom]))
+		return
+	# a height chart: a line every two inches, a heavier one and the height every six
+	var wall := Color("d9d4c7") if newspaper else Color("c9ccd1")
+	var ink := Color("3d362d") if newspaper else Color("2b2f36")
+	_frame.draw_rect(r, wall)
+	var span := _mug_span()
+	var middle := _mug_middle()
+	var px := r.size.y / span
+	var font := ThemeDB.fallback_font
+	var step := 2 * INCH / LIFE   # two inches, in the model's units
+	var low := int(floor((middle - span * 0.5) / step))
+	var high := int(ceil((middle + span * 0.5) / step))
+	for k in range(low, high + 1):
+		var y := r.size.y * 0.5 - (k * step - middle) * px
+		var major := k % 3 == 0
+		_frame.draw_line(Vector2(0, y), Vector2(r.size.x, y), Color(ink, 0.55 if major else 0.22), 1.5 if major else 1.0)
+		if major:
+			var inches := k * 2
+			var text := "%d' %d\"" % [inches / 12, inches % 12]
+			_frame.draw_string(font, Vector2(4, y - 3), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(ink, 0.8))
+			_frame.draw_string(font, Vector2(r.size.x - 40, y - 3), text, HORIZONTAL_ALIGNMENT_RIGHT, 36, 11, Color(ink, 0.8))
