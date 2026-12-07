@@ -401,9 +401,9 @@ func _on_changed(code: int, out: String) -> void:
 
 ## Opens one texture of a file (Lore pages and the Levels screen link here).
 func show_texture(rel: String, id: int) -> void:
+	_clear_filters()
 	show_option.select(Show.ALL)
 	_set_user_filter("", false)
-	filter_edit.text = ""
 	_pick_id = id
 	if not _loaded:
 		_load_list()
@@ -732,6 +732,7 @@ func open_menu_picture() -> void:
 
 ## Opens a file with a filter chosen (0 all, 1 characters, 2 props): the Models screen's Inspector links here.
 func show_file(rel: String, show: int, user := "") -> void:
+	_clear_filters()
 	show_option.select(show)
 	_set_user_filter(user, false)
 	if not _loaded:
@@ -744,6 +745,16 @@ func _is_user(label: String) -> bool:
 	if _user_filter.begins_with("o") and _user_filter.substr(1).is_valid_int():
 		return label == _user_filter
 	return label.containsn(_user_filter)
+
+
+## The filters a link from another screen must not be hidden by: the search, kind, character and Changed Only.
+func _clear_filters() -> void:
+	filter_edit.text = ""
+	_refilter_timer.stop()
+	changed_only.set_pressed_no_signal(false)
+	for o: OptionButton in [character_option, category_option]:
+		if o.item_count > 0:
+			o.select(0)
 
 
 func _set_user_filter(user: String, refill := true) -> void:

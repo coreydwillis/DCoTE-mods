@@ -22,7 +22,7 @@ For the full walkthrough, see [Getting started](getting-started.md).
 | Area | What it holds |
 |---|---|
 | Menus (title bar, left) | **File**, **View**, **Project**, **Editor** and **Help**. See [Menus](#menus) |
-| Areas (title bar, middle) | **Home** and the three areas, **World**, **Media** and **Logic**. The open area's screens are the tabs under the title bar |
+| Areas (title bar, middle) | **Home** and the four areas, **World**, **Lore**, **Media** and **Logic**. The open area's screens are the tabs under the title bar |
 | Run bar (title bar, right) | **Explore** turns [Explore mode](#explore-mode) on and off. **Build** (Alt+B), **Run** (F5) and **Stop** (F8) |
 | FileSystem dock (left) | The extracted scripts and the game's sounds. Shown on the Scripts and Sounds screens. `*` marks a changed script |
 | Inspector dock (right) | The properties and actions of what is selected |
@@ -30,6 +30,9 @@ For the full walkthrough, see [Getting started](getting-started.md).
 
 Anything you changed looks the same on every screen: amber text on a faint amber band. Most lists have a
 **Changed Only** or **Replaced Only** box to show just those.
+
+A link to another screen, such as a texture on a Lore page or a character's voice lines, clears that screen's
+search and filters first, so what it opens is never hidden by a filter you set earlier.
 
 ## Screens
 

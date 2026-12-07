@@ -163,7 +163,22 @@ func _file(top: TreeItem, folders: Dictionary, key_prefix: String, rel: String, 
 
 
 ## Selects and scrolls to a file, opening its folders.
+func _has(kind: String, rel: String) -> bool:
+	var it := tree.get_root()
+	while it != null:
+		var m = it.get_metadata(0)
+		if m is Array and m[0] == kind and m[1] == rel:
+			return true
+		it = it.get_next_in_tree()
+	return false
+
+
 func reveal(kind: String, rel: String, emit := true) -> void:
+	if not _has(kind, rel) and (filter_edit.text != "" or changed_only.button_pressed):
+		filter_edit.text = ""   # the filter hid it: cleared, so the file opened is in the list
+		filter_timer.stop()
+		changed_only.set_pressed_no_signal(false)
+		_fill()
 	var it := tree.get_root()
 	while it != null:
 		var m = it.get_metadata(0)

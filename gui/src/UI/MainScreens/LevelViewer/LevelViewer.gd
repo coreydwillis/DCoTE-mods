@@ -923,6 +923,7 @@ static func marker_label(p: Dictionary) -> String:
 ## Opens the level of a script folder ("01_house", "02_streets_one") with the marker at pos (centimetres) picked.
 ## A level in parts (_PT1, _PT2) is tried part by part until one has the point inside its rooms.
 func show_point(folder: String, pos_cm: Vector3) -> void:
+	_clear_filters()
 	_pending_point = {"folder": folder.to_lower(), "pos": pos_cm, "tried": []}
 	if level_list.item_count == 0:
 		if not _levels_loaded:
@@ -2789,6 +2790,7 @@ func _process(_delta: float) -> void:
 
 ## Opens a level with one of its props picked (from the Models screen and other screens).
 func open_prop(name: String, id: String) -> void:
+	_clear_filters()
 	_pending_pick = id
 	if level.to_lower() == name.to_lower() and _scene and editor.pivots.has(id):
 		editor.select(id)
@@ -3218,6 +3220,17 @@ func _cache_path(name: String) -> String:
 
 
 ## Converts the level if it is not cached yet, then loads it.
+## The list's search and Moved, cleared for a link from another screen so what it opens is in the list.
+func _clear_filters() -> void:
+	if filter_edit.text == "" and not (_moved_only and _moved_only.button_pressed):
+		return
+	filter_edit.text = ""
+	if _moved_only:
+		_moved_only.set_pressed_no_signal(false)
+	if _scene:
+		_fill_tree()
+
+
 func open_level(name: String, reconvert := false) -> void:
 	if Global.is_busy() or _load_thread != null:
 		status_label.text = "Busy; try again in a moment."

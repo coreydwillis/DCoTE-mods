@@ -122,11 +122,23 @@ func _update_filters() -> void:
 
 
 ## Chooses a filter value (an exact speaker or level name) once the filter lists it. For --sound-speaker and --sound-level.
-func choose_filter(which: String, value: String) -> void:
+func choose_filter(which: String, value: String, keep_others := false) -> void:
+	if not keep_others:
+		_clear_filters()
 	_pending[which] = value
 	if which == "speaker" and CATEGORIES[category.selected] != "Voice":
 		category.select(CATEGORIES.find("Voice"))   # only voice lines have speakers
 	_load()
+
+
+## Every filter back to all: a link from another screen shows what it asked for, whatever was chosen before.
+func _clear_filters() -> void:
+	filter_edit.text = ""
+	_pending.clear()
+	replaced_only.set_pressed_no_signal(false)
+	for o: OptionButton in [speaker_filter, level_filter, source_filter]:
+		if o.item_count > 0:
+			o.select(0)
 
 
 func _set_items(o: OptionButton, items: Array) -> void:
@@ -177,6 +189,7 @@ func select_sound(s: String) -> void:
 	if idx >= 0 and idx != category.selected:
 		category.select(idx)
 	selected = s
+	_clear_filters()
 	filter_edit.text = s.get_file().get_basename()
 	_load()
 	Global.select("sound", s)

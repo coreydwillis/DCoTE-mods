@@ -463,6 +463,10 @@ func _exit_tree() -> void:
 ## Shows a line (its id) in the list and the editor. For the Sounds screen's Edit Subtitle and --text.
 ## Shows the lines that have these words (the Lore screen's "In the Game's Text" links here).
 func search(words: String) -> void:
+	for o: OptionButton in [kind_option, level_option, speaker_option]:
+		if o.item_count > 0:   # (the level list is filled when the text is read)
+			o.select(0)
+	changed_only.set_pressed_no_signal(false)
 	filter_edit.text = words
 	_filter_timer.start()
 
@@ -478,8 +482,9 @@ func select_line(id: int) -> void:
 		return
 	selected = id
 	filter_edit.text = ""
-	kind_option.select(0)
-	level_option.select(0)
+	for o: OptionButton in [kind_option, level_option, speaker_option]:
+		if o.item_count > 0:
+			o.select(0)
 	changed_only.set_pressed_no_signal(false)
 	_fill()
 	_show_selected()
