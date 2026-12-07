@@ -129,7 +129,9 @@ func _load() -> void:
 
 func _on_values(code: int, out: String) -> void:
 	if code != 0:
-		status_label.text = "Could not read the settings: see Output."
+		var why := out.strip_edges().get_slice("\n", 0).strip_edges()
+		status_label.text = "Could not read the settings from the game's exe" + (": " + why if why != "" else ". See Output.")
+		status_label.tooltip_text = "The Settings screen reads CoCMainWin32.exe in %s. It needs the GOG release's exe." % Global.native_path(Global.game_dir())
 		Global.log_error(out.strip_edges())
 		_loaded = false
 		return

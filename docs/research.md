@@ -124,6 +124,30 @@ No script function places a free camera. Cutscenes are animations stored in the 
 cameras needs the `.anm` and cutscene animations decoded. The plan: camera markers in Levels with a preview, a path
 of keys with times, written as the calls a cutscene script uses.
 
+## Bodies after death
+
+No engine timer removes the dead. `Kill(Me)` leaves a body where it falls. Bodies go only when a script removes them:
+
+- `StartDeathFade(c)` fades a character out over a fixed 5 seconds (a constant in the exe, function `0x59B210`) and
+  returns that time. 9 scripts call it, then `DeactivateCharacter` or `DeleteCharacter` after `Wait`.
+- `DeleteCharacter` and `DeactivateCharacter` are called on characters by name in wave and clean-up scripts. The
+  Air-Filled Tunnels clean-up deletes only the living; the dead stay.
+- Waves reuse names (`DeepSpawned1`, `DeepSpawned2`), so a new spawn may take the place of an old body.
+
+`BloodSettings` (`Fixed_Alive_For`, `Random_Alive_For`) time blood decals, not bodies.
+
+So the options are script edits, which a pack can carry: a longer timer is a `Wait` before `StartDeathFade`; bodies that
+never go is that call and the removal after it turned off; a most-bodies limit is a global counter in the death
+scripts that removes the oldest. Each needs an in-game check that the AI and saves cope with more bodies.
+
+## The developer debug menu
+
+`settings.xml` has `Application/AllowDebugMenu` (0 in the shipped game), and the exe loads `DebugScripts.xml`: 85 debug
+scripts in groups (general toggles such as the debugger, AI debug info and pause mode; player helpers such as
+`GiveMedicalItems.hfs`; `KillAllCharacters.hfs`). With the flag on, the menu state handles two input events (551 and
+552: a press and a release less than half a second apart). Which key sends them is not known yet. Set
+**AllowDebugMenu** to 1 on **Logic > Settings**, **Run**, and try the keys to find it.
+
 ## Copying room parts
 
 Props are copied by adding a `DYNL` record that draws the same shapes elsewhere. Room parts are shapes of a room in

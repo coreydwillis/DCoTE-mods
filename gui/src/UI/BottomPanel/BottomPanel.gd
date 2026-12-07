@@ -49,6 +49,13 @@ func _ready() -> void:
 	Global.search_results_ready.connect(show_results)
 	Global.busy_changed.connect(_on_busy)
 	Global.progress_changed.connect(_on_progress)
+	# an open panel always shows a tab: the TabContainer (deselect_enabled) can come up with none, which left an
+	# empty panel and hid the messages
+	_ensure_tab.call_deferred()
+	get_tree().create_timer(1.0).timeout.connect(_ensure_tab)
+	if Global.cmd_arg("screenshot") != "":   # test runs: the panel's state, to check it shows its tab
+		get_tree().create_timer(3.0).timeout.connect(func() -> void:
+			print("test bottom panel: tab %d collapsed %s messages %d size %s visible %s" % [tabs.current_tab, collapsed, _messages.size(), size, tabs.get_current_tab_control().visible if tabs.get_current_tab_control() else "-"]))
 
 
 # ---- progress -----------------------------------------------------------------------------------
@@ -77,6 +84,11 @@ func _on_progress(done: int, total: int, label: String) -> void:
 	else:
 		progress_bar.indeterminate = true
 		busy_label.text = label + "..."
+
+
+func _ensure_tab() -> void:
+	if not collapsed and tabs.current_tab < 0:
+		tabs.current_tab = clampi(_last_tab, 0, tabs.get_tab_count() - 1)
 
 
 func toggle() -> void:
@@ -128,7 +140,7 @@ func _on_message(text: String, kind: int) -> void:
 		return
 	if _matches(text):
 		_add(text, kind)
-	if kind == Global.LogKind.ERROR and collapsed:
+	if kind == Global.LogKind.ERROR and (collapsed or tabs.current_tab < 0):
 		show_tab("Output")
 
 

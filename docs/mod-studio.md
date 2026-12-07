@@ -59,7 +59,7 @@ An area opens on the screen it showed last.
 | **View** | Explore mode, the bottom panel, a screenshot, full screen, interface scale |
 | **Project** | Project settings; extract, build, install, run and stop; restore originals and reset the game; verify the tool chain |
 | **Editor** | Editor Settings, the editor's data folder |
-| **Help** | **Getting Started**, **Online Documentation**, **Script Language Reference**, **Report a Bug**, **About DCoTE Mod Studio** |
+| **Help** | **Help for This Screen** (F1), **Getting Started**, **Online Documentation**, **Script Language Reference**, **Report a Bug**, **Check for Updates...**, **About DCoTE Mod Studio** |
 
 ## Projects
 

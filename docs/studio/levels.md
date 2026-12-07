@@ -90,6 +90,7 @@ The **Add** menu puts something where you are looking and writes the scripts for
 | **Player Teleport Here...**, **Player Looks Here...** | Moves the player here, or turns the view to this point |
 | **Walk-to Point Here...** | A character walks or runs to this point |
 | **Named Point Here...**, **Glance Point Here...** | A point stored for other scripts, or one that draws the player's eye |
+| **Event Here...** | A common event (lower sanity, hurt the player, give an item, lock a door, shake the camera, and the others of [Snippets](scripts.md#snippets)). With **Player within** set, it happens when the player comes that close to the point; at 0 it happens when **Happens** starts it. Change the **Script line** to set the numbers or names |
 | **Use Point Here** | A spot the player can use, running one of the level's use scripts or a new one (experimental) |
 | **Collision Box Here** (Cylinder, Ramp, Panel) | A collision shape. See [Collision](#collision) |
 | **Object from This Level Here...** | A copy of any object or item of the level |

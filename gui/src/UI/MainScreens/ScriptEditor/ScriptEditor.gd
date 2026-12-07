@@ -210,6 +210,18 @@ func _setup_menus() -> void:
 	cam.id_pressed.connect(insert_snippet)
 	e.add_submenu_node_item("Insert Camera Shot", cam)
 	e.set_item_tooltip(e.get_item_count() - 1, "First-person shots around the selected lines: take the player's control away, turn the view to a point, zoom, then give it back. See docs/scripting.md")
+	# common events: lower sanity, hurt the player, give an item, lock a door, written as the game's scripts call them
+	var ev := PopupMenu.new()
+	for i in ScriptSnippets.EVENTS.size():
+		var sn: Array = ScriptSnippets.EVENTS[i]
+		if sn[0] == "-":
+			ev.add_separator()
+		else:
+			ev.add_item(sn[0], ScriptSnippets.EVENT_IDS + i)
+			ev.set_item_tooltip(ev.get_item_index(ScriptSnippets.EVENT_IDS + i), sn[1])
+	ev.id_pressed.connect(insert_snippet)
+	e.add_submenu_node_item("Insert Common Event", ev)
+	e.set_item_tooltip(e.get_item_count() - 1, "Add a line after the caret: lower sanity, hurt or kill the player, give or take an item or weapon, lock a door, shake the camera, save, change level. See docs/scripting.md")
 
 	var s: PopupMenu = %Search
 	_menu_item(s, "Find...", SearchMenu.FIND, "find")
@@ -259,9 +271,32 @@ func open_script(rel: String, line := 0) -> void:
 		var l := clampi(line - 1, 0, ed.get_line_count() - 1)
 		ed.set_caret_line(l)
 		ed.set_caret_column(0)
-		ed.select(l, 0, l, ed.get_line(l).length())
+		var at := -1 if _found_text == "" else ed.get_line(l).to_lower().find(_found_text.to_lower())
+		if at >= 0:   # from Find in Files: the match is selected and every match in the script is lit
+			ed.select(l, at, l, at + _found_text.length())
+			_light_matches(_found_text)
+		else:
+			ed.select(l, 0, l, ed.get_line(l).length())
 		ed.center_viewport_to_caret.call_deferred()
 	_editor().grab_focus.call_deferred()
+
+
+## What Find in Files last looked for: the scripts opened from its results show its matches.
+var _found_text := ""
+
+
+## Lights every match of text in the open script, with the find bar showing it and its count (Esc hides them).
+func _light_matches(text: String) -> void:
+	var ed := _editor()
+	if ed == null:
+		return
+	find_edit.text = text
+	find_bar.visible = true
+	replace_row.visible = false
+	ed.set_search_text(text)
+	ed.set_search_flags(_flags())
+	ed.queue_redraw()
+	_count_matches()
 
 
 var _opened_changed := false
@@ -974,8 +1009,14 @@ func insert_snippet(i: int) -> void:
 	var ed := _editor()
 	if ed == null:
 		return
-	var list: Array = ScriptSnippets.CAMERA if i >= ScriptSnippets.CAMERA_IDS else ScriptSnippets.SNIPPETS
-	var k := i - ScriptSnippets.CAMERA_IDS if i >= ScriptSnippets.CAMERA_IDS else i
+	var list: Array = ScriptSnippets.SNIPPETS
+	var k := i
+	if i >= ScriptSnippets.EVENT_IDS:
+		list = ScriptSnippets.EVENTS
+		k = i - ScriptSnippets.EVENT_IDS
+	elif i >= ScriptSnippets.CAMERA_IDS:
+		list = ScriptSnippets.CAMERA
+		k = i - ScriptSnippets.CAMERA_IDS
 	ScriptSnippets.insert_from(ed, list, k)
 	ed.grab_focus()
 	Global.log_message("Inserted \"%s\": type over the selected words (Esc leaves one caret)." % list[k][0], Global.LogKind.SCRIPT)
@@ -1067,6 +1108,7 @@ func _show_find(with_replace: bool) -> void:
 
 func _hide_find() -> void:
 	find_bar.visible = false
+	_found_text = ""
 	var ed := _editor()
 	if ed:
 		ed.set_search_text("")
@@ -1232,6 +1274,7 @@ func _search_worker(needle: String, case_sensitive: bool, files: PackedStringArr
 
 func _search_done(needle: String, found: Array) -> void:
 	_stop_search()
+	_found_text = needle
 	var title := "\"%s\"" % needle
 	if found.size() >= MAX_RESULTS:
 		title += " (stopped at %d)" % MAX_RESULTS

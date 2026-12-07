@@ -153,6 +153,47 @@ const CAMERA := [
 ]
 
 
+## Common events (Edit > Insert Common Event): one line, or a few, added after the caret's line, written as the game's
+## own scripts call these functions. The numbers and names in fields are selected to type over. Items are the names in
+## the game's Inventory settings (Logic > Settings > Inventory), weapons the names its scripts give them.
+const EVENT_IDS := 2000   # menu ids of the common events start here
+const EVENTS := [
+	["Lower Sanity", "Takes sanity away, as the game's frightening sights do (the game uses 1 to 50; 100 is full)",
+		["10F"], {}, ["D_SmReduceSanity(10F);"]],
+	["Restore Full Sanity", "Sets sanity back to full", [], {}, ["D_SmSetSanity(100F);"]],
+	["Turn Sanity Loss Off or On", "0 stops sanity loss, 1 turns it back on", ["0"], {}, ["D_EnableSanityLoss(0);"]],
+	["-"],
+	["Hurt the Player", "Damages the player: the body part (any, head, torso, arms, legs), the kind (impact, ballistic, heat) and how much",
+		["\"any\", \"impact\", 15F"], {}, ["D_PlayerApplyDamage(\"any\", \"impact\", 15F);"]],
+	["Kill the Player", "Ends the game with the death screen: impact, ballistic, heat or choking", ["impact"], {},
+		["D_PlayerKill(\"impact\");"]],
+	["Turn Player Damage Off or On", "0 makes the player take no damage, 1 turns it back on", ["0"], {}, ["D_EnablePlayerDamage(0);"]],
+	["Change How Much Damage Hurts", "Scales the health the player loses: 0.5 is half, 1 is the game's normal", ["0.5F"], {},
+		["D_SetPlayerHealthLossMultiplier(0.5F);"]],
+	["Turn Falling Damage Off or On", "0 lets the player fall without harm, 1 turns it back on", ["0"], {}, ["D_EnableFallingDamage(0);"]],
+	["-"],
+	["Give an Item", "Puts an item in the inventory, such as BANDAGES, SPLINT or a key", ["ITEM", "1"], {},
+		["D_AddToInventory(\"ITEM\", 1);"]],
+	["Take an Item Away", "Removes every one of an item from the inventory", ["ITEM"], {}, ["D_RemoveAllOfItem(\"ITEM\");"]],
+	["Give a Weapon", "Gives a weapon with ammunition: coltsemi, coltrevolver, shotgundouble, springfieldrifle, tommygun, crowbar",
+		["coltsemi", "10"], {}, ["D_AddPlayerWeaponItem(\"coltsemi\", 10, 1);"]],
+	["Take a Weapon Away", "Removes a weapon from the player", ["coltsemi"], {}, ["D_RemovePlayerWeaponEx(\"coltsemi\");"]],
+	["-"],
+	["Lock or Unlock a Door", "1 locks the door, 0 unlocks it", ["DOOR"], {}, ["D_SetDoorLocked(\"DOOR\", 1);"]],
+	["Open or Close a Door", "1 opens the door, 0 closes it", ["DOOR"], {}, ["D_SetDoorOpen(\"DOOR\", 1);"]],
+	["Shake the Camera", "Plays one of the game's camera shakes, such as SHELL_HITS or HEAT_DAMAGE_SHAKE_MINOR", ["SHELL_HITS"], {},
+		["D_PlayCameraShake(\"SHELL_HITS\");"]],
+	["Clear Blood from the Screen", "Removes the blood the player's wounds put on the screen", [], {}, ["D_RemoveAllBloodFromScreen();"]],
+	["-"],
+	["Wait", "Pauses this script for some seconds", ["1F"], {}, ["Wait(1F);"]],
+	["Set a Global Number", "Sets a global number other scripts can read (D_GetGlobalInt)", ["FLAG", "1"], {},
+		["D_SetGlobalInt(\"FLAG\", 1);"]],
+	["Autosave", "Saves the game, as the game does at the start of some areas", [], {}, ["D_AutoSave();"]],
+	["Go to Another Level", "Loads a level, such as 01_HOUSE (see Levels for the names)", ["01_HOUSE"], {},
+		["D_LoadLevel(\"01_HOUSE\");"]],
+]
+
+
 static func titles() -> Array:
 	return SNIPPETS.map(func(s: Array) -> String: return s[0])
 
@@ -170,6 +211,9 @@ static func insert_from(ed: CodeEdit, list: Array, i: int) -> void:
 	var fields: Array = s[2]
 	var vars: Dictionary = s[3]
 	var lines: Array = s[4]
+	if not lines.has("BODY"):
+		_insert_after(ed, lines, vars, fields)
+		return
 	# the lines to wrap: whole lines of the selection, or the caret's line
 	var a := ed.get_caret_line()
 	var b := a
@@ -208,6 +252,39 @@ static func insert_from(ed: CodeEdit, list: Array, i: int) -> void:
 		shift = decls.size()
 	ed.end_complex_operation()
 	_select_fields(ed, a + shift, a + shift + out.size() - 1, fields)
+
+
+## Adds lines after the caret's line (the end of a selection), with that line's indent, or on the caret's line
+## itself when it is blank. One step to undo.
+static func _insert_after(ed: CodeEdit, lines: Array, vars: Dictionary, fields: Array) -> void:
+	var at := ed.get_selection_to_line() if ed.has_selection() else ed.get_caret_line()
+	var here := ed.get_line(at)
+	var blank := here.strip_edges() == ""
+	var base := _indent_of(PackedStringArray([here]))
+	if here.strip_edges() == "{":
+		base += INDENT   # right after an opening brace: inside the block
+	var out := PackedStringArray()
+	for l: String in lines:
+		out.append(base + l)
+	var decls := _missing_decls(ed.text, vars)
+	ed.begin_complex_operation()
+	ed.deselect()
+	ed.remove_secondary_carets()
+	var first := at
+	if blank:
+		ed.remove_text(at, 0, at, here.length())
+		ed.insert_text("\n".join(out), at, 0)
+	else:
+		ed.insert_text("\n" + "\n".join(out), at, here.length())
+		first = at + 1
+	var shift := 0
+	if not decls.is_empty():
+		var d := _decl_line(ed)
+		ed.insert_text("\n".join(decls) + "\n", d, 0)
+		if d <= first:
+			shift = decls.size()
+	ed.end_complex_operation()
+	_select_fields(ed, first + shift, first + shift + out.size() - 1, fields)
 
 
 ## The indent the wrapped lines share (the first non-blank one's).

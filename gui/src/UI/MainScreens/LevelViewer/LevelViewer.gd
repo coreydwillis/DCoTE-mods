@@ -1243,6 +1243,13 @@ func _added_section(node: Node3D, g: Dictionary) -> Dictionary:
 			rows.append(["Noticed within (m)", String(s.get("range", "4")), "How near a character must come", func(t: String) -> void:
 				if t.strip_edges().is_valid_float():
 					set_s.call("range", ScriptMarkers._num(clampf(float(t), 0.5, 50)))])
+		"event":
+			rows.append(["Script line", String(s.get("line", "")), "The line that runs: change its numbers or names here", func(t: String) -> void:
+				if t.strip_edges() != "":
+					set_s.call("line", t.strip_edges())])
+			rows.append(["Player within (m)", String(s.get("range", "0")), "It happens when the player comes this close (0: at once)", func(t: String) -> void:
+				if t.strip_edges().is_valid_float():
+					set_s.call("range", ScriptMarkers._num(clampf(float(t), 0, 100)))])
 	return {"name": "Added by You", "text": "Made with Add. A change here writes its scripts again (they stay where they are; the marker keeps its place).", "rows": rows, "buttons": buttons}
 
 

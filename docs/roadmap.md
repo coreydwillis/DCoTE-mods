@@ -23,11 +23,13 @@ Everything is checked on the GOG build. For what is known about the game's data 
 | ⬜ | A modded bundle that changes the game, such as a new health-loss multiplier |
 | ⬜ | New scripts added to a bundle (`build --add-to`), found by path from other scripts |
 | ⬜ | A new global flag (the **Only Once** snippet) before its first use |
-| 🛠 | In-depth scripting documentation and onboarding: a guided path from reading a script to writing one |
-| 🛠 | Common events from Scripts or Levels in a click: lower sanity, hurt or heal the player, give an item, and the like |
+| ⬜ | Scripting onboarding: [Your first script changes](scripting-tutorial.md), a guided path from reading a script to writing one |
+| ⬜ | Common events in a click (**Edit > Insert Common Event**): lower or restore sanity, hurt or kill the player, damage off, give or take items and weapons, doors, camera shake, autosave, change level |
+| ⬜ | Common events from Levels: **Add > Event Here...**, when the player comes near the point, the level starts or an event fires |
+| ❓ | Healing the player by script: the game has no heal call; items such as bandages heal when used |
 | 🛠 | A read-through of the game's scripts that documents each part (characters, triggers, events, globals) |
-| 🛠 | Script search that also highlights the matches in the open script |
-| 🛠 | Script line links: the Inspector opens the exact line of a selected marker |
+| ⬜ | Find in Files lights every match in a script opened from its results |
+| ⬜ | Script line links: the Inspector opens the exact line of a selected marker |
 
 ## Settings, difficulty and enemies
 
@@ -40,7 +42,7 @@ Everything is checked on the GOG build. For what is known about the game's data 
 | ✅ | **Add > Character Spawn Here** copying a police officer |
 | ⬜ | Copies of other characters (cultists), with their start and event scripts |
 | ⬜ | Moved character spawns far from where they were (paths, triggers and other scripts that name the place) |
-| 🛠 | Bodies after death: a longer timer, a most-bodies-in-a-level limit, or bodies that never go |
+| 🛠 | Bodies after death: a longer timer, a most-bodies-in-a-level limit, or bodies that never go. Bodies go only by script (`StartDeathFade`, 5 s, then delete); see [Bodies after death](research.md#bodies-after-death) |
 | ❓ | Enemy types whose art is not in the level's archive |
 | 🛠 | Names for the other 127 tuning tables, and the levels' own tables |
 
@@ -64,7 +66,7 @@ Everything is checked on the GOG build. For what is known about the game's data 
 | ⬜ | Positional sounds heard in the game |
 | ✅ | 3D view: orthographic and axis views, **Normal View**, Overdraw, draw counts; the View menu in Level, Script Items, Display and Camera |
 | 🛠 | Use point radius shown and edited; why a moved use point (the police car) stopped working |
-| 🛠 | Removing script markers |
+| ⬜ | Removing script markers: the script line is turned off, and **Turn Back On** returns it |
 | 🛠 | Facing arrows on objects and characters, and vision cones from their settings |
 | 🛠 | Collision shapes in a colour of their own; select and delete any shape, loose ones too |
 | 🛠 | Walk-to series: move-to points added to a path in order, each with its timing |
@@ -100,11 +102,11 @@ Everything is checked on the GOG build. For what is known about the game's data 
 | ✅ | Replaced textures (the main menu picture too) and edited text in the game |
 | ⬜ | Larger textures than the game's (picked each time a picture's size differs) |
 | ⬜ | Shaders: change built-in constants or replace a shader, carried in packs |
-| 🛠 | Shaders: a simple view with sliders beside the code view |
+| ⬜ | Shaders: a **Strength** slider for each constant beside the numbers and the code view |
 | 🛠 | Shaders from others, where their licence allows, credited, each explained and toggled, and open to change |
 | 🛠 | Textures: names found from their words and pictures, and groups that fit them |
 | 🛠 | Weapon textures that `common.pc.xbd` holds only as 4x4 stand-ins |
-| 🛠 | Subtitles told apart from on-screen-only text |
+| ⬜ | Subtitles told apart from on-screen-only text (**Subtitles** and **Shown Only** on the Text screen) |
 | ❓ | A new sound file with a new number |
 
 ## Tooling
@@ -118,12 +120,12 @@ Everything is checked on the GOG build. For what is known about the game's data 
 | ⬜ | Logs screen: the live game log and crash reports |
 | ⬜ | Update checks: Help > Check for Updates, and once a day at startup |
 | ⬜ | A music player for the game's own music in the status bar |
-| 🛠 | Help links from each screen to its page in the docs |
+| ⬜ | Help links: **Help > Help for This Screen** (F1) opens the screen's page in the docs |
 | 🛠 | Loading a mod pack back into a project |
 | 🛠 | Save files that start in any level with the project's changes, for testing |
 | 🛠 | New files (text, sounds) offered by smart fill and the Levels pickers |
 | 🛠 | An Explorer edition: only Explore mode, no audio conversion |
-| 🛠 | Finding what the developer debug menu opens |
+| ❓ | The developer debug menu: `AllowDebugMenu` turns it on and 85 debug scripts are listed; which key opens it is not known yet ([notes](research.md#the-developer-debug-menu)) |
 
 ## Platforms
 
@@ -145,9 +147,9 @@ Windows' decoders.
 In order of what it unlocks for mods:
 
 1. **Confirm the ⬜ items in the game**, starting with settings, removed and copied props, and room part copies.
-2. **Common script events** and scripting onboarding.
+2. **Scripting reference**: a read-through of the game's scripts that documents each part.
 3. **Use points and save points**: moved, turned off and added ones.
-4. **Tuning tables and bodies after death**.
+4. **Tuning tables and bodies after death** (a script edit, see the research notes).
 5. **Shaders**: constants in the game, then an assembler for `vs_1_1` and `ps_1_x`, then shared shaders.
 6. **Lighting**: point lights at the lamps' glows, fitted to the baked lighting.
 7. **Animations and cameras**.

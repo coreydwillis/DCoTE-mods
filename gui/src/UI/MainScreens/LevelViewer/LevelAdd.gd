@@ -17,6 +17,7 @@ const LevelMade := preload("res://src/UI/MainScreens/LevelViewer/LevelMade.gd")
 const ModelPreview := preload("res://src/UI/MainScreens/LevelViewer/ModelPreview.gd")
 const SoundPicker := preload("res://src/Classes/SoundPicker.gd")
 const Links := preload("res://src/Classes/Links.gd")
+const ScriptSnippets := preload("res://src/UI/MainScreens/ScriptEditor/ScriptSnippets.gd")
 const WEAPONS := LevelMade.WEAPONS
 const HEADER := LevelMade.HEADER
 
@@ -43,6 +44,9 @@ var _loop: CheckBox
 var _time: SpinBox
 var _record: Button
 var _note: Label
+var _event: OptionButton
+var _line: LineEdit
+var _events := []             # [title, line] of ScriptSnippets.EVENTS
 var _preview: ModelPreview
 var _models := []             # [label, class, variant, id ("c3")]
 var _likes := []              # [label, start script rel]
@@ -169,6 +173,18 @@ func _open() -> void:
 			if kind == "glance":
 				_range = _spin(grid, "Noticed within", 0.5, 50, 0.5, 4, "m", "How near a character must come to glance at it (the game's scripts mostly use 4 m)")
 				_time = _spin(grid, "Strength", 0, 1, 0.05, 0.7, "", "The game's scripts mostly use 0.7")
+		"event":
+			_event = _row(grid, "Event", OptionButton.new(), "What happens: the common events of the Scripts screen (Edit > Insert Common Event)") as OptionButton
+			for e: Array in ScriptSnippets.EVENTS:
+				if e.size() >= 5:
+					_events.append([e[0], String(e[4][0])])
+					_event.add_item(e[0])
+					_event.set_item_tooltip(_event.item_count - 1, e[1])
+			_line = _row(grid, "Script line", LineEdit.new(), "The line the script runs: change its numbers or names (an item, a door) here") as LineEdit
+			_line.text = _events[0][1]
+			_line.custom_minimum_size.x = 360
+			_event.item_selected.connect(func(i: int) -> void: _line.text = _events[i][1])
+			_range = _spin(grid, "Player within", 0, 100, 0.5, 3, "m", "It happens when the player comes this close to the point (0: at once, when Happens starts it)")
 	_trigger = _row(grid, "Happens", OptionButton.new(), "What makes it happen: the level starting, or an event the level's scripts already answer (a spot the player walks into, a door, a death, the end of a cutscene)") as OptionButton
 	_starts = LevelMade.starts(_work, level, _folder)
 	for s: Array in _starts:
@@ -254,6 +270,11 @@ func _apply_prefill() -> void:
 				_who.select(i)
 	if _run and s.has("run"):
 		_run.select(1 if s["run"] == "1" else 0)
+	if _line and s.has("line"):
+		_line.text = String(s["line"])
+		for i in _events.size():
+			if String(_events[i][1]).get_slice("(", 0) == String(s["line"]).strip_edges().get_slice("(", 0):
+				_event.select(i)
 	if s.has("target"):
 		for i in _starts.size():
 			if String(_starts[i][2]).to_lower() == String(s["target"]).to_lower():
@@ -344,6 +365,9 @@ func settings() -> Dictionary:
 			if kind == "glance":
 				s["range"] = ScriptMarkers._num(_range.value)
 				s["time"] = ScriptMarkers._num(_time.value)
+		"event":
+			s["line"] = _line.text.strip_edges()
+			s["range"] = ScriptMarkers._num(_range.value)
 	var st: Array = _starts[_trigger.selected]
 	s["target"] = st[2]
 	s["when"] = st[1]

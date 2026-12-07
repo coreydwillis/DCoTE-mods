@@ -27,6 +27,7 @@ New here? Start with [Getting started](getting-started.md). To play mods rather 
 
 ## Guides
 
+- [Your first script changes](scripting-tutorial.md): a guided path from reading a script to writing one.
 - [The script language](scripting.md): the syntax of the game's scripts and how they run.
 - [Making scripts safe to change](safety.md): guard scripts against killed characters and removed objects.
 - [Difficulty](difficulty.md): where difficulty is decided and how to tune it.

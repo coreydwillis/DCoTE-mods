@@ -1,26 +1,13 @@
 ## The landing page, and the one place for the state of the mod: the open project and its main actions, the next
 ## step to take, the game and the scripts (status), what has changed (each count opens the screen that changes it),
-## the three areas with their screens, recent projects, and links to the docs. The project's workflow commands
-## (extract, build, restore, verify) are here and in the Project menu; the run bar is in the top bar.
+## recent projects, and links to the docs. The project's workflow commands
+## (extract, build, restore) are here and in the Project menu; the run bar is in the top bar.
 extends ScrollContainer
 
 const ACCENT := Color("57a0ff")
 const CHANGED := Color("ffd07b")
 const GOOD := Color("5fd38d")
 const ICON := preload("res://assets/graphics/splash.png")
-
-## Explore mode's areas: looking, not changing (no Logic).
-const EXPLORE_AREAS := [
-	["World", "res://assets/graphics/icons/World.svg", [
-		["Levels", "Fly through a level in 3D, lit as in the game. Click anything to see what it is."],
-		["Models", "Every prop and character of a level, one at a time, to turn around and look at."],
-		["Characters", "Each character's model, the levels they are in, their textures and voice lines."]]],
-	["Media", "res://assets/graphics/icons/Media.svg", [
-		["Textures", "Every picture of the characters, props, scenery and menus."],
-		["Sounds", "Play any sound, voice line or piece of music."],
-		["Text", "Read the subtitles, descriptions and other words the game shows."],
-		["Shaders", "Read how the game draws its scenery and effects, such as the sepia and black and white."]]],
-]
 
 ## The steps of making a mod, in order: [title, what to do, button, action name, done check name]. Home shows the one
 ## to do next; the arrows go back and forth through all of them, to see the whole flow and where each thing is.
@@ -45,23 +32,6 @@ const EXPLORE_STEPS := [
 	["Read", "Media > Text: the subtitles, notes, descriptions and menus, with the voice line to play.", "Open Text", "Text", ""],
 ]
 
-## The areas of the top bar, each with its screens: [screen, what it is for]
-const AREAS := [
-	["World", "res://assets/graphics/icons/World.svg", [
-		["Levels", "Fly through a level in 3D, and move, turn or scale its props."],
-		["Models", "Every prop and character of a level, one at a time, to look at or export."],
-		["Characters", "A character's model, levels, textures, voice lines and scripts."]]],
-	["Media", "res://assets/graphics/icons/Media.svg", [
-		["Textures", "Replace the pictures of characters, props, scenery and the menus."],
-		["Sounds", "Play and replace any sound or voice line."],
-		["Text", "Edit the subtitles, descriptions and other words the game shows."],
-		["Shaders", "Change the colours and numbers built into the game's effects, or use your own shader."]]],
-	["Logic", "res://assets/graphics/icons/Logic.svg", [
-		["Scripts", "Edit the level scripts: what happens, when, and to whom."],
-		["Settings", "Weapons, ammo, AI and the player: the values the game reads at start."],
-		["Difficulty", "Damage, enemy toughness and senses, with presets."]]],
-]
-
 var _sc := 1.0   # sizes are in the window's own units: the window scales them (content_scale_factor)
 var _column: VBoxContainer
 var _title: Label
@@ -78,13 +48,11 @@ var _prev_step: Button
 var _next_step: Button
 var _step := -1         # the step shown, when you went back or forth (-1: the one to do now)
 var _step_now := -1     # the step to do now, when last worked out
-var _areas_section: VBoxContainer
 var _stats_section: VBoxContainer
 var _status_section: VBoxContainer
 var _links: HBoxContainer
 var _stats: HFlowContainer
 var _status: HFlowContainer
-var _areas: GridContainer
 var _project_tools: HFlowContainer
 var _project_tools_box: VBoxContainer
 var _recent_box: VBoxContainer
@@ -208,11 +176,6 @@ func _ready() -> void:
 	_recent_box.add_child(_recent)
 	_column.add_child(_recent_box)
 
-	# ---- the areas and their screens
-	# one grid, an area per column and a screen per row, so every tile has the same size and the rows line up
-	# (the screens grid was taken off Home: the top bar already lists them)
-	_areas = GridContainer.new()
-
 	# ---- links
 	var links := HBoxContainer.new()
 	links.add_theme_constant_override("separation", 16)
@@ -328,56 +291,6 @@ func _clickable(content: Control, action: Callable, tip := "", tint := Color(0, 
 		(c as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.add_child(content)
 	return p
-
-
-## The screens' tiles: an area per column and a screen per row, so every tile has the same size and the rows line up.
-## Explore mode has only World and Media, said for looking.
-func _fill_areas() -> void:
-	for c in _areas.get_children():
-		_areas.remove_child(c)
-		c.queue_free()
-	var areas: Array = EXPLORE_AREAS if Global.explore else AREAS
-	_areas.columns = areas.size()
-	for a: Array in areas:
-		_areas.add_child(_area_head(a))
-	var rows := 0
-	for a: Array in areas:
-		rows = maxi(rows, (a[2] as Array).size())
-	for i in rows:
-		for a: Array in areas:
-			var screens: Array = a[2]
-			_areas.add_child(_screen_tile(screens[i]) if i < screens.size() else Control.new())
-
-
-## The heading of an area of the top bar (World, Media, Logic) over its column of screens.
-func _area_head(a: Array) -> HBoxContainer:
-	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 8)
-	head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var ic := TextureRect.new()
-	ic.texture = load(a[1])
-	ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-	ic.modulate = ACCENT
-	head.add_child(ic)
-	head.add_child(_label(a[0], 16, Color.WHITE))
-	return head
-
-
-## A screen's tile: its name and what it is for, all tiles the same size (two lines of text kept for each).
-func _screen_tile(sc: Array) -> PanelContainer:
-	var row := VBoxContainer.new()
-	row.add_theme_constant_override("separation", 2)
-	row.add_child(_label(sc[0], 15, Color(1, 1, 1, 0.92)))
-	var d := _label(sc[1], 12, Color(1, 1, 1, 0.55))
-	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	d.custom_minimum_size.x = 160
-	d.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	row.add_child(d)
-	var t := _clickable(row, Global.main_screen_requested.emit.bind(sc[0]), "Open " + sc[0], Color(0, 0, 0, 0), 10, 12)
-	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	t.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	t.custom_minimum_size.y = 84
-	return t
 
 
 func _stat(count: int, what: String, tab: String, tip: String) -> PanelContainer:
