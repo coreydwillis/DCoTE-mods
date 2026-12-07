@@ -323,26 +323,63 @@ namespace DCoTEMods
         }
 
         /// <summary>The levels whose XACT project (Pc Sound\XACT\LEVEL\LEVEL.xap) puts a sound in its wave bank.</summary>
-        private static Dictionary<string, SortedSet<string>> Banks(string game)
+        private static Dictionary<string, SortedSet<string>> Banks(string game) => Banks(game, out _);
+
+        /// <summary>The same, and loops: the sounds a bank plays over and over by itself (a Sound whose track has
+        /// Loop Count = 65535, XACT's "forever"). The script call can't make a sound loop: its last argument does not.</summary>
+        private static Dictionary<string, SortedSet<string>> Banks(string game, out HashSet<string> loops)
         {
             var banks = new Dictionary<string, SortedSet<string>>(StringComparer.OrdinalIgnoreCase);
+            loops = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             string xact = Path.Combine(SoundDir(game), "XACT");
             if (!Directory.Exists(xact))
                 return banks;
             var rx = new Regex(@"^\s*File\s*=\s*(?:\.\.\\)*Sound\\(.+?)\.wav\s*;", RegexOptions.IgnoreCase);
+            var name = new Regex(@"^\s*Name\s*=\s*(.+?)\s*;");
+            var looped = new Regex(@"^\s*Loop Count\s*=\s*65535\s*;");
+            var wave = new Regex(@"^\s*Wave Entry\s*=\s*(.+?)\s*;");
             foreach (string xap in Directory.GetFiles(xact, "*.xap", SearchOption.AllDirectories))
             {
                 string level = Path.GetFileName(Path.GetDirectoryName(xap));
+                var keyOf = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);   // wave entry name -> key
+                var loopEntries = new List<string>();
+                string lastName = null;
+                bool loopNext = false;
                 foreach (string line in File.ReadLines(xap))
                 {
+                    var n = name.Match(line);
+                    if (n.Success)
+                    {
+                        lastName = n.Groups[1].Value;
+                        loopNext = false;
+                        continue;
+                    }
+                    if (looped.IsMatch(line))
+                    {
+                        loopNext = true;
+                        continue;
+                    }
+                    var w = wave.Match(line);
+                    if (w.Success)
+                    {
+                        if (loopNext)
+                            loopEntries.Add(w.Groups[1].Value);
+                        loopNext = false;
+                        continue;
+                    }
                     var m = rx.Match(line);
                     if (!m.Success)
                         continue;
                     string key = Key(m.Groups[1].Value) + ".ogg";
+                    if (lastName != null)
+                        keyOf[lastName] = key;
                     if (!banks.TryGetValue(key, out var set))
                         banks[key] = set = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
                     set.Add(level);
                 }
+                foreach (string e in loopEntries)
+                    if (keyOf.TryGetValue(e, out string k))
+                        loops.Add(k);
             }
             return banks;
         }
@@ -430,7 +467,7 @@ namespace DCoTEMods
             bool extracted = File.Exists(w.HashFile);
             var lines = LanguageTable.ReadGame(game);
             GameText.Overlay(game, lines);   // subtitles changed with dcotemod text set
-            var banks = Banks(game);
+            var banks = Banks(game, out var loops);
             var speakers = new Dictionary<int, List<(string Name, bool Inferred)>>();
             var firstSaid = new Dictionary<int, string>();
             var uses = extracted ? Uses(w, out speakers, out firstSaid) : new Dictionary<string, List<Use>>();
@@ -493,6 +530,8 @@ namespace DCoTEMods
                 }
                 if (banks.TryGetValue(key, out var b))
                     o["banks"] = new JsonArray(b.Select(s => (JsonNode)s).ToArray());
+                if (loops.Contains(key))
+                    o["loops"] = true;
                 if (notes.TryGetValue(key, out string note))
                     o["note"] = note;
                 if (shared.TryGetValue(key, out string desc))

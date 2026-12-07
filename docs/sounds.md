@@ -47,6 +47,31 @@ Other ways to change sounds:
 - **Play an existing sound somewhere new.** Add a `D_PlaySound...` call to a script, or use **Add > Positional Sound
   Here...** on the Levels screen. The sound must be in that level's sound bank or the common one.
 
+## Looping Sounds
+
+The last argument of a `D_PlaySound...` call does not make a sound loop. A sound loops when its level's sound bank
+says so: its track in the `.xap` file has `Loop Count = 65535`. About 440 sounds do, most of them music and room
+sounds such as machinery and water. The game keeps the handle such a call returns in a global and ends the sound
+with `D_StopSound`.
+
+To loop any other sound, a script plays it again each time it ends. **Loop** on the Levels screen does this:
+
+```
+int nStop;
+D_SetGlobalInt("Loop01068Stop", 0);
+nStop = 0;
+while (nStop == 0)
+{
+    D_PlaySoundPositionalWait("Sound/SFX/01068.wav", ptSound, 1F, 5000F, 1);
+    Wait(0.1F);
+    nStop = D_GetGlobalInt("Loop01068Stop");
+}
+```
+
+`D_SetGlobalInt("Loop01068Stop", 1);` in another script ends it once the sound finishes playing. For a sound its
+bank already loops, the Studio plays it once and keeps its handle in `Loop01527Handle` instead. `dcotemod sound info
+--out <file>` marks those sounds with `"loops": true`.
+
 > [!IMPORTANT]
 > A level plays only the sound effects in its own sound bank and the common bank. The game loads
 > `Pc Sound\XACT\<LEVEL>\<LEVEL>.xap` and `XACT\COMMON\CommonSounds.xap` as the level starts. A script that plays a

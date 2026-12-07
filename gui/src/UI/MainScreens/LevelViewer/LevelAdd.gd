@@ -139,7 +139,7 @@ func _open() -> void:
 			_volume = _spin(grid, "Volume", 0.05, 1, 0.05, 1, "", "1 is the sound's own loudness, and the most: the game's scripts never go above 1, and a sound above it is not heard")
 			_loop = CheckBox.new()
 			_loop.text = "Loop"
-			_loop.tooltip_text = "Play it over and over until a script stops it. Its handle is kept in the global int named under Stop With, for D_StopSound"
+			_loop.tooltip_text = "Play it over and over until a script stops it. The Inspector shows the line that stops it under Stop With"
 			_row(grid, "Repeat", _loop, "")
 			var rec := HBoxContainer.new()
 			_record = Button.new()

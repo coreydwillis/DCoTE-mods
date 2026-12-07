@@ -89,7 +89,7 @@ The **Add** menu puts something where you are looking and writes the scripts for
 | Item | What it adds |
 |---|---|
 | **Character Spawn Here...** | A character. **Behaves like** a character with its own numbered script folder (Police1) makes a full copy: the folder is copied as the next free number (Police7) with every name in it changed to match, it starts where you clicked, and it is added in the level's script right after the one it copies. Other choices copy only the setup lines, with a name and a weapon |
-| **Positional Sound Here...** | A sound played at this point, with its range and volume. **Choose a Sound** lists only the sounds this level can play: the ones in its own sound bank and the common bank. A sound from another level's bank is silent, so it is dimmed under **All Sounds**, and its marker says so |
+| **Positional Sound Here...** | A sound played at this point, with its range and volume. **Choose a Sound** lists only the sounds this level can play: the ones in its own sound bank and the common bank. A sound from another level's bank is silent, so it is dimmed under **All Sounds**, and its marker says so. **Loop** plays it over and over; the Inspector shows the line that stops it under **Stop With** |
 | **Player Teleport Here...**, **Player Looks Here...** | Moves the player here, or turns the view to this point |
 | **Walk-to Point Here...** | A character walks or runs to this point |
 | **Named Point Here...**, **Glance Point Here...** | A point stored for other scripts, or one that draws the player's eye |
