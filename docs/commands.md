@@ -271,6 +271,7 @@ Without your own collision, the collision on moved props, items, pieces and room
 | `dcotemod texture replace <file> <id> <picture> [--size keep\|picture]` | Replaces a texture with a `.png` or `.tga`. `--size picture` keeps the picture's size (a power of 2, up to 4096) |
 | `dcotemod texture restore <file> [<id>]`, `texture restore --all` | Puts textures back |
 | `dcotemod texture changed` | Lists the replaced textures |
+| `dcotemod texture scan --out FILE [--files A,B] [--rescan] [--no-ocr]` | Writes what each texture looks like to `FILE` (JSON): size, format, alpha, average colour, kind, a fingerprint, and on Windows the writing read on it. Files whose size and date have not changed are not read again |
 
 A replacement keeps the original's format (DXT1, DXT3, DXT5 or 32-bit) and mip levels. With `--work`, the picture is
 also kept in the work folder, for `pack export`.

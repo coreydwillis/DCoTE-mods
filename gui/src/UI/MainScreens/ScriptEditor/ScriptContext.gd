@@ -6,6 +6,7 @@ extends HBoxContainer
 const Links := preload("res://src/Classes/Links.gd")
 const Markers := preload("res://src/UI/MainScreens/LevelViewer/ScriptMarkers.gd")
 const SoundPicker := preload("res://src/Classes/SoundPicker.gd")
+const LoreDb := preload("res://src/Classes/LoreDb.gd")
 
 static var _rx_string := RegEx.create_from_string("\"([^\"]*)\"")
 static var _rx_ident := RegEx.create_from_string("\\b([A-Za-z_]\\w*)\\b")
@@ -102,6 +103,16 @@ func line_links(text: String, whole: String, rel: String) -> Array:
 			r.append(["Open %s" % sv.get_file(), func() -> void: Links.open_script_ref(sv), "Opens the script " + sv])
 	for c in _rx_char.search_all(text):
 		r.append(["Character %s" % c.get_string(1), Links.open_character.bind(c.get_string(1)), "The Characters screen: model, voice lines, scripts"])
+	# names on the line that have a Lore page (a character, a place, a group)
+	var said := PackedStringArray()
+	for s in _rx_string.search_all(text):
+		said.append(s.get_string(1).replace("_", " "))
+	if not said.is_empty():
+		for id: String in LoreDb.ids_in_text(" ".join(said)).slice(0, 3):
+			var e := LoreDb.get_entry(id)
+			r.append(["Wiki: %s" % e["title"], func() -> void:
+				Global.main_screen_requested.emit("Lore")
+				get_tree().call_group("lore_screen", "open", id), String(e.get("summary", "")) + "\nOpens it in Lore > Wiki"])
 	# a line of text said or shown
 	for sm in _rx_say.search_all(text):
 		for a in sm.get_string(2).split(","):

@@ -11,7 +11,8 @@ const LoreData := preload("res://src/Classes/LoreData.gd")
 ## type -> [heading in the list, plural]
 const TYPES := {
 	"character": ["Characters", "characters"], "group": ["Groups", "groups"], "creature": ["Creatures", "creatures"],
-	"place": ["Places", "places"], "event": ["Events", "events"], "level": ["Levels", "levels"],
+	"place": ["Places", "places"], "event": ["Events", "events"], "symbol": ["Symbols", "symbols"],
+	"level": ["Levels", "levels"],
 }
 
 static var _by_id := {}
@@ -20,6 +21,7 @@ static var _by_character := {}  # Characters screen name, lowercased -> id
 static var _by_level := {}      # level name, lowercased -> id
 static var _names: Array = []   # [name, id], longest first, for linking names in text
 static var _built := false
+static var _match_words: Array = []   # [lower-case words, id]: names and "words" to find in texture writing
 
 
 static func _build() -> void:
@@ -42,6 +44,11 @@ static func _build() -> void:
 		for l: String in e.get("levels", []):
 			_by_level[l.to_lower()] = id
 			_by_name[l.to_lower()] = id
+		# what writing on a texture must have to belong here: the page's names of 5 letters or more, and its
+		# "words" (fragments a sign is known to show, such as a surname alone)
+		for n: String in names + Array(e.get("words", [])):
+			if n.length() >= 5 or e.get("words", []).has(n):
+				_match_words.append([n.to_lower(), id])
 	# longer names first, so "Gilman House" links before "Gilman"
 	_names.sort_custom(func(a: Array, b: Array) -> bool: return String(a[0]).length() > String(b[0]).length())
 
@@ -150,3 +157,52 @@ static func _word_at(text: String, name: String) -> int:
 
 static func _is_word(c: String) -> bool:
 	return (c >= "a" and c <= "z") or (c >= "A" and c <= "Z") or (c >= "0" and c <= "9") or c == "_" or c == "'"
+
+
+## The pages whose names (or "words") stand as whole words in some text, such as the writing read on a texture.
+static func ids_in_text(text: String) -> Array:
+	_build()
+	var out := []
+	var t := " %s " % text.to_lower().replace("
+", " ")
+	for pair: Array in _match_words:
+		if out.has(pair[1]):
+			continue
+		if _word_at(t, String(pair[0])) >= 0:
+			out.append(pair[1])
+	return out
+
+
+## The level page for a script folder ("02_streets_one" finds Streets One, whose files are 02_STREETS_ONE_PT1...).
+static func for_folder(folder: String) -> Dictionary:
+	var e := for_level(folder)
+	if not e.is_empty() or folder == "":
+		return e
+	for x: Dictionary in LoreData.ENTRIES:
+		for l: String in x.get("levels", []):
+			if l.to_lower().begins_with(folder.to_lower()):
+				return x
+	return {}
+
+
+## The pages a script is about: its level's, its characters', and those whose names its strings have. [id, why].
+static func for_script(folder: String, characters: Array, text: String) -> Array:
+	var out := []
+	var seen := {}
+	var page := for_folder(folder)
+	if not page.is_empty():
+		out.append([page["id"], "Its level"])
+		seen[page["id"]] = true
+	for c: String in characters:
+		var e := for_character(c)
+		if not e.is_empty() and not seen.has(e["id"]):
+			out.append([e["id"], "A character it uses (%s)" % c])
+			seen[e["id"]] = true
+	var strings := PackedStringArray()
+	for m in RegEx.create_from_string("\"([^\"]{4,})\"").search_all(text):
+		strings.append(m.get_string(1).replace("_", " "))
+	for id: String in ids_in_text(" ".join(strings)):
+		if not seen.has(id):
+			out.append([id, "Named in it"])
+			seen[id] = true
+	return out

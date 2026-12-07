@@ -14,6 +14,7 @@ const EDIT_ICON := preload("res://assets/graphics/icons/godot/Edit.svg")
 const Links := preload("res://src/Classes/Links.gd")
 const Markers := preload("res://src/UI/MainScreens/LevelViewer/ScriptMarkers.gd")
 const Ctx := preload("res://src/UI/MainScreens/ScriptEditor/ScriptContext.gd")
+const LoreDb := preload("res://src/Classes/LoreDb.gd")
 
 var kind := ""
 var rel := ""
@@ -271,6 +272,18 @@ func _script_links(script_rel: String, text: String) -> void:
 		_category("Text Lines")
 		for id: int in links["texts"]:
 			_button("Text %d" % id, null, "Line %d of the script. Opens it in Text" % links["texts"][id], Links.open_text.bind(id))
+	# what the script is about, from Lore: its level, its characters and names in its strings
+	var lore := LoreDb.for_script(folder, links["characters"].keys(), text)
+	if not lore.is_empty():
+		_category("Lore")
+		var first := LoreDb.get_entry(lore[0][0])
+		_wrapped("", String(first.get("summary", "")), true)
+		for x: Array in lore.slice(0, 10):
+			var e := LoreDb.get_entry(x[0])
+			var id: String = x[0]
+			_button(String(e["title"]), null, "%s. Opens it in Lore > Wiki" % x[1], func() -> void:
+				Global.main_screen_requested.emit("Lore")
+				get_tree().call_group("lore_screen", "open", id))
 
 
 # ---- sounds -------------------------------------------------------------------------------------

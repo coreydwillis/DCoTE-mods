@@ -10,7 +10,12 @@ const THUMB := 80          # the thumbnails' size before you pick one with the s
 const THUMB_MIN := 48
 const THUMB_MAX := 256
 const CHANGED_COLOR := Color("ffd07b")   # what you changed, as on the Sounds screen
-enum Show { ALL, CHARACTERS, PROPS, UNUSED, SCREENS }
+enum Show { ALL, CHARACTERS, PROPS, UNUSED, SCREENS, WRITING, STORY, SYMBOLS, EFFECTS, DECALS }
+## the Show filters that need the texture scan, and the kinds each keeps ([] = any texture with writing)
+const SCAN_SHOWS := {Show.WRITING: [], Show.STORY: ["sign", "poster", "document"], Show.SYMBOLS: ["symbols"],
+	Show.EFFECTS: ["effect"], Show.DECALS: ["decal"]}
+const TextureInfo := preload("res://src/Classes/TextureInfo.gd")
+const LoreDb := preload("res://src/Classes/LoreDb.gd")
 
 var _loaded := false
 var _containers: Array = []      # [kind, rel]
@@ -45,6 +50,8 @@ var _thumb := THUMB          # the thumbnails' size (kept between runs)
 var _thumb_built := 0        # the size the grid's pictures were made at: larger ones are drawn smaller
 var _regrid: Timer           # remakes the pictures a moment after the slider grows them
 var _file_dialog: FileDialog
+var details: Tree            # the Details view: one row per texture, with its kind, writing and Lore
+var details_check: CheckButton
 
 
 func _ready() -> void:
@@ -68,16 +75,17 @@ func _ready() -> void:
 	var head := HBoxContainer.new()
 	middle.add_child(head)
 	filter_edit = LineEdit.new()
-	filter_edit.placeholder_text = "Search names, numbers and files, e.g. Cultist or 106"
+	filter_edit.placeholder_text = "Search names, numbers, files, writing and kinds, e.g. Cultist, 106 or Refinery"
 	filter_edit.clear_button_enabled = true
 	filter_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	filter_edit.custom_minimum_size.x = 160   # the window scales it (content_scale_factor)
 	filter_edit.text_changed.connect(func(_t: String) -> void: _refilter())
 	head.add_child(filter_edit)
 	show_option = OptionButton.new()
-	for t in ["All Textures", "Characters", "Props", "Not Used by a Model", "Menus and Screens"]:
+	for t in ["All Textures", "Characters", "Props", "Not Used by a Model", "Menus and Screens", "With Writing",
+			"Signs, Posters and Papers", "Symbols", "Effects", "Decals"]:
 		show_option.add_item(t)
-	show_option.tooltip_text = "Only the textures characters or props use, as the Models screen reads them, or the menus and screens (the main menu background, the inventory, the font). The list on the left keeps only the files that have some"
+	show_option.tooltip_text = "Only the textures characters or props use, as the Models screen reads them, or the menus and screens (the main menu background, the inventory, the font); or, from the texture scan, those with writing on them, signs and papers, symbols, effects or decals. The list on the left keeps only the files that have some"
 	show_option.item_selected.connect(func(_i: int) -> void: _refilter())
 	_narrow(show_option)
 	head.add_child(show_option)
@@ -132,6 +140,32 @@ func _ready() -> void:
 		_view_large())
 	grid.gui_input.connect(_on_grid_input)
 	middle.add_child(grid)
+	details = Tree.new()
+	details.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	details.visible = false
+	details.hide_root = true
+	details.columns = 5
+	details.column_titles_visible = true
+	details.select_mode = Tree.SELECT_ROW
+	for c in 5:
+		details.set_column_title(c, ["Texture", "Size", "Kind", "Writing", "About"][c])
+		details.set_column_expand(c, c >= 3 or c == 0)
+		details.set_column_clip_content(c, true)
+	details.set_column_custom_minimum_width(0, 170)
+	details.set_column_custom_minimum_width(1, 80)
+	details.set_column_custom_minimum_width(2, 96)
+	details.set_column_custom_minimum_width(3, 200)
+	details.set_column_custom_minimum_width(4, 160)
+	details.set_column_expand_ratio(3, 2)
+	details.item_selected.connect(func() -> void:
+		var it := details.get_selected()
+		if it != null:
+			var row := int(it.get_metadata(0))
+			if row < grid.item_count:
+				grid.select(row)
+			_on_texture_selected(row))
+	details.item_activated.connect(_view_large)
+	middle.add_child(details)
 	var foot := HBoxContainer.new()
 	middle.add_child(foot)
 	status_label = Label.new()
@@ -155,6 +189,15 @@ func _ready() -> void:
 	thumb_slider.tooltip_text = "The thumbnails' size (also Ctrl + mouse wheel over them). Kept for next time"
 	thumb_slider.value_changed.connect(_set_thumb)
 	foot.add_child(thumb_slider)
+	details_check = CheckButton.new()
+	details_check.text = "Details"
+	details_check.focus_mode = Control.FOCUS_NONE
+	details_check.tooltip_text = "A table instead of thumbnails: each texture's size, kind, the writing read on it and what it is about (Lore). Kept for next time"
+	details_check.button_pressed = bool(Global.get_kept("textures", "details", false)) or Global.cmd_arg("texture-details") != ""
+	details_check.toggled.connect(func(on: bool) -> void:
+		Global.set_kept("textures", "details", on)
+		_show_view())
+	foot.add_child(details_check)
 	_regrid = Timer.new()
 	_regrid.one_shot = true
 	_regrid.wait_time = 0.25
@@ -271,6 +314,7 @@ func _on_index(code: int, out: String) -> void:
 			var x := [p[2], p[3], p[4]]
 			if not _index[file][id].has(x):   # the same model can name a texture more than once
 				_index[file][id].append(x)
+		TextureInfo.set_index_text(out)
 	_fill_characters()
 	_run(PackedStringArray(["texture", "changed"]), _on_changed)
 
@@ -279,6 +323,25 @@ func _on_changed(code: int, out: String) -> void:
 	_parse_changed(code, out)
 	title_label.text = "Pick a file on the left."
 	_after_lists()
+	# what each texture looks like and the writing on it: made once (about a minute), then only checked
+	TextureInfo.ensure(func() -> void:
+		if TextureInfo.is_ready():
+			_fill_files()
+			_fill_grid())
+
+
+## Opens one texture of a file (Lore pages and the Levels screen link here).
+func show_texture(rel: String, id: int) -> void:
+	show_option.select(Show.ALL)
+	_set_user_filter("", false)
+	filter_edit.text = ""
+	_pick_id = id
+	if not _loaded:
+		_load_list()
+	if _rel == rel and _group_files.is_empty() and not _entries.is_empty():
+		_fill_grid()
+	else:
+		_open(rel)
 
 
 func _parse_changed(code: int, out: String) -> void:
@@ -355,7 +418,7 @@ func _character() -> String:
 
 ## Whether any filter that needs to know the users is on.
 func _narrowed() -> bool:
-	return show_option.selected in [Show.CHARACTERS, Show.PROPS, Show.SCREENS] or _character() != "" or _user_filter != ""
+	return show_option.selected in [Show.CHARACTERS, Show.PROPS, Show.SCREENS] or SCAN_SHOWS.has(show_option.selected) or _character() != "" or _user_filter != ""
 
 
 func _refilter() -> void:
@@ -364,7 +427,7 @@ func _refilter() -> void:
 
 
 ## Whether a texture with these users passes the filters. name is its friendly name, label its file's.
-func _passes(u: Array, id: int, name: String, file_label: String) -> bool:
+func _passes(u: Array, id: int, name: String, file_label: String, rel := "") -> bool:
 	if _user_filter != "" and not u.any(func(x: Array) -> bool: return _is_user(String(x[2]))):
 		return false
 	var ch := _character()
@@ -379,8 +442,12 @@ func _passes(u: Array, id: int, name: String, file_label: String) -> bool:
 			if not u.is_empty(): return false
 		Show.SCREENS:
 			if not u.any(func(x: Array) -> bool: return x[0] == "screen"): return false
+	if SCAN_SHOWS.has(show_option.selected):
+		var kinds: Array = SCAN_SHOWS[show_option.selected]
+		if rel == "" or (TextureInfo.writing(rel, id) == "" if kinds.is_empty() else not kinds.has(TextureInfo.kind_of(rel, id))):
+			return false
 	var f := filter_edit.text.strip_edges()
-	if f != "" and not (file_label.containsn(f) or name.containsn(f) or str(id) == f):
+	if f != "" and not (file_label.containsn(f) or name.containsn(f) or str(id) == f or (rel != "" and TextureInfo.search_text(rel, id).contains(f.to_lower()))):
 		return false
 	return true
 
@@ -393,6 +460,13 @@ func _count(kind: String, rel: String) -> int:
 	var f := filter_edit.text.strip_edges()
 	var label := _label(kind, rel)
 	var users: Dictionary = _index.get(rel, {})
+	# with the scan read, a search or a scan filter counts the file's textures one by one
+	if TextureInfo.is_ready() and (SCAN_SHOWS.has(show_option.selected) or (f != "" and not label.containsn(f) and not _level_of(kind, rel).containsn(f))):
+		var m := 0
+		for id: int in TextureInfo.ids_of(rel):
+			if _passes(users.get(id, []), id, _name_in(users, id), label, rel):
+				m += 1
+		return m
 	if show_option.selected == Show.SCREENS and kind in ["menu", "font"] and _character() == "" and _user_filter == "":
 		return -1 if f == "" or label.containsn(f) else 0
 	if users.is_empty() or show_option.selected == Show.UNUSED:
@@ -624,7 +698,7 @@ func _wanted(e: Dictionary) -> bool:
 		var f := filter_edit.text.strip_edges()
 		return _user_filter == "" and _character() == "" and (f == "" or rel.containsn(f) or str(e["id"]) == f)
 	var users: Dictionary = _index.get(rel, {})
-	return _passes(users.get(e["id"], []), e["id"], _name_in(users, e["id"]), _label(kind, rel) + " " + _level_of(kind, rel))
+	return _passes(users.get(e["id"], []), e["id"], _name_in(users, e["id"]), _label(kind, rel) + " " + _level_of(kind, rel), rel)
 
 
 func _kind_of(rel: String) -> String:
@@ -678,8 +752,52 @@ func _image(e: Dictionary) -> Image:
 	return Image.load_from_file(_cache_dir(rel).path_join("%d.png" % e["id"]))
 
 
+## The scan's word on a texture for a tooltip: its kind and the writing read on it.
+static func _scan_text(rel: String, id: int) -> String:
+	var k := TextureInfo.kind_of(rel, id)
+	if k == "":
+		return ""
+	var w := TextureInfo.writing(rel, id)
+	return "\nKind: %s%s" % [TextureInfo.kind_name(k), ("\nWriting: " + w.replace("\n", " / ")) if w != "" else ""]
+
+
+## One row of the Details view, for grid row i.
+func _details_row(e: Dictionary, i: int, name: String, tex: Texture2D) -> void:
+	var rel: String = e.get("rel", _rel)
+	var it := details.create_item(details.get_root())
+	it.set_metadata(0, i)
+	it.set_text(0, ("* " if e["replaced"] else "") + (name if name != "" else "Texture %d" % e["id"]))
+	it.set_tooltip_text(0, "Texture %d of %s" % [e["id"], rel])
+	if tex != null:
+		it.set_icon(0, tex)
+		it.set_icon_max_width(0, 32)
+	it.set_text(1, "%d x %d" % [e["w"], e["h"]])
+	var k := TextureInfo.kind_of(rel, e["id"])
+	it.set_text(2, TextureInfo.kind_name(k) if k != "" else "")
+	it.set_tooltip_text(2, TextureInfo.KINDS.get(k, ["", "Not scanned yet"])[1])
+	var w := TextureInfo.writing(rel, e["id"])
+	it.set_text(3, w.replace("\n", " / "))
+	it.set_tooltip_text(3, w if w != "" else "No writing found")
+	var about := PackedStringArray()
+	var what := String(TextureInfo.note(rel, e["id"]).get("what", ""))
+	for l: String in TextureInfo.lore_of(rel, e["id"]):
+		about.append(String(LoreDb.get_entry(l).get("title", l)))
+	it.set_text(4, ", ".join(about) if not about.is_empty() else what)
+	it.set_tooltip_text(4, (what + "\n" if what != "" else "") + ("Lore: " + ", ".join(about) if not about.is_empty() else ""))
+	if e["replaced"]:
+		it.set_custom_color(0, CHANGED_COLOR)
+
+
+func _show_view() -> void:
+	details.visible = details_check.button_pressed
+	grid.visible = not details_check.button_pressed
+
+
 func _fill_grid() -> void:
 	grid.clear()
+	details.clear()
+	details.create_item()
+	_show_view()
 	_shown.clear()
 	var keep := _selected
 	_thumb_built = _thumb
@@ -697,10 +815,14 @@ func _fill_grid() -> void:
 				t.resize(maxi(1, int(t.get_width() * s)), maxi(1, int(t.get_height() * s)), Image.INTERPOLATE_BILINEAR)
 			tex = ImageTexture.create_from_image(t)
 		var name := _name_in(_index.get(e.get("rel", _rel), {}), e["id"])
+		var note_label := TextureInfo.label(e.get("rel", _rel), e["id"])
+		if name == "" and note_label != "":
+			name = note_label
 		var i := grid.add_item("%s%s\n#%d  %dx%d" % ["* " if e["replaced"] else "", name if name != "" else "Texture %d" % e["id"], e["id"], e["w"], e["h"]], tex)
 		if e["replaced"]:
 			Global.mark_changed_item(grid, i)
-		grid.set_item_tooltip(i, "%sTexture %d: %dx%d %s%s%s" % [name + "\n" if name != "" else "", e["id"], e["w"], e["h"], e["format"], "\nReplaced by you" if e["replaced"] else "", _users_text(e["id"], 6, e.get("rel", _rel))])
+		grid.set_item_tooltip(i, "%sTexture %d: %dx%d %s%s%s%s" % [name + "\n" if name != "" else "", e["id"], e["w"], e["h"], e["format"], "\nReplaced by you" if e["replaced"] else "", _users_text(e["id"], 6, e.get("rel", _rel)), _scan_text(e.get("rel", _rel), e["id"])])
+		_details_row(e, i, name, tex)
 	var n := _entries.filter(func(e: Dictionary) -> bool: return e["replaced"]).size()
 	status_label.text = "%d texture(s)%s%s. * = replaced by you." % [_entries.size(), (", %d shown" % _shown.size()) if _shown.size() != _entries.size() else "", (", %d replaced" % n) if n > 0 else ""]
 	var pick := Global.cmd_arg("texture-pick")   # --texture-pick=<id> (testing)
@@ -715,10 +837,12 @@ func _fill_grid() -> void:
 	var row := _shown.find(keep)
 	if row >= 0:
 		grid.select(row)
+		_select_detail(row)
 		grid.ensure_current_is_visible.call_deferred()
 		_on_texture_selected(row)
 	elif _shown.size() == 1:
 		grid.select(0)
+		_select_detail(0)
 		_on_texture_selected(0)
 	else:
 		_selected = -1
@@ -803,6 +927,16 @@ func _view_large() -> void:
 	_big.popup_centered()
 
 
+func _select_detail(row: int) -> void:
+	var it := details.get_root().get_first_child() if details.get_root() else null
+	while it != null:
+		if int(it.get_metadata(0)) == row:
+			it.select(0)
+			details.scroll_to_item(it)
+			return
+		it = it.get_next()
+
+
 func _on_texture_selected(row: int) -> void:
 	var index: int = _shown[row]
 	_selected = index
@@ -848,10 +982,39 @@ func _update_side() -> void:
 		["Size", "%d x %d" % [e["w"], e["h"]]], ["Format", "%s, %d mip level(s)" % [e["format"], e["mips"]]],
 		["Status", "Replaced by you" if e["replaced"] else "Original"]],
 		"text": "Fonts can't be replaced here: each goes with a table of letter positions." if font else ""}]
+	sections.append(_scan_section(e))
 	sections.append({"name": "Used by", "buttons": users, "text": "" if not users.is_empty() else "No model uses it: level art, menus or effects."})
 	sections.append({"name": "Actions", "buttons": actions})
 	Global.inspect_info({"title": name if name != "" else "Texture %d" % e["id"], "preview": preview.texture,
 		"preview_action": _view_large, "sections": sections}, self)
+
+
+## What the scan and the project's notes say about a texture, with its Lore pages as links.
+func _scan_section(e: Dictionary) -> Dictionary:
+	var id: int = e["id"]
+	if not TextureInfo.is_ready():
+		return {"name": "What It Shows", "text": "Reading the textures for writing and kinds (once, about a minute)..." if Global.is_busy() else "Not scanned yet: open this screen with the game folder set."}
+	var rows := []
+	var k := TextureInfo.kind_of(_rel, id)
+	if k != "":
+		rows.append(["Kind", TextureInfo.kind_name(k), TextureInfo.KINDS.get(k, ["", ""])[1]])
+	var n := TextureInfo.note(_rel, id)
+	if not n.is_empty():
+		rows.append(["Shows", String(n["what"]), "A note written for the project"])
+	var w := TextureInfo.writing(_rel, id)
+	rows.append(["Writing", w.replace("\n", " / ") if w != "" else "None found", "Read by Windows' text recognition. It can misread worn or small letters"])
+	var s: Dictionary = TextureInfo.scanned(_rel, id)
+	if not s.is_empty():
+		rows.append(["Alpha", String(s.get("alpha", "")).capitalize(), "How the texture uses transparency"])
+	var lore := []
+	for l: String in TextureInfo.lore_of(_rel, id):
+		var le := LoreDb.get_entry(l)
+		if le.is_empty():
+			continue
+		lore.append(["Lore: %s" % le["title"], func() -> void:
+			Global.main_screen_requested.emit("Lore")
+			get_tree().call_group("lore_screen", "open", l), String(le.get("summary", ""))])
+	return {"name": "What It Shows", "rows": rows, "buttons": lore}
 
 
 func _pick_replacement() -> void:

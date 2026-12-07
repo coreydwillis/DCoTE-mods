@@ -33,6 +33,36 @@ to view it large.
 
 Mod packs carry your pictures, never the game's files.
 
+### Writing and Kinds
+
+The first time the screen opens, the Studio reads every texture (about a minute; later only changed files are read
+again). For each one it works out its kind and reads any writing on it with Windows' own text recognition.
+
+- **Details**, under the thumbnails, shows a table: each texture's size, **Kind**, **Writing** and what it is
+  **About** (its Lore pages). The choice is kept for next time.
+- **Show** keeps only textures **With Writing**, **Signs, Posters and Papers**, **Symbols**, **Effects** or
+  **Decals**.
+- The search box also finds writing, kinds and Lore titles: search `Refinery` or `Wanted`.
+- The Inspector's **What It Shows** gives the kind, the writing, the project's note and links to Lore.
+
+| Kind | What it is |
+|---|---|
+| Surface | Paint for a wall, floor, model or prop |
+| Sign, Poster, Document | Signs, adverts, newspapers, letters and charts (from the project's notes) |
+| Symbols | Glyphs and signs drawn by hand |
+| Lettering | A sheet of letters or numbers, cut up for signs and dials |
+| Decal | A cut-out laid over another surface: dirt, blood, cracks, plants |
+| Effect | A particle or glow: smoke, fire, sparks, bubbles, light |
+| Mask | A grey picture: a light map, a mask or dirt |
+| Normal Map, Flat Colour, Swatch | Bumps for lighting, one colour, or a tiny block of colour |
+
+> [!NOTE]
+> The writing is read from your copy of the game and stays on your PC, in the app's data folder. Text recognition
+> can misread worn or small letters. It needs Windows 10 or later.
+
+The project's notes on textures live in `gui/src/Classes/TextureNotes.gd`, in the project's own words. A note is
+found by the texture's fingerprint, so it applies to every copy of the same picture in every level.
+
 ## Sounds
 
 **Media > Sounds** lists the sound effects, voice lines and music in columns: **Note** (your note, or what the sound
