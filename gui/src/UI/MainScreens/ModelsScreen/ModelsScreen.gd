@@ -8,6 +8,7 @@ const CONTROLS := "Orbit: middle mouse\nPan: Shift + middle mouse\nZoom: mouse w
 const CACHE_VERSION := "v9"
 const ViewerCamera := preload("res://src/UI/MainScreens/LevelViewer/ViewerCamera.gd")
 const Links := preload("res://src/Classes/Links.gd")
+const ViewControls := preload("res://src/Classes/ViewControls.gd")
 
 var _loaded := false
 var _archives: PackedStringArray = []
@@ -105,6 +106,7 @@ func _ready() -> void:
 	frame.tooltip_text = "Fit the object in view"
 	frame.pressed.connect(_frame)
 	bar.add_child(frame)
+	bar.add_child(ViewControls.toggle())
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.add_child(spacer)
@@ -146,12 +148,8 @@ func _ready() -> void:
 	status_label.clip_text = true
 	status_label.text = "Open a level on the left and pick a prop or character."
 	bottom.add_child(status_label)
-	overlay = Label.new()
-	overlay.theme_type_variation = &"DimLabel"
-	overlay.text = "Controls (hover)"
-	overlay.mouse_filter = Control.MOUSE_FILTER_PASS
-	overlay.tooltip_text = CONTROLS
-	bottom.add_child(overlay)
+	overlay = ViewControls.overlay(ViewControls.HELP)
+	viewport_container.add_child(overlay)
 	viewport_container.tooltip_text = CONTROLS
 	viewport_container.gui_input.connect(_on_viewport_input)
 	viewport_container.mouse_exited.connect(func() -> void: camera.release())
