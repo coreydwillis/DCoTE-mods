@@ -29,7 +29,9 @@ texture's size, or **Use the Picture's Size** (rounded to a power of 2, up to 40
 
 **Folders.** Click a level or a folder such as **Menus** in the list to see the textures of all its files at once.
 **All Textures**, near the top of the list, shows every file listed. Pair it with a category to see one kind across
-the whole game, such as every poster. The first time, each file is made viewable once, which takes a while.
+the whole game, such as every poster. The first time, each file is made viewable once, which takes a while. The grid
+fills as each file is read and the thumbnails load in the background, those in view first, so you can scroll, search
+and change filters while it works.
 **Show > Menus and Screens** lists the menu and font files and the screens in the shared file. Double-click a texture
 to view it large.
 
