@@ -491,6 +491,9 @@ namespace DCoTEMods
             var w = Workspace.From(opts);
             string game = DCoTEMods.Game.Locate(opts);
             var built = Directory.Exists(w.Bat) ? Directory.GetFiles(w.Bat, "*.bat") : Array.Empty<string>();
+            // the Settings screen's values (settings.json) go in with the scripts, so the game uses them
+            if (!opts.Flag("no-settings"))
+                ModCommands.ApplySettings(w.Root, game, Console.WriteLine);
             if (built.Length == 0)
                 throw new ToolException("nothing built - run 'dcotemod build' first.");
             if (!DCoTEMods.Game.HasModsHook(game))

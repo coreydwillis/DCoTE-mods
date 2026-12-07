@@ -32,7 +32,8 @@ func _ready() -> void:
 	add_child(tabs)
 	tabs.add_child(_page("General", _general()))
 	tabs.add_child(_page("Levels", _levels()))
-	tabs.add_child(_page("Scripts and Media", _scripts()))
+	tabs.add_child(_page("Scripts", _scripts()))
+	tabs.add_child(_page("Media", _media()))
 
 
 func popup_settings() -> void:
@@ -169,8 +170,13 @@ func _scripts() -> GridContainer:
 	_check(g, "script_whitespace", "Show Tabs and Spaces", "Draw a mark for each tab and space", false)
 	_check(g, "script_check", "Check for Mistakes", "Underline what is out of the script language's rules (a missing ;, an undeclared name, a function that does not exist, the wrong number of arguments, a string put in an int) as you type. Red is an error, amber a warning; F8 goes to the next", true)
 	_check(g, "script_show_changes", "Show Changes from the Game", "Mark the lines that differ from the game's own script: a green bar for added lines, blue for changed, a red wedge where lines were taken out. Click a bar to see the game's lines and put them back", true)
+	return g
+
+
+func _media() -> GridContainer:
+	var g := _grid()
 	_heading(g, "Textures")
-	_choice(g, "texture_size", "Replacement Size", "Keep the Game's Size shrinks or stretches a new picture to the texture's size. Use the Picture's Size keeps a larger (or smaller) picture as it is, rounded to a power of 2 up to 4096, for higher resolution textures",
+	_choice(g, "texture_size", "Default Replacement Size", "What Replace picks first when a new picture's size differs from the texture's (it asks each time). Keep the Game's Size shrinks or stretches a new picture to the texture's size. Use the Picture's Size keeps a larger (or smaller) picture as it is, rounded to a power of 2 up to 4096, for higher resolution textures",
 		[["keep", "Keep the Game's Size"], ["picture", "Use the Picture's Size"]], "keep")
 	_heading(g, "Sounds")
 	_check(g, "sound_autoplay", "Play When Selected", "Play a sound as soon as it is picked in the Sounds screen's list", false)

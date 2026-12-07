@@ -5,6 +5,9 @@ extends Node
 signal message_logged(text: String, kind: LogKind)
 ## Emitted when a setting (game, work, dcotemod) changes.
 signal settings_changed(key: String)
+## The settings_changed keys that change which files the app shows (the game, project, shared scripts, dcotemod).
+## Screens that read files listen for these only, so ticking an Editor Settings box doesn't rescan anything.
+const FOLDER_KEYS := ["game", "work", "shared", "dcotemod", "packs"]
 ## Emitted after the list of changed scripts is refreshed.
 signal script_status_changed
 ## Emitted when sound replacements change.

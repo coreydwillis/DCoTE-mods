@@ -14,8 +14,10 @@ enum Show { ALL, CHARACTERS, PROPS, UNUSED, SCREENS }
 
 var _loaded := false
 var _containers: Array = []      # [kind, rel]
-var _rel := ""                   # the file shown
-var _entries: Array = []         # [{id, w, h, format, mips, size, replaced}]
+var _rel := ""                   # the file shown (in a folder's view, the picked texture's file)
+var _group_files := PackedStringArray()   # a folder's files when a folder is shown, else empty
+var _group_token := 0             # bumped when what is shown changes, so a folder still loading stops
+var _entries: Array = []         # [{id, w, h, format, mips, size, replaced, rel}]
 var _selected := -1              # index into _entries
 var _users := {}                 # texture id -> [[kind, level, label], ...] for the open file
 var _changed := {}               # file -> number of its textures you replaced (dcotemod texture changed)
@@ -125,6 +127,9 @@ func _ready() -> void:
 	grid.max_text_lines = 2
 	grid.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	grid.item_selected.connect(_on_texture_selected)
+	grid.item_activated.connect(func(row: int) -> void:   # double click or Enter: the same as View Large
+		_on_texture_selected(row)
+		_view_large())
 	grid.gui_input.connect(_on_grid_input)
 	middle.add_child(grid)
 	var foot := HBoxContainer.new()
@@ -388,6 +393,8 @@ func _count(kind: String, rel: String) -> int:
 	var f := filter_edit.text.strip_edges()
 	var label := _label(kind, rel)
 	var users: Dictionary = _index.get(rel, {})
+	if show_option.selected == Show.SCREENS and kind in ["menu", "font"] and _character() == "" and _user_filter == "":
+		return -1 if f == "" or label.containsn(f) else 0
 	if users.is_empty() or show_option.selected == Show.UNUSED:
 		if _narrowed():
 			return 0
@@ -411,7 +418,7 @@ func _fill_files() -> void:
 	if _containers.any(func(c: Array) -> bool: return c[1] == MENU_FILE) and (filter_edit.text.strip_edges() == "" or "main menu picture".contains(filter_edit.text.strip_edges().to_lower())):
 		var mi := files.create_item(root)
 		mi.set_text(0, "Main Menu Picture")
-		mi.set_tooltip_text(0, "The picture behind the main menu (texture %d of %s). Replace it with your own: a larger picture stays sharper with Editor Settings > Scripts and Media > Replacement Size > Use the Picture's Size" % [MENU_ID, MENU_FILE])
+		mi.set_tooltip_text(0, "The picture behind the main menu (texture %d of %s). Replace it with your own: pick Use the Picture's Size when you replace it, so a larger picture stays sharper" % [MENU_ID, MENU_FILE])
 		mi.set_metadata(0, MENU_ROW)
 		if _changed.has(MENU_FILE):
 			Global.mark_changed(mi)
@@ -440,11 +447,13 @@ func _fill_files() -> void:
 			it.set_tooltip_text(0, "%s
 %d texture(s) replaced by you" % [c[1], _changed[c[1]]])
 			Global.mark_changed(groups[key])
-		if c[1] == _rel:
+		if c[1] == _rel and _group_files.is_empty():
 			it.select(0)
 		if first == null:
 			first = it
 	for key in groups:
+		if not _group_files.is_empty() and _child_rels(groups[key]) == _group_files:
+			groups[key].select(0)
 		if totals[key] > 0:
 			var g: TreeItem = groups[key]
 			g.set_text(0, "%s (%d)" % [g.get_text(0), totals[key]])
@@ -458,16 +467,16 @@ func _on_file_selected() -> void:
 	if it == null:
 		return
 	if it.get_metadata(0) == null:
-		# a level or group: open its first file
-		var child := it.get_first_child()
-		if child != null:
-			it.collapsed = false
-			child.select(0)
+		# a level or folder: all its files' textures in the grid
+		it.collapsed = false
+		var rels := _child_rels(it)
+		if not rels.is_empty() and rels != _group_files:
+			_open_group(rels, it.get_text(0))
 		return
 	if String(it.get_metadata(0)) == MENU_ROW:
 		open_menu_picture()
 		return
-	if String(it.get_metadata(0)) != _rel:
+	if String(it.get_metadata(0)) != _rel or not _group_files.is_empty():
 		_open(String(it.get_metadata(0)))
 
 
@@ -510,7 +519,66 @@ func _cache_dir(rel: String) -> String:
 	return "user://cache/textures".path_join(rel.replace("\\", "/"))
 
 
+## The files under a level or folder row of the list.
+func _child_rels(it: TreeItem) -> PackedStringArray:
+	var rels := PackedStringArray()
+	var c := it.get_first_child()
+	while c != null:
+		if c.get_metadata(0) != null and String(c.get_metadata(0)) != MENU_ROW:
+			rels.append(String(c.get_metadata(0)))
+		c = c.get_next()
+	return rels
+
+
+## A level's or folder's files, read one after the other into one grid.
+func _open_group(rels: PackedStringArray, title: String) -> void:
+	_group_token += 1
+	_group_files = rels
+	_rel = ""
+	_selected = -1
+	_entries.clear()
+	_users = {}
+	grid.clear()
+	_update_side()
+	title_label.text = "%s   (%d files)" % [title, rels.size()]
+	_load_group(0, _group_token)
+
+
+func _load_group(i: int, token: int) -> void:
+	if token != _group_token:
+		return
+	if i >= _group_files.size():
+		_fill_grid()
+		return
+	var rel := _group_files[i]
+	status_label.text = "Reading %d of %d..." % [i + 1, _group_files.size()]
+	_run(PackedStringArray(["texture", "info", rel]), func(code: int, out: String) -> void:
+		if token != _group_token:
+			return
+		var got := _parse_info(out, rel) if code == 0 else []
+		_entries.append_array(got)
+		var missing := rel.get_extension().to_lower() != "bmp" and got.any(func(e: Dictionary) -> bool:
+			return not FileAccess.file_exists(_cache_dir(rel).path_join("%d.png" % e["id"])))
+		if missing:
+			status_label.text = "Converting %s for viewing (once)..." % rel.get_file()
+			_convert(PackedStringArray(), func() -> void: _load_group(i + 1, token), rel)
+		else:
+			_load_group(i + 1, token))
+
+
+static func _parse_info(out: String, rel: String) -> Array:
+	var got := []
+	for l in out.split("\n", false):
+		var p := l.split("\t")
+		if p.size() >= 6:
+			got.append({"id": int(p[0]), "w": int(p[1]), "h": int(p[2]), "format": p[3], "mips": int(p[4]),
+				"size": int(p[5]), "replaced": p.size() > 6 and p[6] == "replaced", "rel": rel})
+	return got
+
+
 func _open(rel: String) -> void:
+	_group_token += 1
+	_group_files = PackedStringArray()
 	_rel = rel
 	_selected = -1
 	grid.clear()
@@ -531,11 +599,7 @@ func _on_info(code: int, out: String) -> void:
 	if code != 0:
 		status_label.text = "Could not read the file. See the Output panel."
 		return
-	for l in out.split("\n", false):
-		var p := l.split("\t")
-		if p.size() >= 6:
-			_entries.append({"id": int(p[0]), "w": int(p[1]), "h": int(p[2]), "format": p[3], "mips": int(p[4]),
-				"size": int(p[5]), "replaced": p.size() > 6 and p[6] == "replaced"})
+	_entries = _parse_info(out, _rel)
 	var missing := _rel.get_extension().to_lower() != "bmp" and _entries.any(func(e: Dictionary) -> bool:
 		return not FileAccess.file_exists(_cache_dir(_rel).path_join("%d.png" % e["id"])))
 	if missing:
@@ -554,11 +618,20 @@ func _read_users() -> void:
 func _wanted(e: Dictionary) -> bool:
 	if changed_only.button_pressed and not e["replaced"]:
 		return false
-	var kind := ""
+	var rel: String = e.get("rel", _rel)
+	var kind := _kind_of(rel)
+	if show_option.selected == Show.SCREENS and kind in ["menu", "font"]:
+		var f := filter_edit.text.strip_edges()
+		return _user_filter == "" and _character() == "" and (f == "" or rel.containsn(f) or str(e["id"]) == f)
+	var users: Dictionary = _index.get(rel, {})
+	return _passes(users.get(e["id"], []), e["id"], _name_in(users, e["id"]), _label(kind, rel) + " " + _level_of(kind, rel))
+
+
+func _kind_of(rel: String) -> String:
 	for c in _containers:
-		if c[1] == _rel:
-			kind = c[0]
-	return _passes(_users.get(e["id"], []), e["id"], _name(e["id"]), _label(kind, _rel) + " " + _level_of(kind, _rel))
+		if c[1] == rel:
+			return c[0]
+	return ""
 
 
 ## A texture's friendly name, from who uses it: the characters ("Cultist Variant #1"), or else a prop and
@@ -589,17 +662,20 @@ func _name_in(users: Dictionary, id: int) -> String:
 
 
 ## Converts textures of the open file into the preview cache: ids, or all of them if empty.
-func _convert(ids: PackedStringArray, then: Callable) -> void:
-	var args := PackedStringArray(["texture", "export", _rel, "--out", ProjectSettings.globalize_path(_cache_dir(_rel))])
+func _convert(ids: PackedStringArray, then: Callable, rel := "") -> void:
+	if rel == "":
+		rel = _rel
+	var args := PackedStringArray(["texture", "export", rel, "--out", ProjectSettings.globalize_path(_cache_dir(rel))])
 	if not ids.is_empty():
 		args += PackedStringArray(["--ids", ",".join(ids)])
 	_run(args, func(_code: int, _out: String) -> void: then.call())
 
 
 func _image(e: Dictionary) -> Image:
-	if _rel.get_extension().to_lower() == "bmp":
-		return Image.load_from_file(Global.game_dir().path_join(_rel.replace("\\", "/")))
-	return Image.load_from_file(_cache_dir(_rel).path_join("%d.png" % e["id"]))
+	var rel: String = e.get("rel", _rel)
+	if rel.get_extension().to_lower() == "bmp":
+		return Image.load_from_file(Global.game_dir().path_join(rel.replace("\\", "/")))
+	return Image.load_from_file(_cache_dir(rel).path_join("%d.png" % e["id"]))
 
 
 func _fill_grid() -> void:
@@ -620,11 +696,11 @@ func _fill_grid() -> void:
 			if s < 1.0:
 				t.resize(maxi(1, int(t.get_width() * s)), maxi(1, int(t.get_height() * s)), Image.INTERPOLATE_BILINEAR)
 			tex = ImageTexture.create_from_image(t)
-		var name := _name(e["id"])
+		var name := _name_in(_index.get(e.get("rel", _rel), {}), e["id"])
 		var i := grid.add_item("%s%s\n#%d  %dx%d" % ["* " if e["replaced"] else "", name if name != "" else "Texture %d" % e["id"], e["id"], e["w"], e["h"]], tex)
 		if e["replaced"]:
 			Global.mark_changed_item(grid, i)
-		grid.set_item_tooltip(i, "%sTexture %d: %dx%d %s%s%s" % [name + "\n" if name != "" else "", e["id"], e["w"], e["h"], e["format"], "\nReplaced by you" if e["replaced"] else "", _users_text(e["id"], 6)])
+		grid.set_item_tooltip(i, "%sTexture %d: %dx%d %s%s%s" % [name + "\n" if name != "" else "", e["id"], e["w"], e["h"], e["format"], "\nReplaced by you" if e["replaced"] else "", _users_text(e["id"], 6, e.get("rel", _rel))])
 	var n := _entries.filter(func(e: Dictionary) -> bool: return e["replaced"]).size()
 	status_label.text = "%d texture(s)%s%s. * = replaced by you." % [_entries.size(), (", %d shown" % _shown.size()) if _shown.size() != _entries.size() else "", (", %d replaced" % n) if n > 0 else ""]
 	var pick := Global.cmd_arg("texture-pick")   # --texture-pick=<id> (testing)
@@ -677,8 +753,8 @@ func _with(users: Dictionary, x: Array, id: int) -> String:
 	return ", ".join(with)
 
 
-func _users_text(id: int, most: int) -> String:
-	var u: Array = _users.get(id, [])
+func _users_text(id: int, most: int, rel := "") -> String:
+	var u: Array = (_users if rel == "" else _index.get(rel, {})).get(id, [])
 	if u.is_empty():
 		return ""
 	var names := PackedStringArray()
@@ -731,6 +807,9 @@ func _on_texture_selected(row: int) -> void:
 	var index: int = _shown[row]
 	_selected = index
 	var e: Dictionary = _entries[index]
+	if not _group_files.is_empty():
+		_rel = e["rel"]
+		_users = _index.get(_rel, {})
 	var img := _image(e)
 	preview.texture = ImageTexture.create_from_image(img) if img != null and not img.is_empty() else null
 	_update_side()
@@ -760,7 +839,7 @@ func _update_side() -> void:
 			"A %s in %s. Opens it in the Models screen" % ["character" if u[0] == "character" else "prop", u[1]]])
 	var actions := [["View Large", _view_large, "Open the texture in its own window (resizable)"]]
 	if not font:
-		actions.append(["Replace...", _pick_replacement, "Pick a picture (PNG, JPG, TGA, BMP or WebP). It is saved in this texture's format, in the game's mods folder; the game's own file is not changed. " + ("It keeps its own size (rounded to a power of 2), so a larger picture gives a sharper texture" if Global.get_setting("texture_size", "keep") == "picture" else "It is resized to this texture's size (Editor Settings > Scripts and Media can keep a larger picture's size instead)")])
+		actions.append(["Replace...", _pick_replacement, "Pick a picture (PNG, JPG, TGA, BMP or WebP). It is saved in this texture's format, in the game's mods folder; the game's own file is not changed. " + "When the picture's size differs from the texture's, you pick: resize it to the texture's size, or keep its own size (rounded to a power of 2) for a sharper texture. Editor Settings > Media sets which comes first"])
 	if e["replaced"]:
 		actions.append(["Restore Original", _restore, "Remove your replacement, so the game uses its own texture again"])
 	if _rel.get_extension().to_lower() != "bmp":
@@ -800,7 +879,34 @@ func _replace_with(path: String) -> void:
 	DirAccess.make_dir_recursive_absolute(tmp.get_base_dir())
 	img.save_png(tmp)
 	var e: Dictionary = _entries[_selected]
-	var args := PackedStringArray(["texture", "replace", _rel, str(e["id"]), tmp, "--size", Global.get_setting("texture_size", "keep")])
+	if img.get_width() == int(e["w"]) and img.get_height() == int(e["h"]):
+		_replace_sized(e, tmp, "keep")
+		return
+	_ask_size(e, tmp, img.get_size())
+
+
+## The picture's size is not the texture's: resize it to the texture's, or keep its own (Editor Settings > Media
+## picks which button comes first).
+func _ask_size(e: Dictionary, tmp: String, pic: Vector2i) -> void:
+	var d := ConfirmationDialog.new()
+	d.title = "Replacement Size"
+	d.dialog_text = "The picture is %d x %d; texture %d is %d x %d.\nResize it to the texture's size, or keep the picture's own size (rounded to a power of 2, up to 4096) for a sharper texture?" % [pic.x, pic.y, e["id"], e["w"], e["h"]]
+	var own := "Use the Picture's Size"
+	var game := "Resize to %d x %d" % [e["w"], e["h"]]
+	var first_picture := Global.get_setting("texture_size", "keep") == "picture"
+	d.ok_button_text = own if first_picture else game
+	d.add_button(game if first_picture else own, true, "other")
+	d.custom_action.connect(func(_a: StringName) -> void:
+		d.hide()
+		_replace_sized(e, tmp, "keep" if first_picture else "picture"))
+	d.confirmed.connect(func() -> void: _replace_sized(e, tmp, "picture" if first_picture else "keep"))
+	d.visibility_changed.connect(func() -> void: if not d.visible: d.queue_free.call_deferred())
+	add_child(d)
+	d.popup_centered()
+
+
+func _replace_sized(e: Dictionary, tmp: String, size: String) -> void:
+	var args := PackedStringArray(["texture", "replace", _rel, str(e["id"]), tmp, "--size", size])
 	if Global.has_project:
 		args += PackedStringArray(["--work", Global.work_dir()])
 	_run(args, _after_change.bind(e["id"]))
@@ -819,7 +925,13 @@ func _after_change(code: int, _out: String, id: int) -> void:
 		return
 	Global.textures_changed.emit(_rel)
 	# the preview cache holds what the game reads: convert this texture again, then reread the list
-	_convert(PackedStringArray([str(id)]), func() -> void: _run(PackedStringArray(["texture", "info", _rel]), _on_info))
+	if not _group_files.is_empty():
+		var rels := _group_files
+		var title := title_label.text.get_slice("   (", 0)
+		_convert(PackedStringArray([str(id)]), func() -> void:
+			_open_group(rels, title))
+	else:
+		_convert(PackedStringArray([str(id)]), func() -> void: _run(PackedStringArray(["texture", "info", _rel]), _on_info))
 	_run(PackedStringArray(["texture", "changed"]), func(c: int, o: String) -> void:
 		_parse_changed(c, o)
 		_fill_files())

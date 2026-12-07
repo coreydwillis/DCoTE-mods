@@ -61,7 +61,7 @@ func _ready() -> void:
 	Global.project_changed.connect(_apply_explore)
 	Global.project_changed.connect(_apply_extract_gate)
 	Global.script_status_changed.connect(_apply_extract_gate)
-	Global.settings_changed.connect(func(_k: String) -> void: _apply_extract_gate())
+	Global.settings_changed.connect(func(k: String) -> void: if k in Global.FOLDER_KEYS: _apply_extract_gate())
 	# File, View, Project, Editor, Help: View is made here, after File
 	view_menu = PopupMenu.new()
 	view_menu.name = "View"
@@ -339,8 +339,6 @@ func _setup_project_menu() -> void:
 	m.add_item("Restore Original Scripts...", ProjectMenu.RESTORE)
 	m.add_item("Reset Game to Original...", ProjectMenu.RESET_GAME)
 	m.set_item_tooltip(m.get_item_index(ProjectMenu.RESET_GAME), "Undo everything this project changed in the game: installed scripts, replaced sounds and textures, edited text, moved props and collision. Your scripts and pictures in the project folder stay")
-	m.add_separator()
-	m.add_item("Verify Tool Chain", ProjectMenu.VERIFY)
 	m.id_pressed.connect(_on_project_menu)
 	m.about_to_popup.connect(func() -> void:
 		for id in [ProjectMenu.SETTINGS, ProjectMenu.EXTRACT, ProjectMenu.BUILD, ProjectMenu.INSTALL, ProjectMenu.RUN, ProjectMenu.RESTORE, ProjectMenu.RESET_GAME]:

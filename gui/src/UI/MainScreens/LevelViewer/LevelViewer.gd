@@ -23,7 +23,8 @@ const TOOLS := [
 ]
 
 enum ViewMenu { TEXTURES, LIGHTING, LIGHTMAPS, ROOMS, OBJECTS, WIREFRAME, FRAME, ISOLATE, HELPERS, ANIMATED, MARKERS, COLLISION, FPS, PATHS,
-	OVERDRAW, ORTHO, VIEW_TOP, VIEW_FRONT, VIEW_SIDE }
+	OVERDRAW, ORTHO, VIEW_TOP, VIEW_FRONT, VIEW_SIDE, NORMAL }
+const PATHS_KIND := 1000   # Script Item Types: the walk-to paths, after the kinds
 
 ## View > Quality: [name, tip, 3D render scale, MSAA, draw distance in m (0: as far as the level goes)]. Lower ones
 ## draw fewer pixels and less far, for big levels on slower graphics cards.
@@ -94,6 +95,8 @@ var _quality_menu: PopupMenu
 var _menus: Array = []        # the Props, Add and Collision menus
 var _view_before_explore := {}   # what View showed before Explore mode lit the level
 var _fps_label: Label
+var _marker_kinds_menu: PopupMenu   # View > Script Item Types
+var _normal_button: Button          # on the view while it is orthographic
 var _kept_camera := []      # the camera's place last kept for this level (_keep_camera)
 var _groups := []   # what Add made in this level (LevelMade.groups), read with the markers
 var _select_sources := []   # scripts LevelAdd just wrote: their marker is picked when the markers are made
@@ -163,22 +166,31 @@ func _ready() -> void:
 	content.set_column_expand(0, true)
 	var popup := view_menu.get_popup()
 	Global.drop_below(popup, view_menu)
+	# the level's own models and pictures
+	popup.add_separator("Level")
 	popup.add_check_item("Textures", ViewMenu.TEXTURES)
 	popup.add_check_item("Baked Lighting", ViewMenu.LIGHTING)
 	popup.add_check_item("Lightmaps", ViewMenu.LIGHTMAPS)
-	popup.add_separator()
 	popup.add_check_item("Rooms", ViewMenu.ROOMS)
 	popup.add_check_item("Objects", ViewMenu.OBJECTS)
 	popup.add_check_item("Untextured Surfaces", ViewMenu.HELPERS)
 	popup.add_check_item("Animated Objects (rest pose)", ViewMenu.ANIMATED)
-	popup.add_check_item("Script Markers", ViewMenu.MARKERS)
-	popup.add_check_item("Walk-to Paths", ViewMenu.PATHS)
-	popup.set_item_tooltip(popup.get_item_index(ViewMenu.PATHS), "Dotted lines from each walk-to point to the next one the same character walks to in the same script, in script order, so you can see the way they go. Shown with the script markers")
 	popup.add_check_item("Collision", ViewMenu.COLLISION)
 	popup.set_item_tooltip(popup.get_item_index(ViewMenu.COLLISION), "The level's collision (what the player and characters walk on and bump into), as green lines along its triangles. Where there are none, nothing stops you. Read from the level's PHYS chunk, with your imported collision if you have some. Moved props and room parts take their collision with them")
-	popup.set_item_tooltip(popup.get_item_index(ViewMenu.MARKERS), "Where the level's scripts put the player and characters, play sounds and look: every MakePoint in the project's scripts of this level")
 	popup.set_item_tooltip(popup.get_item_index(ViewMenu.ANIMATED), "Skinned props (ropes, arms, creatures) the game poses by animation. Without it they show in their rest pose, which looks scrambled")
-	popup.add_separator()
+	# what the level's scripts place: all at once, or each kind from the submenu
+	popup.add_separator("Script Items")
+	popup.add_check_item("Show Script Items", ViewMenu.MARKERS)
+	popup.set_item_tooltip(popup.get_item_index(ViewMenu.MARKERS), "Where the level's scripts put the player and characters, play sounds and look: every MakePoint in the project's scripts of this level. Which kinds show: Script Item Types")
+	_marker_kinds_menu = PopupMenu.new()
+	_marker_kinds_menu.name = "MarkerKinds"
+	_marker_kinds_menu.hide_on_checkable_item_selection = false
+	_marker_kinds_menu.id_pressed.connect(_on_marker_kind)
+	popup.add_child(_marker_kinds_menu)
+	popup.add_submenu_node_item("Script Item Types", _marker_kinds_menu)
+	popup.set_item_tooltip(popup.item_count - 1, "Show or hide each kind of script item: spawns, walk-to points, sounds and the others, and the walk-to paths")
+	_fill_marker_kinds_menu()
+	popup.add_separator("Display")
 	popup.add_check_item("Wireframe", ViewMenu.WIREFRAME)
 	popup.add_check_item("Overdraw", ViewMenu.OVERDRAW)
 	popup.set_item_tooltip(popup.get_item_index(ViewMenu.OVERDRAW), "Every surface drawn see-through and added up, as in Godot's Overdraw view: bright areas are drawn many times over (layered glass, fog cards, hidden rooms), which is what slows a level down")
@@ -193,7 +205,9 @@ func _ready() -> void:
 	popup.add_child(_quality_menu)
 	popup.add_submenu_node_item("Quality", _quality_menu)
 	popup.set_item_tooltip(popup.item_count - 1, "Fewer pixels and a shorter draw distance make big levels smoother on slower graphics cards (Editor Settings > Levels too)")
-	popup.add_separator()
+	popup.add_separator("Camera")
+	popup.add_item("Normal View (Perspective)", ViewMenu.NORMAL)
+	popup.set_item_tooltip(popup.get_item_index(ViewMenu.NORMAL), "Back to the usual 3D view after Orthographic or the Top, Front and Side views, looking from where you are")
 	popup.add_item("Frame Selection", ViewMenu.FRAME, KEY_F)
 	# as in Godot's 3D view: perspective or orthographic, and views along the axes (orthographic until you orbit)
 	popup.add_check_item("Orthographic", ViewMenu.ORTHO, KEY_KP_5)
@@ -215,6 +229,7 @@ func _ready() -> void:
 	_map_menu.id_pressed.connect(_on_map_menu)
 	popup.add_child(_map_menu)
 	popup.add_submenu_node_item("Map", _map_menu)
+	popup.about_to_popup.connect(_sync_view_menu)   # Numpad 5 and the axis views change it from outside the menu
 	popup.about_to_popup.connect(_sync_map_menu)
 	popup.about_to_popup.connect(_sync_bookmarks_menu)
 	popup.id_pressed.connect(_on_view_menu)
@@ -673,6 +688,7 @@ func _make_markers(points: Array) -> void:
 		if not kinds.has(kind):
 			var k := Node3D.new()
 			k.name = kind.capitalize()
+			k.set_meta("kind", kind)
 			k.set_meta("label", ScriptMarkers.KINDS[kind][0])
 			kinds[kind] = k
 		(kinds[kind] as Node3D).add_child(_marker(p, at))
@@ -685,6 +701,7 @@ func _make_markers(points: Array) -> void:
 		top.free()
 		return
 	top.visible = _show["markers"]
+	_apply_marker_kinds()
 	_build_walk_paths()
 	_fill_tree()
 	if _level_inspected:
@@ -3322,6 +3339,7 @@ func _prepare_materials() -> void:
 
 
 func _apply_view() -> void:
+	_apply_marker_kinds()
 	if _fps_label:
 		_fps_label.visible = _show["fps"]
 		_update_fps()
@@ -3457,6 +3475,8 @@ func _on_view_menu(id: int) -> void:
 			_show["wireframe"] = false
 		ViewMenu.ORTHO:
 			camera.use_orthographic(not camera.is_orthographic())
+		ViewMenu.NORMAL:
+			camera.use_orthographic(false)
 		ViewMenu.VIEW_TOP: camera.view_axis("top")
 		ViewMenu.VIEW_FRONT: camera.view_axis("front")
 		ViewMenu.VIEW_SIDE: camera.view_axis("right")
@@ -3482,8 +3502,93 @@ func _sync_view_menu() -> void:
 	var keys := {ViewMenu.TEXTURES: "textures", ViewMenu.LIGHTING: "lighting", ViewMenu.LIGHTMAPS: "lightmaps",
 		ViewMenu.ROOMS: "rooms", ViewMenu.OBJECTS: "objects", ViewMenu.HELPERS: "helpers", ViewMenu.WIREFRAME: "wireframe", ViewMenu.OVERDRAW: "overdraw", ViewMenu.ANIMATED: "animated", ViewMenu.MARKERS: "markers", ViewMenu.COLLISION: "collision", ViewMenu.FPS: "fps", ViewMenu.PATHS: "paths"}
 	for id in keys:
-		p.set_item_checked(p.get_item_index(id), _show[keys[id]])
+		if p.get_item_index(id) >= 0:
+			p.set_item_checked(p.get_item_index(id), _show[keys[id]])
 	p.set_item_checked(p.get_item_index(ViewMenu.ORTHO), camera.is_orthographic())
+	_sync_marker_kinds_menu()
+	_update_normal_button()
+
+
+# ---- View > Script Item Types: each kind of script item shown or not (kept between runs) -------------------
+
+func _hidden_kinds() -> PackedStringArray:
+	return String(Global.get_setting("levels_hidden_markers", "")).split(",", false)
+
+
+func _fill_marker_kinds_menu() -> void:
+	_marker_kinds_menu.clear()
+	var i := 0
+	for kind: String in ScriptMarkers.KINDS:
+		_marker_kinds_menu.add_check_item(String(ScriptMarkers.KINDS[kind][0]), i)
+		_marker_kinds_menu.set_item_metadata(_marker_kinds_menu.item_count - 1, kind)
+		i += 1
+	_marker_kinds_menu.add_separator()
+	_marker_kinds_menu.add_check_item("Walk-to Paths", PATHS_KIND)
+	_marker_kinds_menu.set_item_tooltip(_marker_kinds_menu.item_count - 1, "Dotted lines from each walk-to point to the next one the same character walks to in the same script, in script order, so you can see the way they go")
+	_marker_kinds_menu.add_separator()
+	_marker_kinds_menu.add_item("Show All", PATHS_KIND + 1)
+	_marker_kinds_menu.add_item("Hide All", PATHS_KIND + 2)
+	_sync_marker_kinds_menu()
+
+
+func _sync_marker_kinds_menu() -> void:
+	if _marker_kinds_menu == null:
+		return
+	var hidden := _hidden_kinds()
+	for k in _marker_kinds_menu.item_count:
+		var kind = _marker_kinds_menu.get_item_metadata(k)
+		if kind is String:
+			_marker_kinds_menu.set_item_checked(k, not hidden.has(kind))
+		elif _marker_kinds_menu.get_item_id(k) == PATHS_KIND:
+			_marker_kinds_menu.set_item_checked(k, _show["paths"])
+
+
+func _on_marker_kind(id: int) -> void:
+	var hidden := _hidden_kinds()
+	if id == PATHS_KIND:
+		_show["paths"] = not _show["paths"]
+	elif id == PATHS_KIND + 1:
+		hidden.clear()
+		_show["paths"] = true
+		_show["markers"] = true
+	elif id == PATHS_KIND + 2:
+		_show["markers"] = false
+	else:
+		var kind := String(_marker_kinds_menu.get_item_metadata(_marker_kinds_menu.get_item_index(id)))
+		if hidden.has(kind):
+			hidden.remove_at(hidden.find(kind))
+		else:
+			hidden.append(kind)
+		_show["markers"] = true   # picking a kind means script items should show
+	Global.set_setting("levels_hidden_markers", ",".join(hidden))
+	_sync_view_menu()
+	_apply_view()
+
+
+## Shows or hides each kind's folder under Markers.
+func _apply_marker_kinds() -> void:
+	var top := _group_node("markers")
+	if top == null:
+		return
+	var hidden := _hidden_kinds()
+	for k in top.get_children():
+		if k is Node3D:
+			var kind := String(k.get_meta("kind", ""))
+			(k as Node3D).visible = not hidden.has(kind)
+
+
+## A button on the view while it is orthographic, so there is always a plain way back.
+func _update_normal_button() -> void:
+	if _normal_button == null:
+		_normal_button = Button.new()
+		_normal_button.text = "Orthographic: Back to Normal View"
+		_normal_button.tooltip_text = "Back to the usual 3D view (Numpad 5 swaps too)"
+		_normal_button.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+		_normal_button.grow_horizontal = Control.GROW_DIRECTION_BOTH
+		_normal_button.position.y = 8
+		_normal_button.pressed.connect(func() -> void: _on_view_menu(ViewMenu.NORMAL))
+		viewport_container.add_child(_normal_button)
+	_normal_button.visible = camera.is_orthographic()
 
 
 # ---- content tree -----------------------------------------------------------------------------------
@@ -3893,6 +3998,8 @@ func _on_viewport_input(event: InputEvent) -> void:
 		viewport_container.accept_event()
 		return
 	if camera.handle_input(event):
+		if _normal_button and _normal_button.visible != camera.is_orthographic():   # orbiting left an axis view
+			_update_normal_button()
 		viewport_container.accept_event()
 		return
 	if event is InputEventKey and (event as InputEventKey).pressed and (event as InputEventKey).keycode == KEY_F:
