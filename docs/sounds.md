@@ -54,6 +54,24 @@ Other ways to change sounds:
 > **Levels**.
 - **Add a new sound file** with a new number. Untested: it works only if the engine opens sounds by name.
 
+## Add a Sound to a Level's Bank
+
+> [!WARNING]
+> This is an experiment. It is not yet known whether the game plays a sound added this way.
+
+`dcotemod sound bank add` copies a sound effect from a level whose bank has it into another level's bank. It copies
+the sound's wave entry, its sound and its cue, and numbers them after the ones already there.
+
+```powershell
+dcotemod sound bank add 04790 --level 01_HOUSE
+```
+
+- `--from <LEVEL>` picks the level to copy from. Without it, the first level whose bank has the sound is used.
+- The original `.xap` is kept in `Pc Sound\_dcotemod_original\XACT\<LEVEL>\`.
+- `dcotemod sound bank restore --level 01_HOUSE` puts one level's bank back, and `--all` puts every bank back.
+- `dcotemod sound bank list` shows which banks were changed.
+- The common bank can't be changed this way, since its wave banks have other names.
+
 ## Converting audio
 
 The game plays Ogg Vorbis, almost all at 44,100 Hz; voice lines and most effects are mono, and music is stereo.

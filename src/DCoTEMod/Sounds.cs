@@ -31,7 +31,7 @@ namespace DCoTEMods
 
         public static int Run(Options opts)
         {
-            string sub = opts.Arg(0, "sound command (replace, convert, restore, list, find, info, note, catalog)");
+            string sub = opts.Arg(0, "sound command (replace, convert, restore, list, find, info, note, catalog, bank)");
             switch (sub)
             {
                 case "replace": return Replace(opts);
@@ -42,7 +42,8 @@ namespace DCoTEMods
                 case "info": return Info(opts);
                 case "note": return Note(opts);
                 case "catalog": return Catalog(opts);
-                default: throw new ToolException($"unknown sound command '{sub}' (replace, convert, restore, list, find, info, note, catalog)");
+                case "bank": return SoundBanks.Run(opts);
+                default: throw new ToolException($"unknown sound command '{sub}' (replace, convert, restore, list, find, info, note, catalog, bank)");
             }
         }
 

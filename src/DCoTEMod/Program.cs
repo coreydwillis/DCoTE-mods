@@ -145,6 +145,11 @@ Sounds (files under the game's Pc Sound folder; originals kept in Pc Sound\_dcot
                                              and your note; without <sound>, all of them as JSON
   dcotemod sound note <sound> [text]         save (or clear) your note for a sound
   dcotemod sound catalog [--out DIR]         write the public sound catalog (docs\sound-catalog), no game text
+  dcotemod sound bank add <sound> --level L  add a sound to a level's sound bank (copied from a level that has it;
+                                             --from L picks which). A level plays only the SFX in its own bank
+                                             and COMMON. Original kept in Pc Sound\_dcotemod_original\XACT
+  dcotemod sound bank restore --level L | --all   put a level's sound bank back
+  dcotemod sound bank list                   sound banks changed
 
 Game text (subtitles, descriptions; an edited copy of the archive goes in <game>\mods\Resources\Xbox):
   dcotemod text list [--filter F] [--spoken] [--changed] [--json]
