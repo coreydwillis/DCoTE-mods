@@ -2184,6 +2184,8 @@ func _setup_editing() -> void:
 				for v in test.split(","):
 					m.append(float(v))
 				_set_with_selection(m)
+			if Global.cmd_arg("drop") != "":   # --drop=1: Drop Selected to the Floor on the picked prop (testing)
+				_test_drop.call_deferred()
 			if Global.cmd_arg("floor-at") != "":   # --floor-at=x,y,z;x,y,z: the floor under each point, in cm (testing)
 				for pt in Global.cmd_arg("floor-at").split(";"):
 					var v := pt.split(",")
@@ -2258,6 +2260,8 @@ func _setup_editing() -> void:
 	pp.add_item("Remove Selected from the Level  (Delete)", 5)
 	pp.set_item_tooltip(pp.get_item_index(5), "Takes the selected props, items, room parts or pieces out of the game's level (they show in red in the list); copies are deleted")
 	pp.add_item("Bring Back Selected", 6)
+	pp.add_item("Drop Selected to the Floor", 8)
+	pp.set_item_tooltip(pp.get_item_index(8), "Moves the selected props, items and parts straight down (or up) until their lowest point rests on what is under them")
 	pp.add_separator()
 	pp.add_item("Undo  (Ctrl+Z)", 1)
 	pp.add_item("Redo  (Ctrl+Shift+Z)", 2)
@@ -2509,6 +2513,8 @@ func _on_props_menu(id: int) -> void:
 		editor.remove_selection(true)
 	elif id == 6:
 		editor.remove_selection(false)
+	elif id == 8:
+		drop_selection_to_floor()
 	elif id == 1:
 		editor.undo()
 	elif id == 2:
@@ -2589,6 +2595,60 @@ func floor_below_cm(cm: Vector3) -> Vector3:
 		return cm
 	var g := PropEditor.to_game(from + Vector3.DOWN * d) * 100.0
 	return Vector3(snappedf(g.x, 0.01), snappedf(g.y, 0.01), snappedf(g.z, 0.01))
+
+
+func _test_drop() -> void:
+	await get_tree().create_timer(3.0).timeout   # the moved prop drawn where it went
+	if Global.cmd_arg("drop") == "list":   # --drop=list: some ids and their sizes, to pick one (testing)
+		for k: String in editor.pivots.keys():
+			var b := _bounds(editor.pivots[k])
+			if b.size.y > 0.1 and b.size.y < 2.0 and b.position.y > -20.0 and b.position.y < 10.0:
+				print("test drop id: ", k, " ", b)
+		return
+	var before := editor.move_of(editor.selected)
+	var box := _bounds(editor.pivots[editor.selected])
+	var n := drop_selection_to_floor()
+	await get_tree().create_timer(3.0).timeout
+	print("test drop: %d moved, %s -> %s, bottom %.2f -> %.2f m" % [n, before, editor.move_of(editor.selected), box.position.y, _bounds(editor.pivots[editor.selected]).position.y])
+
+
+## Drop Selected to the Floor: each selected prop moves straight down (or up, when sunk in) until its lowest point rests
+## on the first surface under it. One undo step. Ones with nothing under them stay.
+func drop_selection_to_floor() -> int:
+	if editor.selected == "":
+		Global.log_message("Select a prop, item or part first.")
+		return 0
+	var changes := []
+	for id: String in [editor.selected] + editor.also:
+		var node: Node3D = editor.pivots.get(id)
+		if node == null:
+			continue
+		var box := _bounds(node)
+		var bottom := Vector3(box.get_center().x, box.position.y, box.get_center().z)
+		# hide it while the ray looks, so its own faces are not the floor
+		var was := node.visible
+		node.visible = false
+		# rays down from a grid under it (its middle and toward its edges), the nearest surface counts
+		var from := bottom + Vector3.UP * minf(box.size.y * 0.5, 0.5)
+		var d := INF
+		for gx in [-0.4, 0.0, 0.4]:
+			for gz in [-0.4, 0.0, 0.4]:
+				d = minf(d, _ray_level(from + Vector3(box.size.x * gx, 0, box.size.z * gz), Vector3.DOWN))
+		node.visible = was
+		if d > 30.0:
+			continue
+		var dz := from.y - d - bottom.y   # game Z is Godot Y; moves are in metres
+		if absf(dz) < 0.005:
+			continue
+		var m := editor.move_of(id)
+		m[2] = snappedf(float(m[2]) + dz, 0.0001)
+		changes.append([id, m])
+	if changes.is_empty():
+		Global.log_message("Already on the floor, or nothing under it.")
+		return 0
+	editor.set_moves(changes)
+	Global.log_message("Dropped %d to the floor." % changes.size())
+	return changes.size()
 
 
 func markers_node() -> Node3D:

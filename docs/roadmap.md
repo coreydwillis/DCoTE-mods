@@ -80,7 +80,8 @@ Everything is checked on the GOG build. For what is known about the game's data 
 | 🛠 | Props, items and characters from other levels, loading the files they need |
 | 🛠 | Adding and removing Elder Sign save points |
 | 🛠 | Cameras placed and animated; animations played in Models |
-| 🛠 | 3D view tools from Godot: snap to floor, ruler, grid, local space ([The 3D View Compared with Godot](studio/3d-view.md)) |
+| ⬜ | **Props > Drop Selected to the Floor**, and character spawns placed on the floor under the view |
+| 🛠 | 3D view tools from Godot: ruler, grid, local space ([The 3D View Compared with Godot](studio/3d-view.md)) |
 | 🛠 | World view: every level in one space, end to end, for viewing |
 | ❓ | Pathing: how characters find their way, shown as a layer |
 | ❓ | New areas: geometry, navigation and packed data together |
