@@ -41,6 +41,9 @@ var _fig_at := 0                 # the next of _figures to print
 var edition_button: Button       # the Full Edition: every page in one paper, in order (_show_edition)
 var _edition_key := ""           # the look and width the Full Edition was made for
 var _anchors := {}               # entry id -> its headline's paragraph in the Full Edition
+var _edition_pages := {}         # page number of the Full Edition -> its first paragraph (the front page's index)
+var _edition_top := true         # show the Full Edition from its front page: just turned on, or opened with it on
+var _edition_shown := ""         # the page the Full Edition was last scrolled to
 var back_button: Button
 var forward_button: Button
 var _current := ""
@@ -108,10 +111,11 @@ func _ready() -> void:
 	edition_button.text = "Full Edition"
 	edition_button.toggle_mode = true
 	edition_button.button_pressed = bool(Global.get_kept("lore", "edition", false)) or Global.cmd_arg("lore-edition") != ""   # --lore-edition=1 (testing)
-	edition_button.tooltip_text = "Every page in one long newspaper, in the order things happened, a page of the paper for each period. Picking a page in the list scrolls to it"
+	edition_button.tooltip_text = "Every page in one long newspaper, in the order things happened, a page of the paper for each period. It opens on the front page; picking a page in the list scrolls to it"
 	edition_button.toggled.connect(func(on: bool) -> void:
 		Global.set_kept("lore", "edition", on)
 		_edition_key = ""
+		_edition_top = true
 		if _current != "":
 			_show(LoreDb.get_entry(_current)))
 	bar.add_child(edition_button)
@@ -208,6 +212,7 @@ func _apply_look() -> void:
 		page.add_theme_font_size_override("bold_font_size", 16)
 		page.add_theme_font_size_override("italics_font_size", 16)
 		page.meta_underlined = true
+		_ink_scrollbar(true)
 		page.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
 		page.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 		note.text = "Underlined words are links"
@@ -221,11 +226,28 @@ func _apply_look() -> void:
 		for f in ["normal_font_size", "bold_font_size", "italics_font_size"]:
 			page.remove_theme_font_size_override(f)
 		page.meta_underlined = false
+		_ink_scrollbar(false)
 		page.remove_theme_stylebox_override("normal")
 		page.remove_theme_stylebox_override("focus")
 		note.text = "Blue words are links"
 		_fit_note()
 	portrait.set_newspaper(on)
+
+
+## The page's scroll bar in ink on the newsprint (the dark theme's bar hardly shows there), or the theme's own.
+func _ink_scrollbar(on: bool) -> void:
+	var bar := page.get_v_scroll_bar()
+	var names := {"scroll": 0.10, "grabber": 0.45, "grabber_highlight": 0.65, "grabber_pressed": 0.8}
+	for n: String in names:
+		if not on:
+			bar.remove_theme_stylebox_override(n)
+			continue
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(INK, names[n])
+		sb.set_corner_radius_all(5)
+		sb.content_margin_left = 5
+		sb.content_margin_right = 5
+		bar.add_theme_stylebox_override(n, sb)
 
 
 ## The hint in the bar shows only when it fits whole (cut short, the right-aligned words lost their beginning).
@@ -456,12 +478,14 @@ static func _level_order(archive: String) -> int:
 
 ## One article: its headline and summary, the story (in two columns when long and the page is wide, with the
 ## pictures it names set in: their groups are added to _figures, a FIGURE marker for each) and its quote.
-func _article(e: Dictionary, np: bool, full := false) -> String:
+## In the Full Edition (full) an article is a page's lead, or one of a grid of them (cell: a smaller headline, one
+## column, its pictures sized for half the page).
+func _article(e: Dictionary, np: bool, full := false, cell := false) -> String:
 	var b := ""
 	if np:
 		var section := String(SECTIONS.get(String(e["type"]), "General News")).to_upper()
-		b += "[center][font_size=13]%s[/font_size][/center]\n" % (section if full else section + "   ·   MASSACHUSETTS   ·   PRICE TWO CENTS")
-		b += "[center][font_size=30][b]%s[/b][/font_size][/center]\n" % String(e["title"]).to_upper()
+		b += "[center][font_size=12]%s[/font_size][/center]\n" % (section if full else section + "   ·   MASSACHUSETTS   ·   PRICE TWO CENTS")
+		b += "[center][font_size=%d][b]%s[/b][/font_size][/center]\n" % [20 if cell else 34 if full else 30, String(e["title"]).to_upper()]
 		b += "[center][i]%s[/i][/center]\n" % e.get("summary", "")
 		if e.get("stub", false):
 			b += "[center][font_size=13]Further particulars are expected.[/font_size][/center]\n"
@@ -480,8 +504,11 @@ func _article(e: Dictionary, np: bool, full := false) -> String:
 				paras[i] += "[/p]" + FIGURE + JUSTIFIED
 				total += 300
 		_wide = page.size.x >= 620
-		_columns = total > 900 and paras.size() > 1 and _wide
-		if _columns:
+		_columns = total > 900 and paras.size() > 1 and _wide and not cell
+		if cell:
+			_columns = true   # pictures sized for a half-page cell
+			b += JUSTIFIED + "\n\n".join(paras) + "[/p]\n"
+		elif _columns:
 			# two columns, split near the middle
 			var left := PackedStringArray()
 			var right := PackedStringArray()
@@ -493,9 +520,9 @@ func _article(e: Dictionary, np: bool, full := false) -> String:
 					right.append(para)
 				run += para.length() + (300 if para.contains(FIGURE) else 0)
 			b += "[table=2][cell padding=0,0,18,0]%s%s[/p][/cell][cell padding=0,0,0,0]%s%s[/p][/cell][/table]\n\n" % [JUSTIFIED, "\n\n".join(left), JUSTIFIED, "\n\n".join(right)]
-		elif page.size.x >= 900:
+		elif page.size.x >= 900 and not full:
 			# a short article in a column of its own, as a paper would set it, not stretched across the page
-			b += "[table=3][cell expand=1] [/cell][cell expand=3]%s%s[/p][/cell][cell expand=1] [/cell][/table]\n\n" % [JUSTIFIED, "\n\n".join(paras)]
+			b += "[table=3][cell expand=1 shrink=false] [/cell][cell expand=3 shrink=false]%s%s[/p][/cell][cell expand=1 shrink=false] [/cell][/table]\n\n" % [JUSTIFIED, "\n\n".join(paras)]
 		else:
 			b += JUSTIFIED + "\n\n".join(paras) + "[/p]\n\n"
 	else:
@@ -529,43 +556,142 @@ func _print(b: String, np: bool, e: Dictionary = {}, picks: Array = []) -> void:
 			_fig_at += 1
 
 
-## The Full Edition: every page in one long paper, in the order things happened (LoreDb.edition), a page of the
-## paper for each period, with a rule and the next page's number between them. Made once for a look and width;
-## opening a page scrolls to its article.
+## The Full Edition: every page in one long paper, in the order things happened (LoreDb.edition). In the newspaper
+## look, a front page (the paper's name between its ears, the dateline, an index of the pages), then a page of the
+## paper for each period: its folio line, a banner, the lead story across the page and the rest two to a row; the
+## notices three to a row, boxed. Made once for a look and width. It opens on the front page; opening a page from the
+## list scrolls to its article.
 func _show_edition(e: Dictionary) -> void:
 	back_button.disabled = _at <= 0
 	forward_button.disabled = _at >= _history.size() - 1
 	portrait.visible = false
 	var np := _newspaper()
 	var key := "%s|%s|%d" % [np, page.size.x >= 620, Global.sound_info.size()]
-	if key != _edition_key:
+	var bar := page.get_v_scroll_bar()
+	var was := bar.value / maxf(bar.max_value, 1.0)
+	var rebuilt := key != _edition_key
+	if rebuilt:
 		_edition_key = key
-		_wide = page.size.x >= 620
-		page.clear()
-		_figures = []
-		_fig_at = 0
-		_anchors = {}
-		if np:
-			_masthead()
-		var pages := LoreDb.edition()
-		for n in pages.size():
-			var title := String(pages[n][0])
-			var page_at := maxi(page.get_paragraph_count() - 2, 0)   # the page's first article opens at the break before it
-			if np:
-				_print("[center][font_size=13]PAGE %d   ·   %s   ·   %s[/font_size][/center][hr height=1 width=100%%]\n\n" % [n + 1, PAPER_NAME.to_upper(), title.to_upper()], np)
+		_build_edition(np)
+	var id := String(e.get("id", ""))
+	if _edition_top:
+		_edition_top = false
+		page.scroll_to_line.call_deferred(0)
+	elif id != _edition_shown and _anchors.has(id):
+		page.scroll_to_paragraph.call_deferred(int(_anchors[id]))
+	elif rebuilt:   # a new width or look: stay at the same place in the paper
+		(func() -> void:
+			await get_tree().process_frame
+			bar.value = was * bar.max_value).call()
+	_edition_shown = id
+	if Global.cmd_arg("lore-scroll") != "":   # --lore-scroll=<0..1>: scroll down the paper (testing)
+		(func() -> void:
+			await get_tree().create_timer(0.5).timeout
+			bar.value = bar.max_value * float(Global.cmd_arg("lore-scroll"))).call()
+
+
+func _build_edition(np: bool) -> void:
+	_wide = page.size.x >= 620
+	page.clear()
+	_figures = []
+	_fig_at = 0
+	_anchors = {}
+	_edition_pages = {1: 0}
+	var pages := LoreDb.edition()
+	if np:
+		_front_page(pages)
+	for n in pages.size():
+		var title := String(pages[n][0])
+		var list: Array = pages[n][1]
+		if n > 0:
+			_edition_pages[n + 1] = page.get_paragraph_count()
+		if not np:
+			_print("[font_size=22]%s[/font_size]\n[color=#ffffff99]Page %d[/color]\n\n" % [title, n + 1], np)
+			for a: Dictionary in list:
+				_anchors[a["id"]] = page.get_paragraph_count()
+				_print(_article(a, np, true) + "\n", np)
+			continue
+		if n > 0:
+			_folio(n + 1)
+		_print("[hr height=4 width=100%%][center][font_size=24][b]%s[/b][/font_size][/center][hr height=1 width=100%%]\n" % title.to_upper(), np)
+		var notices := n == pages.size() - 1 and title.begins_with("Notices")
+		var k := 0
+		if not notices and not list.is_empty():
+			_anchors[list[0]["id"]] = page.get_paragraph_count()
+			_print(_article(list[0], np, true) + "[hr height=1 width=100%%]\n", np)
+			k = 1
+		var per_row := (3 if notices else 2) if _wide else 1
+		while k < list.size():
+			var row := list.slice(k, k + per_row)
+			var at := page.get_paragraph_count()
+			var cells := ""
+			for i in per_row:
+				if i >= row.size():
+					cells += "[cell expand=1 shrink=false] [/cell]"
+					continue
+				var a: Dictionary = row[i]
+				_anchors[a["id"]] = at
+				if notices:
+					cells += "[cell expand=1 shrink=false border=#%s padding=10,8,10,8]%s[/cell]" % [INK.to_html(false), _notice(a)]
+				else:
+					cells += "[cell expand=1 shrink=false padding=0,4,%d,4]%s[/cell]" % [18 if i < per_row - 1 else 0, _article(a, np, true, true)]
+			_print("[table=%d]%s[/table]\n" % [per_row, cells] + ("\n" if notices else "[hr height=1 width=100%%]\n"), np)
+			k += per_row
+		if n < pages.size() - 1:
+			_print("[right][font_size=12][i]Turn to Page %d[/i][/font_size][/right][hr height=4 width=100%%][hr height=1 width=100%%]\n\n" % (n + 2), np)
+
+
+## The front page's head: the paper's name between its ears (the weather and the price, where it is wide enough),
+## the dateline between rules, and an index of the edition's pages, each a link to it.
+func _front_page(pages: Array) -> void:
+	if _wide:
+		page.push_table(3)
+		page.set_table_column_expand(0, true, 2, false)
+		page.set_table_column_expand(1, true, 7, false)
+		page.set_table_column_expand(2, true, 2, false)
+		for ear in 3:
+			page.push_cell()
+			if ear == 1:
+				page.push_paragraph(HORIZONTAL_ALIGNMENT_CENTER)
+				page.push_font(_masthead_font, 50)
+				page.add_text(PAPER_NAME)
+				page.pop()
+				page.pop()
 			else:
-				_print("[font_size=22]%s[/font_size]\n[color=#ffffff99]Page %d[/color]\n\n" % [title, n + 1], np)
-			var list: Array = pages[n][1]
-			for k in list.size():
-				var a: Dictionary = list[k]
-				_anchors[a["id"]] = page_at if k == 0 else page.get_paragraph_count()
-				_print(_article(a, np, true), np)
-				if k < list.size() - 1:
-					_print("[hr height=1 width=30%%]\n\n" if np else "\n", np)
-			if n < pages.size() - 1:
-				_print(("[right][font_size=12][i]Continued on Page %d[/i][/font_size][/right][hr height=4 width=100%%][hr height=1 width=100%%]\n\n" if np else "[right][color=#ffffff99]Page %d follows[/color][/right]\n\n") % (n + 2), np)
-	if _anchors.has(e.get("id", "")):
-		page.scroll_to_paragraph.call_deferred(int(_anchors[e["id"]]))
+				page.set_cell_border_color(INK)
+				page.set_cell_padding(Rect2(6, 6, 6, 6))
+				page.append_text("[center][font_size=11]%s[/font_size][/center]" % (
+					"[b]THE WEATHER[/b]\nFog along the coast, colder by night; rain off the sea" if ear == 0
+					else "[b]FINAL EDITION[/b]\nPrice Two Cents"))
+			page.pop()
+		page.pop()
+		page.append_text("\n")
+	else:
+		page.push_paragraph(HORIZONTAL_ALIGNMENT_CENTER)
+		page.push_font(_masthead_font, 38)
+		page.add_text(PAPER_NAME)
+		page.pop()
+		page.pop()
+	page.append_text("[hr height=3 width=100%%][center][font_size=12]VOL. XLVII   ·   No. 112   ·   ARKHAM, MASSACHUSETTS, 1922   ·   ALL THE NEWS OF THE CASE[/font_size][/center][hr height=1 width=100%%]\n")
+	var rows := ""
+	for n in pages.size():
+		rows += "[cell expand=4 shrink=false padding=6,1,16,1][url=edpage:%d]%s[/url][/cell][cell expand=1 shrink=false padding=0,1,6,1][right]Page %d[/right][/cell]" % [n + 1, pages[n][0], n + 1]
+	var index := "[center][b]IN THIS EDITION[/b][/center]\n[font_size=14][table=2]%s[/table][/font_size]" % rows
+	if _wide:
+		index = "[table=3][cell expand=1 shrink=false] [/cell][cell expand=3 shrink=false border=#%s padding=10,8,10,8]%s[/cell][cell expand=1 shrink=false] [/cell][/table]" % [INK.to_html(false), index]
+	_print(index + "\n\n", true)
+
+
+## The line at the head of each inside page: its number, the paper and the year.
+func _folio(n: int) -> void:
+	_print("[font_size=12][table=3][cell expand=1]%d[/cell][cell expand=4][center]%s   ·   ARKHAM, MASS.[/center][/cell][cell expand=1][right]1922[/right][/cell][/table][/font_size]\n" % [n, PAPER_NAME.to_upper()], true)
+
+
+## A notice or an advertisement, boxed on the last page: its name in capitals, its summary and its story, small.
+func _notice(e: Dictionary) -> String:
+	var body := "\n\n".join(LoreDb.body_bbcode(e).split("\n\n"))
+	return "[center][font_size=17][b]%s[/b][/font_size]\n[font_size=13][i]%s[/i][/font_size][/center]\n[font_size=13]%s%s[/p][/font_size]" % [
+		String(e["title"]).to_upper(), e.get("summary", ""), JUSTIFIED, body]
 
 
 ## Newspaper paragraphs: justified, but a paragraph's last line (and a one-line paragraph) is set ragged, not stretched.
@@ -918,6 +1044,9 @@ func follow(link: String) -> void:
 			get_tree().call_group("textures_screen", "show_texture", arg.get_slice("|", 0), int(arg.get_slice("|", 1)))
 		"scan":
 			_read_textures(true)
+		"edpage":   # a page of the Full Edition, from its front page's index
+			if _edition_pages.has(int(arg)):
+				page.scroll_to_paragraph(int(_edition_pages[int(arg)]))
 
 
 func _inspect() -> void:

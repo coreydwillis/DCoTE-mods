@@ -20,10 +20,14 @@ masthead, a headline, the summary under it, and a long story in two columns when
 story is set in one narrower column, and a one-line paragraph is not stretched across it. Turn it off for the Studio's
 own look, where links are blue. The choice is kept for next time.
 
-**Full Edition**, beside it, prints every page in one long paper, in the order things happened. Each page of the
-paper covers one period, from the myths of the deep, through Innsmouth in 1846, Boston in 1915 and the lost years, to
-the events of 1922, and closes with a page of notices and advertisements. A rule and the next page's number mark each page break. Picking a page in the list, or clicking a
-link, scrolls the paper to that article.
+**Full Edition**, beside it, prints every page in one long paper, in the order things happened. It opens on the
+front page: the paper's name between the weather and the price, the dateline, and **In This Edition**, a list of the
+paper's pages. Click one to go to it.
+
+Each page of the paper covers one period, from the myths of the deep, through Innsmouth in 1846, Boston in 1915 and
+the lost years, to the events of 1922. Each has a banner, a lead story across the page and the other stories two to a
+row. The last page boxes the notices and advertisements three to a row. On a narrow page every story gets the full
+width. Picking a page in the list, or clicking a link, scrolls the paper to that article.
 
 **Quotes.** A character who speaks in the game is quoted near the end of the page, as a paper of the day would
 report it, for example *Miss Lawrence is quoted as saying*. The words are read from your copy of the game's voice
