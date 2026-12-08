@@ -13,7 +13,7 @@ const LevelMade := preload("res://src/UI/MainScreens/LevelViewer/LevelMade.gd")
 ## character out a few seconds after it dies; the choice is kept in the project file (bodies_keep) and written into
 ## every level as a script that keeps the bodies (LevelMade.apply_bodies). keep: -1 the game's way, 0 never, else s.
 const BODIES := "__bodies"
-const BODY_KEEPS := [[-1, "Fade out"], [60, "Stay 1 min"], [300, "Stay 5 min"], [900, "Stay 15 min"], [0, "Never fade"]]
+const BODY_KEEPS := [[-1, "Fade Out"], [60, "Stay 1 Minute"], [300, "Stay 5 Minutes"], [900, "Stay 15 Minutes"], [0, "Never Fade"]]
 const BODIES_ABOUT := "When a character dies, the game fades its body out a few seconds later. This keeps the bodies of every level's characters (and your spawns) where they fall, for a time or for good. It adds a script to each playable level that sets a body visible again while the game fades it. Bodies the game's own scripts fade out in a scene are left alone. A saved game shows the bodies again after loading."
 
 ## What each XML holds, for the list's tooltips.
@@ -77,7 +77,7 @@ func _ready() -> void:
 	tree.set_column_title(0, "Setting")
 	tree.set_column_title(1, "Value")
 	tree.set_column_title(2, "Game Value")
-	tree.set_column_title(3, "Note")
+	tree.set_column_title(3, "What It Does")
 	tree.set_column_expand_ratio(0, 3)
 	tree.set_column_expand_ratio(1, 1)
 	tree.set_column_expand_ratio(2, 1)
@@ -166,7 +166,7 @@ func _load() -> void:
 	_loaded = true
 	_read_edits()
 	status_label.text = "Reading the settings from the game's exe..."
-	if not Global.run(PackedStringArray(["xml", "values", "--all", "--original"]) + Global.game_args(), _on_values, true):
+	if not await Global.run_when_free(PackedStringArray(["xml", "values", "--all", "--original"]) + Global.game_args(), _on_values, true):
 		_loaded = false
 
 
@@ -292,7 +292,7 @@ func _fill() -> void:
 		it.set_tooltip_text(3, BODIES_ABOUT)
 		_mark(it, keep >= 0)
 		_filling = false
-		status_label.text = "Bodies After Death applies to every level. %d change(s) in all; Build, Run or Install puts it in the game, Export Mod Pack in a pack." % change_count()
+		status_label.text = "Bodies After Death applies to every level. %s in all; Build, Run or Install puts it in the game, Export Mod Pack in a pack." % _changes(change_count())
 		return
 	var f := filter_edit.text.strip_edges().to_lower()
 	var mine: Dictionary = edits.get(current, {})
@@ -422,5 +422,10 @@ func _refresh_list_counts() -> void:
 
 func _update_status() -> void:
 	var n := change_count()
-	status_label.text = "%d value(s) in %s. %d change(s) in all; Run or Install puts them in the game, Export Mod Pack in a pack." % [
-		values.get(current, []).size(), current, n]
+	var count: int = values.get(current, []).size()
+	status_label.text = "%d %s in %s. %s in all; Run or Install puts them in the game, Export Mod Pack in a pack." % [
+		count, "value" if count == 1 else "values", _list_name(current), _changes(n)]
+
+
+static func _changes(n: int) -> String:
+	return "No changes" if n == 0 else "1 change" if n == 1 else "%d changes" % n

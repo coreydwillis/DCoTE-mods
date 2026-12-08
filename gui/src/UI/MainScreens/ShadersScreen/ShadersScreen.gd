@@ -126,7 +126,7 @@ func _load() -> void:
 		return
 	_loaded = true
 	_status.text = "Reading the shaders..."
-	if not Global.run(PackedStringArray(["shader", "list", "--json"]) + Global.game_args(), _on_list, true):
+	if not await Global.run_when_free(PackedStringArray(["shader", "list", "--json"]) + Global.game_args(), _on_list, true):
 		_loaded = false
 
 

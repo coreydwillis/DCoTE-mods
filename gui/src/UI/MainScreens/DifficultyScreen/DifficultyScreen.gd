@@ -93,7 +93,7 @@ func _load() -> void:
 		return
 	_loaded = true
 	status_label.text = "Reading the values from the scripts..."
-	if not Global.run(PackedStringArray(["tune", "list", "--json"]) + Global.work_args() + Global.game_args(), _on_list, true):
+	if not await Global.run_when_free(PackedStringArray(["tune", "list", "--json"]) + Global.work_args() + Global.game_args(), _on_list, true):
 		_loaded = false
 
 
@@ -195,15 +195,18 @@ func _inspect() -> void:
 		["Changed", "Yes" if _changed(row) else "No"], ["Range", "%s to %s" % [_text(row, row["min"]), _text(row, row["max"])]],
 		["Whole numbers", "Yes" if row.get("integer", false) else "No"], ["Group", str(row["group"])],
 		["Id", str(row["id"]), "The name dcotemod tune uses: dcotemod tune set %s <value>" % row["id"]]]
+	var steps := String(row["difficulty"]) if row.get("difficulty") is String else ""   # said here once, not in every row
+	if steps != "":
+		rows.append(["Difficulty", "Steps change it" if steps.begins_with("The value on Normal") else "Same on all", steps])
 	for k in ["script", "file", "where"]:
 		if row.has(k):
 			rows.append([k.capitalize(), str(row[k])])
 	var buttons := []
 	if _changed(row):
 		buttons.append(["Reset to the Game's Value", _reset_selected, "Put the game's value back in the script"])
-	Global.inspect_info({"title": str(row["label"]), "sections": [
+	Global.inspect_info({"title": "%s: %s" % [row["group"], row["label"]] if row["group"] != "Player" else str(row["label"]), "sections": [
 		{"name": "Difficulty Value", "rows": rows, "buttons": buttons},
-		{"name": "About", "text": str(row["description"])}]}, self)
+		{"name": "About", "text": str(row["description"]) + ("\n\n" + steps if steps != "" else "")}]}, self)
 
 
 func _reset_selected() -> void:

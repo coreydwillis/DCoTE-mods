@@ -6,13 +6,15 @@ The game has four difficulty levels. `D_GetDifficultyLevel()` returns 1 (Easy), 
 
 ## Tune without editing scripts
 
-The Studio's **Logic > Difficulty** screen and `dcotemod tune` change 66 named values in `generalprelevelsetup.hfs`
-and `aisetup.hfs`, show the game's value beside yours, and offer presets:
+The Studio's **Logic > Difficulty** screen and `dcotemod tune` change 78 named values, show the game's value beside
+yours, and offer presets. Most live in `generalprelevelsetup.hfs` and `aisetup.hfs`. The FBI agents, the Urania's
+sailors and the fighters of the 1915 raid have their stats in their own setup scripts (see
+[Who reads the tuned values](#who-reads-the-tuned-values)).
 
 | Preset | What it does |
 |---|---|
 | `default` | The game's own values |
-| `story` | Half the damage to the player; enemies have 25% less health and aim worse |
+| `story` | Half the damage to the player; enemies have 25% less health and aim worse (allies are left alone) |
 | `mythos-plus` | Twice the damage on Mythos, and twice the difficulty steps |
 | `glass-cannon` | Three times the damage to the player, half the enemy health |
 | `sharp-senses` | Enemies see and hear further, search longer and alert more friends |
@@ -23,6 +25,24 @@ logs](studio/logic.md#difficulty) and [`dcotemod tune`](commands.md#difficulty-a
 **Difficulty steps.** `aisetup.hfs` sets a base value for each stat of each enemy class (health, dodge time,
 accuracy, accuracy gain and loss, courage), then moves it by a step per difficulty: Easy takes one step away, Normal
 uses the base, Hard adds one step and Mythos adds two. Courage has no step.
+
+### Who reads the tuned values
+
+Each fighter's startup script runs a stat script with `RunScript`. Counted over every level's scripts:
+
+| Stat script | Runs | Reads |
+|---|---|---|
+| `general/defaultstatussettings/stage1hybrids.hfs`, `stage2hybrids.hfs`, `stage3hybrids.hfs` | 117, 100, 61 | The tuned globals of their class |
+| `lightdeepones.hfs`, `mediumdeepones.hfs`, `darkdeepones.hfs`, `sorcerers.hfs` | 2 each | The tuned globals of their class |
+| `general/defaultstatussettings/fbiagents.hfs` | 12 | Its own numbers: the FBI Agents (Allies) group |
+| `08_boat/sailors/defaultsailorsetup.hfs` | 12 | Its own numbers: the Urania Sailors (Allies) group |
+| `01_house/stage1hybrids.hfs` | 7 | Its own numbers, for the 1915 raid's cultists and police: the 1915 Raid group |
+| `10_air_filled_tunnels/enemystatussettings.hfs` | 5 | No stats of its own |
+| `stage4hybrids.hfs` | 0 | Never run; it would read the stage 3 globals |
+
+The difficulty steps reach only the classes that read the tuned globals. A few named fighters set fixed stats in
+their own startup scripts and are not on the screen: the two Deep One sorcerers of the Order hall, Lucas Mackey,
+the marines, Robert Marsh and Sebastian Marsh. Edit those scripts to change them.
 
 ## Where difficulty is decided
 

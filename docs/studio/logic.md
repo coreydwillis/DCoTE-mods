@@ -25,9 +25,9 @@ dies; **Bodies** picks what happens instead, in every level:
 
 | Choice | Bodies |
 |---|---|
-| **Fade out** | Fade out as the game does |
-| **Stay 1 min**, **Stay 5 min**, **Stay 15 min** | Stay where they fall, then fade out |
-| **Never fade** | Stay for good |
+| **Fade Out** | Fade out as the game does |
+| **Stay 1 Minute**, **Stay 5 Minutes**, **Stay 15 Minutes** | Stay where they fall, then fade out |
+| **Never Fade** | Stay for good |
 
 The Studio adds a script to each level with characters (`<level>\dcote\keepbodies.hfs`), started from the
 level's own script, that sets a body visible again while the game fades it. It covers the level's characters and
@@ -51,8 +51,11 @@ it; a mod pack carries it as script changes.
 
 ![The Difficulty Values tab with the Default preset](../images/difficulty.png)
 
-The values in the shared scripts that decide how hard the game is: the player's damage on each difficulty, the steps
-each difficulty adds to enemies, each enemy class's health, aim, dodging and courage, and the AI's senses.
+The values in the scripts that decide how hard the game is: the player's damage on each difficulty, the steps
+each difficulty adds to enemies, each enemy class's health, aim, dodging and courage, and the AI's senses. The FBI
+agents and the Urania's sailors, who fight on your side, and the cultists and police of the 1915 raid have groups of
+their own; the difficulty steps leave them alone. Select a value to see in the Inspector whether the difficulty
+changes it.
 
 1. Pick a **Preset** and select **Apply**, or edit values one by one. **Game Value** shows the original.
 2. **Build** and **Install**, or export a mod pack.
@@ -60,10 +63,10 @@ each difficulty adds to enemies, each enemy class's health, aim, dodging and cou
 | Preset | What it does |
 |---|---|
 | Default | The game's own values |
-| Story | Half the damage to the player; enemies have 25% less health and aim worse |
+| Story | Half the damage to the player; enemies have 25% less health and aim worse (allies are left alone) |
 | Mythos+ | Twice the damage on Mythos, and twice the difficulty steps |
-| Glass cannon | Three times the damage to the player, half the enemy health |
-| Sharp senses | Enemies see and hear further, search longer and alert more friends |
+| Glass Cannon | Three times the damage to the player, half the enemy health |
+| Sharp Senses | Enemies see and hear further, search longer and alert more friends |
 
 See [Difficulty](../difficulty.md) for what the values mean.
 
