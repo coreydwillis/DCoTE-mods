@@ -6,7 +6,7 @@
 ## carvings of a page (LoreData.STATUES), cut from their room in the level, turning against the dark backdrop.
 extends VBoxContainer
 
-const CACHE_VERSION := "v10"   # the Models screen's (ModelsScreen.CACHE_VERSION): the same converted files
+const CACHE_VERSION := "v11"   # the Models screen's (ModelsScreen.CACHE_VERSION): the same converted files
 const INCH := 0.0254
 ## The game's people are drawn a little over life size: the chart reads a model's height times this, so the man you
 ## play stands about six feet in his hat.
@@ -110,6 +110,8 @@ func _init() -> void:
 	_mode.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	add_child(_mode)
 	mug = not bool(Global.get_kept("lore", "portrait_turning", false))
+	if Global.cmd_arg("lore-turn") != "":   # --lore-turn=<radians>: the turning view, held at that turn (testing)
+		mug = false
 	_mode.set_pressed_no_signal(not mug)
 	_picker = HBoxContainer.new()
 	_picker.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -140,6 +142,9 @@ func _mugshot() -> bool:
 
 func _process(delta: float) -> void:
 	if _shown and not _still() and is_visible_in_tree():
+		if Global.cmd_arg("lore-turn") != "":
+			_turn.rotation.y = float(Global.cmd_arg("lore-turn"))
+			return
 		_turn.rotate_y(delta * 0.45)
 
 
@@ -457,6 +462,7 @@ func _show_file(path: String) -> void:
 	_shown = scene
 	_turn.rotation = Vector3.ZERO
 	_turn.add_child(scene)
+	_seat_head(scene)
 	var boxes: Array[AABB] = []
 	for mi: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
 		if mi.mesh == null:
@@ -497,6 +503,43 @@ func _show_file(path: String) -> void:
 	scene.position = -Vector3(box.get_center().x, box.position.y, box.get_center().z)   # feet at 0, turning about its middle
 	_height = maxf(box.size.y, 0.1)
 	_place_camera()
+
+
+## A character made of a body part ({0}) and a head part ({1}, and the eyes) may store its head above the collar in
+## its bind pose (Jacob Marsh, 10 cm): the game's animations bring it down, the still model does not. Lowers the head
+## parts so the neck sits a little inside the collar.
+func _seat_head(scene: Node3D) -> void:
+	var body: MeshInstance3D = null
+	var head: Array[MeshInstance3D] = []
+	for mi: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh == null:
+			continue
+		if mi.name.contains("{0}"):
+			body = mi
+		elif mi.name.contains("}") or mi.name.to_lower().contains("eye"):
+			head.append(mi)
+	if body == null or head.is_empty():
+		return
+	# the collar: the body's top near its middle (a coat's shoulders stand higher)
+	var top := -INF
+	var mid := (body.global_transform * body.get_aabb()).get_center()
+	for s in body.mesh.get_surface_count():
+		var verts: PackedVector3Array = body.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]
+		for v in verts:
+			var g := body.global_transform * v
+			if absf(g.x - mid.x) < 0.07 and absf(g.z - mid.z) < 0.2:
+				top = maxf(top, g.y)
+	if top == -INF:
+		return
+	var low := INF
+	for mi in head:
+		if mi.name.contains("}"):
+			low = minf(low, (mi.global_transform * mi.get_aabb()).position.y)
+	if low == INF or low < top - 0.02:
+		return
+	var drop := low - top + 0.04
+	for mi in head:
+		mi.global_position.y -= drop
 
 
 ## The mug shot: from the front, orthographic so the height chart's lines are true, head and shoulders. The
@@ -559,12 +602,12 @@ func _place_lamp() -> void:
 	elif style == "mystery":
 		_lamp.position = Vector3(big * 0.55, h * 0.05, big * 0.7)
 		_lamp.light_color = Color(0.72, 0.9, 0.85)
-		_lamp.light_energy = 3.0
+		_lamp.light_energy = 1.7   # stronger washes the lit side flat: the scales read as no texture
 	else:
 		_lamp.position = Vector3(-h * 0.7, h * 1.15, h * 0.75)
 		_lamp.light_color = Color(1.0, 0.9, 0.78)
 		_lamp.light_energy = 2.4
-	_env.ambient_light_energy = 0.22 if style == "mystery" else 0.42
+	_env.ambient_light_energy = 0.36 if style == "mystery" else 0.42   # the far side keeps its texture
 
 
 func _mug_span() -> float:

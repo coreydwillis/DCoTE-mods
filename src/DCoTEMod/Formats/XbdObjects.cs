@@ -810,7 +810,12 @@ namespace DCoTEMods.Formats
             // A character whose colour texture id is one the level's objects use (Joe Sargent's names the bus's) has
             // its own colour texture just before its normal map, as every character's does: use that one. Not when
             // other characters share the normal map (the FBI agents and Hoover in 06_REFINERY_PT1): their colour ids
-            // are right, and the texture before the shared normal map is someone else's (there, a rifle)
+            // are right, and the texture before the shared normal map is someone else's (there, a rifle). Nor unless the
+            // texture before it is a character's colour: when it is another character's normal map (the Deep Ones in
+            // 08_BOAT and 10_AIR_FILLED_TUNNELS_PT1, the Tainted Man) or no character's (Charles Gilman, first in
+            // 02_STREETS_ONE_PT3), the colour id is right, one a body lying in the level shares
+            var normalSlots = new HashSet<int>(skinned.Select(t => levelTexture.TryGetValue(t.s.NormalMap, out int k) ? k : -1));
+            var colourSlots = new HashSet<int>(own.Select(id => levelTexture[id]).Where(k => !normalSlots.Contains(k)));
             var normalUsers = new Dictionary<int, HashSet<XbdObject>>();
             foreach (var c in Characters)
                 foreach (var s in c.Shapes.Where(s => s.Kind == "skinned"))
@@ -823,7 +828,7 @@ namespace DCoTEMods.Formats
                 {
                     var set = c.TextureSets[s.TextureSet];
                     if (!Level(set.Diffuse) || !objectIds.Contains(set.Diffuse) || !levelTexture.TryGetValue(s.NormalMap, out int normal) || normal < 1
-                        || normalUsers[s.NormalMap].Count > 1)
+                        || normalUsers[s.NormalMap].Count > 1 || !colourSlots.Contains(normal - 1))
                         continue;
                     int id = OwnColourBase + normal - 1;
                     levelTexture[id] = normal - 1;

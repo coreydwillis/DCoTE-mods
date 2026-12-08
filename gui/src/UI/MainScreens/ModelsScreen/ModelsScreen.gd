@@ -5,7 +5,7 @@ extends HSplitContainer
 
 const CONTROLS := "Orbit: middle mouse\nPan: Shift + middle mouse\nZoom: mouse wheel\nFly: hold the right mouse button, W A S D Q E\nFrame the model: F"
 ## Bump when dcotemod converts models differently, so old conversions are not shown.
-const CACHE_VERSION := "v10"
+const CACHE_VERSION := "v11"
 const ViewerCamera := preload("res://src/UI/MainScreens/LevelViewer/ViewerCamera.gd")
 const Links := preload("res://src/Classes/Links.gd")
 const ViewControls := preload("res://src/Classes/ViewControls.gd")

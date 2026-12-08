@@ -145,6 +145,21 @@ The Studio's **Bodies After Death** setting uses this: a script per level watche
 body visible past the fade, then fades it out after the chosen time, or never. Patching the note (`push 1` to
 `push 0` at `0x59BC97`) would stop the fade in the exe itself, but mod packs carry no exe changes.
 
+## Character textures
+
+A level's texture ids from 20000 up are handed out as the game loads, so `dcotemod` works out which texture in the
+`.pc.xbd` each id means. Each character's own textures come in pairs: its colour texture, then its normal map.
+
+Some characters name a colour id that a level object also uses:
+
+- **Joe Sargent** names the bus's texture. His real colour is the texture just before his normal map.
+- **The Deep Ones** (08 Boat, 10 Air Filled Tunnels), **the Tainted Man** and **Charles Gilman** name the colour that
+  a body lying in the level shares. Their ids are right. The texture before their normal map is another character's
+  normal map, or no character's at all.
+
+`dcotemod` takes the texture before the normal map only when that texture is another character's colour. Before this
+rule the Deep Ones in the Lore portraits wore a normal map: an olive picture of red and green bumps.
+
 ## The developer debug menu
 
 `settings.xml` has `Application/AllowDebugMenu` (0 in the shipped game), and the exe loads `DebugScripts.xml`: 85 debug

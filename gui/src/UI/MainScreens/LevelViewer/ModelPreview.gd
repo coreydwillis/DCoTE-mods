@@ -3,7 +3,7 @@
 ## caches it). Unshaded, as the game bakes its lighting; surfaces without a texture hidden, as in the viewers.
 extends SubViewportContainer
 
-const CACHE_VERSION := "v10"   # the Models screen's (ModelsScreen.CACHE_VERSION): the same converted files
+const CACHE_VERSION := "v11"   # the Models screen's (ModelsScreen.CACHE_VERSION): the same converted files
 
 var _vp: SubViewport
 var _cam: Camera3D
