@@ -22,6 +22,7 @@ Run `dcotemod help` for a summary in the terminal.
 - [Tuning tables](#tuning-tables)
 - [Shaders](#shaders)
 - [Levels and models](#levels-and-models)
+- [Save files](#save-files)
 - [Collision](#collision)
 - [Textures](#textures)
 - [Game text](#game-text)
@@ -190,6 +191,15 @@ The 119 shaders in `Resources\PC\SHADERS`. Changes are written to `<game>\mods\R
 ```powershell
 dcotemod shader def BlackNWhite c0 0.45,0.45,0.1,1
 ```
+
+## Save files
+
+Reads a saved game, `Documents\Bethesda\Call of Cthulhu\<save>\Progress.Data`, without changing it. See
+[Save files](research.md#save-files) for what is known of the format.
+
+| Command | What it does |
+|---|---|
+| `dcotemod save info <file or folder> [--json] [--all] [--globals]` | The models and characters in a save: each character's script statuses, event responses and `PreferredWeapon`. `--all` lists every built-in status, `--globals` the scripts' global floats, ints and points |
 
 ## Levels and models
 

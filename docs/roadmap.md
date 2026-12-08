@@ -127,7 +127,7 @@ Everything is checked on the GOG build. For what is known about the game's data 
 | ⬜ | A music player for the game's own music in the status bar |
 | ⬜ | Help links: **Help > Help for This Screen** (F1) opens the screen's page in the docs |
 | 🛠 | Loading a mod pack back into a project |
-| 🛠 | Save files that start in any level with the project's changes, for testing |
+| 🛠 | Save files that start in any level with the project's changes, for testing: `dcotemod save info` reads a save's characters; statuses and moved props can likely be written into a save, new characters cannot ([notes](research.md#save-files)) |
 | 🛠 | New files (text, sounds) offered by smart fill and the Levels pickers |
 | 🛠 | An Explorer edition: only Explore mode, no audio conversion |
 | ❓ | The developer debug menu: `AllowDebugMenu` turns it on and 85 debug scripts are listed; which key opens it is not known yet ([notes](research.md#the-developer-debug-menu)) |

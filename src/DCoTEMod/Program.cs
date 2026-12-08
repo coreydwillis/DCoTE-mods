@@ -55,6 +55,7 @@ namespace DCoTEMods
                     case "table": return Tables.Run(opts);
                     case "shader": return Shaders.Run(opts);
                     case "safety": return Safety.Run(opts);
+                    case "save": return SaveFiles.Run(opts);
                     case "version": Console.WriteLine(Version); return 0;
                     default:
                         Console.Error.WriteLine($"Unknown command '{args[0]}'. Run 'dcotemod help'.");
@@ -205,6 +206,12 @@ Shaders (Resources\PC\SHADERS: vs_1_1, ps_1_1, ps_1_4; a copy in the mods folder
   dcotemod shader def <name> c<N> X,Y,Z,W    change a built-in constant, e.g. BlackNWhite c0 (the grey weights)
   dcotemod shader replace <name> <file>      your own compiled shader in its place
   dcotemod shader reset <name> | --all       the game's shader again
+
+Save files (read only; Documents\Bethesda\Call of Cthulhu\<save>\Progress.Data):
+  dcotemod save info <file|folder> [--json] [--all] [--globals]
+                                             the models and characters in a save: statuses set by scripts,
+                                             event responses and PreferredWeapon; --all lists every built-in
+                                             status, --globals the scripts' global floats, ints and points
 
 Levels and models (converted to glTF .glb for Blender or any glTF viewer; the files hold the game's art, so
 keep them on your own PC):
