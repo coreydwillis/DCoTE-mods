@@ -2184,6 +2184,12 @@ func _setup_editing() -> void:
 				for v in test.split(","):
 					m.append(float(v))
 				_set_with_selection(m)
+			if Global.cmd_arg("floor-at") != "":   # --floor-at=x,y,z;x,y,z: the floor under each point, in cm (testing)
+				for pt in Global.cmd_arg("floor-at").split(";"):
+					var v := pt.split(",")
+					var at := Vector3(float(v[0]), float(v[1]), float(v[2]))
+					var f := floor_below_cm(at)
+					print("test floor: %s -> %s (%.1f cm down)" % [at, f, at.z - f.z])
 			if Global.cmd_arg("test-add") != "":   # --test-add=dup|spawn|sound:<rel>: the Add menu, confirmed (testing)
 				_test_add.call_deferred(Global.cmd_arg("test-add"))
 			if Global.cmd_arg("refs-test") != "":   # --refs-test=1|undo: remove the picked prop, turning off its script lines (testing)
@@ -2532,7 +2538,8 @@ func _on_add_menu(id: int) -> void:
 		Global.log_error("Adding to the scripts needs a project with the scripts extracted (Scripts screen).")
 		return
 	var kind: String = "spawn" if id == 0 else ("sound" if id == 1 else LevelMade.ORDER[clampi(id - 10, 0, LevelMade.ORDER.size() - 1)])
-	LevelAdd.open(self, kind, view_point_cm())
+	# a character goes on the floor under the view's point, never in the air or on a wall (see floor_below_cm)
+	LevelAdd.open(self, kind, floor_below_cm(view_point_cm()) if kind == "spawn" else view_point_cm())
 
 
 ## The point in the middle of the view: where the ray from the camera through it first meets the level (a room or an
@@ -2541,17 +2548,7 @@ func view_point_cm() -> Vector3:
 	var at := viewport.get_visible_rect().size / 2
 	var from := camera.project_ray_origin(at)
 	var dir := camera.project_ray_normal(at)
-	var best := INF
-	for mi: MeshInstance3D in _scene.find_children("*", "MeshInstance3D", true, false):
-		if not mi.is_visible_in_tree() or mi.mesh == null or (markers_node() and markers_node().is_ancestor_of(mi)):
-			continue
-		var box := mi.global_transform * mi.get_aabb()
-		var hit = box.intersects_ray(from, dir)
-		if hit == null and not box.has_point(from):
-			continue
-		if hit != null and from.distance_to(hit) >= best:
-			continue
-		best = minf(best, editor._ray_mesh(mi, from, dir))
+	var best := _ray_level(from, dir)
 	var p := from + dir * 4.0
 	if best < 20000.0:
 		p = from + dir * best
@@ -2564,6 +2561,34 @@ func view_point_cm() -> Vector3:
 			p = hit
 	var cm := PropEditor.to_game(p) * 100.0
 	return Vector3(snappedf(cm.x, 0.01), snappedf(cm.y, 0.01), snappedf(cm.z, 0.01))
+
+
+## How far a ray goes before it meets the level drawn (rooms and objects, not markers): INF when it meets nothing.
+func _ray_level(from: Vector3, dir: Vector3) -> float:
+	var best := INF
+	for mi: MeshInstance3D in _scene.find_children("*", "MeshInstance3D", true, false):
+		if not mi.is_visible_in_tree() or mi.mesh == null or (markers_node() and markers_node().is_ancestor_of(mi)):
+			continue
+		var box := mi.global_transform * mi.get_aabb()
+		var hit = box.intersects_ray(from, dir)
+		if hit == null and not box.has_point(from):
+			continue
+		if hit != null and from.distance_to(hit) >= best:
+			continue
+		best = minf(best, editor._ray_mesh(mi, from, dir))
+	return best
+
+
+## A point dropped onto what is under it (the game's centimetres). A character must start on ground its AI can walk:
+## one put in the air or on a wall (where the view's point often is) has no place on the game's walk mesh, and the
+## game crashes as soon as it moves (MoveToPosition with an invalid start). Unchanged when nothing is under it.
+func floor_below_cm(cm: Vector3) -> Vector3:
+	var from := PropEditor.to_godot(cm / 100.0) + Vector3.UP * 0.05
+	var d := _ray_level(from, Vector3.DOWN)
+	if d > 30.0:
+		return cm
+	var g := PropEditor.to_game(from + Vector3.DOWN * d) * 100.0
+	return Vector3(snappedf(g.x, 0.01), snappedf(g.y, 0.01), snappedf(g.z, 0.01))
 
 
 func markers_node() -> Node3D:
@@ -2637,7 +2662,8 @@ func _test_add(what: String) -> void:
 		editor.set_move(id, m)
 		print("test add dup: ", id, " ", editor.move_of(id), " pivots ", editor.pivots.has(id))
 		return
-	var d = LevelAdd.open(self, what.get_slice(":", 0).trim_suffix("-open"), view_point_cm())
+	var add_kind := what.get_slice(":", 0).trim_suffix("-open")
+	var d = LevelAdd.open(self, add_kind, floor_below_cm(view_point_cm()) if add_kind == "spawn" else view_point_cm())
 	# --add-wait=<s>: how long the dialog stays open before OK (a quick OK while its lists still read)
 	await get_tree().create_timer(float(Global.cmd_arg("add-wait")) if Global.cmd_arg("add-wait") != "" else 4.0).timeout
 	var filtered := Global.cmd_arg("add-filter") != "" or Global.cmd_arg("add-others") != ""
@@ -2656,6 +2682,8 @@ func _test_add(what: String) -> void:
 		if Global.cmd_arg("add-hunt") != "":   # --add-hunt=1: tick Hunts the Player and Can't Be Hurt (testing)
 			d._hunt.button_pressed = true
 			d._immune.button_pressed = true
+		if Global.cmd_arg("add-like") != "":   # --add-like=<row>: choose that Behaves Like row, 0 for none (testing)
+			d._like.select(int(Global.cmd_arg("add-like")))
 		if Global.cmd_arg("add-weapon") != "":   # --add-weapon=<name>: choose that weapon (testing)
 			d._weapon.select(maxi(LevelMade.WEAPONS.find(Global.cmd_arg("add-weapon")), 0))
 		await get_tree().create_timer(1.0).timeout

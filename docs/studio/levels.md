@@ -122,6 +122,12 @@ character it copies, which find theirs by name, never reach it.
 
 Both checkboxes are also in the Inspector when you select a spawn.
 
+A spawn goes on the floor under the middle of the view, never in the air or on a wall: a character that starts
+where the game's AI can't walk crashes the game as soon as it moves. Every spawn also gets the name id
+(`ResourceID`) of a character of the level, the one it behaves like or one with the same body, even with
+**Behaves like** set to nobody. Spawns made with version 0.4.4 before this change have none: select each one and
+change any setting to write it again.
+
 ### Change the Game's Characters
 
 Select a red **Characters placed** marker to see **Character Changes** in the Inspector, with **Hunts the Player**

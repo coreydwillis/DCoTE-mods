@@ -241,16 +241,13 @@ static func build(work: String, s: Dictionary, rels: Array, at: Vector3) -> Dict
 			if not has_name:
 				start.append("SetStatusString(Me, \"Name\", \"%s\");" % shown)
 			# every character the game adds gets a ResourceID (the text id of the name shown for it), often in its
-			# pre-start script: take it from the copied character's scripts when the chosen one has none
-			if not "\n".join(start).contains("\"ResourceID\"") and like_rel != "":
-				var rid_rx := RegEx.create_from_string("SetStatusInt\\(\\s*Me\\s*,\\s*\"ResourceID\"\\s*,\\s*\\d+\\s*\\)\\s*;")
-				for f in DirAccess.get_files_at(work.path_join(like_rel.get_base_dir())):
-					if f.get_extension().to_lower() != "hfs":
-						continue
-					var m := rid_rx.search(TextCodec.read_file(work.path_join(like_rel.get_base_dir().path_join(f))))
-					if m:
-						start.append(m.get_string())
-						break
+			# pre-start script. One without it is suspected of crashing the game when its name is shown (looked at,
+			# fought): take it from the copied character's scripts, else from a character of the level made with the
+			# same body, else from any character of the level
+			if not "\n".join(start).contains("\"ResourceID\""):
+				var rid := resource_id_for(work, s, like_rel, model)
+				if rid != "":
+					start.append(rid)
 			var w := String(s.get("weapon", ""))
 			if w != "":
 				start.append("AddWeapon(Me, \"%s\", 100);" % w)
@@ -425,6 +422,46 @@ static func insert_at(work: String, target: String, when: String) -> int:
 
 ## The model each character of the level is added with: its start script (as scripts name it, lower case, with /)
 ## -> "class/variant" (the variant as CreateModel takes it, from 0), from the AddCharacter and CreateModel lines.
+## The ResourceID line for a spawn (see build): from the folder of the character it behaves like, else of a character
+## of the level made with the same body (the same variant first), else of any character of the level. "" when none.
+static func resource_id_for(work: String, s: Dictionary, like_rel: String, model: Array) -> String:
+	var rid_rx := RegEx.create_from_string("SetStatusInt\\(\\s*Me\\s*,\\s*\"ResourceID\"\\s*,\\s*\\d+\\s*\\)\\s*;")
+	var folders := []
+	if like_rel != "":
+		folders.append(like_rel.get_base_dir())
+	var target := String(s.get("target", "")).replace("\\", "/").split("/")
+	if target.size() > 2:
+		var level := String(s.get("part", "")) if String(s.get("part", "")) != "" else target[2]
+		var made := character_models(work, level)
+		var keys := index(work, level)
+		var body := "%s/%s" % [model[1], maxi(int(model[2]) - 1, 0)] if model.size() > 2 else ""
+		var same_body := []
+		var others := []
+		for key: String in made:
+			var rel := String(keys.get(key, ""))
+			if rel == "":
+				continue
+			if String(made[key]) == body:
+				folders.append(rel.get_base_dir())
+			elif body != "" and String(made[key]).get_slice("/", 0) == body.get_slice("/", 0):
+				same_body.append(rel.get_base_dir())
+			else:
+				others.append(rel.get_base_dir())
+		others.sort()
+		folders.append_array(same_body)
+		folders.append_array(others)
+	for dir: String in folders:
+		if not DirAccess.dir_exists_absolute(work.path_join(dir)):
+			continue
+		for f in DirAccess.get_files_at(work.path_join(dir)):
+			if f.get_extension().to_lower() != "hfs":
+				continue
+			var m := rid_rx.search(TextCodec.read_file(work.path_join(dir.path_join(f))))
+			if m:
+				return m.get_string()
+	return ""
+
+
 static func character_models(work: String, level: String) -> Dictionary:
 	var add_rx := RegEx.create_from_string("AddCharacter\\(\\s*\"[^\"]+\"\\s*,\\s*\"([^\"]+)\"\\s*,\\s*\"([^\"]+)\"\\s*\\)")
 	var cm_rx := RegEx.create_from_string("CreateModel\\(\\s*\"([^\"]+)\"\\s*,\\s*(\\d+)\\s*,\\s*(\\d+)\\s*\\)")
