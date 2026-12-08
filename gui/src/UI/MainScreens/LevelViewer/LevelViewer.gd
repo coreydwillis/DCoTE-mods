@@ -2715,6 +2715,14 @@ func _test_add(what: String) -> void:
 		var tw := LevelMade.tweak_of(LevelMade.groups(Global.work_dir(), level), who)
 		print("test tweak %s: errors %s, group %s" % [who, str(errs), str(tw.get("files", [])) + " starts=" + str((tw.get("starts", []) as Array).size())])
 		return
+	if what.begins_with("bodies:"):   # --test-add=bodies:<seconds, 0 for good, -1 as the game> (testing)
+		var keep := int(what.get_slice(":", 1))
+		var errs := LevelMade.set_bodies(Global.work_dir(), level, keep)
+		var bg := LevelMade.bodies_of(LevelMade.groups(Global.work_dir(), level))
+		print("test bodies %d: errors %s, group %s, names %s" % [keep, str(errs), str(bg.get("files", [])) + " starts=" + str((bg.get("starts", []) as Array).size()),
+			str(LevelMade.body_names(Global.work_dir(), level))])
+		_inspect_prop("")
+		return
 	if what == "dup":
 		var id := editor.duplicate_selected()
 		var m := editor.move_of(id)
@@ -3244,7 +3252,6 @@ func _carving_sections(lv: String, id: String) -> Array:
 		"text": "This room holds carvings the Lore screen shows turning beside the pages they depict."}]
 
 
-## The level's Lore page, and the pages its signs, papers and symbols belong to.
 func _level_story() -> Array:
 	if not TextureInfo.is_ready():
 		_read_texture_info()

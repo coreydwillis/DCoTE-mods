@@ -1,4 +1,4 @@
-## The title bar, laid out like the Godot editor's: menus on the left, Home and the three areas (World, Media,
+## The title bar, laid out like the Godot editor's: menus on the left, Home and the three areas (World, Assets,
 ## Logic) in the middle, the run bar on the right. Under it, the screens of the open area as sub-tabs.
 extends PanelContainer
 
@@ -15,8 +15,8 @@ const SCREEN_DOCS := {
 	"Home": "mod-studio.md", "Levels": "studio/levels.md", "Models": "studio/models-and-characters.md#models",
 	"Characters": "studio/models-and-characters.md#characters", "Wiki": "studio/lore.md", "Scripts": "studio/scripts.md",
 	"Settings": "studio/logic.md#settings", "Difficulty": "studio/logic.md#difficulty", "Logs": "studio/logic.md#logs",
-	"Textures": "studio/media.md#textures", "Sounds": "studio/media.md#sounds", "Text": "studio/media.md#text",
-	"Shaders": "studio/media.md#shaders",
+	"Textures": "studio/assets.md#textures", "Sounds": "studio/assets.md#sounds", "Text": "studio/assets.md#text",
+	"Shaders": "studio/assets.md#shaders",
 }
 
 @onready var file_menu: PopupMenu = %File
@@ -31,7 +31,7 @@ const SCREEN_DOCS := {
 const AREAS := [
 	["World", preload("res://assets/graphics/icons/World.svg"), "The levels in 3D with their props, and every model", ["Levels", "Models"]],
 	["Lore", preload("res://assets/graphics/icons/Lore.svg"), "The game's story: a wiki of its people, places and events, and every character", ["Wiki", "Characters"]],
-	["Media", preload("res://assets/graphics/icons/Media.svg"), "The game's pictures, sounds, text and shaders", ["Textures", "Sounds", "Text", "Shaders"]],
+	["Assets", preload("res://assets/graphics/icons/Media.svg"), "The game's pictures, sounds, text and shaders", ["Textures", "Sounds", "Text", "Shaders"]],
 	["Logic", preload("res://assets/graphics/icons/Logic.svg"), "How the game plays: the level scripts, the game's settings, the difficulty, and the game's log", ["Scripts", "Settings", "Difficulty", "Logs"]],
 ]
 ## Ctrl+F1, F2, ... open these screens.

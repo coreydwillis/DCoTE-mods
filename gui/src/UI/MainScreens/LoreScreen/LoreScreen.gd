@@ -938,6 +938,6 @@ func _inspect() -> void:
 		buttons.append(["Open %s" % l, func() -> void: follow("level:" + l), "In the Levels screen"])
 	buttons.append(["Find in the Game's Text", func() -> void: follow("text:" + _text_words(e)), "The lines of your copy of the game's text that name it"])
 	if not _spoken_lines(e).is_empty():
-		buttons.append(["Lines Spoken by %s" % _speaker_name(e), func() -> void: follow("textby:" + String(e["id"])), "The lines of the game's text spoken by this person or group (Media > Text)"])
+		buttons.append(["Lines Spoken by %s" % _speaker_name(e), func() -> void: follow("textby:" + String(e["id"])), "The lines of the game's text spoken by this person or group (Assets > Text)"])
 	Global.inspect_info({"title": e["title"], "sections": [{"name": "Lore", "rows": rows, "text": e.get("summary", "")},
 		{"name": "Links", "buttons": buttons}]}, self)

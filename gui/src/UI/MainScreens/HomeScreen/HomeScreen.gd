@@ -16,7 +16,7 @@ const STEPS := [
 	["Make a project", "A project keeps one mod: its scripts, pictures, sounds, text and moves, in a folder of its own. Each project's changes to the game are kept apart.", "New Project", "new_project", "project"],
 	["Get the scripts", "A new project copies the game's scripts by itself when it opens (a few seconds, from the copy the project list extracts once). Script markers in Levels, the links between screens and the Scripts screen need them.", "Reset Scripts", "extract", "extracted"],
 	["Look around a level", "World > Levels: fly with the right mouse button and W A S D. Click a prop to pick it, then W moves it, E turns it and R scales it. Add puts new things in.", "Open Levels", "Levels", ""],
-	["Change pictures, sounds and text", "Media: Textures replaces a picture, Sounds replaces or records a sound or voice line, Text changes the words the game shows.", "Open Textures", "Textures", ""],
+	["Change pictures, sounds and text", "Assets: Textures replaces a picture, Sounds replaces or records a sound or voice line, Text changes the words the game shows.", "Open Textures", "Textures", ""],
 	["Tune how it plays", "Logic: Difficulty has presets for damage and enemy senses; Settings has the weapons, ammo, AI and player values.", "Open Difficulty", "Difficulty", ""],
 	["Change what happens", "Logic > Scripts: the level scripts say what happens, when and to whom. Build (Alt+B) checks and compiles your changes.", "Open Scripts", "Scripts", ""],
 	["Try it in the game", "Run (top right, F5) builds, installs and starts the game. Start a New Game to see script and level changes. If it crashes, Logic > Logs shows what was running.", "Run the Game", "run", ""],
@@ -27,9 +27,9 @@ const EXPLORE_STEPS := [
 	["Fly through a level", "World > Levels: pick a level on the left. Hold the right mouse button and use W A S D (Q E down and up, Shift faster). Click a prop to see what it is.", "Open Levels", "Levels", ""],
 	["Meet the characters", "Lore > Characters: every character, the levels they are in, their textures and voice lines.", "Open Characters", "Characters", ""],
 	["Turn a model around", "World > Models: any prop or character of a level, on its own, to look at from every side.", "Open Models", "Models", ""],
-	["See the pictures", "Media > Textures: every picture the game draws, from faces to the menus.", "Open Textures", "Textures", ""],
-	["Listen", "Media > Sounds: play any sound, voice line or piece of music, with who says it.", "Open Sounds", "Sounds", ""],
-	["Read", "Media > Text: the subtitles, notes, descriptions and menus, with the voice line to play.", "Open Text", "Text", ""],
+	["See the pictures", "Assets > Textures: every picture the game draws, from faces to the menus.", "Open Textures", "Textures", ""],
+	["Listen", "Assets > Sounds: play any sound, voice line or piece of music, with who says it.", "Open Sounds", "Sounds", ""],
+	["Read", "Assets > Text: the subtitles, notes, descriptions and menus, with the voice line to play.", "Open Text", "Text", ""],
 ]
 
 var _sc := 1.0   # sizes are in the window's own units: the window scales them (content_scale_factor)

@@ -1,4 +1,4 @@
-## The Text screen (Media > Text): every line of text the game shows, from the text tables of its archives
+## The Text screen (Assets > Text): every line of text the game shows, from the text tables of its archives
 ## (dcotemod text list): the subtitles of the voice lines, item descriptions, hints and the other on-screen words.
 ## Pick a line to edit it under the list; the Inspector links it to its voice line, its speaker and the script
 ## lines that show it. A saved line goes into an edited copy of the archives in the game's mods folder.

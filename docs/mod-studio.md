@@ -22,7 +22,7 @@ For the full walkthrough, see [Getting started](getting-started.md).
 | Area | What it holds |
 |---|---|
 | Menus (title bar, left) | **File**, **View**, **Project**, **Editor** and **Help**. See [Menus](#menus) |
-| Areas (title bar, middle) | **Home** and the four areas, **World**, **Lore**, **Media** and **Logic**. The open area's screens are the tabs under the title bar |
+| Areas (title bar, middle) | **Home** and the four areas, **World**, **Lore**, **Assets** and **Logic**. The open area's screens are the tabs under the title bar |
 | Run bar (title bar, right) | **Explore** turns [Explore mode](#explore-mode) on and off. **Build** (Alt+B), **Run** (F5) and **Stop** (F8) |
 | FileSystem dock (left) | The extracted scripts and the game's sounds. Shown on the Scripts and Sounds screens. `*` marks a changed script |
 | Inspector dock (right) | The properties and actions of what is selected |
@@ -43,10 +43,10 @@ search and filters first, so what it opens is never hidden by a filter you set e
 | World | **Models** | Ctrl+F3 | View and export any object in 3D | [Models and characters](studio/models-and-characters.md) |
 | Lore | **Wiki** | Ctrl+F11 | Read about the game's people, places and events, linked to the rest of the Studio | [Lore](studio/lore.md) |
 | Lore | **Characters** | Ctrl+F4 | See a character's model, levels, textures, voice lines and spawns | [Models and characters](studio/models-and-characters.md#characters) |
-| Media | **Textures** | Ctrl+F5 | View and replace textures | [Media](studio/media.md#textures) |
-| Media | **Sounds** | Ctrl+F6 | Play, replace and record sounds | [Media](studio/media.md#sounds) |
-| Media | **Text** | Ctrl+F7 | Edit subtitles and on-screen text | [Media](studio/media.md#text) |
-| Media | **Shaders** | | Read shaders and change their constants | [Media](studio/media.md#shaders) |
+| Assets | **Textures** | Ctrl+F5 | View and replace textures | [Assets](studio/assets.md#textures) |
+| Assets | **Sounds** | Ctrl+F6 | Play, replace and record sounds | [Assets](studio/assets.md#sounds) |
+| Assets | **Text** | Ctrl+F7 | Edit subtitles and on-screen text | [Assets](studio/assets.md#text) |
+| Assets | **Shaders** | | Read shaders and change their constants | [Assets](studio/assets.md#shaders) |
 | Logic | **Scripts** | Ctrl+F8 | Edit the level scripts | [Scripts](studio/scripts.md) |
 | Logic | **Settings** | Ctrl+F9 | Change values in the game's settings XMLs | [Logic](studio/logic.md#settings) |
 | Logic | **Difficulty** | Ctrl+F10 | Tune difficulty values and tuning tables | [Logic](studio/logic.md#difficulty) |
@@ -134,7 +134,7 @@ the hook, so a fix to the hook comes with the Studio.
 | **General** | Startup (project list or last project), reopen the last screen, update checks, interface scale, the music player, confirmation before putting everything back |
 | **Levels** | What **View** shows when a level opens, the FPS counter, quality, the map's corner and size, remembering the camera, fly and look speeds, the script check when removing, snap and its steps |
 | **Scripts** | Font size, indent, minimap, wrapping, closing brackets, visible whitespace, mistake checking, change marks |
-| **Media** | The default replacement texture size, playing a sound when picked |
+| **Assets** | The default replacement texture size, playing a sound when picked |
 
 **Music player.** The status bar plays the game's own music in a random order, straight from the game folder. Use
 **Back** (the start of the track, or the track before), **Play/Pause**, **Stop** and **Next**. The music pauses

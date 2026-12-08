@@ -33,7 +33,7 @@ func _ready() -> void:
 	tabs.add_child(_page("General", _general()))
 	tabs.add_child(_page("Levels", _levels()))
 	tabs.add_child(_page("Scripts", _scripts()))
-	tabs.add_child(_page("Media", _media()))
+	tabs.add_child(_page("Assets", _media()))
 
 
 func popup_settings() -> void:

@@ -56,6 +56,6 @@ level.
 ## Related
 
 - [Levels](levels.md)
-- [Textures, sounds, text and shaders](media.md)
+- [Textures, sounds, text and shaders](assets.md)
 - [Characters and spawning](../characters-and-spawning.md)
 - [`dcotemod model`](../commands.md#levels-and-models)

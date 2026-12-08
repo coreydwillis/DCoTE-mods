@@ -1,12 +1,12 @@
 # Textures, sounds, text and shaders
 
-> The Media screens view and replace the game's pictures and sounds, edit its text, and change its shaders.
+> The Assets screens view and replace the game's pictures and sounds, edit its text, and change its shaders.
 
 ## Textures
 
 ![The Textures screen with a level's characters and props](../images/textures.png)
 
-**Media > Textures** lists the game's textures by group: level textures, level objects, shared objects, menus and
+**Assets > Textures** lists the game's textures by group: level textures, level objects, shared objects, menus and
 fonts.
 
 1. Pick a **Place** and a **Part** at the top to see their textures as thumbnails, then pick a texture to see it
@@ -26,7 +26,7 @@ are marked with `*`.
 
 **Larger textures.** When your picture's size differs from the texture's, **Replace** asks: resize it to the
 texture's size, or **Use the Picture's Size** (rounded to a power of 2, up to 4096) for a sharper texture.
-**Editor Settings > Media > Default Replacement Size** picks which button comes first.
+**Editor Settings > Assets > Default Replacement Size** picks which button comes first.
 
 **Place and Part.** **Place** picks a level, the shared files, the menus or the fonts; **Part** picks a level's
 **Scenery** (its rooms) or its **Characters and Props**, or both. Each place shows how many of its textures pass the
@@ -94,7 +94,7 @@ found by the texture's fingerprint, so it applies to every copy of the same pict
 
 ## Sounds
 
-**Media > Sounds** lists the sound effects, voice lines and music in columns: **Note** (your note, or what the sound
+**Assets > Sounds** lists the sound effects, voice lines and music in columns: **Note** (your note, or what the sound
 is), **Played By** (the scripts that play it) and **Levels** (the sound banks that hold an effect, or a voice line's
 level). Voice lines show **Speaker** and **Text** instead of **Note**. A replaced sound's row is coloured.
 
@@ -120,7 +120,7 @@ See [Sounds](../sounds.md) for how sounds are named, converted and described.
 
 ![The Text screen with a subtitle and its voice line](../images/text.png)
 
-**Media > Text** lists every line the game shows, about 6,600: subtitles, item descriptions, hints and menus.
+**Assets > Text** lists every line the game shows, about 6,600: subtitles, item descriptions, hints and menus.
 
 1. Search by text, id or speaker. Narrow to **Subtitles** or **Shown Only**, to one archive, to one speaker, or to lines
    you changed.
@@ -135,7 +135,7 @@ line to its voice line, its speaker and the script lines that show it.
 
 ## Shaders
 
-**Media > Shaders** lists the game's 119 shaders: vertex shaders that place the scenery and characters, and pixel
+**Assets > Shaders** lists the game's 119 shaders: vertex shaders that place the scenery and characters, and pixel
 shaders that colour them, including the sepia, black and white, blur, water and heat haze effects.
 
 1. Pick a shader to read its instructions. Tick **With Constants** to list only the 83 that have numbers built in.

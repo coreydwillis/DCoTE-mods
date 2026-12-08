@@ -2,6 +2,8 @@
 ## Menus, the run bar and the Mod dock all call these, so each action behaves the same everywhere.
 extends Node
 
+const LevelMade := preload("res://src/UI/MainScreens/LevelViewer/LevelMade.gd")
+
 ## Emitted when the game is started or stopped from the app.
 ## A line of the game's text was saved: its id, its text now, and whether it differs from the game's.
 signal game_text_changed(id: int, text: String, changed: bool)
@@ -125,6 +127,10 @@ func build(then_call := Callable()) -> void:
 		return
 	if not Global.save_all_scripts.call():
 		return
+	# Bodies After Death (Settings): a level whose scripts were reset since, or a new spawn's name, gets it again
+	var errs := LevelMade.apply_bodies(Global.work_dir(), int(Global.project_value("bodies_keep", -1)))
+	if not errs.is_empty():
+		Global.log_error("Bodies after death: " + "; ".join(errs))
 	Global.run(PackedStringArray(["build"]) + Global.work_args(), _after_build.bind(then_call))
 
 

@@ -18,6 +18,27 @@ Changes are kept in the project's `settings.json`. **Run** and **Install** write
 which the game hook reads in place of the XML inside the exe (`dcotemod xml apply`). A [mod pack](../mod-packs.md)
 carries them to other players.
 
+### Bodies After Death
+
+The first entry of the list is not an XML of the game. The game fades a character out a few seconds after it
+dies; **Bodies** picks what happens instead, in every level:
+
+| Choice | Bodies |
+|---|---|
+| **Fade out** | Fade out as the game does |
+| **Stay 1 min**, **Stay 5 min**, **Stay 15 min** | Stay where they fall, then fade out |
+| **Never fade** | Stay for good |
+
+The Studio adds a script to each level with characters (`<level>\dcote\keepbodies.hfs`), started from the
+level's own script, that sets a body visible again while the game fades it. It covers the level's characters and
+your spawns. Characters the game's own scripts fade out in a scene are left alone. The choice is kept in the
+project file, and **Build** adds the script again to a level whose scripts were reset. **Build** or **Run** to try
+it; a mod pack carries it as script changes.
+
+> [!NOTE]
+> A loaded save shows its bodies again, as the script sets every dead character visible when the level
+> starts.
+
 > [!NOTE]
 > The game reads its settings when it starts: quit and start it again after a change. Some values, such as the
 > developer debug switches, may do nothing in the released game.
