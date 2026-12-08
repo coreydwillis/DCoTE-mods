@@ -1,0 +1,6 @@
+# Script functions the game has that sucklead's functiontable.csv does not list: name,id.
+# The build adds these lines to the end of that table (lines starting with # are left out).
+# Each one is found in the game's exe (see docs/research.md, "Functions missing from the table").
+#
+# D_PlayerHealthSet(Float percent): sets the player's health, 0 to 100, the same scale D_PlayerHealthGet returns.
+D_PlayerHealthSet,570

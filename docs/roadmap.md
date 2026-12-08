@@ -24,9 +24,9 @@ Everything is checked on the GOG build. For what is known about the game's data 
 | ⬜ | New scripts added to a bundle (`build --add-to`), found by path from other scripts |
 | ⬜ | A new global flag (the **Only Once** snippet) before its first use |
 | ⬜ | Scripting onboarding: [Your first script changes](scripting-tutorial.md), a guided path from reading a script to writing one |
-| ⬜ | Common events in a click (**Edit > Insert Common Event**): lower or restore sanity, hurt or kill the player, damage off, give or take items and weapons, doors, camera shake, autosave, change level |
+| ⬜ | Common events in a click (**Edit > Insert Common Event**): lower or restore sanity, hurt, heal or kill the player, damage off, give or take items and weapons, doors, camera shake, autosave, change level |
 | ⬜ | Common events from Levels: **Add > Event Here...**, when the player comes near the point, the level starts or an event fires |
-| ❓ | Healing the player by script: the game has no heal call; items such as bandages heal when used |
+| ⬜ | Healing the player by script: `D_PlayerHealthSet(percent)`, found in the exe and added to the function table; **Heal the Player** in Common Events |
 | 🛠 | A read-through of the game's scripts that documents each part (characters, triggers, events, globals) |
 | ⬜ | Find in Files lights every match in a script opened from its results |
 | ⬜ | Script line links: the Inspector opens the exact line of a selected marker |

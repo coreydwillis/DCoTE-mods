@@ -83,7 +83,7 @@ Scripts are not one program. Many small scripts run side by side as cooperative 
 | Flow | `Wait`, `Exit`, `RunScript`, `D_RunGameScript`, `RunGameScriptEx`, `D_SetScriptTimer`, `D_KillScriptTimer` |
 | Globals | `D_GetGlobalInt`, `D_SetGlobalInt` and the `Float`, `Point`, array and `Persistent` forms |
 | Characters | `CreateModel`, `AddCharacter`, `ActivateCharacter`, `DeactivateCharacter`, `Kill`, `SetStatus`, `SetExperience`, `AddWeapon`, `TeleportToPosition`, `GetPositionOfCharacter` |
-| Player | `D_PlayerHealthGet`, `D_PlayerApplyDamage(part, type, amount)`, `D_PlayerKill`, `D_PlayerTeleport`, `D_AddPlayerWeaponItem`, `D_SetPlayerHealthLossMultiplier` |
+| Player | `D_PlayerHealthGet`, `D_PlayerHealthSet(percent)`, `D_PlayerApplyDamage(part, type, amount)`, `D_PlayerKill`, `D_PlayerTeleport`, `D_AddPlayerWeaponItem`, `D_SetPlayerHealthLossMultiplier` |
 | Sanity | `D_SmReduceSanity`, `D_SmSetSanity`, `D_SmGetSanity`, `D_SetSanityLossScale`, `D_EnableSanityLoss` |
 | Sound | `D_PlaySoundAmbient`, `D_PlaySoundPositional`, `D_PlaySoundObject` and their `Wait` and `Fade` forms, `D_MusicPlayBase`, `D_MusicPlayOverlayIndex`, `D_MusicChangeBank` |
 | Levels | `D_LoadLevel`, `D_GetDifficultyLevel` |
