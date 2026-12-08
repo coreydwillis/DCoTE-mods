@@ -27,6 +27,7 @@ Everything is checked on the GOG build. For what is known about the game's data 
 | ⬜ | Common events in a click (**Edit > Insert Common Event**): lower or restore sanity, hurt, heal or kill the player, damage off, give or take items and weapons, doors, camera shake, autosave, change level |
 | ⬜ | Common events from Levels: **Add > Event Here...**, when the player comes near the point, the level starts or an event fires |
 | ⬜ | Healing the player by script: `D_PlayerHealthSet(percent)`, found in the exe and added to the function table; **Heal the Player** in Common Events |
+| ❓ | Script functions with an id and no name: 565 to 567 and 572 ([notes](research.md#functions-missing-from-the-table)) |
 | 🛠 | A read-through of the game's scripts that documents each part (characters, triggers, events, globals) |
 | ⬜ | Find in Files lights every match in a script opened from its results |
 | ⬜ | Script line links: the Inspector opens the exact line of a selected marker |
@@ -94,6 +95,8 @@ Everything is checked on the GOG build. For what is known about the game's data 
 | ✅ | The Characters screen: every character class and named model, with views, textures, voice lines, scripts and spawns |
 | ⬜ | Character colour textures for characters that share ids with props (Joe Sargent and others), kept as named for the Deep Ones, the Tainted Man and Charles Gilman ([Character textures](research.md#character-textures)) |
 | ✅ | Lore > Wiki: characters, places, groups, creatures, events and levels, linked to each other, to Characters, Levels and the game's text |
+| ⬜ | Lore > **Full Edition**: every page as one newspaper, with a front page, an index of pages, sections and notices |
+| ⬜ | Lore portraits: heads seated on their bodies, and texture notes checked against their pictures |
 | 🛠 | More wiki pages, and names the wiki gives to items, places and events used across the Studio (scripts, markers, textures) |
 | 🛠 | Rows of their own for story characters who borrow another's model |
 | 🛠 | Creatures built as level objects (bosses and set pieces), cutscene-only characters and the player's body |
@@ -156,7 +159,7 @@ In order of what it unlocks for mods:
 1. **Confirm the ⬜ items in the game**, starting with settings, removed and copied props, and room part copies.
 2. **Scripting reference**: a read-through of the game's scripts that documents each part.
 3. **Use points and save points**: moved, turned off and added ones.
-4. **Tuning tables and bodies after death** (a script edit, see the research notes).
+4. **Tuning tables**: names for the other 127 tables and the levels' own, and a most-bodies-in-a-level limit.
 5. **Shaders**: constants in the game, then an assembler for `vs_1_1` and `ps_1_x`, then shared shaders.
 6. **Lighting**: point lights at the lamps' glows, fitted to the baked lighting.
 7. **Animations and cameras**.
