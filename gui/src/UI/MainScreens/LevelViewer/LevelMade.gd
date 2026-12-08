@@ -481,6 +481,7 @@ static func resource_id_for(work: String, s: Dictionary, like_rel: String, model
 static func character_models(work: String, level: String) -> Dictionary:
 	var add_rx := RegEx.create_from_string("AddCharacter\\(\\s*\"[^\"]+\"\\s*,\\s*\"([^\"]+)\"\\s*,\\s*\"([^\"]+)\"\\s*\\)")
 	var cm_rx := RegEx.create_from_string("CreateModel\\(\\s*\"([^\"]+)\"\\s*,\\s*(\\d+)\\s*,\\s*(\\d+)\\s*\\)")
+	var var_rx := RegEx.create_from_string("AddCharacter\\(\\s*\"[^\"]+\"\\s*,\\s*(\\w+)\\s*,\\s*\"([^\"]+)\"\\s*\\)")
 	var texts := []
 	var models := {}
 	for rel: String in index(work, level).values():
@@ -495,6 +496,19 @@ static func character_models(work: String, level: String) -> Dictionary:
 			var cv := String(models.get(m.get_string(1).to_lower(), ""))
 			if cv != "":
 				r[m.get_string(2).replace("\\", "/").to_lower()] = cv
+		# a model picked at run time (06_REFINERY): szVar = D_AppendToString("HybridModel", number), then
+		# AddCharacter("Name", szVar, ...): any model of the level made under that prefix
+		for m in var_rx.search_all(t):
+			var pm := RegEx.create_from_string("\\b%s\\s*=\\s*D_AppendToString\\(\\s*\"([^\"]+)\"" % m.get_string(1)).search(t)
+			if pm == null:
+				continue
+			var prefix := pm.get_string(1).to_lower()
+			var keys := models.keys()
+			keys.sort()
+			for k: String in keys:
+				if k.begins_with(prefix):
+					r[m.get_string(2).replace("\\", "/").to_lower()] = models[k]
+					break
 	return r
 
 

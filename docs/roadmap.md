@@ -92,7 +92,7 @@ Everything is checked on the GOG build. For what is known about the game's data 
 | Status | Feature |
 |---|---|
 | ✅ | The Characters screen: every character class and named model, with views, textures, voice lines, scripts and spawns |
-| ⬜ | Character colour textures for characters that share ids with props (Joe Sargent and 15 others) |
+| ⬜ | Character colour textures for characters that share ids with props (Joe Sargent and others), kept as named for the Deep Ones, the Tainted Man and Charles Gilman ([Character textures](research.md#character-textures)) |
 | ✅ | Lore > Wiki: characters, places, groups, creatures, events and levels, linked to each other, to Characters, Levels and the game's text |
 | 🛠 | More wiki pages, and names the wiki gives to items, places and events used across the Studio (scripts, markers, textures) |
 | 🛠 | Rows of their own for story characters who borrow another's model |
