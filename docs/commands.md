@@ -108,6 +108,7 @@ See [Mod packs](mod-packs.md) for the format.
 | `dcotemod mods clear` | Removes what the last apply wrote |
 | `dcotemod pack new <id> [--name N]` | Makes an empty pack to write by hand |
 | `dcotemod pack export --name N [options]` | Makes a pack from your work. See below |
+| `dcotemod pack load <folder or .zip> --work W [--dry-run]` | Puts a pack's changes back into a project. See [Load a Pack into a Project](mod-packs.md#load-a-pack-into-a-project) |
 | `dcotemod pack logo <picture>` | Checks whether a picture can be a pack's logo, and prints its kind and size |
 
 `pack export` options:
