@@ -28,6 +28,7 @@ const KINDS := {
 	"stored": ["Named Point Here...", "A point stored under a name (D_SetGlobalPoint), for your scripts to read with D_GetGlobalPoint", "stored"],
 	"glance": ["Glance Point Here...", "Something nearby characters glance at when they come close (CreateGlancePoint)", "look"],
 	"tweak": ["Character Changes", "A character of the level hunts the player, or the player's attacks can't hurt it", "character"],
+	"bodies": ["Bodies After Death", "The bodies of the level's characters stay where they fall, for a time or for good, instead of fading out a few seconds after death", "character"],
 	"event": ["Event Here...", "Something happens to the player (lower sanity, hurt, give an item, shake the camera), when they come near this point or when the level or an event starts it", "distance"],
 }
 ## The order of the kinds in the Add menu.
@@ -94,7 +95,17 @@ static func describe(s: Dictionary) -> String:
 			if String(s.get("immune", "0")) == "1":
 				what.append("can't be hurt")
 			return "%s %s" % [s.get("who", "someone"), " and ".join(what) if not what.is_empty() else "unchanged"]
+		"bodies":
+			var keep := int(_f(s, "keep", 0.0))
+			return "bodies stay" if keep <= 0 else "bodies stay %s" % keep_text(keep)
 	return "something added"
+
+
+## A time a body stays, as the Inspector shows it: "1 minute", "90 seconds".
+static func keep_text(seconds: int) -> String:
+	if seconds % 60 == 0:
+		return "%d minute%s" % [seconds / 60, "" if seconds == 60 else "s"]
+	return "%d seconds" % seconds
 
 
 ## A name made safe for a file and a script name: letters, digits and _ only.
@@ -125,6 +136,8 @@ static func base_names(s: Dictionary) -> Array:
 			return ["Event" + safe(String(s.get("line", "")).strip_edges().get_slice("(", 0).trim_prefix("D_"), "Here")]
 		"tweak":
 			return ["Change" + safe(String(s.get("who", "")), "Someone")]
+		"bodies":
+			return ["KeepBodies"]
 	return ["Added"]
 
 
@@ -318,6 +331,9 @@ static func build(work: String, s: Dictionary, rels: Array, at: Vector3) -> Dict
 				"    nDcoteHere = IsCharacterAliveAndActive(\"%s\");" % who, "}", "Character cDcoteWho;",
 				"cDcoteWho = GetCharacterByName(\"%s\");" % who])
 			main.append_array(lib_lines(s, main_rel.get_base_dir().get_base_dir(), "cDcoteWho"))
+		"bodies":
+			var target := String(s.get("target", "")).replace("\\", "/").split("/")
+			main.append_array(body_lines(body_names(work, target[2] if target.size() > 2 else ""), int(_f(s, "keep", 0.0))))
 	r[main_rel] = main
 	return r
 
@@ -420,8 +436,6 @@ static func insert_at(work: String, target: String, when: String) -> int:
 	return at
 
 
-## The model each character of the level is added with: its start script (as scripts name it, lower case, with /)
-## -> "class/variant" (the variant as CreateModel takes it, from 0), from the AddCharacter and CreateModel lines.
 ## The ResourceID line for a spawn (see build): from the folder of the character it behaves like, else of a character
 ## of the level made with the same body (the same variant first), else of any character of the level. "" when none.
 static func resource_id_for(work: String, s: Dictionary, like_rel: String, model: Array) -> String:
@@ -462,6 +476,8 @@ static func resource_id_for(work: String, s: Dictionary, like_rel: String, model
 	return ""
 
 
+## The model each character of the level is added with: its start script (as scripts name it, lower case, with /)
+## -> "class/variant" (the variant as CreateModel takes it, from 0), from the AddCharacter and CreateModel lines.
 static func character_models(work: String, level: String) -> Dictionary:
 	var add_rx := RegEx.create_from_string("AddCharacter\\(\\s*\"[^\"]+\"\\s*,\\s*\"([^\"]+)\"\\s*,\\s*\"([^\"]+)\"\\s*\\)")
 	var cm_rx := RegEx.create_from_string("CreateModel\\(\\s*\"([^\"]+)\"\\s*,\\s*(\\d+)\\s*,\\s*(\\d+)\\s*\\)")
@@ -601,6 +617,27 @@ static func level_folder(work: String, lvl: String) -> String:
 	return all[0] if not all.is_empty() else ""
 
 
+## The script the game runs for the level: the engine runs the level folder's PlayerConstructor.hfs on the player,
+## and that starts the level's own script (house1.hfs, Streets1.hfs, Refinery.hfs, which then starts one of many game
+## parts). The last script of the level folder it starts with RunScript; else main_script.
+static func entry_script(work: String, folder: String) -> String:
+	var files := {}
+	for f in DirAccess.get_files_at(work.path_join(folder)):
+		files[f.to_lower()] = folder.path_join(f)
+	var pc := String(files.get("playerconstructor.hfs", ""))
+	if pc != "":
+		var run_rx := RegEx.create_from_string("RunScript\\(\\s*\"([^\"]+)\"")
+		var lvl := folder.get_file().to_lower()
+		var best := ""
+		for m in run_rx.search_all(TextCodec.read_file(work.path_join(pc))):
+			var parts := m.get_string(1).replace("\\", "/").to_lower().split("/")
+			if parts.size() == 2 and parts[0] == lvl and files.has(parts[1]) and not parts[1].begins_with("playerconstructor"):
+				best = files[parts[1]]
+		if best != "":
+			return best
+	return main_script(work, folder)
+
+
 ## The level's main script: the one that adds the most characters (house1.hfs and the like), else the biggest
 ## script at the top of the folder.
 static func main_script(work: String, folder: String) -> String:
@@ -737,6 +774,13 @@ static func unique_names(work: String, level: String, folder: String, s: Diction
 ## Adds a thing: writes its scripts and the RunScript line. at: the point (cm). Returns {made: [rels], target, line}
 ## or {error}.
 static func add(work: String, level: String, s: Dictionary, at: Vector3) -> Dictionary:
+	var r := _add_one(work, level, s, at)
+	if String(s.get("kind", "")) == "spawn" and not r.has("error"):
+		refresh_bodies(work, level)   # its body stays too
+	return r
+
+
+static func _add_one(work: String, level: String, s: Dictionary, at: Vector3) -> Dictionary:
 	var folder := level_folder(work, level)
 	if folder == "":
 		return {"error": "No script folder of %s in the project: reset the scripts (Project > Reset Scripts to the Game's)." % level}
@@ -749,7 +793,7 @@ static func add(work: String, level: String, s: Dictionary, at: Vector3) -> Dict
 		taken[rel.to_lower()] = true
 		rels.append(rel)
 	var part := part_of(work, level)
-	if part != "" and String(s.get("kind", "")) != "tweak":   # a character is the same one in every part
+	if part != "" and not String(s.get("kind", "")) in ["tweak", "bodies"]:   # a character is the same one in every part
 		s["part"] = part
 	else:
 		s.erase("part")
@@ -1135,6 +1179,148 @@ static func set_tweak(work: String, level: String, who: String, key: String, on:
 	return change(work, level, g, s)
 
 
+# ---- bodies after death --------------------------------------------------------------------------------
+# A character that dies is not removed: the engine fades its model out (CoCCharactersBlendController, the same one
+# SetVisibility uses) when its death animation reaches a note for it, over what is left of 5 s from the death, and the
+# body stays in the level, active and invisible. So a script that sets a dead character visible again (SetVisibility,
+# 1) while that fade runs keeps the body. The game's own scripted fades (StartDeathFade, then DeactivateCharacter) are
+# left alone: those characters are not watched.
+
+## How often the watcher looks (s), and how long it holds a new body visible (ticks): past the end of any death fade.
+const BODY_TICK := 0.2
+const BODY_HOLD := 75
+
+
+## The level's characters whose bodies the watcher keeps: every AddCharacter name in its scripts (Studio spawns too),
+## less those a script fades out itself (StartDeathFade on them, by name or as Me in their own folder).
+static func body_names(work: String, level: String) -> Array:
+	if level == "":
+		return []
+	var add_rx := RegEx.create_from_string("AddCharacter\\(\\s*\"([^\"]+)\"\\s*,\\s*[^,]+,\\s*\"([^\"]+)\"\\s*\\)")   # the model may be a variable
+	var by_rx := RegEx.create_from_string("GetCharacterByName\\(\\s*\"([^\"]+)\"\\s*\\)")
+	var names := {}
+	var start_dirs := {}
+	var fading := []
+	for rel: String in index(work, level).values():
+		var t := text_of(work, rel)
+		if t.contains("AddCharacter"):
+			for m in add_rx.search_all(t):
+				var n := m.get_string(1)
+				names[n.to_lower()] = n
+				start_dirs[n.to_lower()] = m.get_string(2).replace("\\", "/").get_base_dir().to_lower()
+		if t.contains("StartDeathFade"):
+			fading.append([rel.replace("\\", "/").to_lower(), t])
+	var skip := {}
+	for f: Array in fading:
+		for m in by_rx.search_all(String(f[1])):
+			skip[m.get_string(1).to_lower()] = true
+		if RegEx.create_from_string("StartDeathFade\\(\\s*Me\\s*\\)").search(String(f[1])):
+			for n: String in start_dirs:
+				if start_dirs[n] != "" and String(f[0]).contains("/" + String(start_dirs[n]) + "/"):
+					skip[n] = true
+	var r := []
+	for n: String in names:
+		if not skip.has(n):
+			r.append(names[n])
+	r.sort_custom(func(a: String, b: String) -> bool: return a.naturalnocasecmp_to(b) < 0)
+	return r
+
+
+## The watcher's lines: every BODY_TICK seconds, each character that is there and dead counts ticks since it died and is
+## set visible for the first BODY_HOLD of them; keep > 0: at keep seconds it fades out as the game would (5 s). A name
+## that is alive again (waves reuse names) starts over.
+static func body_lines(names: Array, keep: int) -> PackedStringArray:
+	var r := PackedStringArray(["int nDcoteThere;", "Character cDcoteBody;"])
+	for k in names.size():
+		r.append_array(["int nDcoteDead%d;" % k, "nDcoteDead%d = 0;" % k])
+	if names.is_empty():
+		r.append("Print(\"No characters to keep the bodies of\");")
+		return r
+	var keep_ticks := int(round(keep / BODY_TICK)) if keep > 0 else 0
+	r.append_array(["while (1)", "{", "    Wait(%sF);" % ScriptMarkers._num(BODY_TICK)])
+	for k in names.size():
+		var n := String(names[k]).replace("\"", "")
+		var v := "nDcoteDead%d" % k
+		r.append_array([
+			"    nDcoteThere = DoesCharacterExist(\"%s\");" % n,
+			"    if (nDcoteThere == 1)", "    {",
+			"        cDcoteBody = GetCharacterByName(\"%s\");" % n,
+			"        nDcoteThere = IsCharacterDead(cDcoteBody);",
+			"        if (nDcoteThere == 1)", "        {",
+			"            if (%s <= %d)" % [v, maxi(BODY_HOLD, keep_ticks)], "            {",
+			"                %s = %s + 1;" % [v, v], "            }",
+			"            if (%s < %d)" % [v, BODY_HOLD if keep_ticks == 0 else mini(BODY_HOLD, keep_ticks)], "            {",
+			"                SetVisibility(cDcoteBody, 1, 0.1F);", "            }"])
+		if keep_ticks > 0:
+			r.append_array(["            if (%s == %d)" % [v, keep_ticks], "            {",
+				"                SetVisibility(cDcoteBody, 0, 5F);", "            }"])
+		r.append_array(["        }", "        else", "        {", "            %s = 0;" % v, "        }", "    }"])
+	r.append("}")
+	return r
+
+
+## The level's bodies setting (a thing added of kind "bodies"), or {}.
+static func bodies_of(groups_: Array) -> Dictionary:
+	for g: Dictionary in groups_:
+		if String((g["settings"] as Dictionary).get("kind", "")) == "bodies":
+			return g
+	return {}
+
+
+## Sets how long the level's bodies stay: -1 as the game does (the setting taken out), 0 for good, else seconds.
+static func set_bodies(work: String, level: String, keep: int) -> Array:
+	var g := bodies_of(groups(work, level))
+	if keep < 0 or body_names(work, level).is_empty():   # no characters (09_REEF): nothing to watch
+		var errs := remove(work, g) if not g.is_empty() else []
+		ScriptMarkers.clear_cache(level)
+		return errs
+	var folder := level_folder(work, level)
+	if folder == "":
+		return ["No script folder of %s in the project." % level]
+	var s := {"kind": "bodies", "keep": str(keep), "target": entry_script(work, folder), "when": "level"}
+	if g.is_empty():
+		var r := add(work, level, s, Vector3.ZERO)
+		return [r["error"]] if r.has("error") else []
+	return change(work, level, g, s)
+
+
+## The playable levels of the project (01_HOUSE to 10_AIR_FILLED_TUNNELS): its src/scripts folders named NN_...
+static func game_levels(work: String) -> Array:
+	var r := []
+	var root := work.path_join("src/scripts")
+	if not DirAccess.dir_exists_absolute(root):
+		return r
+	var rx := RegEx.create_from_string("^\\d\\d_")
+	for d in DirAccess.get_directories_at(root):
+		if rx.search(d):
+			r.append(d.to_upper())
+	r.sort()
+	return r
+
+
+## The project's Bodies After Death setting (Settings screen): every playable level gets the watcher with keep
+## (-1: taken out everywhere). Levels that already match are left alone, unless all is set. Returns the errors.
+static func apply_bodies(work: String, keep: int, all := false) -> Array:
+	var errs := []
+	for level: String in game_levels(work):
+		var g := bodies_of(groups(work, level))
+		if keep < 0 and g.is_empty():
+			continue
+		if not all and not g.is_empty() and keep >= 0 and int(String((g["settings"] as Dictionary).get("keep", "-2"))) == keep:
+			continue
+		for e: String in set_bodies(work, level, keep):
+			errs.append("%s: %s" % [level, e])
+	return errs
+
+
+## Writes the bodies watcher again (when there is one), so it knows characters added since.
+static func refresh_bodies(work: String, level: String) -> Array:
+	var g := bodies_of(groups(work, level))
+	if g.is_empty():
+		return []
+	return change(work, level, g, (g["settings"] as Dictionary).duplicate())
+
+
 ## The thing added that a script belongs to (any of its scripts), or {}.
 static func group_of(work: String, level: String, rel: String) -> Dictionary:
 	rel = rel.replace("\\", "/").to_lower()
@@ -1171,9 +1357,16 @@ static func remove(work: String, g: Dictionary) -> Array:
 ## Writes a thing added again with changed settings (its point stays where it is now). A changed trigger moves the
 ## RunScript line. Returns the errors.
 static func change(work: String, level: String, g: Dictionary, s: Dictionary) -> Array:
+	var errs := _change_one(work, level, g, s)
+	if String(s.get("kind", "")) == "spawn":
+		errs.append_array(refresh_bodies(work, level))   # a new name
+	return errs
+
+
+static func _change_one(work: String, level: String, g: Dictionary, s: Dictionary) -> Array:
 	var old: Dictionary = g["settings"]
 	var part := part_of(work, level)
-	if part != "" and String(s.get("kind", "")) != "tweak":
+	if part != "" and not String(s.get("kind", "")) in ["tweak", "bodies"]:
 		s["part"] = part
 	else:
 		s.erase("part")

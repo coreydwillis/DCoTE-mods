@@ -549,7 +549,7 @@ const EDIT_ACTIONS := ["Replace", "Record", "Restore", "Put Back", "Put It Back"
 	"Use Original", "Use the Original", "Save", "Reset", "Turn Off", "Turn On", "Bring Back", "Edit", "Change", "Move",
 	"Import", "Find Scripts", "Open in Script", "Open the Script", "Rename", "Add ", "Add...", "Cut ", "Undo", "Set ", "Make ", "Copy It"]
 ## Inspector sections that are about editing, or open scripts (left out in Explore mode).
-const EDIT_SECTIONS := ["Moving It", "Copy It", "Put Back", "Added by You", "Scripts", "What Runs It", "In the Scripts"]
+const EDIT_SECTIONS := ["Moving It", "Copy It", "Put Back", "Added by You", "Scripts", "What Runs It", "In the Scripts", "Character Changes"]
 
 
 func is_edit_action(text: String) -> bool:

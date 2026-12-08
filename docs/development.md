@@ -129,7 +129,7 @@ Godot_v4.7.2-stable_mono_win64.exe --path gui -- --section=Settings
 | `--scale=1.5` | Use this interface scale |
 | `--menu=0` | Open a top menu (0 File, 1 Project, 2 Editor, 3 Help) and print where it opens |
 | `--dialog=ProjectSettings` | Open a dialog (ProjectSettings, About, ExportPack, EditorSettings) or the `Editor` menu |
-| `--settings-tab=1` | With `--dialog=EditorSettings`, show a page (0 General, 1 Levels, 2 Scripts, 3 Media) |
+| `--settings-tab=1` | With `--dialog=EditorSettings`, show a page (0 General, 1 Levels, 2 Scripts, 3 Assets) |
 | `--lore=<id or name>` | Open Lore > Wiki on a page |
 | `--update-check=1` | Check for updates at once and print the result |
 | `--screenshot=out.png [--wait=6]` | Save a picture of the window (or of the dialog or menu) after loading, then quit |
@@ -162,6 +162,8 @@ Godot_v4.7.2-stable_mono_win64.exe --path gui -- --section=Settings
 | `--test-add=dup\|spawn\|sound:<rel>\|player\|look\|path\|stored\|glance` | Run an Add menu item and confirm it |
 | `--test-add=shape:box` | Add a collision shape (box, cylinder, ramp, panel) and select it |
 | `--test-add=pick:4.62` | Add a copy of an object or item where the view looks |
+| `--test-add=bodies:<s>` | Bodies After Death on the open level only (0 never fade, -1 the game's way), and print the names it watches |
+| `--bodies=<s>` | With `--section=Settings`, set Bodies After Death for every level and print each level's script |
 | `--test-add=spawn-open [--open-list=2]` | Open the Character Spawn dialog (or `sound-open`) and save its picture |
 | `--add-filter=<words> [--add-others=1]` | With `--test-add=spawn` or `spawn-open`: filter the character list, with the other levels' characters |
 | `--add-pick=<row>` | With `--add-filter`: click that row of the character list |

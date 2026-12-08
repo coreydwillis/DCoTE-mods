@@ -7,6 +7,14 @@ const EDITS_FILE := "settings.json"
 const CHANGED_COLOR := Color("ffd07b")
 const XML_ICON := preload("res://assets/graphics/icons/godot/TextFile.svg")
 const FOLDER_ICON := preload("res://assets/graphics/icons/godot/Folder.svg")
+const LevelMade := preload("res://src/UI/MainScreens/LevelViewer/LevelMade.gd")
+
+## Bodies After Death: not an XML of the game (none holds it) but the first entry of the list. The game fades a
+## character out a few seconds after it dies; the choice is kept in the project file (bodies_keep) and written into
+## every level as a script that keeps the bodies (LevelMade.apply_bodies). keep: -1 the game's way, 0 never, else s.
+const BODIES := "__bodies"
+const BODY_KEEPS := [[-1, "Fade out"], [60, "Stay 1 min"], [300, "Stay 5 min"], [900, "Stay 15 min"], [0, "Never fade"]]
+const BODIES_ABOUT := "When a character dies, the game fades its body out a few seconds later. This keeps the bodies of every level's characters (and your spawns) where they fall, for a time or for good. It adds a script to each playable level that sets a body visible again while the game fades it. Bodies the game's own scripts fade out in a scene are left alone. A saved game shows the bodies again after loading."
 
 ## What each XML holds, for the list's tooltips.
 const ABOUT := {
@@ -110,13 +118,48 @@ func edits_path() -> String:
 func change_count() -> int:
 	if not _loaded:
 		_read_edits()   # the screen has not been opened yet: count what the work folder holds
-	var n := 0
+	var n := 1 if bodies_keep() >= 0 else 0
 	for x in edits:
 		n += edits[x].size()
 	return n
 
 
+static func bodies_keep() -> int:
+	return int(Global.project_value("bodies_keep", -1)) if Global.has_project else -1
+
+
+static func _bodies_index(keep: int) -> int:
+	for i in BODY_KEEPS.size():
+		if int(BODY_KEEPS[i][0]) == keep:
+			return i
+	return 0
+
+
+## Sets Bodies After Death for the project and writes it into every level.
+func set_bodies_keep(keep: int) -> void:
+	Global.set_project_value("bodies_keep", keep)
+	status_label.text = "Writing Bodies After Death into the levels' scripts..."
+	var errs := LevelMade.apply_bodies(Global.work_dir(), keep, true)
+	if errs.is_empty():
+		Global.log_message("Bodies after death: %s (then fade), in every level. Build to try it in the game." % BODY_KEEPS[_bodies_index(keep)][1].to_lower() if keep > 0 else "Bodies after death: %s, in every level. Build to try it in the game." % BODY_KEEPS[_bodies_index(keep)][1].to_lower(), Global.LogKind.SCRIPT)
+	else:
+		Global.log_error("Bodies after death: " + "; ".join(errs))
+	Global.refresh_script_status()
+	get_tree().call_group("home_screen", "refresh")
+	_refresh_list_counts()
+	if current == BODIES:
+		_fill()
+
+
 func _load() -> void:
+	if Global.cmd_arg("bodies") != "" and not _loaded:   # --bodies=<seconds, 0 never, -1 the game's way>: Bodies After Death (testing)
+		current = BODIES
+		set_bodies_keep(int(Global.cmd_arg("bodies")))
+		_fill_list()
+		var work := Global.work_dir()
+		for lv: String in LevelMade.game_levels(work):
+			var g := LevelMade.bodies_of(LevelMade.groups(work, lv))
+			print("test bodies %s: %s %s" % [lv, str(g.get("files", [])), str((g.get("settings", {}) as Dictionary).get("keep", "-"))])
 	if not Global.is_game_valid():
 		status_label.text = "Set the game folder first (Project > Project Settings)."
 		return
@@ -144,6 +187,7 @@ func _on_values(code: int, out: String) -> void:
 			values[p[0]] = []
 		values[p[0]].append([p[1], p[2], p[3] if p.size() > 3 else ""])
 	_fill_list()
+
 
 
 func _read_edits() -> void:
@@ -178,18 +222,23 @@ func _fill_list() -> void:
 	var names := values.keys()
 	names.sort_custom(func(a: String, b: String) -> bool: return _rank(a) < _rank(b) or (_rank(a) == _rank(b) and a.naturalcasecmp_to(b) < 0))
 	# Changed Only: only the files with changes, and the first of them when the open one has none
-	if changed_only.button_pressed and edits.get(keep, {}).is_empty():
+	if Global.has_project:
+		names.push_front(BODIES)
+	if changed_only.button_pressed and _count(keep) == 0:
 		for x: String in names:
-			if not edits.get(x, {}).is_empty():
+			if _count(x) > 0:
 				keep = x
 				break
 	for x: String in names:
-		var n: int = edits.get(x, {}).size()
+		var n := _count(x)
 		if changed_only.button_pressed and n == 0:
 			continue
 		var i := xml_list.add_item(_list_name(x) + ("  (%d)" % n if n > 0 else ""))
 		xml_list.set_item_metadata(i, x)
-		xml_list.set_item_tooltip(i, "%s\n%s.xml, %d values" % [ABOUT.get(x, x), x, values[x].size()])
+		if x == BODIES:
+			xml_list.set_item_tooltip(i, "What happens to the bodies of characters that die, in every level (a script the Studio adds; no XML of the game holds it)")
+		else:
+			xml_list.set_item_tooltip(i, "%s\n%s.xml, %d values" % [ABOUT.get(x, x), x, values[x].size()])
 		if n > 0:
 			Global.mark_changed_item(xml_list, i)
 		if x == keep or (keep == "" and i == 0):
@@ -201,7 +250,16 @@ func _fill_list() -> void:
 
 
 static func _list_name(x: String) -> String:
+	if x == BODIES:
+		return "Bodies After Death"
 	return NAMES.get(x, x.capitalize())
+
+
+## Changed values of a list entry (Bodies After Death: 1 when not the game's way).
+func _count(x: String) -> int:
+	if x == BODIES:
+		return 1 if bodies_keep() >= 0 else 0
+	return edits.get(x, {}).size()
 
 
 ## The XMLs modders want most come first.
@@ -220,6 +278,22 @@ func _fill() -> void:
 	_filling = true
 	tree.clear()
 	var root := tree.create_item()
+	if current == BODIES:
+		var keep := bodies_keep()
+		var it := root.create_child()
+		it.set_text(0, "Bodies")
+		it.set_metadata(0, "keep")
+		it.set_cell_mode(1, TreeItem.CELL_MODE_RANGE)
+		it.set_text(1, ",".join(BODY_KEEPS.map(func(k: Array) -> String: return String(k[1]))))
+		it.set_range(1, _bodies_index(keep))
+		it.set_editable(1, true)
+		it.set_text(2, String(BODY_KEEPS[0][1]))
+		it.set_text(3, BODIES_ABOUT)
+		it.set_tooltip_text(3, BODIES_ABOUT)
+		_mark(it, keep >= 0)
+		_filling = false
+		status_label.text = "Bodies After Death applies to every level. %d change(s) in all; Build, Run or Install puts it in the game, Export Mod Pack in a pack." % change_count()
+		return
 	var f := filter_edit.text.strip_edges().to_lower()
 	var mine: Dictionary = edits.get(current, {})
 	var groups := {}
@@ -267,6 +341,9 @@ func _on_item_edited() -> void:
 	var it := tree.get_edited()
 	if it == null or it.get_metadata(0) == null:
 		return
+	if current == BODIES:
+		set_bodies_keep(int(BODY_KEEPS[clampi(int(it.get_range(1)), 0, BODY_KEEPS.size() - 1)][0]))
+		return
 	var path: String = it.get_metadata(0)
 	var v := it.get_text(1).strip_edges()
 	it.set_text(1, v)
@@ -286,6 +363,13 @@ func _inspect() -> void:
 	var it := tree.get_selected()
 	if it == null or it.get_metadata(0) == null:
 		return
+	if current == BODIES:
+		var keep := bodies_keep()
+		Global.inspect_info({"title": "Bodies After Death", "sections": [{"name": "Setting", "rows": [
+			["Bodies", String(BODY_KEEPS[_bodies_index(keep)][1])], ["Game", String(BODY_KEEPS[0][1])], ["Applies to", "Every playable level"]],
+			"buttons": [["Reset to the Game's Way", _reset_selected, "Take the scripts that keep the bodies out of every level"]] if keep >= 0 else []},
+			{"name": "About", "text": BODIES_ABOUT}]}, self)
+		return
 	var path: String = it.get_metadata(0)
 	var changed: bool = edits.get(current, {}).has(path)
 	var buttons := []
@@ -302,6 +386,9 @@ func _reset_selected() -> void:
 	var it := tree.get_selected()
 	if it == null or it.get_metadata(0) == null:
 		return
+	if current == BODIES:
+		set_bodies_keep(-1)
+		return
 	edits.get(current, {}).erase(it.get_metadata(0))
 	it.set_text(1, it.get_text(2))
 	_mark(it, false)
@@ -310,6 +397,10 @@ func _reset_selected() -> void:
 
 
 func _reset_xml() -> void:
+	if current == BODIES:
+		if bodies_keep() >= 0:
+			set_bodies_keep(-1)
+		return
 	if edits.get(current, {}).is_empty():
 		return
 	Global.confirm.call("Put all %d changed values of %s back to the game's?" % [edits[current].size(), current], "Reset", _do_reset_xml)
@@ -324,7 +415,7 @@ func _do_reset_xml() -> void:
 func _refresh_list_counts() -> void:
 	for i in xml_list.item_count:
 		var x: String = xml_list.get_item_metadata(i)
-		var n: int = edits.get(x, {}).size()
+		var n := _count(x)
 		xml_list.set_item_text(i, _list_name(x) + ("  (%d)" % n if n > 0 else ""))
 		Global.mark_changed_item(xml_list, i, n > 0)
 

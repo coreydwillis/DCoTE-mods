@@ -20,7 +20,7 @@ New here? Start with [Getting started](getting-started.md). To play mods rather 
   what comes next.
 - [Models and characters](studio/models-and-characters.md): every object and character, with their textures, voice
   lines and spawns.
-- [Textures, sounds, text and shaders](studio/media.md): replace pictures and sounds, edit text, change shaders.
+- [Textures, sounds, text and shaders](studio/assets.md): replace pictures and sounds, edit text, change shaders.
 - [Scripts](studio/scripts.md): the script editor, its checker and its snippets.
 - [Settings, difficulty and logs](studio/logic.md): game settings, difficulty values, tuning tables and crash
   reports.

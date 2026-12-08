@@ -51,9 +51,9 @@ with its level and texture number. Click one to open it on the Textures screen. 
 |---|---|
 | **on the Characters screen** | **Lore > Characters** on that character |
 | **in the Levels screen** | The level file in **World > Levels** |
-| **Lines of the game's text that name it** | **Media > Text**, searching your copy of the game's text for the name, whoever says it |
-| **Lines spoken by** | **Media > Text**, filtered to the lines that character or group says |
-| **Voice lines on the Sounds screen** | **Media > Sounds**, filtered to that character's voice lines |
+| **Lines of the game's text that name it** | **Assets > Text**, searching your copy of the game's text for the name, whoever says it |
+| **Lines spoken by** | **Assets > Text**, filtered to the lines that character or group says |
+| **Voice lines on the Sounds screen** | **Assets > Sounds**, filtered to that character's voice lines |
 
 The section also lists who is where, from the characters in each level of your copy of the game. A level's page
 shows **Persons appearing**, and a page with a character shows **Seen in**, the level pages that character turns up
@@ -61,7 +61,7 @@ in. Names that have a page link to it; the rest open on the Characters screen.
 
 **On textures** lists the signs, papers, posters and symbols in the game that belong to the page. Each opens the
 texture on the Textures screen. The list comes from the project's notes on textures and from the writing read on them
-(see [Media](media.md#writing-and-kinds)); until the textures are read, the section offers to read them.
+(see [Assets](assets.md#writing-and-kinds)); until the textures are read, the section offers to read them.
 
 The Inspector shows the page's other names and the same links. **Lore > Characters** links back: when a character
 has a page, its Inspector shows who they are and **Read in the Wiki**.
@@ -107,5 +107,5 @@ Types are character, group, creature, place, event, symbol and level.
 ## Related
 
 - [Models and characters](models-and-characters.md)
-- [Media](media.md)
+- [Assets](assets.md)
 - [Roadmap](../roadmap.md)

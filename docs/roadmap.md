@@ -45,7 +45,8 @@ Everything is checked on the GOG build. For what is known about the game's data 
 | 🛠 | Spawning a character from another level: copying its body, textures and animations between archives |
 | ⬜ | Copies of other characters (cultists), with their start and event scripts |
 | ⬜ | Moved character spawns far from where they were (paths, triggers and other scripts that name the place) |
-| 🛠 | Bodies after death: a longer timer, a most-bodies-in-a-level limit, or bodies that never go. Bodies go only by script (`StartDeathFade`, 5 s, then delete); see [Bodies after death](research.md#bodies-after-death) |
+| ⬜ | Bodies after death, for every level: fade out as the game does, stay 1, 5 or 15 minutes, or never fade (**Logic > Settings > Bodies After Death**); see [Bodies after death](research.md#bodies-after-death) |
+| 🛠 | A most-bodies-in-a-level limit, removing the oldest |
 | ❓ | Enemy types whose art is not in the level's archive |
 | 🛠 | Names for the other 127 tuning tables, and the levels' own tables |
 
@@ -98,7 +99,7 @@ Everything is checked on the GOG build. For what is known about the game's data 
 | 🛠 | Creatures built as level objects (bosses and set pieces), cutscene-only characters and the player's body |
 | 🛠 | `06_REFINERY_EXPLOSION.xbd`, which has no `.pc.xbd` beside it |
 
-## Media
+## Assets
 
 | Status | Feature |
 |---|---|

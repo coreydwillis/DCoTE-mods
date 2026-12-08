@@ -127,19 +127,23 @@ of keys with times, written as the calls a cutscene script uses.
 
 ## Bodies after death
 
-No engine timer removes the dead. `Kill(Me)` leaves a body where it falls. Bodies go only when a script removes them:
+The engine does not remove the dead. When a character dies with no scripted death response, `CoCCharacterDeath`
+(`0x59B240`) marks it dead and keeps the time. A note in its death animation then starts a fade
+(`CoCCharacterAnimNoteHandler`, AI note 4, `0x59BC97` to `0x59B1D0`): the model's alpha goes to 0 over what is left of
+5 seconds from the death (a constant at `0x69EBE4`), or over 1 second after a scripted death. The fade is done by
+`CoCCharactersBlendController` (`0x4CB480`), which only changes alpha. The body stays in the level, active and
+invisible; nothing deactivates it.
 
-- `StartDeathFade(c)` fades a character out over a fixed 5 seconds (a constant in the exe, function `0x59B210`) and
-  returns that time. 9 scripts call it, then `DeactivateCharacter` or `DeleteCharacter` after `Wait`.
-- `DeleteCharacter` and `DeactivateCharacter` are called on characters by name in wave and clean-up scripts. The
-  Air-Filled Tunnels clean-up deletes only the living; the dead stay.
-- Waves reuse names (`DeepSpawned1`, `DeepSpawned2`), so a new spawn may take the place of an old body.
+- `StartDeathFade(c)` starts the same fade from a script and returns 5. 9 scripts call it on story deaths, then
+  `DeactivateCharacter` after `Wait`.
+- `SetVisibility(c, on, seconds)` drives the same controller: `SetVisibility(c, 1, 0.1F)` on a dead character while
+  its fade runs brings the body back. It does nothing on a character that is not active.
+- The controller holds 16 fades at once; more are dropped.
+- `BloodSettings` (`Fixed_Alive_For`, `Random_Alive_For`) time blood decals, not bodies.
 
-`BloodSettings` (`Fixed_Alive_For`, `Random_Alive_For`) time blood decals, not bodies.
-
-So the options are script edits, which a pack can carry: a longer timer is a `Wait` before `StartDeathFade`; bodies that
-never go is that call and the removal after it turned off; a most-bodies limit is a global counter in the death
-scripts that removes the oldest. Each needs an in-game check that the AI and saves cope with more bodies.
+The Studio's **Bodies After Death** setting uses this: a script per level watches its characters and holds each new
+body visible past the fade, then fades it out after the chosen time, or never. Patching the note (`push 1` to
+`push 0` at `0x59BC97`) would stop the fade in the exe itself, but mod packs carry no exe changes.
 
 ## The developer debug menu
 

@@ -427,7 +427,7 @@ func _show_sound_description() -> void:
 	if info.has("text"):
 		_wrapped("Subtitle", String(info["text"]))
 		var line_id := int(rel.get_file().get_basename())
-		_button("Edit Subtitle", EDIT_ICON, "Edit this line's subtitle on the Text screen (Media > Text)",
+		_button("Edit Subtitle", EDIT_ICON, "Edit this line's subtitle on the Text screen (Assets > Text)",
 			func() -> void:
 				Global.main_screen_requested.emit("Text")
 				get_tree().call_group("text_screen", "select_line", line_id))

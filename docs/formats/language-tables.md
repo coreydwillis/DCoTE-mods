@@ -65,6 +65,6 @@ are in a level's bank or named in a script. The others, like `SFX\07529.ogg`, ar
 
 ## Related
 
-- [Text screen](../studio/media.md#text)
+- [Text screen](../studio/assets.md#text)
 - [Sounds](../sounds.md)
 - [Command reference: game text](../commands.md#game-text)

@@ -1300,7 +1300,7 @@ func _update_side() -> void:
 			"A %s in %s. Opens it in the Models screen" % ["character" if u[0] == "character" else "prop", u[1]]])
 	var actions := [["View Large", _view_large, "Open the texture in its own window (resizable)"]]
 	if not font:
-		actions.append(["Replace...", _pick_replacement, "Pick a picture (PNG, JPG, TGA, BMP or WebP). It is saved in this texture's format, in the game's mods folder; the game's own file is not changed. " + "When the picture's size differs from the texture's, you pick: resize it to the texture's size, or keep its own size (rounded to a power of 2) for a sharper texture. Editor Settings > Media sets which comes first"])
+		actions.append(["Replace...", _pick_replacement, "Pick a picture (PNG, JPG, TGA, BMP or WebP). It is saved in this texture's format, in the game's mods folder; the game's own file is not changed. " + "When the picture's size differs from the texture's, you pick: resize it to the texture's size, or keep its own size (rounded to a power of 2) for a sharper texture. Editor Settings > Assets sets which comes first"])
 	if e["replaced"]:
 		actions.append(["Restore Original", _restore, "Remove your replacement, so the game uses its own texture again"])
 	if _rel.get_extension().to_lower() != "bmp":
@@ -1386,7 +1386,7 @@ func _replace_with(path: String) -> void:
 	_ask_size(e, tmp, img.get_size())
 
 
-## The picture's size is not the texture's: resize it to the texture's, or keep its own (Editor Settings > Media
+## The picture's size is not the texture's: resize it to the texture's, or keep its own (Editor Settings > Assets
 ## picks which button comes first).
 func _ask_size(e: Dictionary, tmp: String, pic: Vector2i) -> void:
 	var d := ConfirmationDialog.new()

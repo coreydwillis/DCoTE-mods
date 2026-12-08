@@ -29,8 +29,8 @@ exe.
 
 ## Replace a sound
 
-**In the Studio:** select a sound on **Media > Sounds**, then **Replace...** in the Inspector. See
-[Sounds screen](studio/media.md#sounds).
+**In the Studio:** select a sound on **Assets > Sounds**, then **Replace...** in the Inspector. See
+[Sounds screen](studio/assets.md#sounds).
 
 **From the command line:**
 
@@ -75,7 +75,7 @@ bank already loops, the Studio plays it once and keeps its handle in `Loop01527H
 > [!IMPORTANT]
 > A level plays only the sound effects in its own sound bank and the common bank. The game loads
 > `Pc Sound\XACT\<LEVEL>\<LEVEL>.xap` and `XACT\COMMON\CommonSounds.xap` as the level starts. A script that plays a
-> sound from another level's bank does nothing, with no error. **Media > Sounds** shows each effect's banks under
+> sound from another level's bank does nothing, with no error. **Assets > Sounds** shows each effect's banks under
 > **Levels**.
 - **Add a new sound file** with a new number. Untested: it works only if the engine opens sounds by name.
 
@@ -170,6 +170,6 @@ speaker and description, and no game text. To share what you have identified, ad
 
 ## Related
 
-- [Sounds screen](studio/media.md#sounds)
+- [Sounds screen](studio/assets.md#sounds)
 - [Text tables](formats/language-tables.md)
 - [`dcotemod sound`](commands.md#sounds)

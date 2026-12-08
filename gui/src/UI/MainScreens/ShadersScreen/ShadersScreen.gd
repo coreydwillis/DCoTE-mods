@@ -1,4 +1,4 @@
-## The Shaders screen (Media > Shaders): the game's 119 vertex and pixel shaders (Resources\PC\SHADERS), from
+## The Shaders screen (Assets > Shaders): the game's 119 vertex and pixel shaders (Resources\PC\SHADERS), from
 ## "dcotemod shader". Pick one to read its instructions and change its built-in constants (def cN): four numbers,
 ## shown as a colour too, since many are colours or colour weights. Replace puts your own compiled shader in its
 ## place. Changes go into <game>\mods at once; Export Mod Pack carries them.
