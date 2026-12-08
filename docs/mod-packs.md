@@ -284,7 +284,24 @@ dcotemod mods apply                            # what the launcher does on Play
 dcotemod mods clear
 dcotemod pack new my-mod --name "My Mod"       # an empty pack to write by hand
 dcotemod pack export --name "My Mod" --work work
+dcotemod pack load my-mod.zip --work work     # a pack's changes back into a project
 ```
+
+## Load a Pack into a Project
+
+`dcotemod pack load <pack folder or .zip> --work <project>` puts a pack's changes back into a project, so you can
+keep working on a mod you or someone else shared. Add `--dry-run` to see what would change first.
+
+| Part of the pack | Where it goes |
+|---|---|
+| Script edits | The project's extracted scripts. Each script takes all of its edits or none, and a script whose lines differ is left out with a note |
+| New scripts | Written into the project, unless it already has a different script at that path |
+| Settings | The project's `settings.json`, each value checked against the game's XML |
+| Moved props, text, collision, use points, tuning tables | The project's own lists in the game folder, which are written again. Where the project and the pack change the same thing, the pack wins |
+| Replaced files, sounds, pictures, shader constants | Not loaded: listed, so you can put them back from the Studio |
+
+The game folder must hold this project's changes (the project open in the Studio last). The command ends with exit
+code 1 when it left anything out.
 
 See the [Command reference](commands.md#mod-packs) for every option.
 

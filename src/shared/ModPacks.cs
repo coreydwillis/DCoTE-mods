@@ -868,6 +868,9 @@ namespace DCoTEMods.Packs
             return ModPack.MakeId(p.Id.StartsWith(".import-") || p.Id.StartsWith("import-") ? Path.GetFileNameWithoutExtension(zip) : p.Id);
         }
 
+        /// <summary>A zip's pack unpacked into a temporary folder (checked as for import); the caller deletes it.</summary>
+        public string UnzipToTemp(string zip) => Unzip(zip);
+
         // the pack's folder from a zip, unpacked into a temporary folder in the packs folder: entries outside it are
         // refused (no "..", no rooted paths), and the folder that holds modpack.json becomes the pack
         string Unzip(string zip)

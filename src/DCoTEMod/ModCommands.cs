@@ -161,7 +161,194 @@ namespace DCoTEMods
                 case "new": return New(opts);
                 case "export": return Export(opts);
                 case "logo": return LogoCheck(opts);
-                default: throw new ToolException($"unknown pack command '{sub}' (new, export, logo)");
+                case "load": return Load(opts);
+                default: throw new ToolException($"unknown pack command '{sub}' (new, export, logo, load)");
+            }
+        }
+
+        /// <summary>dcotemod pack load &lt;pack folder or .zip&gt; --work &lt;project&gt;: a pack's changes put back into a
+        /// project, the way export takes them out. Script edits go into the project's extracted scripts (each script
+        /// whole or not at all), new scripts are written, settings join settings.json, and moved props, text,
+        /// collision, use points and tuning tables join the project's own lists in the game folder, which are written
+        /// again. What a project can't hold this way (replaced files, sounds, pictures, shader constants) is listed.
+        /// --dry-run says what would change and writes nothing.</summary>
+        private static int Load(Options opts)
+        {
+            string game = Game.Locate(opts);
+            string src = Path.GetFullPath(opts.Arg(1, "a pack folder or .zip"));
+            bool dry = opts.Flag("dry-run");
+            var w = Workspace.From(opts, mustExist: true);
+            var lib = new ModLibrary(game);
+            string temp = null;
+            try
+            {
+                string folder = src;
+                if (File.Exists(src) && src.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
+                    folder = temp = lib.UnzipToTemp(src);
+                else if (!File.Exists(Path.Combine(src, ModPack.FileName)))
+                    throw new ToolException(src + " is not a mod pack (no " + ModPack.FileName + ")");
+                ModPack p = ModPack.Load(folder);
+                Console.WriteLine($"{(dry ? "Would load" : "Loading")} {p.Name} {p.Version} ({p.Id}) into {w.Root}");
+                int problems = 0;
+
+                // scripts: each script whole or not at all
+                var enc = Encoding.GetEncoding(1252);
+                string full = Path.GetFullPath(Path.Combine(w.Root, "src")) + Path.DirectorySeparatorChar;
+                foreach (var sp in p.Scripts)
+                {
+                    string dest = Path.GetFullPath(Path.Combine(w.Root, "src", sp.File.Replace('/', Path.DirectorySeparatorChar)));
+                    if (!ModPack.SafeRelative(sp.File) || !dest.StartsWith(full, StringComparison.OrdinalIgnoreCase) ||
+                        !sp.File.EndsWith(".hfs", StringComparison.OrdinalIgnoreCase))
+                    {
+                        Console.WriteLine($"  refused {sp.File}: not a script path inside the project");
+                        problems++;
+                        continue;
+                    }
+                    try
+                    {
+                        string text;
+                        if (sp.New)
+                        {
+                            text = "";
+                            foreach (var e in sp.Edits) text = e.Apply(text);
+                            if (File.Exists(dest))
+                            {
+                                if (File.ReadAllText(dest, enc).Replace("\r\n", "\n") == text.Replace("\r\n", "\n"))
+                                {
+                                    Console.WriteLine($"  new script {sp.File}: already the same here");
+                                    continue;
+                                }
+                                Console.WriteLine($"  left out new script {sp.File}: the project has a different script there");
+                                problems++;
+                                continue;
+                            }
+                        }
+                        else
+                        {
+                            if (!File.Exists(dest))
+                                throw new ModPackException("the project has no " + sp.File + " (extract the scripts first)");
+                            text = File.ReadAllText(dest, enc);
+                            foreach (var e in sp.Edits) text = e.Apply(text);
+                        }
+                        Console.WriteLine($"  {(sp.New ? "new script" : "script")} {sp.File}{(sp.New ? "" : $": {sp.Edits.Count} edit(s)")}");
+                        if (!dry)
+                        {
+                            Directory.CreateDirectory(Path.GetDirectoryName(dest));
+                            File.WriteAllText(dest, text, enc);
+                        }
+                    }
+                    catch (ModPackException ex)
+                    {
+                        Console.WriteLine($"  left out {sp.File}: {ex.Message}");
+                        problems++;
+                    }
+                }
+
+                // settings: into settings.json, each checked against the game's XML
+                if (p.Settings.Count > 0)
+                {
+                    string file = Path.Combine(w.Root, SettingsEditsFile);
+                    var all = File.Exists(file) ? MiniJson.Parse(File.ReadAllText(file, Encoding.UTF8)) as Dictionary<string, object> : null;
+                    all ??= new Dictionary<string, object>();
+                    string exe = Path.Combine(game, "Engine", "CoCMainWin32.exe");
+                    foreach (var e in p.Settings)
+                    {
+                        string xml = SettingsXml.Normalize(e.Xml);
+                        try
+                        {
+                            if (SettingsXml.Find(xml) == null) throw new ToolException("unknown settings XML " + xml);
+                            SettingsXml.Set(SettingsXml.ReadFromExe(exe, xml), e.Path, e.Value);
+                        }
+                        catch (Exception ex) when (ex is ToolException || ex is ModPackException || ex is ArgumentException)
+                        {
+                            Console.WriteLine($"  left out setting {xml}: {e.Path} ({ex.Message})");
+                            problems++;
+                            continue;
+                        }
+                        if (!(all.TryGetValue(xml, out object o) && o is Dictionary<string, object> values))
+                            all[xml] = values = new Dictionary<string, object>();
+                        values[e.Path] = e.Value;
+                        Console.WriteLine($"  setting {xml}: {e.Path} = {e.Value}");
+                    }
+                    if (!dry)
+                        File.WriteAllText(file, MiniJson.Write(all), new UTF8Encoding(false));
+                }
+
+                // level changes: the pack's join the project's own lists (the pack wins where both change a thing)
+                bool levels = p.Levels.Count + p.Text.Count + p.Collision.Count + p.Uses.Count + p.Tables.Count > 0;
+                if (levels)
+                {
+                    string owner = GameState.Owner(game);
+                    string mine = Path.GetFullPath(Path.Combine(w.Root, "game-state"));
+                    if (!string.IsNullOrEmpty(owner) && !string.Equals(Path.GetFullPath(owner).TrimEnd('\\', '/'), mine.TrimEnd('\\', '/'), StringComparison.OrdinalIgnoreCase))
+                        throw new ToolException("the game folder holds another project's changes now (" + owner + "): open this project in the Studio first");
+                    var moves = new Dictionary<string, IDictionary<string, double[]>>(StringComparer.OrdinalIgnoreCase);
+                    foreach (var lv in PropMoves.Plain(game)) moves[lv.Key] = new Dictionary<string, double[]>(lv.Value);
+                    foreach (var lv in p.Levels)
+                    {
+                        if (!moves.TryGetValue(lv.Key, out var m)) moves[lv.Key] = m = new Dictionary<string, double[]>();
+                        foreach (var kv in lv.Value) m[kv.Key] = kv.Value;
+                        Console.WriteLine($"  level {lv.Key}: {lv.Value.Count} prop move(s)");
+                    }
+                    var text = new Dictionary<int, string>(GameText.Listed(game));
+                    foreach (var kv in p.Text) text[kv.Key] = kv.Value;
+                    if (p.Text.Count > 0) Console.WriteLine($"  {p.Text.Count} text line(s)");
+                    var collision = new Dictionary<string, CollisionEdit>(StringComparer.OrdinalIgnoreCase);
+                    foreach (string lv in Collision.Edited(game)) collision[lv] = Collision.EditOf(game, lv);
+                    foreach (var kv in p.Collision)
+                    {
+                        if (collision.TryGetValue(kv.Key, out var have))
+                        {
+                            foreach (int r in kv.Value.Removed) if (!have.Removed.Contains(r)) have.Removed.Add(r);
+                            have.Added.AddRange(kv.Value.Added);
+                        }
+                        else collision[kv.Key] = kv.Value;
+                        Console.WriteLine($"  level {kv.Key}: collision, {kv.Value.Removed.Count} triangle(s) removed, {kv.Value.Added.Count} added");
+                    }
+                    var uses = new Dictionary<string, IList<UseAdd>>(StringComparer.OrdinalIgnoreCase);
+                    foreach (var kv in UseAdds.Plain(game)) uses[kv.Key] = new List<UseAdd>(kv.Value);
+                    foreach (var kv in p.Uses)
+                    {
+                        if (!uses.TryGetValue(kv.Key, out var list)) uses[kv.Key] = list = new List<UseAdd>();
+                        foreach (var u in kv.Value)
+                        {
+                            for (int i = list.Count - 1; i >= 0; i--)
+                                if (string.Equals(list[i].Name, u.Name, StringComparison.OrdinalIgnoreCase)) list.RemoveAt(i);
+                            list.Add(u);
+                        }
+                        Console.WriteLine($"  level {kv.Key}: {kv.Value.Count} use point(s)");
+                    }
+                    var tables = Tables.Plain(game).ToDictionary(t => t.Index);
+                    foreach (var t in p.Tables) tables[t.Index] = t;
+                    if (p.Tables.Count > 0) Console.WriteLine($"  {p.Tables.Count} tuning table(s)");
+                    if (!dry)
+                    {
+                        // written as packs are (the same code), into the game's mods folder, then kept as the project's lists
+                        // (its closing count is of every file in the mods folder here, not what changed: left out)
+                        Action<string> log = l => { if (!l.StartsWith("Levels:")) Console.WriteLine(l); };
+                        var builder = new ScriptBuilder(game, lib.CacheDir, log);
+                        builder.BuildLevels(moves, text, new List<TextureReplace>(), collision, uses, tables.Values.ToList(),
+                                            new Dictionary<string, IDictionary<int, double[]>>(), Game.ModsDir(game), log);
+                        PropMoves.SaveList(game, moves);
+                        GameText.SaveList(game, text);
+                        UseAdds.SaveList(game, uses);
+                        Tables.SaveList(game, tables.Values.ToDictionary(t => t.Index, Tables.FromPack));
+                        foreach (var kv in collision) Collision.SaveEdit(game, kv.Key, kv.Value);
+                    }
+                }
+
+                // what a project can't take back this way
+                if (p.Shaders.Count > 0) Console.WriteLine($"  not loaded: {p.Shaders.Count} shader(s) with changed constants (set them again on the Shaders screen)");
+                if (p.Textures.Count > 0) Console.WriteLine($"  not loaded: {p.Textures.Count} replaced picture(s) in packed files (the pictures are in {Path.Combine(folder, "textures")})");
+                foreach (string rel in p.OverrideFiles())
+                    Console.WriteLine($"  not loaded: file {rel} (replace it from the Studio)");
+                Console.WriteLine(problems == 0 ? (dry ? "Nothing written (--dry-run)." : "Loaded.") : $"{(dry ? "Would load" : "Loaded")} with {problems} part(s) left out (see above).");
+                return problems == 0 ? 0 : 1;
+            }
+            finally
+            {
+                if (temp != null && Directory.Exists(temp))
+                    Directory.Delete(temp, true);
             }
         }
 
