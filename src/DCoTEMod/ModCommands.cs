@@ -228,7 +228,14 @@ namespace DCoTEMods
                             if (!File.Exists(dest))
                                 throw new ModPackException("the project has no " + sp.File + " (extract the scripts first)");
                             text = File.ReadAllText(dest, enc);
-                            foreach (var e in sp.Edits) text = e.Apply(text);
+                            string before = text;
+                            foreach (var e in sp.Edits)
+                                if (!AlreadyIn(text, e)) text = e.Apply(text);
+                            if (text == before)
+                            {
+                                Console.WriteLine($"  script {sp.File}: already has these edits");
+                                continue;
+                            }
                         }
                         Console.WriteLine($"  {(sp.New ? "new script" : "script")} {sp.File}{(sp.New ? "" : $": {sp.Edits.Count} edit(s)")}");
                         if (!dry)
@@ -349,6 +356,20 @@ namespace DCoTEMods
             {
                 if (temp != null && Directory.Exists(temp))
                     Directory.Delete(temp, true);
+            }
+        }
+
+        /// <summary>Whether a script already holds an edit (loaded before), so loading a pack again changes nothing.</summary>
+        private static bool AlreadyIn(string source, TextEdit e)
+        {
+            string s = source.Replace("\r\n", "\n"), text = (e.Text ?? "").Replace("\r\n", "\n"), find = (e.Find ?? "").Replace("\r\n", "\n");
+            if (text.Length == 0) return e.Op == "replace" ? find.Length > 0 && !s.Contains(find) : true;
+            switch (e.Op)
+            {
+                case "insert_after": return s.Contains(find + text);
+                case "insert_before": return s.Contains(text + find);
+                case "append": return s.TrimEnd().EndsWith(text.TrimEnd());
+                default: return !s.Contains(find) && s.Contains(text);
             }
         }
 
