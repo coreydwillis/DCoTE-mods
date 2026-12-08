@@ -164,7 +164,7 @@ func _on_list(code: int, out: String) -> void:
 	var data = JSON.parse_string(out.substr(start)) if code == 0 and start >= 0 else null
 	if not data is Array:
 		_status.text = "Could not read the tables: see Output."
-		Global.log_error(out.strip_edges())
+		Global.log_failure(out)
 		_loaded = false
 		return
 	_rows = data
@@ -222,7 +222,7 @@ func _on_get(code: int, out: String) -> void:
 	var start := out.find("{")
 	var data = JSON.parse_string(out.substr(start)) if code == 0 and start >= 0 else null
 	if not data is Dictionary:
-		Global.log_error(out.strip_edges())
+		Global.log_failure(out)
 		return
 	_current = data
 	_title.text = "%d  %s  (%d values, input %s to %s)%s" % [int(data["index"]), _row_name(data), int(data["count"]),
@@ -378,7 +378,7 @@ func _run(args: PackedStringArray, done: String) -> void:
 	var index := int(_current["index"])
 	Global.run(args, func(code: int, out: String) -> void:
 		if code != 0:
-			Global.log_error(out.strip_edges())
+			Global.log_failure(out)
 			return
 		Global.log_message(done + " It is in the mods folder's copy of common.xbd; Export Mod Pack carries it.")
 		_current = {"index": index}

@@ -135,7 +135,7 @@ func _on_list(code: int, out: String) -> void:
 	var data = JSON.parse_string(out.substr(start)) if code == 0 and start >= 0 else null
 	if not data is Array:
 		_status.text = "Could not read the shaders: see Output."
-		Global.log_error(out.strip_edges())
+		Global.log_failure(out)
 		_loaded = false
 		return
 	_rows = data
@@ -343,7 +343,7 @@ func _run(args: PackedStringArray, done: String) -> void:
 	var shader := String(_current["name"])
 	Global.run(args + Global.work_args() + Global.game_args(), func(code: int, out: String) -> void:
 		if code != 0:
-			Global.log_error(out.strip_edges())
+			Global.log_failure(out)
 			return
 		Global.log_message(done + " It is in the mods folder; Export Mod Pack carries it.")
 		_after_change(shader), true)
