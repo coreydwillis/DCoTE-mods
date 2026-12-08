@@ -155,7 +155,7 @@ func _load() -> void:
 		return
 	_loaded = true
 	_status.text = "Reading the tables..."
-	if not Global.run(PackedStringArray(["table", "list", "--all", "--json"]) + Global.game_args(), _on_list, true):
+	if not await Global.run_when_free(PackedStringArray(["table", "list", "--all", "--json"]) + Global.game_args(), _on_list, true):
 		_loaded = false
 
 

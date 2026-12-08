@@ -36,7 +36,7 @@ Everything is checked on the GOG build. For what is known about the game's data 
 | Status | Feature |
 |---|---|
 | ⬜ | The Settings screen's values in the game: **Run** and **Install** write them to `mods\Settings` |
-| ⬜ | `dcotemod tune` and the Difficulty screen: 66 named values, five presets |
+| ⬜ | `dcotemod tune` and the Difficulty screen: 78 named values (allies and the 1915 raid included), five presets |
 | ⬜ | Tuning tables: the 148 curves in `common.xbd`, 21 named; scale, shift or redraw, carried in packs |
 | ⬜ | More or faster enemies in levels that already spawn waves |
 | ✅ | **Add > Character Spawn Here** copying a police officer |

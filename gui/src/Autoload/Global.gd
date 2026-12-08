@@ -830,6 +830,15 @@ func is_busy() -> bool:
 	return runner.busy
 
 
+## Runs dcotemod once the task now running is done: for a screen that reads its list as it opens, which may be while
+## another task runs (run alone refuses then, and the screen would wait on "Reading..." for good). False if it could
+## not start.
+func run_when_free(args: PackedStringArray, on_done := Callable(), quiet := false) -> bool:
+	while runner.busy:
+		await runner.busy_changed
+	return run(args, on_done, quiet)
+
+
 ## Asks dcotemod which scripts changed since extracting, then emits script_status_changed.
 func refresh_script_status() -> void:
 	if not is_extracted():
