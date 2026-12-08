@@ -316,7 +316,7 @@ These run sucklead's DCoTETools programs.
 | Command | What it does |
 |---|---|
 | `dcotemod disasm <file.bin>` | Prints a compiled script's header, values and opcodes |
-| `dcotemod functions [filter]` | Lists the script function table |
+| `dcotemod functions [filter]` | Lists the script function table: sucklead's, plus the functions this project found in the game's exe |
 | `dcotemod functions --signatures` | Prints, as JSON, how the extracted scripts call each function. The script checker uses it |
 | `dcotemod version` | Prints the version |
 

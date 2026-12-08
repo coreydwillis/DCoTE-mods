@@ -51,7 +51,7 @@ them with the zip's SHA256.
 | `src/sucklead/` | Project files that build sucklead's tool chain on .NET 9 |
 | `gui/` | DCoTE Mod Studio (Godot 4.7, GDScript) |
 | `packs/` | The built-in mod packs, written as edits so they hold no game content |
-| `data/` | Project data, such as the sound descriptions for the catalog |
+| `data/` | Project data: the sound descriptions for the catalog, and the script functions sucklead's table lacks (`functiontable-extra.csv`, added to it at build time) |
 | `docs/` | This documentation |
 | `third_party/sucklead/` | sucklead's MIT-licensed repositories, copied unchanged |
 
@@ -122,7 +122,20 @@ Godot_v4.7.2-stable_mono_win64.exe --path gui -- --section=Settings
 | `--tool=C:/path/dcotemod.exe` | Use another `dcotemod.exe` for this run only |
 | `--project=C:/path/folder` | Open a project for this run only |
 | `--project-list=1` | Show the project list over the open project |
-| `--section=Sounds` | Open a screen (Scripts, Sounds, Text, Settings, Difficulty, Logs, Levels, Textures, Models, Characters) |
+| `--section=Sounds` | Open a screen (Home, Scripts, Sounds, Text, Settings, Difficulty, Logs, Levels, Textures, Models, Characters, Lore) |
+| `--game-dir=C:/path/folder` | Use a copy of the game for this run only, never saved |
+| `--keep-game=1` | Open the project without putting its changes into the game |
+| `--shared-dir=C:/path/folder` | Use another folder for the shared extraction, so a test run never replaces the real one |
+| `--texture-scan=C:/path/scan.json` | Use a test texture scan, so a test run keeps the real one |
+| `--no-auto-extract=1` | On the project list, do not start extracting the game's scripts by itself |
+| `--explore=1\|workspace` | Turn Explore mode on, or open the workspace in it |
+| `--filter-all=<words>` | Type the words in every screen's search and tick **Changed Only** (links should clear them) |
+| `--new-project-after=C:/path/folder` | Make a new project in the folder after 35 seconds, then open the level again |
+| `--task=verify` | Start a long task, to check the progress bar |
+| `--record=1` | Open the recorder too |
+| `--music-longest=1` | Show the longest music title in the player, to check it fits |
+| `--logo=picture.png` | With `--dialog=ProjectSettings`, choose the picture as the logo |
+| `--export-pack=1` | With `--dialog=ExportPack`, export after 3 seconds |
 | `--bottom=0` | Start with the bottom panel closed |
 | `--window-size=1500x1000` | Start with a smaller window |
 | `--layout-check=1` | Print how wide each screen needs the window to be |
@@ -143,7 +156,18 @@ Godot_v4.7.2-stable_mono_win64.exe --path gui -- --section=Settings
 | `--sound=05016 [--uses=1]` | Select a sound, and list the scripts that play it |
 | `--sound-speaker="Player (Jack)"`, `--sound-level=01_HOUSE` | Filter the Sounds screen |
 | `--text=77 [--text-edit=words]` | Select a line on the Text screen, and save new words into it |
+| `--link=<n>` | With `--open`: press the n-th link on the bar under the code |
+| `--sound-sort=order` | Sort the Sounds screen by number |
+| `--sound-picker=<level>\|1` | Open **Choose a Sound** for a level (1: any level) |
+| `--picker-filter=<words> [--picker-all=1]` | Type in **Choose a Sound**'s filter, and tick **All Sounds** |
 | `--texture-file=Resources/Xbox/01_HOUSE.pc.xbd` | Open a file on the Textures screen |
+| `--texture-pick=<id>`, `--texture-category=<id>`, `--texture-user=<name>` | Pick a texture, a category, or a user filter on the Textures screen |
+| `--texture-search=<text>` | Type in the Textures screen's search after 8 seconds |
+| `--texture-all=1`, `--texture-details=1`, `--texture-thumb=<size>` | Tick **All Places** or **Details**, or start at a thumbnail size |
+| `--menu-picture=1` | Open the Main Menu Picture on the Textures screen |
+| `--model-character=<name>` | Show one character's models on the Models screen |
+| `--model-shots=C:/path/folder` | Save a picture of each item in `common` |
+| `--character-filter=<text>` | Type in the Characters screen's filter |
 | `--model=01_HOUSE:5` | Open an object on the Models screen (`common:1` is the weapons) |
 | `--character=Policeman [--char-tab=4]` | Open a character on one of its tabs (0 Textures to 4 Spawns) |
 | `--logs=on\|windows\|copy` | Turn the game's log on, print Windows' reports, or print the crash report |
@@ -156,7 +180,14 @@ Godot_v4.7.2-stable_mono_win64.exe --path gui -- --section=Settings
 | `--level=01_house [--room=MORGUE]` | Open a level, and select the first room whose name contains the text |
 | `--prop=3.1231`, `--props=R31.0,R31.1` | Select a prop, item, room part or copy, or several |
 | `--textures=0`, `--lighting=1`, `--lightmaps=1`, `--objects=0`, `--wireframe=1`, `--markers=0`, `--collision=1` | Set the View options |
+| `--marker-move=X,Y,Z` | Move the selected marker by metres |
 | `--marker-back=1` | After a marker test move, put the marker back and print its state |
+| `--prop-move=X,Y,Z,TURN,SCALE` | With `--prop`: move, turn and scale the picked prop |
+| `--prop-drag=x\|ring\|scale` | With `--prop`: drag a handle with the mouse |
+| `--piece=first\|<id> [--piece-move=X,Y,Z,TURN] [--piece-remove=1] [--piece-back=1]` | Pick a loose collision piece, then move, remove or restore it |
+| `--view-axis=top\|front\|right\|ortho` | Switch to an axis view or the orthographic view |
+| `--keep=1` | With `--test-add=shape`: keep the added shape instead of removing it at the end |
+| `--then-group=<text>` | With `--then`: act on the added group whose main script contains the text |
 | `--bookmark-test=1` | Keep a camera bookmark, look elsewhere, return and print whether the view matches |
 | `--menu-button=Add` | Open a toolbar menu and save its picture (`long-list`: a 300-item dropdown) |
 | `--test-add=dup\|spawn\|sound:<rel>\|player\|look\|path\|stored\|glance` | Run an Add menu item and confirm it |
@@ -178,6 +209,16 @@ Godot_v4.7.2-stable_mono_win64.exe --path gui -- --section=Settings
 | `--refs-test=1\|undo` | Remove the selected prop, turning off the script lines that name it, then optionally undo |
 | `--map-strip=1`, `--map-test=1`, `--map-drag=DX,DY` | Test the map's controls, presets and resizing |
 | `--narrow-toolbar=1` | Show the toolbar as on a small screen |
+
+**Lore**
+
+| Switch | Effect |
+|---|---|
+| `--lore-follow=<link>` | With `--lore`: follow one of the page's links once the screens are up |
+| `--lore-plain=1`, `--lore-edition=1` | Turn **Newspaper** off, or turn **Full Edition** on |
+| `--lore-scroll=<0 to 1>` | Scroll down the page or the paper, 1 being the end |
+| `--lore-dump=out.txt` | Save the page's BBCode |
+| `--lore-pose=<name>`, `--lore-turn=<radians>`, `--lore-statue=<n>` | Show the portrait in another pose, held at one turn, or another statue |
 
 **Script editor**
 
