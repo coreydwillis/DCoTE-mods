@@ -612,11 +612,15 @@ namespace DCoTEMods.Packs
             if (string.IsNullOrWhiteSpace(rel) || rel.IndexOf(':') >= 0 || rel.IndexOf('\0') >= 0) return false;
             string r = rel.Replace('/', '\\');
             if (r.StartsWith("\\") || System.IO.Path.IsPathRooted(r)) return false;
-            return !r.Split('\\').Any(part => part == ".." || part.Trim().Trim('.').Length == 0 && part.Length > 0);
+            // a part ending in "." or " " is refused too: Windows drops those when it opens the path, so "Engine \x" or
+            // "x.exe." would get past the checks below and land as Engine\x or x.exe
+            return !r.Split('\\').Any(part => part == ".." || part.Trim().Trim('.').Length == 0 && part.Length > 0 ||
+                                              part.EndsWith(".") || part.EndsWith(" "));
         }
 
         static readonly string[] CodeExtensions = { ".exe", ".dll", ".asi", ".com", ".scr", ".cmd", ".ps1", ".psm1", ".vbs", ".vbe",
-            ".js", ".jse", ".wsf", ".wsh", ".msi", ".msp", ".sys", ".drv", ".ocx", ".cpl", ".lnk", ".url", ".reg", ".hta", ".jar", ".pif" };
+            ".js", ".jse", ".wsf", ".wsh", ".msi", ".msp", ".sys", ".drv", ".ocx", ".cpl", ".lnk", ".url", ".reg", ".hta", ".jar", ".pif",
+            ".psd1", ".ps1xml", ".inf", ".chm", ".msc", ".scf", ".ax", ".xll", ".application", ".appref-ms", ".settingcontent-ms" };
 
         /// <summary>Whether a file in a pack's files\ may go in the mods folder: game data only. Programs, and anything
         /// in Engine\ (where the game and the hook that reads the mods folder live), would run when the game starts.</summary>
