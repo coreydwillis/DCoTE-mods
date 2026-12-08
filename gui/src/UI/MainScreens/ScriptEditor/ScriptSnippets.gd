@@ -165,6 +165,8 @@ const EVENTS := [
 	["-"],
 	["Hurt the Player", "Damages the player: the body part (any, head, torso, arms, legs), the kind (impact, ballistic, heat) and how much",
 		["\"any\", \"impact\", 15F"], {}, ["D_PlayerApplyDamage(\"any\", \"impact\", 15F);"]],
+	["Heal the Player", "Sets the player's health, 0 to 100 (100 is full). Injuries such as broken bones stay: they need items",
+		["100F"], {}, ["D_PlayerHealthSet(100F);"]],
 	["Kill the Player", "Ends the game with the death screen: impact, ballistic, heat or choking", ["impact"], {},
 		["D_PlayerKill(\"impact\");"]],
 	["Turn Player Damage Off or On", "0 makes the player take no damage, 1 turns it back on", ["0"], {}, ["D_EnablePlayerDamage(0);"]],

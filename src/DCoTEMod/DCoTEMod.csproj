@@ -49,9 +49,27 @@
   </ItemGroup>
 
   <ItemGroup>
-    <None Include="$(SuckleadTools)/SucCompiler/functiontable.csv" Link="functiontable.csv" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <None Include="$(SuckleadTools)/SucDecompiler/FixTable.csv" Link="fixtable.csv" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <!-- the project's own sound descriptions (docs/sound-catalog) -->
     <None Include="../../data/sound-descriptions.json" Link="sound-descriptions.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
+
+  <!-- functiontable.csv: sucklead's table (kept unchanged) plus the functions this project found in the game's exe
+       (data/functiontable-extra.csv; lines starting with # are left out), copied next to dcotemod.exe -->
+  <Target Name="MergeFunctionTable" BeforeTargets="AssignTargetPaths">
+    <ReadLinesFromFile File="$(SuckleadTools)/SucCompiler/functiontable.csv">
+      <Output TaskParameter="Lines" ItemName="_FtBase" />
+    </ReadLinesFromFile>
+    <ReadLinesFromFile File="../../data/functiontable-extra.csv">
+      <Output TaskParameter="Lines" ItemName="_FtExtraAll" />
+    </ReadLinesFromFile>
+    <ItemGroup>
+      <_FtExtra Include="@(_FtExtraAll)" Condition="!$([System.String]::Copy('%(Identity)').StartsWith('#'))" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(IntermediateOutputPath)functiontable.csv" Lines="@(_FtBase);@(_FtExtra)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <None Include="$(IntermediateOutputPath)functiontable.csv" Link="functiontable.csv" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+      <FileWrites Include="$(IntermediateOutputPath)functiontable.csv" />
+    </ItemGroup>
+  </Target>
 </Project>

@@ -160,6 +160,20 @@ Some characters name a colour id that a level object also uses:
 `dcotemod` takes the texture before the normal map only when that texture is another character's colour. Before this
 rule the Deep Ones in the Lore portraits wore a normal map: an olive picture of red and green bumps.
 
+## Functions missing from the table
+
+sucklead's `functiontable.csv` maps script function names to the ids the game's exe dispatches on. A few ids have no
+name. The exe keeps each function's name in its error messages (`CoCGSVMFunctions::VM_FUNCTION_...`), and its dispatch
+switch keeps the handlers in id order, so a handler between two known ids gives the missing name.
+
+| Id | Name | What it does |
+|---|---|---|
+| 570 | `D_PlayerHealthSet(Float percent)` | Sets the player's health. It takes the scale `D_PlayerHealthGet` returns (0 to 100) and stores it with no limit, so keep it in that range. It sets the health value only: broken bones and bleeding stay |
+
+The ids 565 to 567 and 572 are still unnamed. `dcotemod` adds its finds to the table from `data/functiontable-extra.csv`,
+so sucklead's copy stays unchanged. The developer debug scripts (`RestoreHealth.hfs` and the others) were compiled
+against an older function table, so their calls decompile to the wrong names.
+
 ## The developer debug menu
 
 `settings.xml` has `Application/AllowDebugMenu` (0 in the shipped game), and the exe loads `DebugScripts.xml`: 85 debug
