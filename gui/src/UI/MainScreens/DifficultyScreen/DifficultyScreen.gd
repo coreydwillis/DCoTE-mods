@@ -102,7 +102,7 @@ func _on_list(code: int, out: String) -> void:
 	var data = JSON.parse_string(out.substr(start)) if code == 0 and start >= 0 else null
 	if not data is Dictionary:
 		status_label.text = "Could not read the values: see Output."
-		Global.log_error(out.strip_edges())
+		Global.log_failure(out)
 		_loaded = false
 		return
 	_rows = data.get("tunables", [])
@@ -246,7 +246,7 @@ func _run_tune(args: PackedStringArray, done_text: String) -> void:
 	var full := PackedStringArray(["tune"]) + args + Global.work_args() + Global.game_args()
 	Global.run(full, func(code: int, out: String) -> void:
 		if code != 0:
-			Global.log_error(out.strip_edges())
+			Global.log_failure(out)
 		else:
 			Global.log_message(done_text + " Build and Install, or Export Mod Pack, to use it.")
 		Global.refresh_script_status()

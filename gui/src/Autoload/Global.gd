@@ -832,11 +832,33 @@ func is_busy() -> bool:
 
 ## Runs dcotemod once the task now running is done: for a screen that reads its list as it opens, which may be while
 ## another task runs (run alone refuses then, and the screen would wait on "Reading..." for good). False if it could
-## not start.
+## not start. The same command asked for again while it waits or runs is not run twice: a screen asked to reload
+## several times as the Studio starts (the game and work folders are set one after the other) reads once.
 func run_when_free(args: PackedStringArray, on_done := Callable(), quiet := false) -> bool:
+	var key := "\n".join(args)
+	if _waiting_runs.has(key):
+		return true
+	_waiting_runs[key] = true
 	while runner.busy:
 		await runner.busy_changed
-	return run(args, on_done, quiet)
+	var ok := run(args, on_done, quiet)
+	while ok and runner.busy:
+		await runner.busy_changed
+	_waiting_runs.erase(key)
+	return ok
+
+
+var _waiting_runs := {}   # the commands run_when_free has waiting or running
+
+
+## For a quiet run that failed: logs its output unless the Output panel already shows why. dcotemod writes its
+## errors ("ERROR: ...") to stderr, which shows even in a quiet run.
+func log_failure(out: String) -> void:
+	for l in out.split("\n", false):
+		if l.strip_edges().begins_with("ERROR"):
+			return
+	if out.strip_edges() != "":
+		log_error(out.strip_edges())
 
 
 ## Asks dcotemod which scripts changed since extracting, then emits script_status_changed.
