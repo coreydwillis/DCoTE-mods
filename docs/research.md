@@ -34,6 +34,7 @@ The rooms, walls and floors are in `Backgrounds\<LEVEL>\NifExport.naf` and `.pc.
 | AI navigation | Unknown | Find the nav mesh the exe uses |
 | Resource lists (`RESL`, `RESC`) | Partly: typed sections after a header of counts | Decode the header's counts |
 | Editing walls and floors | Not realistic in place | Would need a level compiler |
+| Patching save files | Statuses and moved props: likely, in place. New characters: no | Change one script status in a copy of a save and load it |
 | New areas | Very hard | Geometry, navigation and packed data together |
 
 ## Animations
@@ -172,6 +173,77 @@ in. Until then, copy a similar prop with **Add > Object from This Level Here**.
 Level collision is `PHYS` (see [Collision](formats/levels-and-objects.md#collision-phys)). Characters have 24-byte
 records per bone in `CHAR` (a node id and five floats) that look like hit capsules or ragdoll sizes. Enlarging one and
 checking whether shots hit more easily would confirm it.
+
+## Save files
+
+A save is `Documents\Bethesda\Call of Cthulhu\<save name>\Progress.Data`, about 1.2 to 1.3 MB. It is one stream
+of the game's own serialisation: values are written one after another, most items start with a `*` byte as a check
+mark, and nothing says how long a part is. So a part can only be read once its layout is known. Saves hold script
+paths, not script code. `dcotemod save info <file>` reads what is listed below as known; it never writes.
+
+These notes come from 13 saves of three levels (Prologue, Attack of the Fishmen, The Air-Filled Tunnels), including
+saves made seconds apart, read on copies.
+
+### Layout
+
+| Part | What it holds | Status |
+|---|---|---|
+| Header | u32 file size (must match the file), u32 `0x87654321`, u32 1, then a few u32: one changes between saves (0x10), one is a level number (0x18) | Read |
+| Start (about 50 KB) | Many 4x4 matrices, then a list of 80-byte slots that name use scripts (mostly empty) | Not read |
+| Level objects (about 1 MB) | One record per prop node: node id, mesh id, then its local and world position. Most positions that `model places` lists were found here | Found, not read |
+| Game clock | Floats that grow with play time | Found |
+| Running scripts | Each script that is running: a short name (such as `police6_die.hfs`) and its values, each a type byte (1 float, 2 int, 3 text) and the value | Found, not read |
+| Model table | 50 slots of 40 bytes: a 32-byte name, the type and variant from `CreateModel` | Read |
+| Characters | One record per character from `AddCharacter` (see below) | Read in part |
+| Globals | Global floats, then ints, then points (`MakePoint`), each a length, name and value; then arrays and text | Floats, ints and points read |
+| Script list | Script paths in lower case, some with the name they were launched under | Found |
+| Sound | The sounds playing: sample rate, volume, position | Found |
+
+Two saves made four seconds apart at one save point differ only in the game clock, one header value and the sound
+part. Everything else is the same, so nothing in the stream is a time stamp or a checksum of the whole file.
+
+### Characters
+
+A character record starts with `**`, a byte 1, u32 64 and a 64-byte name. Then come:
+
+1. **A fixed block** of about 130 bytes of floats and flags. Some fit known values (a vision range of 5000, health
+   values such as 90 and 120 for hybrids), but which field is which is not checked yet.
+2. **A text buffer** of 128 bytes with the path of the script the character is running, often empty.
+3. **Three tables**, each `*`, u32 `0x37` and a count, then entries of `*`, a name (u32 length and text), a u32
+   type, the value and 4 more bytes:
+   - **Built-in statuses** (about 40: `Health`, `Friendly`, `TurnOnPlayer`, `Hittable`, `VisionRange` and the rest).
+     Almost all are type 4, "not set": the live values are in the fixed block. `Name` and `ResourceID` have values.
+   - **Event responses**: the event name, the script path (type 3) and a float priority in the last 4 bytes.
+   - **Script statuses**: what the character's scripts made with `SetStatus`, such as `PreferredWeapon` (text),
+     `fInitialHealth` (float) or `nVoiceVariation` (int).
+
+Types are 1 float, 2 int, 3 text (u32 length and the bytes) and 4 not set (no value). Records are 3 to 7 KB. A
+character that is gone (dead and cleared, or not added yet) has no record: a Tunnels save holds only the player.
+
+### Verdict
+
+- **Changing a saved character's statuses: likely, for script statuses and event responses.** They are named and
+  typed, and a number can be changed in place without moving anything. A text value, such as `PreferredWeapon`, changes
+  the file's length, so the header's size must change with it. Not yet checked in the game. Built-in statuses such as
+  `Health` need the fixed block mapped first: change one value in the game, save, and compare.
+- **Moving props in a save: likely.** Each prop node's record holds its position, the same size whatever the value.
+  Writing the project's moves into those records would match a new game. Not built or checked.
+- **Adding a character to a save: not realistic.** The record holds the game's live state for that character, and
+  the engine keeps more of it elsewhere (its model slot, AI, physics and the scene). The stream has no table of
+  contents, so inserting a record means knowing every part that refers to it. A wrong guess crashes the load.
+- **Running scripts.** A save names the scripts that are running and keeps their values. When it loads, the game
+  reads those scripts from the bundles again, so an edited script that was already running probably resumes at the
+  wrong place. Scripts that had not started yet run the mod's version.
+
+### What to build instead
+
+To test a new character in a saved game, spawn it from a script that runs after the load: one called by a trigger,
+use point or event the player has not reached yet, guarded by a global so it runs once. The level-start autosave is
+another lead: one made as a level begins still has the level's setup scripts running and holds only the player, so
+loading it may run the project's setup scripts. Check both in the game.
+
+**Next:** in a copy of a save, change one script status (such as a character's `PreferredWeapon`) and one event
+response's script path, fix the header size, and load it. Then map the fixed block with a saved `SetStatus` change.
 
 ## How the game loads modded files
 
