@@ -167,6 +167,7 @@ Godot_v4.7.2-stable_mono_win64.exe --path gui -- --section=Settings
 | `--add-pick=<row>` | With `--add-filter`: click that row of the character list |
 | `--add-hunt=1` | With `--add-filter`: tick **Hunts the Player** and **Can't Be Hurt** |
 | `--add-like=<row>` | With `--add-filter`: choose that **Behaves like** row, 0 for nobody |
+| `--drop=1\|list` | With `--prop`: **Drop Selected to the Floor** on the picked prop and print its move before and after; `list` prints furniture-sized ids instead |
 | `--floor-at=x,y,z;x,y,z` | With `--prop`: print the floor under each point, in centimetres |
 | `--add-weapon=<name>` | With `--add-filter`: choose that weapon, such as `shotgundouble` |
 | `--add-wait=<s>` | With `--test-add`: how long the dialog stays open before OK (default 4) |
