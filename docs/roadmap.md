@@ -135,6 +135,7 @@ Everything is checked on the GOG build. For what is known about the game's data 
 | 🛠 | Save files that start in any level with the project's changes, for testing: `dcotemod save info` reads a save's characters; statuses and moved props can likely be written into a save, new characters cannot ([notes](research.md#save-files)) |
 | 🛠 | New files (text, sounds) offered by smart fill and the Levels pickers |
 | 🛠 | An Explorer edition: only Explore mode, no audio conversion |
+| 🛠 | Shared code and builds with the launcher kept in step: today `ModPacks.cs` and `MiniJson.cs` are copied by hand into the launcher, the launcher bundles `dcotemod` from a local build, and the Studio bundles the game hook from a local launcher build. Copies can fall behind (launcher 0.3.11 missed three mod pack security fixes). Options: one shared source (a package or a submodule), a CI check that fails when the copies differ, and builds that take each other's published release instead of a local folder |
 | ❓ | The developer debug menu: `AllowDebugMenu` turns it on and 85 debug scripts are listed; which key opens it is not known yet ([notes](research.md#the-developer-debug-menu)) |
 
 ## Platforms
