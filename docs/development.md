@@ -22,6 +22,7 @@ Then run, from the repository root:
 |---|---|
 | `dist\dcotemod.exe` | The command-line tool, a single file that runs without .NET installed |
 | `dist\DCoTEModStudio.exe` | The Studio |
+| `dist\DCoTEModStudio_Setup.exe` | Windows setup for Studio, its CLI and bundled files. Produced by a self-contained Windows GUI build |
 | `dist\CREDITS.md`, license files | The notices that must ship with the tools, including `LICENSE-Godot.txt` |
 
 Without `-Godot`, the script looks for Godot in the usual places. `-NoGui` builds only the command-line tool. Use
@@ -37,16 +38,21 @@ Releases are built on Windows with `build.ps1` and are Windows only for now. Nam
 | Part | Pattern |
 |---|---|
 | Title | `DCoTE Mod Studio <version> for Windows` |
-| Zip | `DCoTEModStudio-<version>-windows-x64.zip`, holding the `dist` folder |
+| Installer | `DCoTEModStudio_Setup.exe` and its `.sha256` file |
+| Optional portable ZIP | `DCoTEModStudio-<version>-windows-x64.zip`, with the Studio and CLI files from `dist` |
 
-Start the notes with a **Windows only** line that links to [Platforms](roadmap.md#platforms) on the roadmap, and end
-them with the zip's SHA256.
+Attach the setup and checksum to the GitHub release. For a portable ZIP, exclude the setup executable and its checksum.
+Start the notes with a **Windows only** line that links to [Platforms](roadmap.md#platforms) on the roadmap.
+
+Run `./tests/windows-setup.ps1 -Build .\dist` on Windows to exercise install, update, rollback, portable
+migration, and uninstall in a temporary folder.
 
 ## Repository layout
 
 | Path | Contents |
 |---|---|
 | `src/DCoTEMod/` | The `dcotemod` command-line tool (C#, .NET 9) |
+| `src/setup/` | Per-user Windows setup and installer packaging |
 | `src/shared/` | Mod pack code shared with the Complete Launcher (`ModPacks.cs`, kept to C# 7.3) |
 | `src/sucklead/` | Project files that build sucklead's tool chain on .NET 9 |
 | `gui/` | DCoTE Mod Studio (Godot 4.7, GDScript) |
@@ -58,6 +64,10 @@ them with the zip's SHA256.
 > [!NOTE]
 > `src/shared/ModPacks.cs` is also compiled into the launcher, which builds with C# 7.3 on .NET Framework. After
 > changing it, copy it to the launcher's `src/common/ModPacks.cs` and build the launcher.
+
+When a launcher change affects the game at runtime, build the launcher first and pass its checkout to Studio's
+`build.ps1 -Hook`. Studio packages that same `CoCHD.asi` and the required notices. Controller, graphics and
+diagnostics options belong to the launcher's settings file and do not need to be stored in a Studio project.
 
 ## Mod Studio
 

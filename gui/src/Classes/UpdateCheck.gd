@@ -1,6 +1,6 @@
 ## Help > Check for Updates, and once a day at startup while Editor Settings > General > Check for Updates is on:
 ## asks GitHub for the latest DCoTE Mod Studio release and says when a newer one is out, with a button to its page.
-## Nothing is downloaded or installed by itself; only the release's version number and page are read.
+## On Windows, the release page provides setup for both new installs and updates.
 extends Node
 
 const API := "https://api.github.com/repos/coreydwillis/DCoTE-mods/releases/latest"
@@ -27,22 +27,25 @@ func _ready() -> void:
 
 ## manual: from the Help menu, so "up to date" and failures are said too.
 func check(manual: bool) -> void:
-	_manual = manual
 	if _http.get_http_client_status() != HTTPClient.STATUS_DISCONNECTED:
+		_manual = _manual or manual
 		return
+	_manual = manual
 	if _http.request(API, PackedStringArray(["User-Agent: DCoTE-Mod-Studio", "Accept: application/vnd.github+json"])) != OK and manual:
 		Global.log_error("Could not check for updates: no connection to GitHub.")
 
 
 func _on_done(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
-	Global.set_kept("updates", "last", Time.get_unix_time_from_system())
 	if result != HTTPRequest.RESULT_SUCCESS or code != 200:
 		if _manual:
 			Global.log_error("Could not check for updates (GitHub answered %d)." % code if code > 0 else "Could not check for updates: no connection to GitHub.")
 		return
 	var data = JSON.parse_string(body.get_string_from_utf8())
-	if not data is Dictionary:
+	if not data is Dictionary or String(data.get("tag_name", "")) == "":
+		if _manual:
+			Global.log_error("Could not check for updates: GitHub did not return a release version.")
 		return
+	Global.set_kept("updates", "last", Time.get_unix_time_from_system())
 	var latest := String(data.get("tag_name", "")).trim_prefix("v")
 	var mine := String(ProjectSettings.get_setting("application/config/version"))
 	# opened in the browser when asked: only the project's own pages on GitHub, whatever the answer says
@@ -54,12 +57,22 @@ func _on_done(result: int, code: int, _headers: PackedStringArray, body: PackedB
 		# say it once per version unless asked
 		if _manual or String(Global.get_kept("updates", "told", "")) != latest:
 			Global.set_kept("updates", "told", latest)
-			Global.confirm.call("DCoTE Mod Studio %s is out. You have %s.\n\nDownload it from its release page, then unzip it over this one (your projects and settings stay)." % [latest, mine],
-				"Open the Release Page", func() -> void: OS.shell_open(url))
+			var message := "DCoTE Mod Studio %s is out. You have %s.\n\n" % [latest, mine]
+			message += install_instructions(data.get("assets", []))
+			Global.confirm.call(message, "Open the Release Page", func() -> void: OS.shell_open(url))
 	elif _manual:
 		Global.alert("You have the latest DCoTE Mod Studio (%s)." % mine, "Up to Date")
 	if Global.cmd_arg("update-check") != "":
 		print("update check: latest %s, mine %s, newer %s" % [latest, mine, is_newer(latest, mine)])
+
+
+## Older releases and non-Windows builds can still offer other packages.
+static func install_instructions(assets: Variant) -> String:
+	if OS.get_name() == "Windows" and assets is Array:
+		for asset in assets:
+			if asset is Dictionary and asset.get("name") == "DCoTEModStudio_Setup.exe":
+				return "Close Studio, download DCoTEModStudio_Setup.exe from the release page, and choose Update. If you use a portable copy, select its folder in setup."
+	return "Open the release page for installation instructions. Your projects and settings are kept separately."
 
 
 ## Whether version a ("0.4.3") is later than b, part by part.

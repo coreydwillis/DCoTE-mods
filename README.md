@@ -50,14 +50,9 @@ It comes as two programs. **The Studio** (`DCoTEModStudio.exe`) is a Windows app
 **Before you begin**, install the game and the [Complete Launcher](https://github.com/coreydwillis/DCotE-Launcher). The
 patch's setup also installs `dcotemod.exe` for the launcher.
 
-1. Download the latest [release](https://github.com/coreydwillis/DCoTE-mods/releases) for Windows, or build the tools (see
-   [Development](docs/development.md#build-from-source)):
-
-   ```powershell
-   .\build.ps1 -Godot "C:\path\to\Godot_v4.7.2-stable_mono_win64.exe"
-   ```
-
-2. Start `dist\DCoTEModStudio.exe` and select **File > New Project**.
+1. Download and run `DCoTEModStudio_Setup.exe` from the latest [Windows release](https://github.com/coreydwillis/DCoTE-mods/releases).
+   If that release only offers a ZIP, extract it and run `DCoTEModStudio.exe`. To build from source, see [Development](docs/development.md#build-from-source).
+2. Open DCoTE Mod Studio and select **File > New Project**.
 3. Wait a few seconds while the project copies the game's scripts. The first start also extracts them once (a minute or two).
 4. Make a change, then select **Run** (F5) and start a new game.
 5. Select **Project > Export Mod Pack** to share it.

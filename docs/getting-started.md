@@ -10,19 +10,28 @@ use it on its own. Both work on the copy of the game you own.
 
 You need:
 
-- Windows 10 or 11.
+- Windows 10 or 11 (64-bit). See [Platforms](roadmap.md#platforms) for macOS and Linux.
 - Call of Cthulhu: Dark Corners of the Earth for PC (GOG, Steam or retail).
 - The [DCoTE Complete Launcher](https://github.com/coreydwillis/DCotE-Launcher), installed into the game. Most
   changes reach the game through the `mods` folder, which the patch makes the game read. See
   [How mods reach the game](#how-mods-reach-the-game).
-- Windows 10 or 11 (64-bit). macOS and Linux versions are planned: see the [Roadmap](roadmap.md#platforms).
-- `DCoTEModStudio.exe` and `dcotemod.exe` in the same folder, from the latest
-  [release](https://github.com/coreydwillis/DCoTE-mods/releases) for Windows. To build them from source, see
-  [Development](development.md#build-from-source).
+- DCoTE Mod Studio, installed with `DCoTEModStudio_Setup.exe` from the latest
+  [Windows release](https://github.com/coreydwillis/DCoTE-mods/releases). Setup installs Studio and its command-line tool together.
+  If your release only offers a ZIP, extract it first. To build from source, see [Development](development.md#build-from-source).
 
 > [!NOTE]
 > If the game is under `Program Files`, Windows may refuse writes to its folder. Start the Studio (or your terminal)
 > as administrator for installing scripts, replacing sounds and exporting mod packs.
+
+## Update or uninstall Studio
+
+Select **Help > Check for Updates** to find new releases. Close Studio, run the new
+`DCoTEModStudio_Setup.exe`, and select **Update**. Setup finds the registered installation.
+To update a copy you previously extracted from a ZIP, browse to its folder on your first run of setup.
+
+Setup installs for your Windows account and can add Start menu and desktop shortcuts. To remove Studio,
+choose **Uninstall** in setup or use **Settings > Apps > Installed apps**. Your projects and Studio settings
+are kept on update and uninstall.
 
 ## Make your first mod in the Studio
 
