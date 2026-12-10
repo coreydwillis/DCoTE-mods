@@ -14,7 +14,7 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <AssemblyName>dcotemod</AssemblyName>
     <RootNamespace>DCoTEMods</RootNamespace>
-    <Version>0.6.2</Version>
+    <Version>0.6.3</Version>
     <Product>DCoTE-mods</Product>
     <!-- Task Manager shows this as the process description -->
     <AssemblyTitle>dcotemod (DCoTE Mod Studio tool)</AssemblyTitle>
@@ -22,6 +22,12 @@
     <!-- warnings that come from the third-party sources, which are kept unchanged -->
     <NoWarn>$(NoWarn);CS0168;CS0219;CS0162;CS0414;CS0649;CS0169;CS8981;CA2200;SYSLIB0001;RS1034;CS8073</NoWarn>
     <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(WorldExplorer)' == 'true'">
+    <AssemblyName>dcoteexplore</AssemblyName>
+    <AssemblyTitle>dcoteexplore (DCoTE World Explorer reader)</AssemblyTitle>
+    <DefineConstants>$(DefineConstants);WORLD_EXPLORER</DefineConstants>
   </PropertyGroup>
 
   <PropertyGroup>

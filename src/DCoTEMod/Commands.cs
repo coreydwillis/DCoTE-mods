@@ -124,7 +124,8 @@ namespace DCoTEMods
             int failed = File.Exists(w.FailureFile) ? File.ReadAllLines(w.FailureFile).Count(l => l.Trim().Length > 0) : 0;
             Console.WriteLine($"Done in {sw.Elapsed.TotalSeconds:0}s: {w.SourceFiles().Count()} scripts in {w.Src}" +
                               (failed > 0 ? $" ({failed} did not decompile; their compiled .bin is used unchanged)" : ""));
-            Console.WriteLine("Edit the .hfs files under src, then run: dcotemod build");
+            Console.WriteLine(WorldExplorer.Enabled ? "World Explorer's script cache is ready." :
+                "Edit the .hfs files under src, then run: dcotemod build");
             return 0;
         }
 
@@ -135,7 +136,8 @@ namespace DCoTEMods
             made = false;
             if (!rebuild && File.Exists(Path.Combine(shared, ".dcotemod", "complete")))
                 return shared;
-            Console.WriteLine($"Extracting the game's scripts once into the shared folder {shared}; every project copies them from there.");
+            Console.WriteLine(WorldExplorer.Enabled ? $"Indexing the game's scripts in {shared}." :
+                $"Extracting the game's scripts once into the shared folder {shared}; every project copies them from there.");
             string temp = shared + ".tmp-" + Guid.NewGuid().ToString("N").Substring(0, 8);
             int code = ExtractInto(new Workspace(temp), scripts);
             if (code != 0) { DeleteTree(temp); throw new ToolException("The shared extraction failed."); }
@@ -244,7 +246,8 @@ namespace DCoTEMods
             Console.WriteLine($"Done in {sw.Elapsed.TotalSeconds:0}s: {w.SourceFiles().Count()} scripts decompiled to {w.Src}");
             if (failures.Count > 0)
                 Console.WriteLine($"{failures.Count} did not decompile (listed in {w.FailureFile}); their compiled .bin is used unchanged.");
-            Console.WriteLine("Edit the .hfs files under src, then run: dcotemod build");
+            if (!WorldExplorer.Enabled)
+                Console.WriteLine("Edit the .hfs files under src, then run: dcotemod build");
             return 0;
         }
 

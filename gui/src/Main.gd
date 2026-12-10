@@ -36,15 +36,11 @@ func _ready() -> void:
 	Global.confirm = _confirm
 	Global.leave_project = _leave_project
 	add_child(preload("res://src/Classes/UpdateCheck.gd").new())   # Help > Check for Updates, and once a day
-	var dialog := preload("res://src/UI/ProjectManager/NewProjectDialog.gd").new()
-	dialog.name = "NewProjectDialog"
-	%Dialogs.add_child(dialog)
-	var projects := preload("res://src/UI/ProjectManager/ProjectManager.gd").new()
-	projects.name = "ProjectManager"
-	add_child(projects)   # the last child: drawn over the editor while no project is open
+	if not Global.world_explorer:
+		_create_project_manager()
 	Global.project_changed.connect(_update_title)
 	Global.project_changed.connect(func() -> void:
-		if Global.has_project and Global.cmd_arg("section") == "":
+		if not Global.world_explorer and Global.has_project and Global.cmd_arg("section") == "":
 			# this project's last screen (Editor Settings > Reopen the Last Screen); a new project opens on Home
 			var last := String(Global.get_kept("last_screen", Global.work_dir().md5_text(), "")) if Global.get_flag("restore_screen", true) else ""
 			if last == "":
@@ -75,12 +71,15 @@ func _ready() -> void:
 			show_main_screen.call_deferred(Global.current_screen))
 	Global.main_screen_requested.connect(show_main_screen)
 	Global.explore_changed.connect(func(_on: bool) -> void:
-		if Global.current_screen != "":
+		if not Global.world_explorer and Global.current_screen != "":
 			show_main_screen.call_deferred(Global.current_screen))
 	bottom_panel.collapsed_changed.connect(_on_bottom_collapsed)
 	Global.settings_changed.connect(func(k: String) -> void: if k in Global.FOLDER_KEYS: _update_title())
-	show_main_screen(Global.cmd_arg("section", "Home"))
 	_update_title()
+	if Global.world_explorer:
+		_open_world_explorer()
+		return
+	show_main_screen(Global.cmd_arg("section", "Home"))
 	Global.log_message("DCoTE Mod Studio %s, Godot %s, interface scale %d%% (screen %d dpi)" % [
 		ProjectSettings.get_setting("application/config/version"), Engine.get_version_info()["string"],
 		roundi(Global.ui_scale() * 100), DisplayServer.screen_get_dpi()])
@@ -112,6 +111,56 @@ func _ready() -> void:
 	_cmdline_actions()
 
 
+func _create_project_manager() -> void:
+	var dialog := preload("res://src/UI/ProjectManager/NewProjectDialog.gd").new()
+	dialog.name = "NewProjectDialog"
+	%Dialogs.add_child(dialog)
+	var projects := preload("res://src/UI/ProjectManager/ProjectManager.gd").new()
+	projects.name = "ProjectManager"
+	add_child(projects)
+
+
+func _open_world_explorer() -> void:
+	show_main_screen("Home")
+	Global.explorer_game_folder_requested.connect(_choose_explorer_game)
+	Global.settings_changed.connect(func(key: String) -> void:
+		if key == "game" and Global.is_game_valid():
+			_explore_selected_game())
+	get_tree().create_timer(1.0).timeout.connect(func() -> void: Global.load_sound_info())
+	if Global.is_game_valid():
+		_explore_selected_game.call_deferred()
+	else:
+		Workflow.detect_game.call_deferred()
+
+
+func _explore_selected_game() -> void:
+	Global.open_explore()
+	show_main_screen(Global.cmd_arg("section", "Levels"))
+
+
+func _choose_explorer_game() -> void:
+	var picker := FileDialog.new()
+	picker.title = "Choose Game Folder"
+	picker.file_mode = FileDialog.FILE_MODE_OPEN_DIR
+	picker.access = FileDialog.ACCESS_FILESYSTEM
+	picker.use_native_dialog = true
+	if Global.is_game_valid():
+		picker.current_dir = Global.game_dir()
+	picker.dir_selected.connect(func(dir: String) -> void:
+		picker.queue_free()
+		if not Global.is_game_folder(dir):
+			Global.alert("Choose the game folder that contains Engine and Scripts.", "Game Folder Not Found")
+			return
+		if dir.simplify_path() != Global.game_dir().simplify_path():
+			Global.close_project()
+			Global.set_setting("game", dir)
+		elif not Global.has_project:
+			_explore_selected_game())
+	picker.canceled.connect(picker.queue_free)
+	add_child(picker)
+	picker.popup_centered_ratio(0.65)
+
+
 func _first_run_check(_busy: bool) -> void:
 	await get_tree().process_frame
 	if Global.game_dir() == "" and Global.cmd_arg("screenshot") == "":
@@ -123,6 +172,8 @@ func show_main_screen(screen_name: String) -> void:
 		screen_name = "Levels"   # moving props is part of the Levels viewer now
 	elif screen_name == "Lore":
 		screen_name = "Wiki"     # the Lore category's pages are the Wiki screen (there is no screen named Lore)
+	if Global.world_explorer and screen_name not in Global.EXPLORER_SCREENS:
+		return
 	# the other screens read the extracted scripts: before that they would be empty, so the first step comes first
 	if Global.needs_extract() and not screen_name in Global.BEFORE_EXTRACT:
 		_after_extract_screen = screen_name
@@ -185,7 +236,7 @@ func _fit_min_width() -> void:
 
 
 func _update_title() -> void:
-	get_window().title = "DCoTE Mod Studio"   # just the app's name; Home shows the project
+	get_window().title = "DCoTE World Explorer" if Global.world_explorer else "DCoTE Mod Studio"
 
 
 # ---- leaving a project (Global.leave_project) ---------------------------------------------------
@@ -282,6 +333,16 @@ func _on_dont_save(action: StringName) -> void:
 
 
 func _quit() -> void:
+	if Global.world_explorer:
+		_quitting = true
+		Global.explorer_closing = true
+		Global.stop_sound()
+		# Keep the tree alive until the reader has closed its pipes and delivered its result.
+		while Global.is_busy():
+			await Global.busy_changed
+		await get_tree().process_frame
+		get_tree().quit()
+		return
 	var pe := get_tree().get_first_node_in_group("prop_editor")
 	if pe != null and pe.flush_moves(_quit):
 		return   # moves in Levels written first

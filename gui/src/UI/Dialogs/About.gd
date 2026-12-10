@@ -3,6 +3,8 @@ extends AcceptDialog
 
 
 func _ready() -> void:
+	if Global.world_explorer:
+		title = "About DCoTE World Explorer"
 	%Version.text = "Version " + str(ProjectSettings.get_setting("application/config/version"))
 	var v := Engine.get_version_info()
 	%Engine.text = "Made with Godot Engine %s (godotengine.org)" % v["string"]
@@ -15,6 +17,8 @@ func _ready() -> void:
 [b]Icons[/b] are the Godot editor's own (MIT License, same copyright as above).
 
 Call of Cthulhu: Dark Corners of the Earth is a trademark of its owners. This project is not affiliated with or endorsed by them. No game files are included."""
+	if Global.world_explorer:
+		%Credits.text = %Credits.text.replace("DCoTE Mod Studio", "DCoTE World Explorer").replace("dcotemod.exe", "dcoteexplore")
 	var t := PackedStringArray([Engine.get_license_text(), ""])
 	for info in Engine.get_copyright_info():
 		t.append("- " + info["name"])
