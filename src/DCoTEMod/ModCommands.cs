@@ -170,7 +170,7 @@ namespace DCoTEMods
         /// project, the way export takes them out. Script edits go into the project's extracted scripts (each script
         /// whole or not at all), new scripts are written, settings join settings.json, and moved props, text,
         /// collision, use points and tuning tables join the project's own lists in the game folder, which are written
-        /// again. What a project can't hold this way (replaced files, sounds, pictures, shader constants) is listed.
+        /// again. Shader constants and shader replacements go into the project's shaders. Other replaced files are listed.
         /// --dry-run says what would change and writes nothing.</summary>
         private static int Load(Options opts)
         {
@@ -188,6 +188,13 @@ namespace DCoTEMods
                 else if (!File.Exists(Path.Combine(src, ModPack.FileName)))
                     throw new ToolException(src + " is not a mod pack (no " + ModPack.FileName + ")");
                 ModPack p = ModPack.Load(folder);
+                if (opts.Flag("shaders-only"))
+                {
+                    if (!p.HasShaders && !p.OverrideFiles().Any(ModPack.IsShaderFile))
+                        throw new ToolException("This pack contains no shader changes.");
+                    Shaders.LoadPack(game, w.Root, p, dry);
+                    return 0;
+                }
                 Console.WriteLine($"{(dry ? "Would load" : "Loading")} {p.Name} {p.Version} ({p.Id}) into {w.Root}");
                 int problems = 0;
 
@@ -345,9 +352,14 @@ namespace DCoTEMods
                 }
 
                 // what a project can't take back this way
-                if (p.Shaders.Count > 0) Console.WriteLine($"  not loaded: {p.Shaders.Count} shader(s) with changed constants (set them again on the Shaders screen)");
+                try { Shaders.LoadPack(game, w.Root, p, dry); }
+                catch (Exception ex) when (ex is ToolException || ex is IOException || ex is UnauthorizedAccessException)
+                {
+                    problems++;
+                    Console.WriteLine("  not loaded: shader changes (" + ex.Message + ")");
+                }
                 if (p.Textures.Count > 0) Console.WriteLine($"  not loaded: {p.Textures.Count} replaced picture(s) in packed files (the pictures are in {Path.Combine(folder, "textures")})");
-                foreach (string rel in p.OverrideFiles())
+                foreach (string rel in p.OverrideFiles().Where(rel => !ModPack.IsShaderFile(rel)))
                     Console.WriteLine($"  not loaded: file {rel} (replace it from the Studio)");
                 Console.WriteLine(problems == 0 ? (dry ? "Nothing written (--dry-run)." : "Loaded.") : $"{(dry ? "Would load" : "Loaded")} with {problems} part(s) left out (see above).");
                 return problems == 0 ? 0 : 1;
@@ -558,9 +570,6 @@ namespace DCoTEMods
                 // changed tuning tables (dcotemod table set): the change, never the game's numbers
                 p.Tables.AddRange(Tables.Plain(game));
                 if (p.Tables.Count > 0) Console.WriteLine($"  {p.Tables.Count} tuning table(s)");
-                // changed shader constants (dcotemod shader def): the numbers; replaced shaders go in files\ below
-                foreach (var kv in Shaders.PlainDefs(game)) p.Shaders[kv.Key] = kv.Value;
-                if (p.Shaders.Count > 0) Console.WriteLine($"  {p.Shaders.Count} shader(s) with changed constants");
                 // added use points (dcotemod level uses --add): where and which script; their scripts go in as scripts
                 foreach (var kv in UseAdds.Plain(game))
                 {
@@ -597,13 +606,8 @@ namespace DCoTEMods
             string shadersOut = Path.Combine(p.FilesDir, "Resources", "PC", "SHADERS");
             if (Directory.Exists(shadersOut))
                 Directory.Delete(shadersOut, true);
-            if (!opts.Flag("no-levels"))
-                foreach (string f in Shaders.ReplacedFiles(game))
-                {
-                    Directory.CreateDirectory(shadersOut);
-                    File.Copy(f, Path.Combine(shadersOut, Path.GetFileName(f)), true);
-                    Console.WriteLine("  shader " + Path.GetFileName(f) + " (your own)");
-                }
+            if (!opts.Flag("no-shaders"))
+                Shaders.AddToPack(game, p);
             // replaced pictures: loose ones (the player's own image) go in files\ at the same path
             foreach (string rel in Textures.LooseReplaced(game))
             {
@@ -648,7 +652,8 @@ namespace DCoTEMods
                 p.Changes.Add($"Setting {e.Xml}: {e.Path} = {e.Value}");
             foreach (string f in p.OverrideFiles())
                 p.Changes.Add(f.StartsWith(@"Pc Sound\", StringComparison.OrdinalIgnoreCase)
-                    ? "Sound replaced: " + f.Substring(9) : "Picture replaced: " + f);
+                    ? "Sound replaced: " + f.Substring(9)
+                    : ModPack.IsShaderFile(f) ? "Shader replaced: " + f.Split('\\').Last() : "Picture replaced: " + f);
             if (p.NewGame)
                 p.Changes.Add("Start a new game to see the changes");
 

@@ -185,6 +185,10 @@ The 119 shaders in `Resources\PC\SHADERS`. Changes are written to `<game>\mods\R
 | `dcotemod shader show <name>` | Its instructions, disassembled. For reading on your own computer |
 | `dcotemod shader def <name> c<N> X,Y,Z,W` | Changes a built-in constant |
 | `dcotemod shader replace <name> <file>` | Uses your own compiled shader of the same kind |
+| `dcotemod shader compile <name> <source> [--profile ps_2_0] [--entry main]` | Builds Direct3D 9 assembly or HLSL on Windows. Assembly uses the model declared in the source |
+| `dcotemod shader export <zip> --name "<label>"` | Exports current shader edits in a shader-only mod pack |
+| `dcotemod shader export-file <name> <out>` | Saves a custom compiled replacement as a loose file |
+| `dcotemod shader example <variant>` | Builds an optional pack in the Mods library: `xbox-lightmaps`, `xbox-lighting`, or `xbox-soft` |
 | `dcotemod shader reset <name>`, `shader reset --all` | The game's shader again |
 
 `<name>` is the file name, with or without `.vso` or `.pso` (needed when both exist, as for `Fresnel`).

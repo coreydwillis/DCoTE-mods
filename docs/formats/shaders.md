@@ -8,7 +8,7 @@
 
 The exe loads them by file name from `Resources\Pc\Shaders\` (`CoCChunkLoaderShaders`). `common.xbd`'s `SHDR` chunk
 holds none of their code (it is likely the materials that pick them). So a shader file in
-`<game>\mods\Resources\PC\SHADERS` should replace the game's through the mods folder, like any other loose file. Not
+`<game>\mods\Resources\PC\SHADERS` is loaded by the launcher through the mods folder, like any other loose file. Not
 yet checked in the game.
 
 ## The bytecode

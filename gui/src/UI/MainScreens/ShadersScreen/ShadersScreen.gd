@@ -18,8 +18,17 @@ var _title: Label
 var _defs_box: VBoxContainer
 var _code: TextEdit
 var _replace_button: Button
+var _compile_button: Button
 var _reset_button: Button
 var _file_dialog: FileDialog
+var _export_dialog: FileDialog
+var _export_file_dialog: FileDialog
+var _load_dialog: FileDialog
+var _export_file_button: Button
+var _example: OptionButton
+var _compile_source := false
+var _target_shader := ""
+const EXAMPLES := ["xbox-lightmaps", "xbox-lighting", "xbox-soft"]
 
 
 func _ready() -> void:
@@ -70,11 +79,40 @@ func _ready() -> void:
 	_replace_button.tooltip_text = "Put your own compiled shader (.vso or .pso of the same kind) in its place"
 	_replace_button.pressed.connect(_on_replace)
 	head.add_child(_replace_button)
+	_compile_button = Button.new()
+	_compile_button.text = "Compile Source..."
+	_compile_button.tooltip_text = "Build a Direct3D 9 assembly or HLSL source file for the selected shader"
+	_compile_button.pressed.connect(func() -> void: _pick_source(true))
+	head.add_child(_compile_button)
 	_reset_button = Button.new()
 	_reset_button.text = "Reset"
 	_reset_button.tooltip_text = "Put the game's shader back"
 	_reset_button.pressed.connect(_on_reset)
 	head.add_child(_reset_button)
+	var profiles := HBoxContainer.new()
+	right.add_child(profiles)
+	_example = OptionButton.new()
+	_example.add_item("Add Xbox example…")
+	for label in ["Xbox lightmaps", "Xbox lightmaps and characters", "Xbox lightmaps and softer characters"]:
+		_example.add_item(label)
+	_example.item_selected.connect(_on_example)
+	profiles.add_child(_example)
+	var export := Button.new()
+	export.text = "Export Shader Pack..."
+	export.pressed.connect(func() -> void: _export_dialog.popup_centered_ratio(0.6))
+	profiles.add_child(export)
+	var files := HBoxContainer.new()
+	right.add_child(files)
+	_export_file_button = Button.new()
+	_export_file_button.text = "Export Compiled File..."
+	_export_file_button.tooltip_text = "Save the selected custom replacement by itself"
+	_export_file_button.pressed.connect(_pick_export_file)
+	files.add_child(_export_file_button)
+	var load_pack := Button.new()
+	load_pack.text = "Load Shader Pack..."
+	load_pack.tooltip_text = "Copy a ZIP's shader changes into this project's working shaders for editing"
+	load_pack.pressed.connect(func() -> void: _load_dialog.popup_centered_ratio(0.6))
+	files.add_child(load_pack)
 	_defs_box = VBoxContainer.new()
 	right.add_child(_defs_box)
 	_code = TextEdit.new()
@@ -89,14 +127,36 @@ func _ready() -> void:
 	var info := Label.new()
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	info.modulate = Color(1, 1, 1, 0.7)
-	info.text = "Shaders draw everything: the scenery and characters (vertex shaders, .vso) and the colour of each pixel (.pso), including the sepia, black and white, blur and heat haze effects. A changed or replaced one goes into <game>\\mods; the game reads it with the Complete Launcher. Not yet checked in the game."
+	info.text = "Use Export Shader Pack to share just the shader changes. Project > Export Mod Pack can include them alongside other changes. Xbox examples are added to the launcher's Mods library and can be selected under Graphics."
 	right.add_child(info)
 	_file_dialog = FileDialog.new()
 	_file_dialog.file_mode = FileDialog.FILE_MODE_OPEN_FILE
 	_file_dialog.access = FileDialog.ACCESS_FILESYSTEM
-	_file_dialog.filters = PackedStringArray(["*.vso, *.pso, *.vsh, *.psh ; Compiled shaders"])
 	_file_dialog.file_selected.connect(_on_file_chosen)
 	add_child(_file_dialog)
+	_export_dialog = FileDialog.new()
+	_export_dialog.file_mode = FileDialog.FILE_MODE_SAVE_FILE
+	_export_dialog.access = FileDialog.ACCESS_FILESYSTEM
+	_export_dialog.filters = PackedStringArray(["*.zip ; Shader pack"])
+	_export_dialog.current_file = "My Shader Pack.zip"
+	_export_dialog.file_selected.connect(_on_export_shader_pack)
+	add_child(_export_dialog)
+	_export_file_dialog = FileDialog.new()
+	_export_file_dialog.file_mode = FileDialog.FILE_MODE_SAVE_FILE
+	_export_file_dialog.access = FileDialog.ACCESS_FILESYSTEM
+	_export_file_dialog.file_selected.connect(_on_export_file)
+	add_child(_export_file_dialog)
+	_load_dialog = FileDialog.new()
+	_load_dialog.file_mode = FileDialog.FILE_MODE_OPEN_FILE
+	_load_dialog.access = FileDialog.ACCESS_FILESYSTEM
+	_load_dialog.filters = PackedStringArray(["*.zip ; Mod pack"])
+	_load_dialog.file_selected.connect(_on_load_pack)
+	add_child(_load_dialog)
+	export.visible = not Global.explore
+	load_pack.visible = not Global.explore
+	Global.explore_changed.connect(func(on: bool) -> void:
+		export.visible = not on
+		load_pack.visible = not on)
 	_set_editing()
 
 	visibility_changed.connect(func() -> void:
@@ -115,8 +175,14 @@ func _ready() -> void:
 func _set_editing() -> void:
 	var can := not _current.is_empty() and not Global.explore
 	_replace_button.visible = not Global.explore
+	_compile_button.visible = not Global.explore
+	_example.visible = not Global.explore
+	_export_file_button.visible = not Global.explore
 	_reset_button.visible = not Global.explore
 	_replace_button.disabled = not can
+	_compile_button.disabled = not can or OS.get_name() != "Windows"
+	_example.disabled = not Global.is_game_valid() or OS.get_name() != "Windows"
+	_export_file_button.disabled = not can or not _current.get("replaced", false)
 	_reset_button.disabled = not can or not _current.get("changed", false)
 
 
@@ -323,14 +389,73 @@ func _inspect() -> void:
 
 
 func _on_replace() -> void:
+	_pick_source(false)
+
+
+func _pick_source(compile_source: bool) -> void:
 	if _current.is_empty():
 		return
-	_file_dialog.title = "Your shader to use as %s" % _current["name"]
+	_target_shader = String(_current["name"])
+	_compile_source = compile_source
+	_file_dialog.filters = PackedStringArray(["*.hlsl, *.asm, *.vsh, *.psh ; Shader source"] if compile_source else ["*.vso, *.pso ; Compiled shader"])
+	_file_dialog.title = ("Compile source for %s" if compile_source else "Replace %s") % _target_shader
 	_file_dialog.popup_centered_ratio(0.6)
 
 
 func _on_file_chosen(path: String) -> void:
-	_run(PackedStringArray(["shader", "replace", _current["name"], path]), "Replaced %s with %s." % [_current["name"], path.get_file()])
+	var verb := "compile" if _compile_source else "replace"
+	_run(PackedStringArray(["shader", verb, _target_shader, path]), "Updated %s from %s." % [_target_shader, path.get_file()])
+
+
+func _on_export_shader_pack(path: String) -> void:
+	if not path.to_lower().ends_with(".zip"):
+		path += ".zip"
+	var name := path.get_file().get_basename()
+	var args := PackedStringArray(["shader", "export", path, "--name", name, "--author", str(Global.project_value("author", ""))])
+	Global.run(args + Global.game_args(), func(code: int, out: String) -> void:
+		if code != 0:
+			Global.log_failure(out)
+		else:
+			Global.log_message("Shader pack exported to " + path + ". Import it from the launcher's Mods tab."))
+
+
+func _pick_export_file() -> void:
+	_target_shader = String(_current["name"])
+	_export_file_dialog.filters = PackedStringArray(["*.%s ; Compiled shader" % _target_shader.get_extension()])
+	_export_file_dialog.current_file = _target_shader
+	_export_file_dialog.popup_centered_ratio(0.6)
+
+
+func _on_export_file(path: String) -> void:
+	Global.run(PackedStringArray(["shader", "export-file", _target_shader, path]) + Global.game_args(), func(code: int, out: String) -> void:
+		if code != 0:
+			Global.log_failure(out)
+		else:
+			Global.log_message(out.strip_edges()))
+
+
+func _on_load_pack(path: String) -> void:
+	if not Global.has_project:
+		Global.log_error("Open or create a project before loading a shader pack for editing.")
+		return
+	var args := PackedStringArray(["pack", "load", path, "--shaders-only"])
+	Global.run(args + Global.work_args() + Global.game_args(), func(code: int, out: String) -> void:
+		if code != 0:
+			Global.log_failure(out)
+		else:
+			Global.log_message(out.strip_edges())
+			_after_change(String(_current.get("name", ""))))
+
+
+func _on_example(index: int) -> void:
+	if index <= 0:
+		return
+	_example.select(0)
+	Global.run(PackedStringArray(["shader", "example", EXAMPLES[index - 1]]) + Global.game_args(), func(code: int, out: String) -> void:
+		if code != 0:
+			Global.log_failure(out)
+		else:
+			Global.log_message(out.strip_edges()))
 
 
 func _on_reset() -> void:
