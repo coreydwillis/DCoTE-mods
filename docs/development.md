@@ -39,9 +39,10 @@ Releases are built on Windows with `build.ps1` and are Windows only for now. Nam
 |---|---|
 | Title | `DCoTE Mod Studio <version> for Windows` |
 | Installer | `DCoTEModStudio_Setup.exe` and its `.sha256` file |
-| Optional portable ZIP | `DCoTEModStudio-<version>-windows-x64.zip`, with the Studio and CLI files from `dist` |
+| Optional portable ZIP | `DCoTEModStudio-<version>-windows-x64-portable.zip`, with the Studio and CLI files from `dist` |
 
 Attach the setup and checksum to the GitHub release. For a portable ZIP, exclude the setup executable and its checksum.
+Label the assets **Windows installer (EXE)**, **Portable Windows app (ZIP)**, and **Installer checksum (SHA-256)**.
 Start the notes with a **Windows only** line that links to [Platforms](roadmap.md#platforms) on the roadmap.
 
 Run `./tests/windows-setup.ps1 -Build .\dist` on Windows to exercise install, update, rollback, portable
