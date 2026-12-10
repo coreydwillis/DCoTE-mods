@@ -20,6 +20,7 @@ const PackLogo := preload("res://src/Classes/PackLogo.gd")
 var levels_box: CheckBox
 var ai_box: CheckBox
 var textures_box: CheckBox
+var shaders_box: CheckBox
 @onready var summary: Label = %Summary
 
 
@@ -32,7 +33,10 @@ func _ready() -> void:
 	textures_box = CheckBox.new()
 	textures_box.text = "Replaced textures"
 	textures_box.tooltip_text = "Your pictures for the textures you replaced: the player's dcotemod encodes them into their own copy of the game's files"
-	for b in [textures_box, levels_box]:
+	shaders_box = CheckBox.new()
+	shaders_box.text = "Changed shaders"
+	shaders_box.tooltip_text = "Includes shader constants and compiled replacements from Assets > Shaders"
+	for b in [shaders_box, textures_box, levels_box]:
 		b.button_pressed = true
 		sounds_box.add_sibling(b)
 	# AI usage: the author's own answer, asked again here so every pack carries one
@@ -161,6 +165,8 @@ func _export() -> void:
 		args.append("--no-levels")
 	if not textures_box.button_pressed:
 		args.append("--no-textures")
+	if not shaders_box.button_pressed:
+		args.append("--no-shaders")
 	Global.run(args + Global.game_args() + Global.work_args(), _on_exported.bind(id))
 
 

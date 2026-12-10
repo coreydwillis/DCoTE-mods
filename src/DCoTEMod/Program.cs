@@ -205,6 +205,11 @@ Shaders (Resources\PC\SHADERS: vs_1_1, ps_1_1, ps_1_4; a copy in the mods folder
   dcotemod shader show <name>                its instructions (for reading on your own PC)
   dcotemod shader def <name> c<N> X,Y,Z,W    change a built-in constant, e.g. BlackNWhite c0 (the grey weights)
   dcotemod shader replace <name> <file>      your own compiled shader in its place
+  dcotemod shader compile <name> <source>    build .hlsl or assembly on Windows and use it in mods
+      [--profile ps_2_0|ps_3_0|vs_2_0|vs_3_0] [--entry main]  HLSL options
+  dcotemod shader export <zip> --name NAME   export current shader edits as a shader-only pack
+  dcotemod shader export-file <name> <out>   export one of your compiled replacements as a loose file
+  dcotemod shader example <variant>         add xbox-lightmaps, xbox-lighting or xbox-soft to the Mods library
   dcotemod shader reset <name> | --all       the game's shader again
 
 Save files (read only; Documents\Bethesda\Call of Cthulhu\<save>\Progress.Data):

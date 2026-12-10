@@ -71,6 +71,9 @@ is used.
 
 ## Other projects referenced
 
+- [CoCFix](https://github.com/cerwym/CoCFix) by Peter Lockett (cerwym), MIT. The Studio ships adaptations of its
+  Xbox lightmap and character shader sources. See `third_party/notices/CoCFix-LICENSE.txt`.
+
 - [COC_DCoTE_export](https://github.com/Trololp/COC_DCoTE_export) by Trololp converts levels and objects to glTF.
   Its source was the first public description of the level (`NifExport.naf`) and object (`.xbd`) layouts, and our own
   exporter (`dcotemod level` and `model`) was written after reading it. It has no license file; this project treats it

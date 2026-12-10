@@ -147,9 +147,23 @@ shaders that colour them, including the sepia, black and white, blur, water and 
 |---|---|
 | **Reset to Game Values** | Puts the original numbers back in the fields |
 | **Replace...** | Uses your own compiled shader (`.vso` or `.pso` of the same kind) |
+| **Compile Source...** | Compiles Direct3D 9 assembly or HLSL on Windows for the selected shader. HLSL uses shader model 2.0 and `main` by default |
 | **Reset** | Puts the game's shader back |
 
-Mod packs carry shader changes. Not yet checked in the game. See [Shaders](../formats/shaders.md).
+**Add Xbox example** builds an optional shader pack in the Mods library. Choose lightmaps only, lightmaps and
+characters, or the softer character variant. Editable CoCFix example sources and their MIT notice ship in
+`shader-examples` next to the Studio executable.
+
+Use **Project > Export Mod Pack** and leave **Changed shaders** selected to ship shaders with the rest of a mod.
+**Export Shader Pack** creates a ZIP containing just the shader changes, importable from the launcher's **Mods** tab.
+**Export Compiled File** saves your selected custom replacement as a loose shader. Use a pack for edits to built-in
+constants so the recipient's tool rebuilds them from their own game files. **Load Shader Pack** opens the ZIP's
+shader changes for editing in the current project. Keep your HLSL or assembly source alongside the project if you
+want to edit the source again. Packs carry compiled replacements and constant values. See [Shaders](../formats/shaders.md).
+
+Select an imported profile under **Graphics > Shader pack** in the launcher and launch the game again to compare.
+Studio working files already in the game's `mods` folder take priority. Export your edits and reset those working
+copies before comparing packs on the same game installation.
 
 ## Related
 
