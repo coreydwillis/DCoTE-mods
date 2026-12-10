@@ -5,13 +5,15 @@
 
 ## Report a bug or request a feature
 
-Open an [issue](https://github.com/coreydwillis/DCoTE-mods/issues/new/choose) and pick a template.
+Check the [known issues](docs/known-issues.md) and search the [Studio issue tracker](https://github.com/coreydwillis/DCoTE-mods/issues). Add reproduction details to an existing issue, or [open a new issue](https://github.com/coreydwillis/DCoTE-mods/issues/new/choose) and pick a template.
+
+Use Studio issues for creating or previewing mods and for `dcotemod`. Use the [launcher issue tracker](https://github.com/coreydwillis/DCotE-Launcher/issues) for launcher setup, game fixes, or applying existing packs from the launcher's **Mods** tab.
 
 For a bug, include:
 
 - the `dcotemod` version (`dcotemod version`, or **Help > About** in the Studio);
 - your copy of the game (GOG, Steam or retail);
-- the steps that lead to the problem, and what you expected;
+- the level or asset involved, the steps that lead to the problem, and what you expected;
 - the **Output** panel text or the command's output. For a game crash, the report from the Studio's **Logs** screen
   (**Copy**).
 
@@ -27,7 +29,7 @@ For a bug, include:
    ```
 
 4. Update the documentation in `docs\` when you change what a command or screen does.
-5. Open the pull request and fill in the template.
+5. Open the pull request and fill in the template. Link the issue that it addresses.
 
 The maintainer reviews every pull request. A pull request is merged after it is approved and its review
 conversations are resolved.
