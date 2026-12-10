@@ -70,6 +70,7 @@ The full documentation is in [docs/](docs/README.md).
 | [Command reference](docs/commands.md) | Every `dcotemod` command |
 | [Mod packs](docs/mod-packs.md) | Sharing mods, and the pack format |
 | [Roadmap](docs/roadmap.md) | What works and what comes next |
+| [Known issues](docs/known-issues.md) | Reported bugs and links to their GitHub issues |
 
 ## Contributing
 

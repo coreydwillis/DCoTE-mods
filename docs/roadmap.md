@@ -4,6 +4,7 @@
 
 Everything is checked on the GOG build. For what is known about the game's data behind each item, see
 [Research notes](research.md).
+See [Known issues](known-issues.md) for reported bugs and their GitHub tickets.
 
 | Status | Meaning |
 |---|---|
@@ -11,6 +12,12 @@ Everything is checked on the GOG build. For what is known about the game's data 
 | ⬜ | Built, not confirmed working yet |
 | 🛠 | Not built yet |
 | ❓ | Not known yet how |
+
+## Home and onboarding
+
+| Status | Feature |
+|---|---|
+| 🛠 | Replace automatic setup steps with short instructions for Levels, Lore and the other main screens. Start the Levels instructions with selecting a level in the left panel. [#20](https://github.com/coreydwillis/DCoTE-mods/issues/20) |
 
 ## Scripts
 
@@ -37,6 +44,10 @@ Everything is checked on the GOG build. For what is known about the game's data 
 | Status | Feature |
 |---|---|
 | ⬜ | The Settings screen's values in the game: **Run** and **Install** write them to `mods\Settings` |
+| 🛠 | Give Player its own section. Group Game options by purpose, put window and display options together, and keep internal fields in the reference. [#24](https://github.com/coreydwillis/DCoTE-mods/issues/24) |
+| 🛠 | Use switches for verified true/false fields, such as God Mode, and write the game's `0` or `1` value. [#22](https://github.com/coreydwillis/DCoTE-mods/issues/22) |
+| 🛠 | Populate **StartupLoading** dropdowns with the levels each field accepts. [#23](https://github.com/coreydwillis/DCoTE-mods/issues/23) |
+| 🛠 | Add **Reset Settings** to Home so game settings overrides can be restored separately from scripts. [#18](https://github.com/coreydwillis/DCoTE-mods/issues/18) |
 | ⬜ | `dcotemod tune` and the Difficulty screen: 78 named values (allies and the 1915 raid included), five presets |
 | ⬜ | Tuning tables: the 148 curves in `common.xbd`, 21 named; scale, shift or redraw, carried in packs |
 | ⬜ | More or faster enemies in levels that already spawn waves |
@@ -57,10 +68,11 @@ Everything is checked on the GOG build. For what is known about the game's data 
 |---|---|
 | ✅ | Every level, prop and character in 3D, lit as in the game, and exported to glTF |
 | ✅ | Characters skinned in their bind pose, heads on bodies; animated props placed by their bones |
-| ✅ | Move, turn and scale props; add props and items with their textures; add collision shapes |
+| ✅ | Move, turn and scale props, and add collision shapes |
+| ⬜ | Add props and items. Verify that the editor shows and can select the new item after placement. [#10](https://github.com/coreydwillis/DCoTE-mods/issues/10) |
 | ✅ | Moving player teleports, walk-to points, shot targets and character spawns (a short way) |
 | ✅ | Save points and use points shown with their scripts; script markers for every `MakePoint` |
-| ✅ | Each project has its own game state; Explore mode for looking without changing |
+| ✅ | Each project has its own game overlays. Explore mode lets you look without editing. Texture preview isolation is tracked in [#13](https://github.com/coreydwillis/DCoTE-mods/issues/13) |
 | ✅ | Positional sounds from the Add menu no longer crash the game |
 | ✅ | **Loop** on an added positional sound repeats it (the script replays it; the game's own call has no loop flag) |
 | ⬜ | Removing props, items, room parts and pieces, and their collision |
@@ -78,7 +90,8 @@ Everything is checked on the GOG build. For what is known about the game's data 
 | 🛠 | Collision shapes in a colour of their own; select and delete any shape, loose ones too |
 | 🛠 | Walk-to series: move-to points added to a path in order, each with its timing |
 | 🛠 | Isolate in place: the whole level with only one spawn's script points |
-| 🛠 | Character models shown at their spawns, in the Studio only |
+| 🛠 | Show character models at their spawns and preview scale edits. Verify whether the scale applies in game. [#25](https://github.com/coreydwillis/DCoTE-mods/issues/25) |
+| 🛠 | **Run from This Level** temporarily uses the selected level as `GameStartLevel` and restores the exact prior value on exit or launch failure. Regular **Run** uses the project's saved value. [#26](https://github.com/coreydwillis/DCoTE-mods/issues/26) |
 | 🛠 | Props, items and characters from other levels, loading the files they need |
 | 🛠 | Adding and removing Elder Sign save points |
 | 🛠 | Cameras placed and animated; animations played in Models |
@@ -128,6 +141,7 @@ Everything is checked on the GOG build. For what is known about the game's data 
 | ✅ | The game hook kept current from the Studio, so modded bundles larger than the game's load |
 | ⬜ | Mod pack logos in the Studio and the launcher |
 | ⬜ | Logs screen: the live game log and crash reports |
+| 🛠 | Highlight crash details and link to the exact script line when the report can be mapped to source. [#21](https://github.com/coreydwillis/DCoTE-mods/issues/21) |
 | ⬜ | Update checks: Help > Check for Updates, and once a day at startup |
 | ⬜ | A music player for the game's own music in the status bar |
 | ⬜ | Help links: **Help > Help for This Screen** (F1) opens the screen's page in the docs |
@@ -155,7 +169,11 @@ Windows' decoders.
 
 ## What to work on next
 
-In order of what it unlocks for mods:
+Start with the [crash and project-state reports](known-issues.md#crashes-and-project-state). Check one and two spawns in the game, then delete or reset them and run the same project again. Verify that a new project starts with the game's assets.
+
+Next, make settings safer to edit and levels easier to test. Prioritize the StartupLoading level pickers, **Run from This Level**, and crash-to-script navigation. Improve Home onboarding alongside that work.
+
+The existing research and verification backlog follows:
 
 1. **Confirm the ⬜ items in the game**, starting with settings, removed and copied props, and room part copies.
 2. **Scripting reference**: a read-through of the game's scripts that documents each part.
@@ -170,4 +188,5 @@ In order of what it unlocks for mods:
 ## Related
 
 - [Research notes](research.md)
+- [Known issues](known-issues.md)
 - [CONTRIBUTING.md](../CONTRIBUTING.md)
