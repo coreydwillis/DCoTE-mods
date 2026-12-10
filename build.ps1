@@ -97,6 +97,10 @@ Copy-Item (Join-Path $root 'CREDITS.md') (Join-Path $dist 'CREDITS.md')
 foreach ($n in Get-ChildItem (Join-Path $root 'third_party/notices') -Filter '*.txt') {
     Copy-Item $n.FullName (Join-Path $dist ('LICENSE-' + $n.Name -replace '-(LICENSE|COPYING)\.txt$', '.txt'))
 }
+$shaderSources = Join-Path $dist 'shader-examples'
+New-Item -ItemType Directory -Force $shaderSources | Out-Null
+Copy-Item (Join-Path $root 'data\shader-examples\*') $shaderSources
+Copy-Item (Join-Path $root 'third_party\notices\CoCFix-LICENSE.txt') (Join-Path $shaderSources 'LICENSE-CoCFix.txt')
 
 # The game hook (the Complete Launcher's CoCHD.asi, which makes the game read the mods folder) and the ASI loader
 # that loads it (dinput8.dll), into dist\hook: Run installs or updates them in the game (dcotemod hook). From a
@@ -111,6 +115,7 @@ if ($Platform -eq 'windows') {
         Copy-Item $asi, $loader $hookOut
         Copy-Item (Join-Path $Hook 'LICENSE') (Join-Path $hookOut 'LICENSE-CoCHD.txt')
         Copy-Item (Join-Path $Hook 'payload\licenses\UltimateASILoader-License.txt') (Join-Path $hookOut 'LICENSE-UltimateASILoader.txt')
+        Copy-Item (Join-Path $root 'third_party\notices\CoCFix-LICENSE.txt') (Join-Path $hookOut 'LICENSE-CoCFix.txt')
         Write-Host "Game hook $((Get-Item $asi).VersionInfo.ProductVersion) bundled from $Hook"
     } else {
         Write-Host "Warning: no game hook bundled (build the launcher in $Hook first, or pass -Hook): Run can't install or update it." -ForegroundColor Yellow
