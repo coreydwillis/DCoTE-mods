@@ -52,6 +52,7 @@ New here? Start with [Getting started](getting-started.md). To play mods rather 
 ## Project
 
 - [Roadmap](roadmap.md): what works, what still needs checking in the game, and what comes next.
+- [Known issues](known-issues.md): reported crashes, project-state problems and editor bugs.
 - [Research notes](research.md): what is known about the game's data for features not built yet.
 - [Development](development.md): build from source, the repository layout and the contribution rules.
 - [Credits](../CREDITS.md): attribution and license notices.
