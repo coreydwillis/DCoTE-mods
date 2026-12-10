@@ -22,6 +22,8 @@ namespace DCoTEMods
             var opts = Options.Parse(args.Skip(1).ToArray());
             try
             {
+                if (WorldExplorer.Enabled)
+                    WorldExplorer.CheckCommand(args[0].ToLowerInvariant(), opts);
                 switch (args[0].ToLowerInvariant())
                 {
                     case "game": return Commands.Game(opts);
@@ -88,12 +90,17 @@ namespace DCoTEMods
         }
 
         internal static string Version =>
-            "dcotemod " + Assembly.GetExecutingAssembly().GetName().Version.ToString(3) +
+            (WorldExplorer.Enabled ? "dcoteexplore " : "dcotemod ") + Assembly.GetExecutingAssembly().GetName().Version.ToString(3) +
             " (DCoTE-mods; script tools by sucklead, MIT)";
 
         private static void Usage()
         {
             Console.WriteLine(Version);
+            if (WorldExplorer.Enabled)
+            {
+                Console.WriteLine("Reader for DCoTE World Explorer. Open the World Explorer app to browse your copy of the game.");
+                return;
+            }
             Console.WriteLine(@"
 Workflow (game = the folder that holds Engine\ and Scripts\; found automatically if not given):
   dcotemod game                              show the game folder that was found

@@ -97,7 +97,8 @@ func _after_extract(code: int, _out: String) -> void:
 	Global.settings_changed.emit("work")
 	Global.refresh_script_status()
 	if code == 0:
-		Global.log_message("The game's scripts are in the project. Open one from the FileSystem dock.", Global.LogKind.SUCCESS)
+		Global.log_message("The game’s browser cache is ready." if Global.world_explorer else
+			"The game's scripts are in the project. Open one from the FileSystem dock.", Global.LogKind.SUCCESS)
 
 
 ## Saves open scripts and rebuilds the changed ones. then_call(ok: bool) runs afterwards.

@@ -2,7 +2,8 @@
 .SYNOPSIS
   Builds dcotemod (self-contained, single file, no .NET install needed to run it) and, if Godot 4.7
   is installed, DCoTE Mod Studio (the GUI) into .\dist, or .\dist-linux and .\dist-macos for the other systems.
-  A full self-contained build on Windows also packages DCoTEModStudio_Setup.exe.
+  GUI builds also export DCoTE World Explorer. A native Windows build packages both the Studio setup
+  and a portable World Explorer ZIP.
   Runs in Windows PowerShell and in PowerShell 7 on macOS and Linux.
 .PARAMETER Platform
   windows, linux or macos. Defaults to the system the script runs on. dcotemod can be built for any of them
@@ -42,6 +43,9 @@ $tool = if ($Platform -eq 'windows') { 'dcotemod.exe' } else { 'dcotemod' }
 $rids = @{ windows = @('win-x64'); linux = @('linux-x64'); macos = @('osx-arm64', 'osx-x64') }[$Platform]
 $preset = @{ windows = 'Windows Desktop'; linux = 'Linux'; macos = 'macOS' }[$Platform]
 $studio = @{ windows = 'DCoTEModStudio.exe'; linux = 'DCoTEModStudio.x86_64'; macos = 'DCoTEModStudio.zip' }[$Platform]
+$explorerPreset = @{ windows = 'Windows World Explorer'; linux = 'Linux World Explorer'; macos = 'macOS World Explorer' }[$Platform]
+$explorerApp = @{ windows = 'DCoTEWorldExplorer.exe'; linux = 'DCoTEWorldExplorer.x86_64'; macos = 'DCoTEWorldExplorer.zip' }[$Platform]
+$explorerTool = if ($Platform -eq 'windows') { 'dcoteexplore.exe' } else { 'dcoteexplore' }
 $temp = [IO.Path]::GetTempPath()
 
 if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) {
@@ -60,8 +64,9 @@ if (Test-Path $dist) {
 }
 dotnet clean $proj -c Release -v quiet | Out-Null
 
-function Publish-Tool([string]$rid, [string]$to) {
+function Publish-Tool([string]$rid, [string]$to, [switch]$Explorer) {
     $publishArgs = @($proj, '-c', 'Release', '-r', $rid, '-o', $to, '-p:DebugType=none')
+    if ($Explorer) { $publishArgs += '-p:WorldExplorer=true' }
     if ($FrameworkDependent) {
         $publishArgs += @('--self-contained', 'false')
     } else {
@@ -71,24 +76,37 @@ function Publish-Tool([string]$rid, [string]$to) {
     dotnet publish @publishArgs | Out-Host   # printed, not returned
     if ($LASTEXITCODE -ne 0) { throw "dotnet publish for $rid failed ($LASTEXITCODE)" }
 }
-if ($rids.Count -eq 1) {
-    Publish-Tool $rids[0] $dist
-} else {
-    # macOS: one build per processor, joined into a universal file with lipo where it is available (on a Mac)
-    New-Item -ItemType Directory -Force $dist | Out-Null
-    $parts = foreach ($rid in $rids) { $d = Join-Path $temp "dcotemod-$rid"; Publish-Tool $rid $d; $d }
-    Copy-Item (Join-Path $parts[0] '*') $dist -Recurse -Force
-    if (Get-Command lipo -ErrorAction SilentlyContinue) {
-        & lipo -create -output (Join-Path $dist $tool) ($parts | ForEach-Object { Join-Path $_ $tool })
-        if ($LASTEXITCODE -ne 0) { throw 'lipo failed' }
+function Publish-PlatformTool([string]$to, [string]$name, [switch]$Explorer) {
+    if ($rids.Count -eq 1) {
+        Publish-Tool $rids[0] $to -Explorer:$Explorer
     } else {
-        Write-Host "lipo not found: $tool is for $($rids[0]) only."
+        # macOS: one build per processor, joined with lipo if it is available.
+        New-Item -ItemType Directory -Force $to | Out-Null
+        $stage = Join-Path $temp ("dcote-publish-" + [guid]::NewGuid().ToString('N'))
+        New-Item -ItemType Directory $stage | Out-Null
+        try {
+            $parts = foreach ($rid in $rids) { $part = Join-Path $stage $rid; Publish-Tool $rid $part -Explorer:$Explorer; $part }
+            Copy-Item (Join-Path $parts[0] '*') $to -Recurse -Force
+            if (Get-Command lipo -ErrorAction SilentlyContinue) {
+                & lipo -create -output (Join-Path $to $name) ($parts | ForEach-Object { Join-Path $_ $name })
+                if ($LASTEXITCODE -ne 0) { throw 'lipo failed' }
+            } else {
+                Write-Host "lipo not found: $name is for $($rids[0]) only."
+            }
+        } finally {
+            $item = Get-Item -LiteralPath $stage -Force
+            if ($item.FullName -eq [IO.Path]::GetFullPath($stage) -and -not ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+                Remove-Item -LiteralPath $item.FullName -Recurse -Force
+            }
+        }
     }
-    $parts | ForEach-Object { Remove-Item $_ -Recurse -Force }
+    if ($Platform -ne 'windows' -and ($IsLinux -or $IsMacOS)) {
+        & chmod +x (Join-Path $to $name)
+        if ($LASTEXITCODE -ne 0) { throw "Could not make $name executable." }
+    }
 }
-if ($Platform -ne 'windows' -and ($IsLinux -or $IsMacOS)) {
-    & chmod +x (Join-Path $dist $tool)
-}
+
+Publish-PlatformTool $dist $tool
 
 # License notices that must travel with the exe (it contains sucklead's MIT-licensed code).
 Copy-Item (Join-Path $root 'LICENSE') (Join-Path $dist 'LICENSE.txt')
@@ -165,6 +183,37 @@ if ($Godot -and (Test-Path $Godot)) {
     if ($Platform -eq 'windows' -and -not ($FrameworkDependent -or $IsLinux -or $IsMacOS)) {
         & (Join-Path $root 'src/setup/Build-Setup.ps1') -Dist $dist
     }
+
+    $worldDist = [IO.Path]::GetFullPath($dist.TrimEnd('\', '/') + '-world-explorer')
+    if (Test-Path -LiteralPath $worldDist) {
+        $worldItem = Get-Item -LiteralPath $worldDist -Force
+        if ($worldItem.FullName -ne $worldDist -or ($worldItem.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+            throw "Unexpected Explorer output path: $worldDist"
+        }
+        if (Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($worldDist + [IO.Path]::DirectorySeparatorChar, 'OrdinalIgnoreCase') }) {
+            throw "Close World Explorer before rebuilding $worldDist."
+        }
+        Remove-Item -LiteralPath $worldItem.FullName -Recurse -Force
+    }
+    Publish-PlatformTool $worldDist $explorerTool -Explorer
+    Invoke-Godot @('--path', $gui, '--export-release', $explorerPreset, (Join-Path $worldDist $explorerApp))
+    if (-not (Test-Path -LiteralPath (Join-Path $worldDist $explorerApp))) {
+        throw "World Explorer export failed for $explorerPreset."
+    }
+    foreach ($notice in Get-ChildItem -LiteralPath $dist -Filter 'LICENSE*.txt' -File) {
+        Copy-Item -LiteralPath $notice.FullName -Destination $worldDist
+    }
+    Copy-Item -LiteralPath (Join-Path $dist 'CREDITS.md') -Destination $worldDist
+    if ($Platform -eq 'windows' -and -not $FrameworkDependent) {
+        $version = [regex]::Match((Get-Content (Join-Path $gui 'project.godot') -Raw), 'config/version="([^"]+)"').Groups[1].Value
+        if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid World Explorer release version.' }
+        $worldZip = Join-Path (Split-Path $dist -Parent) "DCoTEWorldExplorer-$version-windows-x64-portable.zip"
+        Add-Type -AssemblyName System.IO.Compression.FileSystem
+        if (Test-Path -LiteralPath $worldZip) { Remove-Item -LiteralPath $worldZip }
+        [IO.Compression.ZipFile]::CreateFromDirectory($worldDist, $worldZip)
+        Write-Host "Built $worldZip"
+    }
+    Write-Host "Built $(Join-Path $worldDist $explorerApp)"
 } elseif (-not $NoGui) {
     Write-Host 'Godot 4.7 not found: skipped the GUI (pass -Godot <path to Godot_v4.7.x ... _win64.exe>).'
 }

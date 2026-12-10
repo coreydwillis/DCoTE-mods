@@ -44,7 +44,8 @@ namespace DCoTEMods
         private static List<Result> RunIn(string mode, IReadOnlyList<string[]> items, string scratch, string label)
         {
             var results = new List<Result>(items.Count);
-            int workers = Math.Clamp(Environment.ProcessorCount - 1, 1, 12);
+            // Explorer does not expose the general-purpose worker job entry point.
+            int workers = WorldExplorer.Enabled ? 1 : Math.Clamp(Environment.ProcessorCount - 1, 1, 12);
             Directory.CreateDirectory(scratch);
             if (items.Count < MinParallel || workers == 1)
             {

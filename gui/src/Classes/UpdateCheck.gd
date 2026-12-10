@@ -48,26 +48,33 @@ func _on_done(result: int, code: int, _headers: PackedStringArray, body: PackedB
 	Global.set_kept("updates", "last", Time.get_unix_time_from_system())
 	var latest := String(data.get("tag_name", "")).trim_prefix("v")
 	var mine := String(ProjectSettings.get_setting("application/config/version"))
+	var app := "DCoTE World Explorer" if Global.world_explorer else "DCoTE Mod Studio"
 	# opened in the browser when asked: only the project's own pages on GitHub, whatever the answer says
 	var url := String(data.get("html_url", PAGE))
 	if not url.begins_with("https://github.com/coreydwillis/DCoTE-mods/"):
 		url = PAGE
 	if is_newer(latest, mine):
-		Global.log_message("DCoTE Mod Studio %s is out (you have %s): %s" % [latest, mine, url], Global.LogKind.SUCCESS)
+		Global.log_message("%s %s is out (you have %s): %s" % [app, latest, mine, url], Global.LogKind.SUCCESS)
 		# say it once per version unless asked
 		if _manual or String(Global.get_kept("updates", "told", "")) != latest:
 			Global.set_kept("updates", "told", latest)
-			var message := "DCoTE Mod Studio %s is out. You have %s.\n\n" % [latest, mine]
+			var message := "%s %s is out. You have %s.\n\n" % [app, latest, mine]
 			message += install_instructions(data.get("assets", []))
 			Global.confirm.call(message, "Open the Release Page", func() -> void: OS.shell_open(url))
 	elif _manual:
-		Global.alert("You have the latest DCoTE Mod Studio (%s)." % mine, "Up to Date")
+		Global.alert("You have the latest %s (%s)." % [app, mine], "Up to Date")
 	if Global.cmd_arg("update-check") != "":
 		print("update check: latest %s, mine %s, newer %s" % [latest, mine, is_newer(latest, mine)])
 
 
 ## Older releases and non-Windows builds can still offer other packages.
 static func install_instructions(assets: Variant) -> String:
+	if Global.world_explorer:
+		if assets is Array:
+			for asset in assets:
+				if asset is Dictionary and String(asset.get("name", "")).begins_with("DCoTEWorldExplorer-"):
+					return "Download and extract the World Explorer portable ZIP from the release page."
+		return "See the release page for World Explorer availability."
 	if OS.get_name() == "Windows" and assets is Array:
 		for asset in assets:
 			if asset is Dictionary and asset.get("name") == "DCoTEModStudio_Setup.exe":
