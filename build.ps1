@@ -2,6 +2,7 @@
 .SYNOPSIS
   Builds dcotemod (self-contained, single file, no .NET install needed to run it) and, if Godot 4.7
   is installed, DCoTE Mod Studio (the GUI) into .\dist, or .\dist-linux and .\dist-macos for the other systems.
+  A full self-contained build on Windows also packages DCoTEModStudio_Setup.exe.
   Runs in Windows PowerShell and in PowerShell 7 on macOS and Linux.
 .PARAMETER Platform
   windows, linux or macos. Defaults to the system the script runs on. dcotemod can be built for any of them
@@ -161,6 +162,9 @@ if ($Godot -and (Test-Path $Godot)) {
     # The exe contains the Godot engine (MIT): its license and third-party notices go with it.
     Invoke-Godot @('--path', $gui, '--script', 'res://tools/write_godot_license.gd', '--', (Join-Path $dist 'LICENSE-Godot.txt'))
     Write-Host "Built $(Join-Path $dist $studio)"
+    if ($Platform -eq 'windows' -and -not ($FrameworkDependent -or $IsLinux -or $IsMacOS)) {
+        & (Join-Path $root 'src/setup/Build-Setup.ps1') -Dist $dist
+    }
 } elseif (-not $NoGui) {
     Write-Host 'Godot 4.7 not found: skipped the GUI (pass -Godot <path to Godot_v4.7.x ... _win64.exe>).'
 }
