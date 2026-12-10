@@ -59,6 +59,10 @@ them with the zip's SHA256.
 > `src/shared/ModPacks.cs` is also compiled into the launcher, which builds with C# 7.3 on .NET Framework. After
 > changing it, copy it to the launcher's `src/common/ModPacks.cs` and build the launcher.
 
+When a launcher change affects the game at runtime, build the launcher first and pass its checkout to Studio's
+`build.ps1 -Hook`. Studio packages that same `CoCHD.asi` and the required notices. Controller, graphics and
+diagnostics options belong to the launcher's settings file and do not need to be stored in a Studio project.
+
 ## Mod Studio
 
 Open `gui/project.godot` in Godot 4.7. The layout follows Pixelorama's:
