@@ -47,7 +47,11 @@ const MODS_INSTALLED := "mods/.dcotemod-installed.txt"
 const PACKS_FOLDER := "mods/ModPacks"
 const GAME_EXE := "Engine/CoCMainWin32.exe"
 ## The command-line tool's file name on this system.
-var TOOL_NAME := "dcotemod.exe" if OS.has_feature("windows") else "dcotemod"
+var world_explorer := OS.has_feature("world_explorer")
+var TOOL_NAME := ("dcoteexplore" if world_explorer else "dcotemod") + (".exe" if OS.has_feature("windows") else "")
+const EXPLORER_SCREENS := ["Home", "Levels", "Models", "Wiki", "Characters", "Textures", "Sounds", "Text", "Shaders"]
+signal explorer_game_folder_requested
+var explorer_closing := false
 const DOCS_URL := "https://github.com/coreydwillis/DCoTE-mods/tree/main/docs"
 const ISSUES_URL := "https://github.com/coreydwillis/DCoTE-mods/issues"
 
@@ -100,7 +104,8 @@ func _ready() -> void:
 	settings_changed.connect(func(k: String) -> void:
 		if k == "game" or k == "work":
 			_unknown_stale = true)
-	_migrate_old_settings()
+	if not world_explorer:
+		_migrate_old_settings()
 	config.load(SETTINGS_PATH)
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--set="):
@@ -113,8 +118,8 @@ func _ready() -> void:
 	runner = DcoteRunner.new()
 	runner.name = "DcoteRunner"
 	add_child(runner)
-	runner.exe_path = get_setting("dcotemod", default_dcotemod())
-	if cmd_arg("tool") != "":
+	runner.exe_path = default_dcotemod() if world_explorer else get_setting("dcotemod", default_dcotemod())
+	if not world_explorer and cmd_arg("tool") != "":
 		runner.exe_path = cmd_arg("tool")   # for testing another build; not saved
 	runner.line.connect(_on_runner_line)
 	runner.busy_changed.connect(func(b: bool) -> void: busy_changed.emit(b))
@@ -274,7 +279,7 @@ func set_setting(key: String, value: String) -> void:
 	value = value.strip_edges().replace("\\", "/")
 	config.set_value("paths", key, value)
 	config.save(SETTINGS_PATH)
-	if key == "dcotemod":
+	if key == "dcotemod" and not world_explorer:
 		runner.exe_path = value
 	settings_changed.emit(key)
 
@@ -367,6 +372,8 @@ func save_project() -> void:
 ## named from the last mod pack export. remember: make it the project that opens next time.
 func open_project(dir: String, remember := true, fresh := false, switch_state := true) -> bool:
 	dir = dir.replace("\\", "/").trim_suffix("/")
+	if world_explorer and dir != explore_dir():
+		return false
 	if making_shared:
 		log_error("The game's scripts are being extracted: open the project when that is done.")
 		return false
@@ -382,7 +389,7 @@ func open_project(dir: String, remember := true, fresh := false, switch_state :=
 	var before := work_dir().replace("\\", "/").trim_suffix("/") if has_project else ""
 	if before == explore_dir():
 		before = ""   # the Explore workspace never owns the game's changes
-	if switch_state:
+	if switch_state and not world_explorer:
 		_switch_game_state(dir, before, fresh)
 	project = cfg
 	has_project = true
@@ -456,6 +463,8 @@ func _project_file(dir: String) -> ConfigFile:
 
 ## Makes a project folder and opens it; false if the folder already holds a project.
 func new_project(name: String, description: String, dir: String, author: String = "") -> bool:
+	if world_explorer:
+		return false
 	dir = dir.replace("\\", "/").trim_suffix("/")
 	if making_shared:
 		log_error("The game's scripts are being extracted: create the project when that is done.")
@@ -513,7 +522,7 @@ var making_shared := false
 
 ## The folder of the shared extraction (testing: --shared-dir=<folder>, so test runs never replace the real one).
 func shared_dir() -> String:
-	var test := cmd_arg("shared-dir").replace("\\", "/")
+	var test := "" if world_explorer else cmd_arg("shared-dir").replace("\\", "/")
 	return test if test != "" else ProjectSettings.globalize_path(SHARED_SCRIPTS)
 
 
@@ -541,7 +550,7 @@ func shared_status(refresh := false) -> Dictionary:
 				if j is Dictionary:
 					_shared_status = j
 	return _shared_status
-var explore := false
+var explore := world_explorer
 
 
 ## Inspector buttons that change something (hidden in Explore mode), by how their text starts.
@@ -567,7 +576,8 @@ func is_edit_section(name: String) -> bool:
 
 
 func explore_dir() -> String:
-	return ProjectSettings.globalize_path(EXPLORE_FOLDER).replace("\\", "/").trim_suffix("/")
+	var root := ProjectSettings.globalize_path(EXPLORE_FOLDER).replace("\\", "/").trim_suffix("/")
+	return root.path_join(game_dir().simplify_path().md5_text()) if world_explorer else root
 
 
 ## True in the Explore workspace (opened from the project list): there is no project of yours to edit.
@@ -576,7 +586,7 @@ func is_explore_workspace() -> bool:
 
 
 func set_explore(on: bool) -> void:
-	if explore == on:
+	if world_explorer or explore == on:
 		return
 	explore = on
 	explore_changed.emit(on)
@@ -598,7 +608,7 @@ func open_explore() -> void:
 		cfg.save(dir.path_join(PROJECT_FILE))
 	explore = true
 	if not open_project(dir, false, false, false):
-		explore = false
+		explore = world_explorer
 		return
 	explore_changed.emit(true)
 	_extract_explore()
@@ -615,6 +625,8 @@ func _extract_explore() -> void:
 ## Called once at startup. Like Godot, the app starts at the project list rather than in a project; --project=<dir>
 ## opens one straight away (for testing). A work folder from before projects is put on the list, so it isn't lost.
 func open_last_project() -> void:
+	if world_explorer:
+		return
 	var test := cmd_arg("project")
 	if test != "":
 		open_project(test, false)
@@ -711,7 +723,11 @@ func work_args() -> PackedStringArray:
 
 
 func is_game_valid() -> bool:
-	return game_dir() != "" and FileAccess.file_exists(game_dir().path_join("Scripts/01_house.bat"))
+	return is_game_folder(game_dir())
+
+
+static func is_game_folder(path: String) -> bool:
+	return path != "" and FileAccess.file_exists(path.path_join("Scripts/01_house.bat"))
 
 
 func is_extracted() -> bool:
@@ -818,6 +834,8 @@ func is_sound_replaced(rel: String) -> bool:
 
 ## Runs dcotemod.exe; on_done(exit_code, output) is called on the main thread.
 func run(args: PackedStringArray, on_done := Callable(), quiet := false) -> bool:
+	if explorer_closing:
+		return false
 	if explore and Workflow.writes_game(args):
 		log_error("Explore mode changes nothing in the game: turn off Explore (the title bar) to edit.")
 		return false

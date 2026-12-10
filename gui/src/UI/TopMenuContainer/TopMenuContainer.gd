@@ -79,8 +79,11 @@ func _ready() -> void:
 	_menu_bar.move_child(view_menu, file_menu.get_index() + 1)
 	_setup_file_menu()
 	_setup_view_menu()
-	_setup_project_menu()
-	_setup_editor_menu()
+	if not Global.world_explorer:
+		_setup_project_menu()
+		_setup_editor_menu()
+	else:
+		_menu_bar.set_menu_hidden(_menu_index(editor_menu), true)
 	_setup_help_menu()
 	for m: PopupMenu in [file_menu, view_menu, project_menu, editor_menu, help_menu]:
 		m.about_to_popup.connect(_below_bar.bind(m))
@@ -114,7 +117,7 @@ func _ready() -> void:
 ## Explore mode: the Logic area, the Project menu and the run bar go (nothing there is for looking around).
 func _apply_explore() -> void:
 	var on := Global.explore
-	_explore_button.visible = Global.has_project
+	_explore_button.visible = Global.has_project and not Global.world_explorer
 	_explore_button.set_pressed_no_signal(on)
 	_explore_button.text = "Exploring" if on else "Explore"
 	_explore_button.add_theme_color_override("font_color", ACCENT if on else Color(1, 1, 1, 0.7))
@@ -311,6 +314,14 @@ func set_main_screen(screen_name: String) -> void:
 ## File: projects, mod packs and folders, as in most apps (Godot's Scene menu holds scenes the same way).
 func _setup_file_menu() -> void:
 	var m := file_menu
+	if Global.world_explorer:
+		m.add_item("Choose Game Folder...", ProjectMenu.SETTINGS)
+		m.add_item("Open Game Folder", ProjectMenu.OPEN_GAME)
+		m.add_separator()
+		m.add_shortcut(shortcut_for("quit"), ProjectMenu.QUIT)
+		m.set_item_text(m.get_item_index(ProjectMenu.QUIT), "Quit")
+		m.id_pressed.connect(_on_project_menu)
+		return
 	m.add_item("New Project...", ProjectMenu.NEW_PROJECT)
 	m.add_item("Open Project...", ProjectMenu.OPEN_PROJECT)
 	_recent_menu = PopupMenu.new()
@@ -392,9 +403,10 @@ func _on_recent(index: int) -> void:
 ## View: how the Studio looks (Explore mode, panels, fullscreen, size) and a picture of it.
 func _setup_view_menu() -> void:
 	var m := view_menu
-	m.add_check_item("Explore Mode", EditorMenu.EXPLORE)
-	m.set_item_tooltip(m.get_item_index(EditorMenu.EXPLORE), "Look around with nothing to edit: the Logic screens, the run bar and every edit are hidden, and levels open lit (the Explore button in the title bar does the same)")
-	m.add_separator()
+	if not Global.world_explorer:
+		m.add_check_item("Explore Mode", EditorMenu.EXPLORE)
+		m.set_item_tooltip(m.get_item_index(EditorMenu.EXPLORE), "Look around with nothing to edit: the Logic screens, the run bar and every edit are hidden, and levels open lit (the Explore button in the title bar does the same)")
+		m.add_separator()
 	m.add_shortcut(shortcut_for("toggle_bottom_panel"), EditorMenu.TOGGLE_BOTTOM)
 	m.set_item_text(m.get_item_index(EditorMenu.TOGGLE_BOTTOM), "Toggle Bottom Panel")
 	m.add_shortcut(shortcut_for("take_screenshot"), EditorMenu.SCREENSHOT)
@@ -413,8 +425,9 @@ func _setup_view_menu() -> void:
 	m.id_pressed.connect(_on_editor_menu)
 	m.about_to_popup.connect(func() -> void:
 		var i := m.get_item_index(EditorMenu.EXPLORE)
-		m.set_item_checked(i, Global.explore)
-		m.set_item_disabled(i, not Global.has_project))
+		if i >= 0:
+			m.set_item_checked(i, Global.explore)
+			m.set_item_disabled(i, not Global.has_project))
 
 
 ## Editor: the Studio's own settings and data (as Godot's Editor menu).
@@ -447,13 +460,14 @@ func _setup_help_menu() -> void:
 	m.set_item_tooltip(m.get_item_index(HelpMenu.THIS_SCREEN), "Open the docs page for the screen in front")
 	m.add_item("Getting Started", HelpMenu.GETTING_STARTED)
 	m.add_item("Online Documentation", HelpMenu.DOCS)
-	m.add_item("Script Language Reference", HelpMenu.SCRIPTING_DOCS)
+	if not Global.world_explorer:
+		m.add_item("Script Language Reference", HelpMenu.SCRIPTING_DOCS)
 	m.add_separator()
 	m.add_item("Report a Bug", HelpMenu.ISSUES)
 	m.add_separator()
 	m.add_item("Check for Updates...", HelpMenu.UPDATES)
-	m.set_item_tooltip(m.get_item_index(HelpMenu.UPDATES), "Ask GitHub whether a newer DCoTE Mod Studio is out (Editor Settings > General checks once a day by itself)")
-	m.add_item("About DCoTE Mod Studio", HelpMenu.ABOUT)
+	m.set_item_tooltip(m.get_item_index(HelpMenu.UPDATES), "Ask GitHub whether a newer release is available")
+	m.add_item("About DCoTE World Explorer" if Global.world_explorer else "About DCoTE Mod Studio", HelpMenu.ABOUT)
 	m.id_pressed.connect(_on_help_menu)
 
 
@@ -470,7 +484,10 @@ func _on_project_menu(id: int) -> void:
 		ProjectMenu.CLOSE_PROJECT:
 			Global.leave_project.call(Global.close_project)
 		ProjectMenu.SETTINGS:
-			get_tree().call_group("project_settings", "popup_settings")
+			if Global.world_explorer:
+				Global.explorer_game_folder_requested.emit()
+			else:
+				get_tree().call_group("project_settings", "popup_settings")
 		ProjectMenu.EXTRACT:
 			Workflow.extract()
 		ProjectMenu.BUILD:
@@ -533,7 +550,7 @@ func _on_help_menu(id: int) -> void:
 		HelpMenu.THIS_SCREEN:
 			OS.shell_open(Global.DOCS_URL.replace("/tree/", "/blob/") + "/" + SCREEN_DOCS.get(Global.current_screen, "mod-studio.md"))
 		HelpMenu.GETTING_STARTED:
-			OS.shell_open(Global.DOCS_URL + "/getting-started.md")
+			OS.shell_open(Global.DOCS_URL + ("/world-explorer.md" if Global.world_explorer else "/getting-started.md"))
 		HelpMenu.DOCS:
 			OS.shell_open(Global.DOCS_URL)
 		HelpMenu.SCRIPTING_DOCS:

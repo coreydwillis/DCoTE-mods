@@ -61,6 +61,9 @@ var _busy_buttons: Array[Button] = []
 
 
 func _ready() -> void:
+	if Global.world_explorer:
+		_explorer_home()
+		return
 	add_to_group("home_screen")
 	# SHOW_NEVER, not DISABLED: the page must not take its width from what is in it (the card columns follow
 	# the width, which would then resize the page again)
@@ -393,6 +396,42 @@ func _moves_count() -> int:
 
 func refresh() -> void:
 	_refresh()
+
+
+func _explorer_home() -> void:
+	var panel := VBoxContainer.new()
+	panel.add_theme_constant_override("separation", 15)
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var margin := MarginContainer.new()
+	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for side in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 32)
+	add_child(margin)
+	margin.add_child(panel)
+	var title := Label.new()
+	title.text = "DCoTE World Explorer"
+	title.add_theme_font_size_override("font_size", 29)
+	panel.add_child(title)
+	var detail := Label.new()
+	detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	panel.add_child(detail)
+	var choose := Button.new()
+	choose.text = "Choose Game Folder"
+	choose.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	choose.pressed.connect(func() -> void: Global.explorer_game_folder_requested.emit())
+	panel.add_child(choose)
+	var refresh := func() -> void:
+		if Global.is_game_valid() and Global.is_extracted():
+			detail.text = "Choose a level under World, meet the characters in Lore, or browse the game's textures, sounds and text under Assets."
+		elif Global.is_game_valid():
+			detail.text = "Preparing the game’s browser cache. If this does not finish, check Output."
+		else:
+			detail.text = "Choose the game folder that contains Engine and Scripts."
+	Global.settings_changed.connect(func(key: String) -> void:
+		if key == "game" or key == "work":
+			refresh.call())
+	Global.script_status_changed.connect(refresh)
+	refresh.call()
 
 
 func _refresh() -> void:
