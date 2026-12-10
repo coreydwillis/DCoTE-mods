@@ -1,0 +1,10 @@
+ps_1_1
+// BackgroundDiffuseLmapDetail (CoCFix Xbox profile): t0 diffuse, t1 detail, t2 lightmap
+tex t0
+tex t1
+tex t2
+mul r1.rgb, 1-t2, c0      // c*(1-LM); 1-r1 = LM*c + (1-c)
+mul_sat r0.rgb, t0, v0
+mul_x2_sat r0.rgb, t1, r0
++mul r0.a, t0.a, v0.a
+mul_x2 r0.rgb, 1-r1, r0

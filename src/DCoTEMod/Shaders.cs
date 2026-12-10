@@ -14,6 +14,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.IO.Compression;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -292,7 +293,7 @@ namespace DCoTEMods
         private static bool SafeName(string n) => n.Length > 0 && n.Length < 100 && n.All(ch => char.IsLetterOrDigit(ch) && ch < 128 || ch == '_' || ch == '.') && !n.Contains("..");
 
         /// <summary>The game's shader file for a name (with or without .vso/.pso), case as on disk.</summary>
-        private static string Find(string game, string name)
+        internal static string Find(string game, string name)
         {
             if (!Directory.Exists(Dir(game))) throw new ToolException("no shaders folder at " + Dir(game));
             var files = Directory.GetFiles(Dir(game)).Where(f => f.EndsWith(".vso", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".pso", StringComparison.OrdinalIgnoreCase)).ToList();
@@ -369,6 +370,130 @@ namespace DCoTEMods
 
         private static string F(float v) => v.ToString("R", CultureInfo.InvariantCulture);
 
+        internal static Info CheckReplacement(string target, byte[] data)
+        {
+            if (data.Length < 8 || data.Length > 1024 * 1024 || data.Length % 4 != 0 ||
+                BitConverter.ToUInt32(data, data.Length - 4) != 0x0000FFFF)
+                throw new ToolException("The replacement must be a compiled Direct3D 9 shader with an end token.");
+            string name = Path.GetFileName(target);
+            var info = Read(name, data);
+            var stock = Read(name, File.ReadAllBytes(target));
+            if (info.Pixel != stock.Pixel || info.Major < 1 || info.Major > 3)
+                throw new ToolException($"{name} requires a Direct3D 9 {(stock.Pixel ? "pixel" : "vertex")} shader.");
+            return info;
+        }
+
+        private static void Replace(string game, string work, string target, byte[] data, Dictionary<string, Change> changes)
+        {
+            var info = CheckReplacement(target, data);
+            string name = Path.GetFileName(target);
+            string dest = Path.Combine(ModDir(game), name);
+            Directory.CreateDirectory(ModDir(game));
+            File.WriteAllBytes(dest, data);
+            changes[name] = new Change { Replaced = true };
+            Save(game, changes, work);
+            Console.WriteLine($"{name}: {info.Model} replacement written to the mods folder.");
+        }
+
+        internal static void AddToPack(string game, Packs.ModPack pack)
+        {
+            foreach (var kv in PlainDefs(game))
+                pack.Shaders[kv.Key] = kv.Value;
+            foreach (string f in ReplacedFiles(game)) {
+                string name = Path.GetFileName(f);
+                byte[] bytes = File.ReadAllBytes(f);
+                CheckReplacement(Find(game, name), bytes);
+                WritePackShader(pack, name, bytes);
+            }
+        }
+
+        internal static void WritePackShader(Packs.ModPack pack, string name, byte[] bytes)
+        {
+            string dest = Path.Combine(pack.FilesDir, "Resources", "PC", "SHADERS", name);
+            Directory.CreateDirectory(Path.GetDirectoryName(dest));
+            File.WriteAllBytes(dest, bytes);
+        }
+
+        internal static void LoadPack(string game, string work, Packs.ModPack pack, bool dry)
+        {
+            var files = pack.OverrideFiles().Where(Packs.ModPack.IsShaderFile).ToList();
+            if (files.Count == 0 && !pack.HasShaders) return;
+            var changes = Changes(game);
+            var compiled = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
+            var constants = new Dictionary<string, Change>(StringComparer.OrdinalIgnoreCase);
+            foreach (string rel in files)
+            {
+                string target = Find(game, rel.Split('\\').Last());
+                byte[] bytes = File.ReadAllBytes(Path.Combine(pack.FilesDir, rel));
+                CheckReplacement(target, bytes);
+                compiled[Path.GetFileName(target)] = bytes;
+            }
+            foreach (var kv in pack.Shaders)
+            {
+                string target = Find(game, kv.Key);
+                string name = Path.GetFileName(target);
+                if (compiled.ContainsKey(name)) continue;
+                var current = Read(name, File.ReadAllBytes(target));
+                var change = new Change();
+                if (changes.TryGetValue(name, out var old) && !old.Replaced)
+                    foreach (var def in old.Defs) change.Defs[def.Key] = def.Value;
+                foreach (var def in kv.Value)
+                {
+                    float[] values = def.Value.Select(v => (float)v).ToArray();
+                    if (!current.Defs.Any(d => d.Reg == def.Key) || !values.All(float.IsFinite))
+                        throw new ToolException($"Cannot load c{def.Key} for {name} on this game build.");
+                    change.Defs[def.Key] = values;
+                }
+                constants[target] = change;
+            }
+            Console.WriteLine($"  shaders: {compiled.Count} replacement(s), {constants.Count} shader(s) with constant edits");
+            if (dry) return;
+            foreach (var kv in compiled)
+            {
+                Directory.CreateDirectory(ModDir(game));
+                File.WriteAllBytes(Path.Combine(ModDir(game), kv.Key), kv.Value);
+                changes[kv.Key] = new Change { Replaced = true };
+            }
+            foreach (var kv in constants)
+            {
+                Write(game, kv.Key, kv.Value);
+                changes[Path.GetFileName(kv.Key)] = kv.Value;
+            }
+            Save(game, changes, work);
+        }
+
+        private static void ExportZip(string game, Options opts)
+        {
+            string name = opts.Get("name") ?? throw new ToolException("--name is required");
+            string dest = Path.GetFullPath(opts.Arg(1, "destination .zip"));
+            if (!dest.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) || File.Exists(dest))
+                throw new ToolException("Choose a new .zip filename.");
+            string tmp = System.IO.Directory.CreateTempSubdirectory("dcote-shaders-").FullName;
+            string archive = Path.Combine(Path.GetDirectoryName(dest), ".dcote-shaders-" + Guid.NewGuid().ToString("N") + ".tmp");
+            try
+            {
+                var pack = new Packs.ModPack {
+                    Folder = tmp, Name = name, Id = Packs.ModPack.MakeId(opts.Get("id", name)),
+                    Author = opts.Get("author", ""), Version = opts.Get("version", "1.0")
+                };
+                AddToPack(game, pack);
+                if (pack.Shaders.Count + pack.OverrideFiles().Count == 0)
+                    throw new ToolException("There are no shader changes to export.");
+                pack.Save();
+                // Write the archive to a private staging directory before publishing it.
+                ZipFile.CreateFromDirectory(tmp, archive);
+                File.Move(archive, dest);
+                Console.WriteLine("Exported shader pack: " + dest);
+            }
+            finally
+            {
+                if (File.Exists(archive)) File.Delete(archive);
+                if (Path.GetFullPath(Path.GetDirectoryName(tmp)) == Path.TrimEndingDirectorySeparator(Path.GetFullPath(Path.GetTempPath())) &&
+                    (File.GetAttributes(tmp) & FileAttributes.ReparsePoint) == 0)
+                    Directory.Delete(tmp, true);
+            }
+        }
+
         public static int Run(Options opts)
         {
             string game = Game.Locate(opts);
@@ -439,23 +564,36 @@ namespace DCoTEMods
                     return 0;
                 }
                 case "replace":
+                case "compile":
                 {
                     string file = Find(game, opts.Arg(1, "shader"));
-                    string name = Path.GetFileName(file);
-                    string src = opts.Arg(2, "your compiled shader file");
+                    string src = opts.Arg(2, "your shader file");
                     if (!File.Exists(src)) throw new ToolException("no file " + src);
-                    byte[] b = File.ReadAllBytes(src);
-                    var theirs = Read(Path.GetFileName(src), b);
-                    var game_ = Read(name, File.ReadAllBytes(file));
-                    if (theirs.Pixel != game_.Pixel) throw new ToolException($"{name} is a {(game_.Pixel ? "pixel" : "vertex")} shader; {Path.GetFileName(src)} is not");
-                    Disassemble(b);   // must read through to the end
-                    Directory.CreateDirectory(ModDir(game));
-                    File.WriteAllBytes(Path.Combine(ModDir(game), name), b);
-                    changes[name] = new Change { Replaced = true };
-                    Save(game, changes, opts.Get("work"));
-                    Console.WriteLine($"{name} is replaced by {Path.GetFileName(src)} ({theirs.Model}, {theirs.Instructions} instructions; the game's is {game_.Model}).");
+                    bool pixel = file.EndsWith(".pso", StringComparison.OrdinalIgnoreCase);
+                    byte[] b = sub == "compile" ? ShaderCompiler.Compile(src, ShaderCompiler.ReadSource(src), pixel,
+                        opts.Get("profile"), opts.Get("entry", "main")) : File.ReadAllBytes(src);
+                    Replace(game, opts.Get("work"), file, b, changes);
                     return 0;
                 }
+                case "export":
+                    ExportZip(game, opts);
+                    return 0;
+                case "export-file":
+                {
+                    string target = Find(game, opts.Arg(1, "shader"));
+                    string name = Path.GetFileName(target);
+                    if (!changes.TryGetValue(name, out var change) || !change.Replaced)
+                        throw new ToolException("Only your own compiled replacements can be exported as loose files. Export a shader pack for constant edits.");
+                    string dest = Path.GetFullPath(opts.Arg(2, "destination file"));
+                    if (!Path.GetExtension(dest).Equals(Path.GetExtension(name), StringComparison.OrdinalIgnoreCase))
+                        throw new ToolException("Use the same shader extension as " + name + ".");
+                    File.Copy(Path.Combine(ModDir(game), name), dest, overwrite: false);
+                    Console.WriteLine("Exported compiled replacement: " + dest);
+                    return 0;
+                }
+                case "example":
+                    ShaderExamples.InstallPack(game, opts.Arg(1, "example variant"));
+                    return 0;
                 case "reset":
                 case "restore":
                 {
@@ -473,7 +611,7 @@ namespace DCoTEMods
                     return 0;
                 }
                 default:
-                    throw new ToolException("shader takes list, show, def, replace or reset");
+                    throw new ToolException("shader takes list, show, def, replace, compile, export, export-file, example or reset");
             }
         }
     }

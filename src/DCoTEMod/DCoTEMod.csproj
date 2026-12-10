@@ -14,7 +14,7 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <AssemblyName>dcotemod</AssemblyName>
     <RootNamespace>DCoTEMods</RootNamespace>
-    <Version>0.5.0</Version>
+    <Version>0.6.0</Version>
     <Product>DCoTE-mods</Product>
     <!-- Task Manager shows this as the process description -->
     <AssemblyTitle>dcotemod (DCoTE Mod Studio tool)</AssemblyTitle>
@@ -49,6 +49,8 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="../../data/shader-examples/*.psh;../../data/shader-examples/*.hlsl" LogicalName="ShaderExamples.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../third_party/notices/CoCFix-LICENSE.txt" LogicalName="ShaderExamples.CoCFix-LICENSE.txt" />
     <None Include="$(SuckleadTools)/SucDecompiler/FixTable.csv" Link="fixtable.csv" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <!-- the project's own sound descriptions (docs/sound-catalog) -->
     <None Include="../../data/sound-descriptions.json" Link="sound-descriptions.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />

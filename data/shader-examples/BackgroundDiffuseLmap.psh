@@ -1,0 +1,8 @@
+ps_1_1
+// BackgroundDiffuseLmap (CoCFix Xbox profile): t0 diffuse, t2 lightmap, v0 vertex colour
+tex t0
+tex t2
+mul r1.rgb, 1-t2, c0      // c*(1-LM); 1-r1 = LM*c + (1-c) (no modifiers on constants in ps_1_x)
+mul r0.rgb, 1-r1, t0
++mul r0.a, t0.a, v0.a
+mul_x2 r0.rgb, r0, v0

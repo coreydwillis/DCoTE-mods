@@ -193,6 +193,8 @@ with a warning. Collision changes from several packs are all used.
   curve first. A table whose size doesn't match `count` is left alone. See [Tuning tables](formats/io-tables.md).
 - **`shaders`**, by file and register: the player's dcotemod writes a copy of their shader with these numbers. A
   shader you replaced whole goes under `files\Resources\PC\SHADERS`. See [Shaders](formats/shaders.md).
+  A later whole shader replacement supersedes earlier constant edits. Constant edits after a replacement
+  rebuild the stock shader with those edits, since a custom shader can use its registers differently.
 
 ## Textures inside packed files
 
@@ -298,7 +300,8 @@ keep working on a mod you or someone else shared. Add `--dry-run` to see what wo
 | New scripts | Written into the project, unless it already has a different script at that path |
 | Settings | The project's `settings.json`, each value checked against the game's XML |
 | Moved props, text, collision, use points, tuning tables | The project's own lists in the game folder, which are written again. Where the project and the pack change the same thing, the pack wins |
-| Replaced files, sounds, pictures, shader constants | Not loaded: listed, so you can put them back from the Studio |
+| Shader constants and compiled shader replacements | Loaded into the project's shader edits |
+| Other replaced files, sounds, pictures | Not loaded: listed, so you can put them back from the Studio |
 
 The game folder must hold this project's changes (the project open in the Studio last). The command ends with exit
 code 1 when it left anything out.
