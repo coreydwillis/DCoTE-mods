@@ -179,6 +179,7 @@ func show_main_screen(screen_name: String) -> void:
 		screen_name = "Levels"   # moving props is part of the Levels viewer now
 	elif screen_name == "Lore":
 		screen_name = "Wiki"     # the Lore category's pages are the Wiki screen (there is no screen named Lore)
+	var open_difficulty := screen_name == "Difficulty"
 	if Global.world_explorer and screen_name not in Global.EXPLORER_SCREENS:
 		return
 	# the other screens read the extracted scripts: before that they would be empty, so the first step comes first
@@ -189,9 +190,13 @@ func show_main_screen(screen_name: String) -> void:
 		if Global.extracting:
 			Global.log_message("The game's scripts are being copied into the project: %s opens when that is done." % screen_name)
 		screen_name = "Home"
+	if open_difficulty and screen_name == "Difficulty":
+		screen_name = "Settings"
 	var target := main_screen.get_node_or_null(NodePath(screen_name))
 	if target == null:
 		return
+	if screen_name == "Settings":
+		(target as TabContainer).current_tab = 1 if open_difficulty else 0
 	for c in main_screen.get_children():
 		c.visible = c == target
 	top_menu.set_main_screen(screen_name)
@@ -314,6 +319,9 @@ func _on_confirmed() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and not _quitting:
+		if Global.settings_saving:
+			Global.alert("Wait for the game settings to finish saving before quitting.", "Saving Game Settings")
+			return
 		if Workflow.level_run_active:
 			Global.alert("Close the game before quitting Studio. This lets Studio finish restoring its startup settings.", "Level Test Running")
 			return

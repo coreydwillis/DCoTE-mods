@@ -104,14 +104,15 @@ unique_name_in_owner = true
 visible = false
 layout_mode = 2
 
-[node name="Settings" parent="Background/MenuAndUI/UI/Docks/CenterAndRight/MainScreen" instance=ExtResource("11")]
+[node name="Settings" type="TabContainer" parent="Background/MenuAndUI/UI/Docks/CenterAndRight/MainScreen"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 
-[node name="Difficulty" parent="Background/MenuAndUI/UI/Docks/CenterAndRight/MainScreen" instance=ExtResource("14")]
-unique_name_in_owner = true
-visible = false
+[node name="Game Settings" parent="Background/MenuAndUI/UI/Docks/CenterAndRight/MainScreen/Settings" instance=ExtResource("11")]
+layout_mode = 2
+
+[node name="Difficulty" parent="Background/MenuAndUI/UI/Docks/CenterAndRight/MainScreen/Settings" instance=ExtResource("14")]
 layout_mode = 2
 
 [node name="Levels" parent="Background/MenuAndUI/UI/Docks/CenterAndRight/MainScreen" instance=ExtResource("13")]

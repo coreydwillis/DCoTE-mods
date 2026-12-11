@@ -43,8 +43,13 @@ func _ready() -> void:
 	changed_only.toggled.connect(func(_on: bool) -> void: _fill())
 	Global.settings_changed.connect(_on_settings_changed)
 	Global.script_status_changed.connect(_on_scripts_changed)
+	Global.busy_changed.connect(func(_busy: bool) -> void: _update_editing())
 	visibility_changed.connect(_on_visibility_changed)
-	_make_tabs()
+	if get_parent() is TabContainer:
+		_add_tables.call_deferred(get_parent())
+	else:
+		_make_tabs()
+	_update_editing()
 
 
 ## Two tabs: the script values above, and the tuning tables (TablesPanel), which live in common.xbd instead.
@@ -57,10 +62,14 @@ func _make_tabs() -> void:
 		c.reparent(values)
 	add_child(tabs)
 	tabs.add_child(values)
+	_add_tables(tabs)
+
+
+func _add_tables(tabs: TabContainer) -> void:
 	var tables := TablesPanel.new()
 	tables.name = "Tuning Tables"
 	tabs.add_child(tables)
-	tabs.set_tab_tooltip(1, "The curves the game reads numbers through: fall damage, recoil, aiming, stamina, bleeding, gamma, camera shakes")
+	tabs.set_tab_tooltip(tabs.get_tab_idx_from_control(tables), "Curves for fall damage, recoil, aiming, stamina, bleeding, gamma and camera shakes")
 
 
 func _on_visibility_changed() -> void:
@@ -243,7 +252,11 @@ func _apply_preset() -> void:
 
 
 func _run_tune(args: PackedStringArray, done_text: String) -> void:
+	if Global.is_busy():
+		_fill()
+		return
 	var full := PackedStringArray(["tune"]) + args + Global.work_args() + Global.game_args()
+	status_label.text = "Saving difficulty changes…"
 	Global.run(full, func(code: int, out: String) -> void:
 		if code != 0:
 			Global.log_failure(out)
@@ -251,6 +264,14 @@ func _run_tune(args: PackedStringArray, done_text: String) -> void:
 			Global.log_message(done_text + " Build and Install, or Export Mod Pack, to use it.")
 		Global.refresh_script_status()
 		_load(), true)
+
+
+func _update_editing() -> void:
+	var busy := Global.is_busy()
+	tree.mouse_filter = Control.MOUSE_FILTER_IGNORE if busy else Control.MOUSE_FILTER_STOP
+	tree.focus_mode = Control.FOCUS_NONE if busy else Control.FOCUS_ALL
+	for button: BaseButton in [%Preset, %ApplyPreset, %ResetValue, %ResetAll, %Reload]:
+		button.disabled = busy
 
 
 func _update_status() -> void:

@@ -359,7 +359,7 @@ func project_value(key: String, fallback: Variant = "") -> Variant:
 
 
 func set_project_value(key: String, value: Variant) -> void:
-	if not has_project or project.get_value("project", key, null) == value:
+	if not has_project or (project.has_section_key("project", key) and project.get_value("project", key) == value):
 		return
 	project.set_value("project", key, value)
 	save_project()
@@ -374,6 +374,9 @@ func save_project() -> void:
 ## Opens the project in dir. A folder without a project file (a work folder from before projects) becomes one,
 ## named from the last mod pack export. remember: make it the project that opens next time.
 func open_project(dir: String, remember := true, fresh := false, switch_state := true) -> bool:
+	if settings_saving:
+		log_error("Wait for the game settings to finish saving before switching projects.")
+		return false
 	dir = dir.replace("\\", "/").trim_suffix("/")
 	if world_explorer and dir != explore_dir():
 		return false
@@ -496,6 +499,9 @@ func new_project(name: String, description: String, dir: String, author: String 
 
 ## Closes the project; the project list shows until one is opened. Save open scripts first.
 func close_project() -> void:
+	if settings_saving:
+		log_error("Wait for the game settings to finish saving before closing the project.")
+		return
 	if not has_project:
 		return
 	has_project = false
@@ -619,8 +625,8 @@ func open_explore() -> void:
 
 ## The workspace's scripts (Characters and Levels read them): extracted once, when nothing else is running.
 func _extract_explore() -> void:
-	while runner.busy:
-		await runner.busy_changed
+	while is_busy():
+		await busy_changed
 	if has_project and is_explore_workspace() and not is_extracted():
 		Workflow.extract()
 
@@ -837,7 +843,7 @@ func is_sound_replaced(rel: String) -> bool:
 
 ## Runs dcotemod.exe; on_done(exit_code, output) is called on the main thread.
 func run(args: PackedStringArray, on_done := Callable(), quiet := false) -> bool:
-	if explorer_closing:
+	if explorer_closing or settings_saving:
 		return false
 	if explore and Workflow.writes_game(args):
 		log_error("Explore mode changes nothing in the game: turn off Explore (the title bar) to edit.")
@@ -847,8 +853,15 @@ func run(args: PackedStringArray, on_done := Callable(), quiet := false) -> bool
 	return runner.run(args, on_done, quiet)
 
 
+var settings_saving := false
+
+func set_settings_saving(saving: bool) -> void:
+	settings_saving = saving
+	busy_changed.emit(is_busy())
+
+
 func is_busy() -> bool:
-	return runner.busy
+	return (runner != null and runner.busy) or settings_saving
 
 
 ## Runs dcotemod once the task now running is done: for a screen that reads its list as it opens, which may be while
@@ -860,11 +873,11 @@ func run_when_free(args: PackedStringArray, on_done := Callable(), quiet := fals
 	if _waiting_runs.has(key):
 		return true
 	_waiting_runs[key] = true
-	while runner.busy:
-		await runner.busy_changed
+	while is_busy():
+		await busy_changed
 	var ok := run(args, on_done, quiet)
-	while ok and runner.busy:
-		await runner.busy_changed
+	while ok and is_busy():
+		await busy_changed
 	_waiting_runs.erase(key)
 	return ok
 
