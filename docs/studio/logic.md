@@ -4,11 +4,22 @@
 
 ## Settings
 
-**Logic > Settings** lists the 25 settings XMLs built into the game's exe: about 5,000 values, such as weapon
-damage, magazine sizes, ammo capacity, pickups, AI health, senses and speeds, and god mode.
+**Logic > Settings** brings together **Game Settings**, **Difficulty**, and **Tuning Tables**. In Game Settings,
+use the groups on the left to find player movement, combat, interface, display, startup and other game options.
+Use **All Settings** above the tabs to find values across Game Settings, Difficulty and Tuning Tables.
+Choose a result to open its tab. Each tab also has a local filter. In Game Settings, the local filter
+narrows the values while keeping the categories visible. **Changed Only** shows groups with project overrides.
+Use the category selector beside the local filter to change which settings appear in the sidebar.
 
-The list on the left names each XML in plain words (**Player and Game**, **Weapons**, **Enemies and NPCs**...);
-hover one for its file name.
+| Category | What it contains |
+|---|---|
+| **Game Settings** | Player movement, health and stealth, weapons, pickups, AI behavior, subtitles, startup levels, and body behavior. |
+| **Graphics Settings** | The game's window and fullscreen defaults, anti-aliasing, tracers, impact culling, and blood effects. |
+| **Engine Settings** | Read-only memory budgets, object pool capacities, asset loading, language mappings, and physics categories. Memory budgets reserve space for engine work. Pools limit how many instances of a resource, such as animation players, the engine can have allocated. |
+| **Developer Settings** | Read-only test-script definitions, debug draws and culling switches, profiling, logging, and free-camera settings. These are primarily for inspecting the game and may depend on the game build. |
+
+Engine Settings and Developer Settings contain the values previously shown by **Reference**. Existing project overrides
+still load and export using their original XML paths.
 
 1. Find a value. **Game Value** shows the original.
 2. Edit it in the **Value** column.
@@ -18,10 +29,20 @@ Changes are kept in the project's `settings.json`. **Run** and **Install** write
 which the game hook reads in place of the XML inside the exe (`dcotemod xml apply`). A [mod pack](../mod-packs.md)
 carries them to other players.
 
+Verified on/off fields such as **God Mode** save as `0` or `1`. In **Startup**, level menus show the level's display
+name and save its internal ID. Studio rejects unknown IDs, hidden debug maps, and the loading placeholder for **Game Start Level**.
+Later levels may rely on earlier story state. Confirm a changed starting level with **New Game**, and use **Reset Value** to return to the default.
+**Home > Reset Settings** clears the project's game-setting overrides and generated
+body watchers. Studio refreshes applied settings and removes stale bundles for the levels whose watchers were removed.
+Build and run again to apply the original body behavior and reinstall any remaining edits to those bundles.
+Other script edits and Studio preferences are preserved.
+
+The four basic player movement speeds accept 0.1–999.9 with up to one decimal place for new edits. This limits the
+entry format while the game's safe movement range is being investigated.
+
 ### Bodies After Death
 
-The first entry of the list is not an XML of the game. The game fades a character out a few seconds after it
-dies; **Bodies** picks what happens instead, in every level:
+Select **Bodies After Death** in Game Settings to change the body fade behavior:
 
 | Choice | Bodies |
 |---|---|
@@ -31,7 +52,8 @@ dies; **Bodies** picks what happens instead, in every level:
 
 The Studio adds a script to each level with characters (`<level>\dcote\keepbodies.hfs`), started from the
 level's own script, that sets a body visible again while the game fades it. It covers the level's characters and
-your spawns. Characters the game's own scripts fade out in a scene are left alone. The choice is kept in the
+your spawns. Story deaths with their own scripted cleanup, including Police1 and Police6 in the opening house, keep that
+behavior. The choice is kept in the
 project file, and **Build** adds the script again to a level whose scripts were reset. **Build** or **Run** to try
 it; a mod pack carries it as script changes.
 
@@ -45,7 +67,7 @@ it; a mod pack carries it as script changes.
 
 ## Difficulty
 
-**Logic > Difficulty** has two tabs.
+Open **Difficulty** or **Tuning Tables** under **Logic > Settings**.
 
 ### Difficulty Values
 

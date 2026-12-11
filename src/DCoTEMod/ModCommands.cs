@@ -818,25 +818,11 @@ namespace DCoTEMods
         /// <summary>Writes the project's settings.json into mods\Settings\&lt;name&gt;.xml, which the game hook reads in
         /// place of the XMLs built into the exe, so Install and Run use them without a mod pack. The XMLs it wrote last
         /// time go first, so a value set back to the game's leaves no file.</summary>
-        public static void ApplySettings(string work, string game, Action<string> log)
+        public static void ApplySettings(string work, string game, Action<string> log, string outputMods = null)
         {
-            string mods = Game.ModsDir(game);
+            string mods = outputMods ?? Game.ModsDir(game);
             string list = Path.Combine(mods, SettingsListFile);
-            if (File.Exists(list))
-            {
-                foreach (string rel in File.ReadAllLines(list).Select(l => l.Trim()).Where(l => l.Length > 0 && Packs.ModPack.SafeRelative(l)))
-                {
-                    string f = Path.Combine(mods, rel);
-                    if (File.Exists(f)) File.Delete(f);
-                }
-                File.Delete(list);
-            }
             var edits = ProjectSettings(new Workspace(work), game, includeSpawns: true);
-            if (edits.Count == 0)
-            {
-                log("Settings: none changed, so the game uses its own.");
-                return;
-            }
             string exe = Path.Combine(game, "Engine", "CoCMainWin32.exe");
             var texts = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             foreach (var e in edits)
@@ -845,17 +831,49 @@ namespace DCoTEMods
                     cur = SettingsXml.ReadFromExe(exe, e.Xml);
                 texts[e.Xml] = SettingsXml.Set(cur, e.Path, e.Value);
             }
-            var written = new List<string>();
+            if (texts.TryGetValue("settings", out string settings) &&
+                SettingsXml.Get(settings, LevelRun.StartLevel) is string start &&
+                edits.Any(e => e.Xml == "settings" && SettingsXml.Display(e.Path).Equals(LevelRun.StartLevel, StringComparison.OrdinalIgnoreCase)))
+            {
+                string levelsPath = Path.Combine(mods, SettingsXml.OverlayPath("Levels"));
+                string levelsXml = texts.TryGetValue("Levels", out string currentLevels) ? currentLevels :
+                    File.Exists(levelsPath) && (!File.Exists(list) ||
+                        !File.ReadAllLines(list).Any(rel => rel.Trim().Replace('\\', '/').Equals("Settings/Levels.xml", StringComparison.OrdinalIgnoreCase)))
+                        ? SettingsXml.Encoding.GetString(File.ReadAllBytes(levelsPath)) : SettingsXml.ReadFromExe(exe, "Levels");
+                LevelRun.ValidateStart(levelsXml, start);
+                log($"Settings: New Game start level is {start}.");
+            }
+            var prepared = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             foreach (var kv in texts)
             {
                 string rel = SettingsXml.OverlayPath(kv.Key);
                 int capacity = SettingsXml.Encoding.GetByteCount(SettingsXml.ReadFromExe(exe, kv.Key));
-                string text = SettingsXml.Fit(kv.Key, kv.Value, capacity);
-                string dest = Path.Combine(mods, rel);
-                Directory.CreateDirectory(Path.GetDirectoryName(dest));
-                File.WriteAllBytes(dest, SettingsXml.Encoding.GetBytes(text));
-                written.Add(rel);
+                prepared[rel] = SettingsXml.Fit(kv.Key, kv.Value, capacity);
             }
+            if (File.Exists(list))
+            {
+                foreach (string rel in File.ReadAllLines(list).Select(l => l.Trim().Replace('\\', '/')))
+                {
+                    string file = Path.GetFileName(rel);
+                    if (rel.Equals("Settings/" + file, StringComparison.OrdinalIgnoreCase) &&
+                        file.EndsWith(".xml", StringComparison.OrdinalIgnoreCase) && SettingsXml.Find(file) != null &&
+                        !prepared.ContainsKey(rel.Replace('/', Path.DirectorySeparatorChar)))
+                        File.Delete(Path.Combine(mods, rel));
+                }
+                File.Delete(list);
+            }
+            if (prepared.Count == 0)
+            {
+                log("Settings: none changed, so the game uses its own.");
+                return;
+            }
+            foreach (var entry in prepared)
+            {
+                string dest = Path.Combine(mods, entry.Key);
+                Directory.CreateDirectory(Path.GetDirectoryName(dest));
+                File.WriteAllBytes(dest, SettingsXml.Encoding.GetBytes(entry.Value));
+            }
+            var written = prepared.Keys.ToList();
             File.WriteAllLines(list, written);
             log($"Settings: {edits.Count} changed value(s) written to {string.Join(", ", written.Select(r => "mods\\" + r))}.");
             if (!Game.HasModsHook(game))

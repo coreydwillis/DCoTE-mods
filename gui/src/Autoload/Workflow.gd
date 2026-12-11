@@ -10,6 +10,8 @@ signal game_text_changed(id: int, text: String, changed: bool)
 signal game_running_changed(running: bool)
 
 var game_running := false
+var level_run_active := false
+var _level_game_pid := 0
 const WAIT_SCRIPTS := "The game's scripts are still being copied into the project: try again when that is done."
 var _game_poll: Timer
 
@@ -50,13 +52,17 @@ func _on_detected(code: int, out: String) -> void:
 # ---- scripts ------------------------------------------------------------------------------------
 
 func extract() -> void:
+	if game_running or level_run_active or Global.is_busy():
+		return
 	if Global.extracting:
 		Global.log_message("The scripts are being extracted already.")
 		return
 	if not _need_game():
 		return
 	if Global.is_extracted():
-		Global.confirm.call("Reset this project's scripts to the game's?\nThey are copied fresh from the game scripts on the project list, and this project's script changes are LOST.", "Reset Scripts", _run_extract.bind(true))
+		if _exploring():
+			return
+		Global.confirm.call("Replace this project's scripts with the originals and remove its built, installed and set-aside script bundles? Game Settings and other project assets are kept. Script edits, including Difficulty values, are discarded.", "Reset Scripts", _run_extract.bind(true))
 	else:
 		_run_extract(false)
 
@@ -87,27 +93,45 @@ func make_shared(rebuild: bool, then := Callable()) -> void:
 
 
 func _run_extract(force: bool) -> void:
+	if force and (game_running or level_run_active or Global.is_busy() or _exploring()):
+		return
 	# the game's scripts are decompiled once, into a read-only folder every project copies from
 	var args := PackedStringArray(["extract"]) + Global.game_args() + Global.work_args() \
 		+ PackedStringArray(["--cache", Global.shared_dir()])
 	if force:
 		args.append("--force")
-	Global.extracting = Global.run(args, _after_extract)   # false when it could not start
+	Global.extracting = Global.run(args, _after_extract.bind(force))   # false when it could not start
 	if Global.world_explorer:
 		Global.explorer_setup_failed = not Global.extracting
 		Global.settings_changed.emit("work")
 
 
-func _after_extract(code: int, _out: String) -> void:
+func _after_extract(code: int, _out: String, force := false) -> void:
 	Global.extracting = false
 	if Global.world_explorer:
 		Global.explorer_setup_failed = code != 0 or not Global.is_extracted()
 	Global.shared_status(true)
 	Global.settings_changed.emit("work")
 	Global.refresh_script_status()
+	if code == 0 and force:
+		invalidate_reset_outputs(true)
 	if code == 0:
 		Global.log_message("The game’s browser cache is ready." if Global.world_explorer else
 			"The game's scripts are in the project. Open one from the FileSystem dock.", Global.LogKind.SUCCESS)
+
+
+func invalidate_reset_outputs(scripts: bool, levels := PackedStringArray()) -> void:
+	var args := PackedStringArray(["state", "invalidate"]) + Global.game_args() + Global.work_args()
+	if scripts:
+		args.append("--scripts")
+	if not levels.is_empty():
+		args.append_array(["--levels", ",".join(levels)])
+	_run_when_free(args, func(code: int, out: String) -> void:
+		if code == 0:
+			get_tree().call_group("home_screen", "refresh")
+		else:
+			Global.log_failure(out)
+			Global.alert("Some applied files could not be refreshed. See Output before running the game.", "Reset Incomplete"))
 
 
 ## Saves open scripts and rebuilds the changed ones. then_call(ok: bool) runs afterwards.
@@ -180,7 +204,7 @@ func _install_after_build(ok: bool, then_call: Callable) -> void:
 ## another task (a script status check after a build), and the runner takes one task at a time.
 func _run_when_free(args: PackedStringArray, on_done := Callable()) -> void:
 	while Global.is_busy():
-		await Global.runner.busy_changed
+		await Global.busy_changed
 	Global.run(args, on_done)
 
 
@@ -339,13 +363,16 @@ func _after_verify(code: int, _out: String) -> void:
 # ---- running the game ---------------------------------------------------------------------------
 
 ## Like Run Project (F5) in Godot: save, build and install changed scripts, then start the game.
-func run_project() -> void:
+func run_project(start_level := "") -> void:
 	if not Global.can_run_game():
 		Global.log_message("The Studio starts the game only on Windows. Select Install into Game, then start the game the way you usually do (Steam with Proton, Wine, CrossOver or Lutris): it reads the mods folder there too.")
 		return
 	if _exploring() or not _need_game():
 		return
-	if _moves_first(run_project):
+	if game_running:
+		Global.log_error("Close the running game before starting another run.")
+		return
+	if _moves_first(run_project.bind(start_level)):
 		return
 	if Global.is_busy():
 		Global.log_error("Wait for the current task to finish.")
@@ -353,16 +380,17 @@ func run_project() -> void:
 	if not Global.save_all_scripts.call():
 		return
 	if not Global.is_extracted() or Global.modified.is_empty():
-		launch_game()
+		launch_game(start_level)
 		return
+	var launch := launch_game.bind(start_level)
 	if Global.has_script_backup():
-		_build_then_install(launch_game)
+		_build_then_install(launch)
 	else:
-		Global.confirm.call("You have changed scripts. Build them, put them in the game's mods folder, then start the game?\nThe game's own files are not changed.", "Build, Install and Run", _build_then_install.bind(launch_game))
+		Global.confirm.call("You have changed scripts. Build them, put them in the game's mods folder, then start the game?\nThe game's own files are not changed.", "Build, Install and Run", _build_then_install.bind(launch))
 
 
-func launch_game() -> void:
-	if _moves_first(launch_game):
+func launch_game(start_level := "") -> void:
+	if _moves_first(launch_game.bind(start_level)):
 		return
 	var exe := Global.game_dir().path_join(Global.GAME_EXE)
 	if not FileAccess.file_exists(exe):
@@ -373,12 +401,34 @@ func launch_game() -> void:
 		Global.log_message("Moved, copied or removed props and room parts show in a New Game: a saved game keeps where things were.")
 	# dcotemod starts it as the Complete Launcher does: from its Engine folder, and lets it take the foreground.
 	# Started through "cmd /c start", it closed after a few seconds.
-	if Global.has_project and not Global.explore and not changes_set_aside():
-		# the Settings screen's values: written to mods\Settings first, which the game hook reads
-		_run_when_free(PackedStringArray(["xml", "apply"]) + Global.work_args() + Global.game_args(), func(_code: int, _out: String) -> void:
-			_run_when_free(PackedStringArray(["run"]) + Global.game_args(), _after_launch))
+	while Global.is_busy():
+		await Global.busy_changed
+	if game_running or level_run_active:
 		return
-	_run_when_free(PackedStringArray(["run"]) + Global.game_args(), _after_launch)
+	var args := PackedStringArray(["run"]) + Global.game_args()
+	if Global.has_project and not Global.explore and not changes_set_aside():
+		args += Global.work_args()
+	if start_level.is_empty():
+		Global.run(args, _after_launch)
+		return
+	args += PackedStringArray(["--start-level", start_level])
+	level_run_active = true
+	Global.runner.line.connect(_level_run_line)
+	if not Global.run(args, _finish_level_run):
+		_finish_level_run(FAILED, "")
+
+
+func _level_run_line(line: String, is_error: bool) -> void:
+	if not is_error and line.begins_with("Game process ID: "):
+		_level_game_pid = line.trim_prefix("Game process ID: ").to_int()
+		_set_running(_level_game_pid > 0)
+
+
+func _finish_level_run(_code: int, _out: String) -> void:
+	Global.runner.line.disconnect(_level_run_line)
+	level_run_active = false
+	_level_game_pid = 0
+	_set_running(false)
 
 
 func _after_launch(code: int, _out: String) -> void:
@@ -390,13 +440,18 @@ func _after_launch(code: int, _out: String) -> void:
 func stop_project() -> void:
 	if not game_running or not Global.can_run_game():
 		return
+	if level_run_active:
+		# The CLI restores the previous settings after this exact process has exited.
+		if _level_game_pid > 0 and OS.kill(_level_game_pid) != OK:
+			Global.log_error("Could not stop the game.")
+		return
 	OS.execute("taskkill", ["/IM", Global.GAME_EXE.get_file(), "/F"])
 	Global.log_message("> Stopped " + Global.GAME_EXE.get_file(), Global.LogKind.COMMAND)
 	_set_running(false)
 
 
 func _poll_game() -> void:
-	if not Global.can_run_game():
+	if level_run_active or not Global.can_run_game():
 		return
 	var out := []
 	OS.execute("tasklist", ["/FI", "IMAGENAME eq " + Global.GAME_EXE.get_file(), "/NH"], out)

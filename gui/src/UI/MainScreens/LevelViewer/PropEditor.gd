@@ -98,7 +98,6 @@ func name_rows(id: String) -> Array:
 		var k: Array = KINDS.get(n[0], [String(n[0]).capitalize(), "A kind of object the game names " + n[0]])
 		r.append([k[0], String(n[1]).replace("_", " "), k[1] + ". Its name in the level's DOBS chunk, which its scripts use."])
 	return r
-var _rx_copy := RegEx.create_from_string("^C(\\d+)-(\\d+)$")
 var _objects: Node3D          # the level's Objects node, where copies go
 
 
@@ -156,6 +155,7 @@ func _enter_tree() -> void:
 func setup(objects: Node3D, lvl: String, rooms: Node3D = null) -> void:
 	flush_moves()   # the last level's moves not written yet
 	level = lvl.to_upper()
+	_objects = null
 	props.clear()
 	groups.clear()
 	room_names.clear()
@@ -339,7 +339,7 @@ func _build_rooms(rooms: Node3D) -> void:
 func label(id: String) -> String:
 	if is_copy(id):
 		var own := custom_name(id)
-		return own if own != "" else "%s (%s)" % [label(copy_of(id)), id.get_slice("-", 1)]
+		return own if own != "" else "Copy of %s (%s)" % [label(copy_of(id)), id.get_slice("-", 1)]
 	if id.contains("/"):
 		return "Piece %s of Item %s" % [id.get_slice("/", 1), id.get_slice("/", 0)]
 	if is_room(id):
@@ -387,24 +387,66 @@ static func copy_of(id: String) -> String:
 
 ## A copy's pivot: the prop's pivot cloned with its meshes, placed from where the game has the prop.
 func _make_copy(id: String) -> Node3D:
-	var src: Node3D = pivots.get(copy_of(id))
-	if src == null or _objects == null or not is_instance_valid(_objects):
+	var source := copy_of(id)
+	var src: Node3D = pivots.get(source)
+	var e := entry(source)
+	if not is_instance_valid(_objects) or (src == null and e.is_empty()):
 		return null
-	var n := src.duplicate() as Node3D
+	var n := src.duplicate() as Node3D if src else Node3D.new()
 	for c in n.find_children("*", "", true, false):
 		if c.has_meta("prop_id"):
 			c.remove_meta("prop_id")   # its items are moved with the copy, not on their own
 	n.name = "Copy " + id.substr(1).replace(".", "-")
 	n.set_meta("prop_id", id)
 	n.set_meta("copy", true)
+	n.remove_meta("removed_hidden")
 	_objects.add_child(n)
 	pivots[id] = n
-	var e := entry(copy_of(id))
 	# an item's pivot sits in its prop's: a copy sits in the level, at the item's middle
-	base[id] = Transform3D(Basis(), to_godot(e["mid"])) if copy_of(id).contains(".") and not e.is_empty() else base[copy_of(id)]
+	base[id] = Transform3D(Basis(), to_godot(e["mid"])) if not e.is_empty() else base[source]
 	n.visible = true
+	var placeholder := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	var size := to_godot(e.get("size", Vector3.ZERO)).abs()
+	box.size = size.max(Vector3.ONE * 0.15)
+	placeholder.mesh = box
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.albedo_color = Color(0.28, 0.72, 1.0, 0.45)
+	placeholder.material_override = material
+	placeholder.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	placeholder.set_meta("copy_placeholder", true)
+	n.add_child(placeholder)
+	n.set_meta("preview_placeholder", placeholder)
+	_update_copy_preview(n)
 	_place(id, move_of(id))
 	return n
+
+
+func update_copy_previews() -> void:
+	for id: String in level_moves():
+		var copy: Node3D = pivots.get(id)
+		if is_copy(id) and is_instance_valid(copy):
+			_update_copy_preview(copy)
+
+
+func _update_copy_preview(copy: Node3D) -> void:
+	var placeholder: MeshInstance3D = copy.get_meta("preview_placeholder")
+	placeholder.visible = true
+	for mesh: MeshInstance3D in copy.find_children("*", "MeshInstance3D", true, false):
+		if mesh == placeholder or mesh.mesh == null:
+			continue
+		var ancestor: Node3D = mesh
+		while ancestor != copy and ancestor.visible:
+			ancestor = ancestor.get_parent_node_3d()
+		if ancestor != copy:
+			continue
+		for surface in mesh.mesh.get_surface_count():
+			var material := mesh.get_active_material(surface) as BaseMaterial3D
+			if material == null or not material.get_meta("helper", false) or material.albedo_color.a > 0.0:
+				placeholder.visible = false
+				return
 
 
 ## Duplicate (Ctrl+D): a copy of the picked prop, item or room part, 1 m to the side of where it is now, picked so it
@@ -421,6 +463,7 @@ To place a copy of any object of this level where you are looking, use Add > Obj
 		return ""
 	var m := move_of(what if is_copy(what) else copy_of(what))
 	m[0] += 1.0
+	m[7] = 0.0
 	return duplicate_of(copy_of(what), m)
 
 
@@ -428,7 +471,7 @@ To place a copy of any object of this level where you are looking, use Add > Obj
 ## game, or with its middle at at_m (the game's metres, its bottom resting there) when m is empty. Picked, so it can
 ## be moved at once. Returns the copy's id, or "".
 func duplicate_of(src: String, m: Array = [], at_m: Variant = null) -> String:
-	if not pivots.has(src):
+	if not pivots.has(src) or not is_instance_valid(_objects):
 		Global.alert("There is no object or item %s in this level to copy." % src, "Duplicate")
 		return ""
 	if m.is_empty():
@@ -758,8 +801,10 @@ func _group_back(entry: Array, other: Array) -> void:
 	select_many(ids)
 
 
-func put_back_all() -> void:
+func put_back_all(on_done := Callable()) -> void:
 	if level_moves().is_empty():
+		if on_done.is_valid():
+			on_done.call(OK)
 		return
 	_undo.clear()
 	_redo.clear()
@@ -775,7 +820,9 @@ func put_back_all() -> void:
 	_run(PackedStringArray(["model", "move", level, "--all"]), func(code: int, _out: String) -> void:
 		if code != 0:
 			Global.log_error("Putting the props back failed. See the Output panel.")
-		get_tree().call_group("home_screen", "refresh"))
+		get_tree().call_group("home_screen", "refresh")
+		if on_done.is_valid():
+			on_done.call(code))
 	moves_changed.emit()
 
 

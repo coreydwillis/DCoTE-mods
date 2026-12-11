@@ -118,6 +118,7 @@ const MOVE_INDEX := {"x": 0, "y": 1, "z": 2, "turn": 3, "scale": 4, "tilt": 5, "
 @onready var isolate_button: Button = %Isolate
 @onready var export_button: Button = %ExportGltf
 @onready var reconvert_button: Button = %Reconvert
+@onready var run_from_level: Button = %RunFromLevel
 @onready var viewport_container: SubViewportContainer = %ViewportContainer
 @onready var viewport: SubViewport = %Viewport
 @onready var world_root: Node3D = %World
@@ -165,6 +166,11 @@ func _ready() -> void:
 	isolate_button.toggled.connect(_on_isolate_toggled)
 	export_button.pressed.connect(_on_export_pressed)
 	reconvert_button.pressed.connect(func() -> void: if level != "": open_level(level, true))
+	run_from_level.pressed.connect(func() -> void: Workflow.run_project(level))
+	Global.explore_changed.connect(func(_on: bool) -> void: _update_level_run())
+	Global.busy_changed.connect(func(_busy: bool) -> void: _update_level_run())
+	Workflow.game_running_changed.connect(func(_running: bool) -> void: _update_level_run())
+	_update_level_run()
 	export_dialog.file_selected.connect(_on_export_file)
 	viewport_container.gui_input.connect(_on_viewport_input)
 	viewport_container.mouse_exited.connect(func() -> void: camera.release())
@@ -1384,12 +1390,16 @@ func _inspect_marker_again(node: Node3D) -> void:
 
 
 func remove_added(g: Dictionary) -> void:
+	if Global.is_busy() or Workflow.game_running:
+		return
 	var errors := LevelMade.remove(Global.work_dir(), g)
 	if not errors.is_empty():
 		Global.log_error("Removing it: " + "; ".join(errors))
+		return
 	Global.log_message("Removed: %s (deleted %s, and the line that started it)." % [g["what"], ", ".join((g["files"] as Array).map(func(f: String) -> String: return f.get_file()))], Global.LogKind.SCRIPT)
 	editor.select_marker(null)
 	_refresh_added([])
+	Workflow.invalidate_reset_outputs(true, PackedStringArray([level]))
 
 
 ## Props > Remove All Added: every thing Add wrote into the level's scripts, and every copied prop.
@@ -2019,11 +2029,38 @@ func moved_markers() -> Array:
 
 ## Props, items, room parts and pieces put back, copies deleted, removed things brought back, and (with markers)
 ## the moved script markers put back: everything this level's Levels screen changed.
-func put_back_everything(markers := true) -> void:
-	editor.put_back_all()
-	if markers:
-		for n in moved_markers():
-			put_back_marker(n)
+func put_back_everything(reset_level: String, work: String) -> void:
+	if level != reset_level or work != Global.work_dir() or Global.is_busy() or Workflow.game_running or Global.explore:
+		return
+	if not Global.save_all_scripts.call():
+		return
+	for node in moved_markers():
+		# Real use points and collision are scoped separately from script markers.
+		if String((node.get_meta("marker") as Dictionary).get("use", "")).is_empty():
+			put_back_marker(node)
+	var groups := _level_reset_groups(work, reset_level)
+	while not groups.is_empty():
+		var errors := LevelMade.remove(work, groups[0])
+		if not errors.is_empty():
+			Global.alert("Some additions could not be removed.\n" + "\n".join(errors), "Level Reset Incomplete")
+			return
+		var remaining := _level_reset_groups(work, reset_level)
+		if remaining.size() >= groups.size():
+			Global.alert("Some generated scripts remain. See the project scripts before running the game.", "Level Reset Incomplete")
+			return
+		groups = remaining
+	var body_errors := LevelMade.refresh_bodies(work, reset_level)
+	if not body_errors.is_empty():
+		Global.log_error("Refreshing Bodies After Death: " + "; ".join(body_errors))
+	_refresh_added([])
+	editor.put_back_all(func(code: int) -> void:
+		if code == OK:
+			Workflow.invalidate_reset_outputs(true, PackedStringArray([reset_level])))
+
+
+static func _level_reset_groups(work: String, name: String) -> Array:
+	return LevelMade.groups(work, name).filter(func(group: Dictionary) -> bool:
+		return group["settings"].get("kind") != "bodies")
 
 
 ## A marker was dragged or typed to a new place: rewrites the MakePoint of each script line that has it (through
@@ -2498,7 +2535,7 @@ func _on_props_menu(id: int) -> void:
 	if id == 0:
 		ask.call("Put every moved prop and part of %s back where the game has it, and delete its copies?" % level, "Put Back All", editor.put_back_all)
 	elif id == 3:
-		ask.call("Put everything in %s back as the game has it: moved, removed and copied props and parts, and %d moved script marker(s)?" % [level, moved_markers().size()], "Put Back Everything", put_back_everything)
+		Global.confirm.call("Reset props, room parts, moved script markers and Studio-added scripts in %s? The affected script bundles are removed until rebuilt. Manual script edits, Game Settings, separate collision and use-point edits are kept." % level, "Put Back Everything", put_back_everything.bind(level, Global.work_dir()))
 	elif id == 4:
 		ask.call("Put %d moved script marker(s) of %s back where the game's scripts have them?" % [moved_markers().size(), level], "Put Back Markers", func() -> void:
 			for n in moved_markers():
@@ -2574,7 +2611,7 @@ func view_point_cm() -> Vector3:
 func _ray_level(from: Vector3, dir: Vector3) -> float:
 	var best := INF
 	for mi: MeshInstance3D in _scene.find_children("*", "MeshInstance3D", true, false):
-		if not mi.is_visible_in_tree() or mi.mesh == null or (markers_node() and markers_node().is_ancestor_of(mi)):
+		if not mi.is_visible_in_tree() or mi.mesh == null or mi.has_meta("copy_placeholder") or (markers_node() and markers_node().is_ancestor_of(mi)):
 			continue
 		var box := mi.global_transform * mi.get_aabb()
 		var hit = box.intersects_ray(from, dir)
@@ -3622,6 +3659,7 @@ func _set_level_loading(loading: bool) -> void:
 	for i in level_list.item_count:
 		level_list.set_item_disabled(i, loading)
 	reconvert_button.disabled = loading or level == ""
+	_update_level_run()
 
 
 func _set_loaded(loaded: bool) -> void:
@@ -3629,6 +3667,12 @@ func _set_loaded(loaded: bool) -> void:
 	reconvert_button.disabled = _level_loading or level == ""
 	isolate_button.disabled = not loaded
 	view_menu.disabled = not loaded
+	_update_level_run()
+
+
+func _update_level_run() -> void:
+	run_from_level.visible = Global.can_run_game() and not Global.explore
+	run_from_level.disabled = level.is_empty() or _level_loading or Global.is_busy() or Workflow.game_running
 
 
 # ---- materials --------------------------------------------------------------------------------------
@@ -3716,6 +3760,8 @@ func _apply_view() -> void:
 		if objects:
 			for mi in objects.find_children("*(animated)*", "MeshInstance3D", true, false):
 				mi.visible = _show["animated"]
+			if editor and _isolated == null:
+				editor.update_copy_previews()
 
 
 ## Explore mode: the level lit, no markers or collision, and only what looks (pick, View, Isolate, Map, export):
@@ -3984,20 +4030,21 @@ func _fill_tree() -> void:
 			continue
 		var gi := content.create_item(root)
 		_check_item(gi, group.capitalize(), g, FOLDER_ICON)
-		# copies are listed right under what they copy
-		var copies := {}
 		if group == "objects":
+			var copies: TreeItem
 			for child in g.get_children():
 				if child.has_meta("copy"):
-					var src := PropEditor.copy_of(String(child.get_meta("prop_id")))
-					if not copies.has(src):
-						copies[src] = []
-					copies[src].append(child)
-		var add_copies := func(parent: TreeItem, src: String) -> void:
-			for c: Node3D in copies.get(src, []):
-				var cl := _label(c)
-				if filter == "" or cl.to_lower().contains(filter):
-					_check_item(content.create_item(parent), cl, c, OBJECT_ICON)
+					var label := _label(child)
+					var id := String(child.get_meta("prop_id"))
+					if filter != "" and not label.to_lower().contains(filter) and not id.to_lower().contains(filter):
+						continue
+					if copies == null:
+						copies = content.create_item(gi)
+						copies.set_text(0, "Placed Copies")
+						copies.set_icon(0, FOLDER_ICON)
+						copies.set_selectable(0, false)
+						copies.set_selectable(1, false)
+					_check_item(content.create_item(copies), label, child, OBJECT_ICON)
 		for child in g.get_children():
 			var node := child as Node3D
 			if node.has_meta("copy"):
@@ -4006,8 +4053,7 @@ func _fill_tree() -> void:
 			var label := _label(node)
 			var moved_only := _moved_only != null and _moved_only.button_pressed
 			var gid := String(node.get_meta("prop_id", ""))
-			var has_copies := copies.keys().any(func(k: String) -> bool: return k == gid or k.begins_with(gid + "."))
-			if group == "objects" and moved_only and not editor.group_touched(gid) and not has_copies:
+			if group == "objects" and moved_only and not editor.group_touched(gid):
 				continue
 			if group == "rooms" and moved_only and not editor.group_touched(String(node.get_meta("prop_id", "-"))):
 				continue
@@ -4028,23 +4074,18 @@ func _fill_tree() -> void:
 					if filter != "" and not cl.to_lower().contains(filter) and not label.to_lower().contains(filter):
 						continue
 					var cid := String(c.get_meta("prop_id", ""))
-					if moved_only and not editor.is_moved(cid) and not copies.has(cid) \
+					if moved_only and not editor.is_moved(cid) \
 							and not (c.has_meta("marker") and (c.get_meta("marker") as Dictionary).get("yours", false)):
 						continue
 					any = true
 					_check_item(content.create_item(oi), cl, c, OBJECT_ICON)
-					add_copies.call(oi, cid)
 				oi.collapsed = filter == "" and not moved_only
-				if not any and not has_copies:
+				if not any:
 					oi.free()
-				elif group == "objects":
-					add_copies.call(gi, gid)
 			else:
 				if filter != "" and not label.to_lower().contains(filter):
 					continue
 				_check_item(content.create_item(gi), label, node, ROOM_ICON)
-				if group == "objects":
-					add_copies.call(gi, gid)
 	_fill_collision(root, filter)
 	_filling = false
 	_mark_tree()
@@ -4116,6 +4157,9 @@ func _mark_tree() -> void:
 				tip = "Removed from the level (Bring Back in the Inspector or the Props menu)\n" + tip
 			elif state == "new":
 				tip = "A copy you added (rename it in the Inspector)\n" + tip
+				var placeholder: MeshInstance3D = node.get_meta("preview_placeholder")
+				if placeholder.visible:
+					tip = "Preview geometry is unavailable. Move the blue placement box to edit the copy.\n" + tip
 			if editor.is_moved(id) and state != "removed":
 				var m := editor.move_of(id)
 				tip = "Moved %.2f, %.2f, %.2f m, turned %d°, tilted %d°, rolled %d°, scale %.2f\n" % [m[0], m[1], m[2], int(m[3]), int(m[5]), int(m[6]), m[4]] + tip
@@ -4306,6 +4350,12 @@ func _isolate(node: Node3D) -> void:
 	for m in _scene.find_children("*", "MeshInstance3D", true, false):
 		var inside := m == node or node.is_ancestor_of(m)
 		(m as Node3D).visible = inside
+	# Reapply preview visibility for the copies inside the isolated subtree.
+	var objects := _group_node("objects")
+	if objects:
+		for copy: Node3D in objects.get_children():
+			if copy.has_meta("copy") and (copy == node or node.is_ancestor_of(copy)):
+				editor._update_copy_preview(copy)
 	var n: Node = node
 	while n and n != _scene:
 		(n as Node3D).visible = true

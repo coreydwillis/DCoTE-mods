@@ -11,6 +11,18 @@ Open **World > Levels** and pick a level. It is converted on first use (about te
 
 ![A level in 3D, with the room list, the map and the Inspector](../images/levels.png)
 
+## Test a level in game
+
+In Mod Studio on Windows, select a level and click **Run from This Level**. When the game opens, choose
+**New Game** to start at that level. The action uses your project's current changes and requires the
+Complete Launcher game hook. The temporary start level is restored when the game closes or fails to launch.
+Regular **Run** uses the project's saved **StartupLoading > GameStartLevel**.
+
+**Props > Put Back Everything in This Level** removes Studio-added scripts and restores props, room parts,
+and moved script markers. It clears the affected built, installed and set-aside script bundles. Rebuild to
+apply any remaining manual script edits. Separate collision and use-point edits, project Game Settings, and
+other levels remain in place. Start a New Game to check the reset.
+
 ## Move around
 
 | Action | Control |
@@ -67,10 +79,10 @@ metres, the turn, tilt and roll in degrees, and the scale.
 | **Undo** (Ctrl+Z), **Redo** (Ctrl+Shift+Z) | Each drag or typed value is one step |
 | **Put Back** | Returns the selected props to where the game has them |
 | **Props > Put Back Everything in This Level...** | Returns everything in the level. **Put Back All Props and Parts...** and **Put Back All Script Markers...** return only those |
-| **Duplicate** (Ctrl+D) | Copies the selected object, item or room part (a wall, rock or barrier) 1 m along X. Copies are listed in green with **(1)**, **(2)** and so on. A whole room can't be copied |
+| **Duplicate** (Ctrl+D) | Copies the selected object, item or room part (a wall, rock or barrier) 1 m along X. Find copies in green under **Objects → Placed Copies**. A whole room can't be copied |
 | **Remove** (Delete) | Takes the selection out of the level, with its collision. Removed things are listed in red; **Bring Back** returns them |
 | **Props > Drop Selected to the Floor** | Moves the selection straight down, or up when it is sunk in, until its lowest point rests on what is under it (up to 30 m below). One undo step |
-| **Add > Object from This Level Here...** | Copies any object or item of the level to where the view is looking |
+| **Add > Object from This Level Here...** | Copies an object or item to where the view is looking. If its model preview is unavailable, select or move the blue placement box |
 
 Rooms come apart too: a room lists its parts (a fence, a rock), and an item that draws several things lists its
 pieces. Both move like props.
@@ -114,7 +126,7 @@ the level's bundle and go into mod packs.
 |---|---|
 | **Character** | The bodies this level's archive holds. Type in the filter to narrow the list by name or class. **Other Levels** adds the characters only other levels have, dimmed. Click one to see it and the level it comes from: the game loads a level's own archive and the common one, so they can't be spawned here yet |
 | **Behaves like** | One of the level's characters to take the name text, stats and weapons from. Choosing a character sets it to the level's own character made with that body, such as Rebecca for Rebecca Lawrence |
-| **Scripts** | **Idle** (the default) gives a clean character that stands where you put it: none of the behaviour scripts or event answers of the one it behaves like are copied, so no script of the game's moves it or talks to it. **Its own** copies them too, and a numbered character (Police1) is copied whole as the next free number (Police7), with its whole script folder renamed to match |
+| **Scripts** | **Idle** (the default) gives a character the selected setup without running its original behaviour scripts. **Its Own** can copy a numbered character such as Police1 when Studio confirms the model and variant match and finds where the level creates and activates that character. Copied scripts can still depend on the level's story, so test the spawn in a New Game |
 | **Weapon** | Given with `AddWeapon` and `SelectWeapon` |
 | **Changes** | **Hunts the Player**: the character goes after the player on sight and keeps chasing and attacking. **Can't Be Hurt**: the player's attacks don't land on it |
 

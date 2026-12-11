@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://src/Main.gd" id="1"]
+[ext_resource type="Script" path="res://src/UI/MainScreens/SettingsScreen/SettingsPage.gd" id="settings_page"]
 [ext_resource type="PackedScene" path="res://src/UI/TopMenuContainer/TopMenuContainer.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://src/UI/Docks/FileSystemDock.tscn" id="4"]
 [ext_resource type="PackedScene" path="res://src/UI/MainScreens/ScriptEditor/ScriptEditor.tscn" id="5"]
@@ -104,14 +105,39 @@ unique_name_in_owner = true
 visible = false
 layout_mode = 2
 
-[node name="Settings" parent="Background/MenuAndUI/UI/Docks/CenterAndRight/MainScreen" instance=ExtResource("11")]
+[node name="Settings" type="VBoxContainer" parent="Background/MenuAndUI/UI/Docks/CenterAndRight/MainScreen"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
+script = ExtResource("settings_page")
 
-[node name="Difficulty" parent="Background/MenuAndUI/UI/Docks/CenterAndRight/MainScreen" instance=ExtResource("14")]
-unique_name_in_owner = true
+[node name="GlobalSearch" type="HBoxContainer" parent="Background/MenuAndUI/UI/Docks/CenterAndRight/MainScreen/Settings"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="Background/MenuAndUI/UI/Docks/CenterAndRight/MainScreen/Settings/GlobalSearch"]
+layout_mode = 2
+theme_type_variation = &"HeaderLabel"
+text = "All Settings"
+
+[node name="Query" type="LineEdit" parent="Background/MenuAndUI/UI/Docks/CenterAndRight/MainScreen/Settings/GlobalSearch"]
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "Search Game Settings, Difficulty and Tuning Tables"
+clear_button_enabled = true
+
+[node name="Results" type="ItemList" parent="Background/MenuAndUI/UI/Docks/CenterAndRight/MainScreen/Settings"]
 visible = false
+custom_minimum_size = Vector2(0, 110)
+layout_mode = 2
+
+[node name="Tabs" type="TabContainer" parent="Background/MenuAndUI/UI/Docks/CenterAndRight/MainScreen/Settings"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Game Settings" parent="Background/MenuAndUI/UI/Docks/CenterAndRight/MainScreen/Settings/Tabs" instance=ExtResource("11")]
+layout_mode = 2
+
+[node name="Difficulty" parent="Background/MenuAndUI/UI/Docks/CenterAndRight/MainScreen/Settings/Tabs" instance=ExtResource("14")]
 layout_mode = 2
 
 [node name="Levels" parent="Background/MenuAndUI/UI/Docks/CenterAndRight/MainScreen" instance=ExtResource("13")]
@@ -179,3 +205,4 @@ visible = false
 [node name="ConfirmDialog" type="ConfirmationDialog" parent="Dialogs"]
 unique_name_in_owner = true
 title = "Please Confirm..."
+dialog_autowrap = true
