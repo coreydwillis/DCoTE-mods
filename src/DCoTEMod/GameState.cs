@@ -66,12 +66,75 @@ namespace DCoTEMods
                 case "unknown":
                     foreach (string f in Unknown(game)) Console.WriteLine(f);
                     return 0;
+                case "invalidate":
+                    Invalidate(game, Workspace.From(opts, mustExist: false), opts.Get("levels"), opts.Flag("scripts"));
+                    return 0;
                 case "switch":
                     Switch(game, Path.GetFullPath(opts.Arg(1, "the project's game-state folder")), opts.Get("from"), opts.Flag("fresh"), Console.WriteLine);
                     return 0;
                 default:
                     throw new ToolException($"unknown state command '{sub}' (show, reset, save, load, switch)");
             }
+        }
+
+        /// <summary>Discard stale generated output after a source reset, including output kept by Restore Originals.</summary>
+        private static void Invalidate(string game, Workspace work, string levels, bool scripts)
+        {
+            string snapshot = Path.Combine(work.Root, "game-state");
+            string owner = Owner(game);
+            bool ownsLiveState = owner == null || Same(owner, snapshot);
+            string savedMods = Path.Combine(snapshot, "mods");
+            string liveMods = Game.ModsDir(game);
+
+            string Family(string name) => System.Text.RegularExpressions.Regex.Replace(name, @"_pt\d+$", "",
+                System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            string[] families = (levels ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries)
+                .Select(s => Family(s.Trim())).Where(s => s.Length > 0).ToArray();
+            bool Matches(string name) => scripts && (levels == null || families.Any(f =>
+                name.Equals(f, StringComparison.OrdinalIgnoreCase) || name.StartsWith(f + "_", StringComparison.OrdinalIgnoreCase)));
+
+            static void ClearList(string mods, Func<string, bool> matches)
+            {
+                string manifest = Path.Combine(mods, ".dcotemod-installed.txt");
+                if (!File.Exists(manifest)) return;
+                var keep = new List<string>();
+                foreach (string raw in File.ReadAllLines(manifest))
+                {
+                    string rel = raw.Trim().Replace('\\', '/');
+                    string stem = Path.GetFileNameWithoutExtension(rel);
+                    if (Packs.ModPack.SafeRelative(rel) && rel.Equals("Scripts/" + stem + ".bat", StringComparison.OrdinalIgnoreCase) && matches(stem))
+                        File.Delete(Path.Combine(mods, rel));
+                    else
+                        keep.Add(raw);
+                }
+                if (keep.Count == 0) File.Delete(manifest);
+                else File.WriteAllLines(manifest, keep);
+            }
+
+            if (scripts)
+            {
+                ClearList(savedMods, Matches);
+                if (Directory.Exists(work.Bat))
+                    foreach (string bat in Directory.GetFiles(work.Bat, "*.bat").Where(f => Matches(Path.GetFileNameWithoutExtension(f))))
+                        File.Delete(bat);
+                string stock = Game.ScriptsDir(game);
+                string backup = Path.Combine(stock, Game.BackupFolder);
+                if (ownsLiveState)
+                    ClearList(liveMods, Matches);
+                if (ownsLiveState && Directory.Exists(backup))
+                    foreach (string bat in Game.Bundles(backup).Where(f => Matches(Path.GetFileNameWithoutExtension(f))))
+                        File.Copy(bat, Path.Combine(stock, Path.GetFileName(bat)), true);
+            }
+
+            if (File.Exists(Path.Combine(savedMods, ModCommands.SettingsListFile)))
+                ModCommands.ApplySettings(work.Root, game, Console.WriteLine, savedMods);
+            if (ownsLiveState && File.Exists(Path.Combine(liveMods, ModCommands.SettingsListFile)))
+                ModCommands.ApplySettings(work.Root, game, Console.WriteLine, liveMods);
+
+            if (ownsLiveState)
+                Console.WriteLine("Cleared stale reset outputs. Rebuild to apply remaining script edits.");
+            else
+                Console.WriteLine($"Cleared this project's stale outputs in {work.Root}. The game currently holds changes from {owner}. Reopen this project before rebuilding and applying changes.");
         }
 
         public static string Owner(string game)

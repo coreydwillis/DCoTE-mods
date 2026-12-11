@@ -32,7 +32,7 @@ const AREAS := [
 	["World", preload("res://assets/graphics/icons/World.svg"), "The levels in 3D with their props, and every model", ["Levels", "Models"]],
 	["Lore", preload("res://assets/graphics/icons/Lore.svg"), "The game's story: a wiki of its people, places and events, and every character", ["Wiki", "Characters"]],
 	["Assets", preload("res://assets/graphics/icons/Media.svg"), "The game's pictures, sounds, text and shaders", ["Textures", "Sounds", "Text", "Shaders"]],
-	["Logic", preload("res://assets/graphics/icons/Logic.svg"), "How the game plays: the level scripts, the game's settings, the difficulty, and the game's log", ["Scripts", "Settings", "Difficulty", "Logs"]],
+	["Logic", preload("res://assets/graphics/icons/Logic.svg"), "Level scripts, game settings and difficulty, and the game's log", ["Scripts", "Settings", "Logs"]],
 ]
 ## Ctrl+F1, F2, ... open these screens.
 const SHORTCUT_ORDER := ["Home", "Levels", "Models", "Characters", "Textures", "Sounds", "Text", "Scripts", "Settings", "Difficulty", "Wiki"]
@@ -306,7 +306,7 @@ func set_main_screen(screen_name: String) -> void:
 	for a: Array in AREAS:
 		for s: String in a[3]:
 			var b: Button = _screen_buttons[s]
-			b.visible = a[0] == area
+			b.visible = a[0] == area and (s != "Shaders" or not Global.explore)
 			b.set_pressed_no_signal(s == screen_name)
 	_sub_bar.visible = area != ""
 

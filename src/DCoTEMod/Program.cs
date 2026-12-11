@@ -122,8 +122,9 @@ Workflow (game = the folder that holds Engine\ and Scripts\; found automatically
   dcotemod state [reset|save D|load D|switch D|unknown]
                                              the game's changes per project: reset to the game as it shipped,
                                              keep and put back a project's changes, or list files no project made
-  dcotemod run     [--game G]                start the game the way the Complete Launcher does (an older game
-                                             hook is updated first: see dcotemod hook)
+  dcotemod run     [--game G] [--work W] [--start-level BACKGROUND]
+                                             start the game, applying project settings if --work is set.
+                                             --start-level keeps the New Game override until the game closes.
   dcotemod hook    [--game G] [--install]    how the game hook (CoCHD.asi, which makes the game read the mods
                                              folder) compares with the one dcotemod carries; --install puts it in
   dcotemod status  [--work W]                list the scripts you changed

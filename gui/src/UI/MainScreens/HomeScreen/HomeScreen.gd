@@ -15,7 +15,7 @@ const STEPS := [
 	["Look around a level", "Choose a level in the left panel. Hold right mouse and use W A S D to fly. Select a prop and use the move, rotate, or scale tools to edit it.", "Open Levels", "Levels"],
 	["Find a character", "In Lore > Characters, search for a character and select a variant to see its model, voice lines, scripts, and appearances.", "Open Characters", "Characters"],
 	["Change pictures, sounds and text", "Assets: Textures replaces a picture, Sounds replaces or records a sound or voice line, Text changes the words the game shows.", "Open Textures", "Textures"],
-	["Tune how it plays", "Logic: Difficulty has presets for damage and enemy senses; Settings has the weapons, ammo, AI and player values.", "Open Difficulty", "Difficulty"],
+	["Tune how it plays", "Logic > Settings holds game options, difficulty presets, and tuning tables.", "Open Settings", "Settings"],
 	["Change what happens", "Logic > Scripts: the level scripts say what happens, when and to whom. Build (Alt+B) checks and compiles your changes.", "Open Scripts", "Scripts"],
 	["Try it in the game", "Run (top right, F5) builds, installs and starts the game. Start a New Game to see script and level changes. If it crashes, Logic > Logs shows what was running.", "Run the Game", "run"],
 	["Share it", "Export Mod Pack saves everything you changed as one pack. The Complete Launcher's Mods tab installs it on another PC; none of the game's own files are in it.", "Export Mod Pack", "export"],
@@ -151,6 +151,7 @@ func _ready() -> void:
 	_project_tools.add_theme_constant_override("h_separation", 8)
 	_project_tools.add_theme_constant_override("v_separation", 8)
 	for t: Array in [["Reset Scripts", "Copy the game's scripts into the project again, fresh. This project's script changes are lost", Workflow.extract],
+			["Reset Settings", "Restore the game's settings and body behavior for this project", func() -> void: get_tree().call_group("settings_screen", "reset_project_settings")],
 			["Build", "Recompile the changed scripts and rebuild the level bundles in the work folder (Alt+B)", Workflow.build],
 			["Restore Originals", "The game as it shipped: this project's installed scripts, replaced sounds and textures, edited text, moved props and collision are set aside in the project folder (Put My Changes Back or Install brings them back)", Workflow.restore]]:
 		var b := _button(t[0])
