@@ -204,17 +204,17 @@ Preview work is available in a local build. GitHub issues track remaining verifi
 | Settings | Needs in-game test | Body fade behavior [#15](https://github.com/coreydwillis/DCoTE-mods/issues/15) |
 | Settings | Preview ready | Settings save feedback [#16](https://github.com/coreydwillis/DCoTE-mods/issues/16) |
 | Settings | Preview ready | Startup level dropdowns [#23](https://github.com/coreydwillis/DCoTE-mods/issues/23) |
-| Settings | Reported | All Settings search in installed builds [#39](https://github.com/coreydwillis/DCoTE-mods/issues/39) |
+| Settings | Preview ready | All Settings search in installed builds [#39](https://github.com/coreydwillis/DCoTE-mods/issues/39) |
 | Settings | Needs in-game test | Crashes at certain startup levels [#42](https://github.com/coreydwillis/DCoTE-mods/issues/42) |
-| Settings | Reported | Reset Group confirmation layout [#43](https://github.com/coreydwillis/DCoTE-mods/issues/43) |
-| Settings | Reported | Bodies After Death options missing [#44](https://github.com/coreydwillis/DCoTE-mods/issues/44) |
+| Settings | Preview ready | Reset Group confirmation layout [#43](https://github.com/coreydwillis/DCoTE-mods/issues/43) |
+| Settings | Preview ready | Bodies After Death options missing [#44](https://github.com/coreydwillis/DCoTE-mods/issues/44) |
 | Sounds and recording | Needs in-game test | Positional sound radius and gain [#11](https://github.com/coreydwillis/DCoTE-mods/issues/11) |
 | Sounds and recording | Planned | Choose a Sound layout [#45](https://github.com/coreydwillis/DCoTE-mods/issues/45) |
 | Sounds and recording | Planned | Subtitles for directional sounds [#46](https://github.com/coreydwillis/DCoTE-mods/issues/46) |
 | Tooling and compatibility | Planned | Crash reports and source links [#21](https://github.com/coreydwillis/DCoTE-mods/issues/21) |
 | Tooling and compatibility | Released | Godot 4.8 stable [#34](https://github.com/coreydwillis/DCoTE-mods/issues/34) |
 | Tooling and compatibility | Needs in-game test | All Weapons across levels [#36](https://github.com/coreydwillis/DCoTE-mods/issues/36) |
-| Tooling and compatibility | Reported | Shaders in Explore mode [#41](https://github.com/coreydwillis/DCoTE-mods/issues/41) |
+| Tooling and compatibility | Preview ready | Shaders in Explore mode [#41](https://github.com/coreydwillis/DCoTE-mods/issues/41) |
 
 ## Related
 

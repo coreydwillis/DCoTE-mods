@@ -92,6 +92,12 @@ hide_root = true
 select_mode = 1
 theme_override_constants/v_separation = 6
 
+[node name="BodyPolicy" type="OptionButton" parent="Sections/Right"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 0
+
 [node name="Status" type="Label" parent="Sections/Right"]
 unique_name_in_owner = true
 layout_mode = 2

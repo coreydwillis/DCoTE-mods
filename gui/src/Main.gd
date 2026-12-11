@@ -182,6 +182,8 @@ func show_main_screen(screen_name: String) -> void:
 	var open_difficulty := screen_name == "Difficulty"
 	if Global.world_explorer and screen_name not in Global.EXPLORER_SCREENS:
 		return
+	if Global.explore and screen_name == "Shaders":
+		screen_name = "Textures"
 	# the other screens read the extracted scripts: before that they would be empty, so the first step comes first
 	if Global.needs_extract() and not screen_name in Global.BEFORE_EXTRACT:
 		_after_extract_screen = screen_name
@@ -307,7 +309,8 @@ func _confirm(text: String, ok_text: String, action: Callable) -> void:
 	confirm_dialog.dialog_text = text
 	confirm_dialog.ok_button_text = ok_text
 	_confirm_action = action
-	confirm_dialog.popup_centered()
+	confirm_dialog.reset_size()
+	confirm_dialog.popup_centered(Vector2i(460, 0))
 
 
 func _on_confirmed() -> void:

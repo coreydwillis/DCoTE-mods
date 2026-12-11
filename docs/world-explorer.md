@@ -8,7 +8,7 @@ Extract the World Explorer download and open the app. It looks for the game on s
 
 - In **World > Levels**, pick a level on the left. Hold the right mouse button and use WASD to fly around.
 - Use **Models** to inspect objects, and **Lore > Characters** or **Wiki** to browse the people and places in the game.
-- Use **Assets** to look at textures, listen to sounds, read text, and inspect shaders.
+- Use **Assets** to look at textures, listen to sounds, and read text.
 
 The app caches previews and script indexes in its own user data folder. The game and Mod Studio projects stay in place. World Explorer has no project management, mod pack authoring, game installation or launch actions.
 

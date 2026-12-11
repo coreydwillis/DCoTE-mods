@@ -306,7 +306,7 @@ func set_main_screen(screen_name: String) -> void:
 	for a: Array in AREAS:
 		for s: String in a[3]:
 			var b: Button = _screen_buttons[s]
-			b.visible = a[0] == area
+			b.visible = a[0] == area and (s != "Shaders" or not Global.explore)
 			b.set_pressed_no_signal(s == screen_name)
 	_sub_bar.visible = area != ""
 

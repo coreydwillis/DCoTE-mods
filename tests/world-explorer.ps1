@@ -69,7 +69,7 @@ try {
     } finally { $md5.Dispose() }
     $workspace = Join-Path $profile "explore\$gameId"
     $cache = Join-Path $profile 'shared-scripts'
-    foreach ($screen in 'Levels', 'Models', 'Characters', 'Wiki', 'Textures', 'Sounds', 'Text', 'Shaders') {
+    foreach ($screen in 'Levels', 'Models', 'Characters', 'Wiki', 'Textures', 'Sounds', 'Text') {
         # Asset previews need the normal renderer. The headless renderer cannot render texture previews.
         $arguments = '--', ('"--game-dir={0}"' -f $game), "--section=$screen"
         $stderr = Join-Path $test "$screen.err"

@@ -17,9 +17,8 @@ func _ready() -> void:
 		if button == MOUSE_BUTTON_LEFT:
 			_open_result(index))
 	Global.settings_changed.connect(func(key: String) -> void:
-		if key in ["game", "work"]:
-			query.clear()
-			results.hide())
+		if key in ["game", "work"] and results.visible:
+			_search.call_deferred(query.text))
 
 
 func _search(text: String) -> void:
@@ -27,10 +26,11 @@ func _search(text: String) -> void:
 	if not results.visible:
 		results.clear()
 		return
-	_fill_results()
 	if _searching:
+		_fill_results()
 		return
 	_searching = true
+	_fill_results()
 	for pane in tabs.get_children():
 		if query.text.strip_edges().is_empty():
 			break
@@ -65,17 +65,22 @@ func _fill_results() -> void:
 	var difficulty = tabs.get_child(1)
 	for row: Dictionary in difficulty._rows:
 		var name := str(row.get("label", ""))
-		if ("%s %s %s" % [name, row.get("group", ""), row.get("id", "")]).to_lower().contains(text):
+		if _matches("%s %s %s %s" % [name, row.get("group", ""), row.get("id", ""), row.get("description", "")], text):
 			_add_result(1, "Difficulty", name, "", name)
 	if tabs.get_tab_count() > 2:
 		var tables = tabs.get_child(2)
 		for row: Dictionary in tables._rows:
 			var name: String = tables._row_name(row)
-			if name.to_lower().contains(text):
+			if _matches(name, text) or str(int(row["index"])) == text:
 				_add_result(2, "Tuning Tables", name, "", name)
 	if results.item_count == 0:
 		results.add_item("Searching…" if _searching else "No matching settings")
 		results.set_item_selectable(0, false)
+
+
+static func _matches(source: String, text: String) -> bool:
+	var words := source.to_lower()
+	return Array(text.split(" ", false)).all(func(term: String) -> bool: return words.contains(term))
 
 
 func _add_result(tab: int, group: String, label: String, section: String, local_filter: String) -> void:

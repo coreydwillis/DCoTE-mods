@@ -205,3 +205,4 @@ visible = false
 [node name="ConfirmDialog" type="ConfirmationDialog" parent="Dialogs"]
 unique_name_in_owner = true
 title = "Please Confirm..."
+dialog_autowrap = true
