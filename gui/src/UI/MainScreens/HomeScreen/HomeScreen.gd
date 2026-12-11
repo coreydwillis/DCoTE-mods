@@ -9,27 +9,25 @@ const CHANGED := Color("ffd07b")
 const GOOD := Color("5fd38d")
 const ICON := preload("res://assets/graphics/splash.png")
 
-## The steps of making a mod, in order: [title, what to do, button, action name, done check name]. Home shows the one
+## The steps of making a mod, in order: [title, what to do, button, action name]. Home shows the one
 ## to do next; the arrows go back and forth through all of them, to see the whole flow and where each thing is.
 const STEPS := [
-	["Find the game", "Tell the Studio where the game is installed (the folder with CoCMainWin32.exe). It is found on its own when it can be.", "Project Settings", "settings", "game"],
-	["Make a project", "A project keeps one mod: its scripts, pictures, sounds, text and moves, in a folder of its own. Each project's changes to the game are kept apart.", "New Project", "new_project", "project"],
-	["Get the scripts", "A new project copies the game's scripts by itself when it opens (a few seconds, from the copy the project list extracts once). Script markers in Levels, the links between screens and the Scripts screen need them.", "Reset Scripts", "extract", "extracted"],
-	["Look around a level", "World > Levels: fly with the right mouse button and W A S D. Click a prop to pick it, then W moves it, E turns it and R scales it. Add puts new things in.", "Open Levels", "Levels", ""],
-	["Change pictures, sounds and text", "Assets: Textures replaces a picture, Sounds replaces or records a sound or voice line, Text changes the words the game shows.", "Open Textures", "Textures", ""],
-	["Tune how it plays", "Logic: Difficulty has presets for damage and enemy senses; Settings has the weapons, ammo, AI and player values.", "Open Difficulty", "Difficulty", ""],
-	["Change what happens", "Logic > Scripts: the level scripts say what happens, when and to whom. Build (Alt+B) checks and compiles your changes.", "Open Scripts", "Scripts", ""],
-	["Try it in the game", "Run (top right, F5) builds, installs and starts the game. Start a New Game to see script and level changes. If it crashes, Logic > Logs shows what was running.", "Run the Game", "run", ""],
-	["Share it", "Export Mod Pack saves everything you changed as one pack. The Complete Launcher's Mods tab installs it on another PC; none of the game's own files are in it.", "Export Mod Pack", "export", ""],
+	["Look around a level", "Choose a level in the left panel. Hold right mouse and use W A S D to fly. Select a prop and use the move, rotate, or scale tools to edit it.", "Open Levels", "Levels"],
+	["Find a character", "In Lore > Characters, search for a character and select a variant to see its model, voice lines, scripts, and appearances.", "Open Characters", "Characters"],
+	["Change pictures, sounds and text", "Assets: Textures replaces a picture, Sounds replaces or records a sound or voice line, Text changes the words the game shows.", "Open Textures", "Textures"],
+	["Tune how it plays", "Logic: Difficulty has presets for damage and enemy senses; Settings has the weapons, ammo, AI and player values.", "Open Difficulty", "Difficulty"],
+	["Change what happens", "Logic > Scripts: the level scripts say what happens, when and to whom. Build (Alt+B) checks and compiles your changes.", "Open Scripts", "Scripts"],
+	["Try it in the game", "Run (top right, F5) builds, installs and starts the game. Start a New Game to see script and level changes. If it crashes, Logic > Logs shows what was running.", "Run the Game", "run"],
+	["Share it", "Export Mod Pack saves everything you changed as one pack. The Complete Launcher's Mods tab installs it on another PC; none of the game's own files are in it.", "Export Mod Pack", "export"],
 ]
 ## Explore mode's tour: where to look.
 const EXPLORE_STEPS := [
-	["Fly through a level", "World > Levels: pick a level on the left. Hold the right mouse button and use W A S D (Q E down and up, Shift faster). Click a prop to see what it is.", "Open Levels", "Levels", ""],
-	["Meet the characters", "Lore > Characters: every character, the levels they are in, their textures and voice lines.", "Open Characters", "Characters", ""],
-	["Turn a model around", "World > Models: any prop or character of a level, on its own, to look at from every side.", "Open Models", "Models", ""],
-	["See the pictures", "Assets > Textures: every picture the game draws, from faces to the menus.", "Open Textures", "Textures", ""],
-	["Listen", "Assets > Sounds: play any sound, voice line or piece of music, with who says it.", "Open Sounds", "Sounds", ""],
-	["Read", "Assets > Text: the subtitles, notes, descriptions and menus, with the voice line to play.", "Open Text", "Text", ""],
+	["Fly through a level", "World > Levels: pick a level on the left. Hold the right mouse button and use W A S D (Q E down and up, Shift faster). Click a prop to see what it is.", "Open Levels", "Levels"],
+	["Meet the characters", "Lore > Characters: every character, the levels they are in, their textures and voice lines.", "Open Characters", "Characters"],
+	["Turn a model around", "World > Models: any prop or character of a level, on its own, to look at from every side.", "Open Models", "Models"],
+	["See the pictures", "Assets > Textures: every picture the game draws, from faces to the menus.", "Open Textures", "Textures"],
+	["Listen", "Assets > Sounds: play any sound, voice line or piece of music, with who says it.", "Open Sounds", "Sounds"],
+	["Read", "Assets > Text: the subtitles, notes, descriptions and menus, with the voice line to play.", "Open Text", "Text"],
 ]
 
 var _sc := 1.0   # sizes are in the window's own units: the window scales them (content_scale_factor)
@@ -420,15 +418,40 @@ func _explorer_home() -> void:
 	choose.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	choose.pressed.connect(func() -> void: Global.explorer_game_folder_requested.emit())
 	panel.add_child(choose)
+	var progress := ProgressBar.new()
+	progress.custom_minimum_size.y = 36
+	progress.indeterminate = true
+	panel.add_child(progress)
+	var retry := Button.new()
+	retry.text = "Try Again"
+	retry.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	retry.pressed.connect(func() -> void: Global.explorer_retry_requested.emit())
+	panel.add_child(retry)
 	var refresh := func() -> void:
-		if Global.is_game_valid() and Global.is_extracted():
+		var found := Global.is_game_valid()
+		var ready := found and Global.is_extracted()
+		choose.visible = not Global.explorer_detecting and not found
+		retry.visible = found and Global.explorer_setup_failed
+		progress.visible = found and not ready and not Global.explorer_setup_failed
+		if Global.explorer_detecting:
+			detail.text = "Looking for your game installation…"
+		elif retry.visible:
+			detail.text = "World Explorer couldn’t prepare the game scripts. Select Try Again to retry setup."
+			progress.indeterminate = true
+		elif ready:
 			detail.text = "Choose a level under World, meet the characters in Lore, or browse the game's textures, sounds and text under Assets."
-		elif Global.is_game_valid():
-			detail.text = "Preparing the game’s browser cache. If this does not finish, check Output."
+		elif found:
+			detail.text = "First-time setup is decompiling the game scripts. This only needs to happen once. You can explore as soon as it finishes."
 		else:
 			detail.text = "Choose the game folder that contains Engine and Scripts."
+	Global.progress_changed.connect(func(done: int, total: int, _label: String) -> void:
+		if progress.visible and Global.extracting:
+			progress.indeterminate = total <= 0
+			if total > 0:
+				progress.max_value = total
+				progress.value = done)
 	Global.settings_changed.connect(func(key: String) -> void:
-		if key == "game" or key == "work":
+		if key in ["game", "work", "game_detection"]:
 			refresh.call())
 	Global.script_status_changed.connect(refresh)
 	refresh.call()
@@ -574,19 +597,8 @@ func _refresh() -> void:
 			_recent.add_child(_clickable(row, func() -> void: Global.leave_project.call(func() -> void: Global.open_project(dir)), "Open " + dir))
 
 	# the steps: the one to do now, or the one you went back or forth to
-	var now := 0
-	if exploring:
-		now = 0
-	elif not game_ok:
-		now = 0
-	elif not has:
-		now = 1
-	elif not extracted:
-		now = 2
-	elif total == 0:
-		now = 3
-	else:
-		now = 7   # changes made: try them
+	_next_panel.visible = has and game_ok
+	var now := 5 if not exploring and extracted and total > 0 else 0   # changes made: try them
 	if now != _step_now:
 		_step_now = now
 		_step = -1   # the state moved on: show the new step to do
@@ -604,21 +616,11 @@ func _go_step(d: int) -> void:
 	_show_step()
 
 
-func _step_done(check: String) -> bool:
-	match check:
-		"game": return Global.is_game_valid()
-		"project": return Global.has_project
-		"extracted": return Global.has_project and Global.is_extracted()
-	return false
-
-
 func _show_step() -> void:
 	var steps := _steps()
 	var i := clampi(_step if _step >= 0 else _step_now, 0, steps.size() - 1)
 	var s: Array = steps[i]
-	var done := _step_done(s[4])
-	_next_head.text = ("STEP %d OF %d" % [i + 1, steps.size()]) + ("  ·  DONE" if done else ("  ·  NEXT" if i == _step_now and not (Global.explore and Global.has_project) else ""))
-	_next_head.add_theme_color_override("font_color", GOOD if done else ACCENT)
+	_next_head.text = "STEP %d OF %d" % [i + 1, steps.size()]
 	_step_title.text = s[0]
 	_next_text.text = s[1]
 	_prev_step.disabled = i == 0
@@ -626,7 +628,6 @@ func _show_step() -> void:
 	for c in _next_button.pressed.get_connections():
 		_next_button.pressed.disconnect(c["callable"])
 	_next_button.text = s[2]
-	_next_button.visible = not done
 	var action := _step_action(String(s[3]))
 	_next_button.disabled = not action.is_valid()
 	if action.is_valid():
@@ -636,12 +637,6 @@ func _show_step() -> void:
 ## What a step's button does: a screen's name opens it; the others are the Studio's commands.
 func _step_action(what: String) -> Callable:
 	match what:
-		"settings":
-			return func() -> void: get_tree().call_group("project_settings", "popup_settings")
-		"new_project":
-			return func() -> void: get_tree().call_group("new_project", "popup_new")
-		"extract":
-			return Workflow.extract if Global.has_project else Callable()
 		"run":
 			return Workflow.run_project if Global.has_project else Callable()
 		"export":

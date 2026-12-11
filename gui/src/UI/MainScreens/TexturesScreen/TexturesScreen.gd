@@ -21,6 +21,8 @@ var _containers: Array = []      # [kind, rel]
 var _rel := ""                   # the file shown (in a folder's view, the picked texture's file)
 var _group_files := PackedStringArray()   # a folder's files when a folder is shown, else empty
 var _group_token := 0             # bumped when what is shown changes, so a folder still loading stops
+var _preview_scope := ""
+var _preview_revision := 0
 var _group_done := true           # the folder's files are all read
 var _all_open := false            # several files are shown (the Place and Part filters): files a filter brings back are read in
 var _entries: Array = []         # [{id, w, h, format, mips, size, replaced, rel}]
@@ -267,10 +269,37 @@ func _ready() -> void:
 		if is_visible_in_tree() and not _loaded:
 			_load_list())
 	Global.settings_changed.connect(func(k: String) -> void:
-		if k == "game":
-			_loaded = false
-			if is_visible_in_tree():
-				_load_list())
+		if k == "game" or k == "work":
+			_refresh_preview_scope())
+	Global.project_changed.connect(_refresh_preview_scope)
+	Global.explore_changed.connect(func(_on: bool) -> void: _refresh_preview_scope())
+	_preview_scope = _preview_key()
+
+
+func _preview_key() -> String:
+	var project_path := Global.work_dir().simplify_path() if Global.has_project and not Global.explore else ""
+	return JSON.stringify([Global.game_dir().simplify_path(), project_path]).sha256_text()
+
+
+func _refresh_preview_scope() -> void:
+	var scope := _preview_key()
+	if scope == _preview_scope:
+		return
+	_preview_scope = scope
+	_preview_revision += 1
+	_group_token += 1
+	_loaded = false
+	_rel = ""
+	_group_files.clear()
+	_all_open = false
+	_entries.clear()
+	_thumbs.clear()
+	_selected = -1
+	_group_done = false
+	_fill_grid()
+	_update_side()
+	if is_visible_in_tree():
+		_load_list()
 
 
 ## The slider under the grid: the thumbnails are drawn at the new size at once; pictures made smaller than it are
@@ -319,9 +348,14 @@ func _button(parent: Control, text: String, tooltip: String, action: Callable) -
 
 ## The runner takes one task at a time: wait for one already going.
 func _run(args: PackedStringArray, on_done: Callable) -> void:
+	var revision := _preview_revision
 	while Global.is_busy():
 		await Global.busy_changed
-	Global.run(args + Global.game_args(), on_done, true)
+	if revision != _preview_revision:
+		return
+	Global.run(args + Global.game_args(), func(code: int, out: String) -> void:
+		if revision == _preview_revision:
+			on_done.call(code, out), true)
 
 
 func _load_list() -> void:
@@ -766,7 +800,7 @@ func _set_user_filter(user: String, refill := true) -> void:
 
 
 func _cache_dir(rel: String) -> String:
-	return "user://cache/textures".path_join(rel.replace("\\", "/"))
+	return "user://cache/texture-previews".path_join(_preview_scope).path_join(rel.replace("\\", "/"))
 
 
 ## A level's or folder's files, read one after the other into one grid.
@@ -1118,9 +1152,9 @@ func _pump_icons() -> bool:
 		_icon_jobs.erase(d[0])
 		var img: Image = d[4]
 		var tex: Texture2D = ImageTexture.create_from_image(img) if img != null else null
-		if tex != null and d[5] == _thumbs_size:
-			_thumbs[d[3]] = tex
 		if d[1] == _fill_token and tex != null:
+			if d[5] == _thumbs_size:
+				_thumbs[d[3]] = tex
 			_set_row_icon(d[2], tex)
 	while _icon_jobs.size() < ICON_WORKERS and not _icon_rows.is_empty():
 		var row := _next_icon_row()

@@ -69,10 +69,6 @@ try {
     } finally { $md5.Dispose() }
     $workspace = Join-Path $profile "explore\$gameId"
     $cache = Join-Path $profile 'shared-scripts'
-    # Fill the private browser cache first, so the screen checks are independent of decompilation time.
-    & $reader extract --game $game --work $workspace --cache $cache
-    if ($LASTEXITCODE -ne 0) { throw 'Could not build the viewer cache.' }
-
     foreach ($screen in 'Levels', 'Models', 'Characters', 'Wiki', 'Textures', 'Sounds', 'Text', 'Shaders') {
         # Asset previews need the normal renderer. The headless renderer cannot render texture previews.
         $arguments = '--', ('"--game-dir={0}"' -f $game), "--section=$screen"
@@ -80,7 +76,8 @@ try {
         $p = Start-Process -FilePath $exe -ArgumentList $arguments -WindowStyle Hidden -PassThru -RedirectStandardError $stderr
         $settingsFile = Join-Path $profile 'settings.cfg'
         $expected = '(?m)="' + $screen + '"\s*$'
-        $deadline = (Get-Date).AddSeconds(15)
+        # The first launch prepares its empty cache before opening Levels.
+        $deadline = (Get-Date).AddSeconds($(if ($screen -eq 'Levels') { 90 } else { 15 }))
         do {
             Start-Sleep -Milliseconds 250
             $opened = (Test-Path -LiteralPath $settingsFile) -and
@@ -100,6 +97,11 @@ try {
             throw "World Explorer failed to open $screen (exit $($p.ExitCode))."
         }
         if (-not $opened) { throw "$screen did not become the active viewer." }
+        if ($screen -eq 'Levels' -and
+            (!(Test-Path -LiteralPath (Join-Path $workspace '.dcotemod/src.sha256')) -or
+             !(Test-Path -LiteralPath $cache -PathType Container))) {
+            throw 'Explorer opened Levels before preparing its private script cache.'
+        }
         Write-Host "PASS $screen"
     }
 
