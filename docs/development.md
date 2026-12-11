@@ -12,7 +12,7 @@ To contribute, see [CONTRIBUTING.md](../CONTRIBUTING.md).
 - for the Studio, [Godot 4.8](https://godotengine.org/download) (standard or .NET; the app uses only GDScript) and
   its Windows export templates (**Editor > Manage Export Templates**).
 
-Then run, from the repository root:
+Run the build from the repository root. All build outputs go under `dist/`. Linux and macOS builds use `dist/linux/` and `dist/macos/`.
 
 ```powershell
 .\build.ps1 -Godot "C:\path\to\Godot_v4.8-stable_win64.exe"
@@ -23,7 +23,7 @@ Then run, from the repository root:
 | `dist\dcotemod.exe` | The command-line tool, a single file that runs without .NET installed |
 | `dist\DCoTEModStudio.exe` | The Studio |
 | `dist\DCoTEModStudio_Setup.exe` | Windows setup for Studio, its CLI and bundled files. Produced by a self-contained Windows GUI build |
-| `dist-world-explorer\DCoTEWorldExplorer.exe` | The separate World Explorer app and its bundled reader |
+| `dist\world-explorer\DCoTEWorldExplorer.exe` | The separate World Explorer app and its bundled reader |
 | `dist\CREDITS.md`, license files | The notices that must ship with the tools, including `LICENSE-Godot.txt` |
 
 Without `-Godot`, the script looks for Godot in the usual places. `-NoGui` builds only the command-line tool. Use
@@ -41,16 +41,16 @@ Releases are built on Windows with `build.ps1` and are Windows only for now. Nam
 | Title | `DCoTE Mod Studio <version> for Windows` |
 | Installer | `DCoTEModStudio_Setup.exe` and its `.sha256` file |
 | Optional portable ZIP | `DCoTEModStudio-<version>-windows-x64-portable.zip`, with the Studio and CLI files from `dist` |
-| World Explorer | `DCoTEWorldExplorer-<version>-windows-x64-portable.zip`, produced alongside the Studio build |
+| World Explorer | `DCoTEWorldExplorer-<version>-windows-x64-portable.zip`, written to `dist` |
 
-Attach the setup and checksum to the GitHub release. For a portable ZIP, exclude the setup executable and its checksum.
+Attach the setup and checksum to the GitHub release. For the Studio portable ZIP, include only the Studio payload. Exclude the setup executable, checksum, existing ZIPs, and the platform and World Explorer subfolders.
 Label the assets **Windows installer (EXE)**, **Portable Windows app (ZIP)**, and **Installer checksum (SHA-256)**.
 Attach the [World Explorer](world-explorer.md) archive to the same release with the label **World Explorer (portable ZIP)**.
 Start the notes with a **Windows only** line that links to [Platforms](roadmap.md#platforms) on the roadmap.
 
 Run `./tests/windows-setup.ps1 -Build .\dist` on Windows to exercise install, update, rollback, portable
 migration, and uninstall in a temporary folder.
-Run `./tests/world-explorer.ps1 -Explorer .\dist-world-explorer -GameCopy "<game copy>"` to verify the
+Run `./tests/world-explorer.ps1 -Explorer .\dist\world-explorer -GameCopy "<game copy>"` to verify the
 Explorer build opens its viewers, rejects editing commands and leaves the game copy byte-identical.
 
 ## Repository layout
