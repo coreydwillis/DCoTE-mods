@@ -123,6 +123,7 @@ func _create_project_manager() -> void:
 func _open_world_explorer() -> void:
 	show_main_screen("Home")
 	Global.explorer_game_folder_requested.connect(_choose_explorer_game)
+	Global.explorer_retry_requested.connect(_explore_selected_game)
 	Global.settings_changed.connect(func(key: String) -> void:
 		if key == "game" and Global.is_game_valid():
 			_explore_selected_game())
@@ -134,7 +135,13 @@ func _open_world_explorer() -> void:
 
 
 func _explore_selected_game() -> void:
+	Global.explorer_detecting = false
+	Global.explorer_setup_failed = false
 	Global.open_explore()
+	if not Global.has_project:
+		Global.explorer_setup_failed = true
+		Global.settings_changed.emit("work")
+		return
 	show_main_screen(Global.cmd_arg("section", "Levels"))
 
 
