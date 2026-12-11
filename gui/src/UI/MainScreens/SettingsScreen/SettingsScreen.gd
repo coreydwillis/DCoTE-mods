@@ -539,7 +539,7 @@ func _set_level_control(it: TreeItem, path: String, saved: String) -> void:
 	var labels := PackedStringArray()
 	for entry: Dictionary in _level_choices:
 		var id := str(entry["Name"])
-		if ids.has(id) or (path == LEVEL_FIELDS[0] and (str(entry.get("HideInRelease", "0")) == "1" or id == "LOADING_SCREEN_DUMMY")):
+		if ids.has(id) or (path == LEVEL_FIELDS[0] and (str(entry.get("HideInRelease", "0")) == "1" or str(entry.get("ID", "")) == "999" or id == "LOADING_SCREEN_DUMMY")):
 			continue
 		var title := str(entry.get("Display", id)).replace(",", " ").replace(":", " ").strip_edges()
 		ids.append(id)
@@ -551,6 +551,8 @@ func _set_level_control(it: TreeItem, path: String, saved: String) -> void:
 	it.set_cell_mode(1, TreeItem.CELL_MODE_RANGE)
 	it.set_text(1, ",".join(labels))
 	it.set_range(1, ids.find(saved))
+	if path == LEVEL_FIELDS[0]:
+		it.set_tooltip_text(1, "Used when you choose New Game. Later levels may rely on earlier story state. Reset this value for the original start.")
 
 
 static func _value(it: TreeItem) -> String:

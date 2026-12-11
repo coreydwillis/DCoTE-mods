@@ -11,7 +11,20 @@ namespace DCoTEMods
 {
     internal static class LevelRun
     {
-        private const string StartLevel = "StartupLoading/GameStartLevel";
+        internal const string StartLevel = "StartupLoading/GameStartLevel";
+
+        internal static bool CanStart(XElement level) =>
+            level != null && ((string)level.Element("HideInRelease"))?.Trim() != "1" &&
+            ((string)level.Element("ID"))?.Trim() != "999" &&
+            !string.Equals(((string)level.Element("Name"))?.Trim(), "LOADING_SCREEN_DUMMY", StringComparison.OrdinalIgnoreCase);
+
+        internal static void ValidateStart(string levelsXml, string id)
+        {
+            var level = XElement.Parse(levelsXml).Elements("Level").FirstOrDefault(e =>
+                string.Equals(((string)e.Element("Name"))?.Trim(), id, StringComparison.Ordinal));
+            if (string.IsNullOrWhiteSpace(id) || !CanStart(level))
+                throw new ToolException($"Game Start Level '{id}' is not a playable level ID in Levels.xml. Use Startup > Reset Value for the original start.");
+        }
 
         // Hold this handle for the entire test run. Another Studio cannot apply settings over the temporary file.
         public static Mutex Lock(string game)
@@ -32,11 +45,13 @@ namespace DCoTEMods
             }
 
             // The picker lists Backgrounds folders. The game uses the corresponding internal level Name.
-            string level = XElement.Parse(LevelXml("Levels")).Elements("Level")
+            string levelsXml = LevelXml("Levels");
+            string level = XElement.Parse(levelsXml).Elements("Level")
                 .FirstOrDefault(e => string.Equals(((string)e.Element("BackgroundPath"))?.Trim(), background, StringComparison.OrdinalIgnoreCase))
                 ?.Element("Name")?.Value.Trim();
             if (string.IsNullOrEmpty(level))
                 throw new ToolException($"'{background}' has no matching start level in Levels.xml.");
+            ValidateStart(levelsXml, level);
 
             string path = Path.Combine(Game.ModsDir(game), SettingsXml.OverlayPath("settings"));
             byte[] previous = File.Exists(path) ? File.ReadAllBytes(path) : null;

@@ -195,7 +195,7 @@ Preview work is available in a local build. GitHub issues track remaining verifi
 | Levels and projects | Needs reproduction | Spawn using its own scripts [#8](https://github.com/coreydwillis/DCoTE-mods/issues/8) |
 | Levels and projects | Fix released | Multiple-spawn crash [#9](https://github.com/coreydwillis/DCoTE-mods/issues/9) |
 | Levels and projects | Needs reproduction | Invisible placed objects [#10](https://github.com/coreydwillis/DCoTE-mods/issues/10) |
-| Levels and projects | Needs reproduction | Hunt toggle moves a spawn [#12](https://github.com/coreydwillis/DCoTE-mods/issues/12) |
+| Levels and projects | Preview ready | Hunt toggle moves a spawn [#12](https://github.com/coreydwillis/DCoTE-mods/issues/12) |
 | Levels and projects | Planned | Edit existing spawn behavior [#19](https://github.com/coreydwillis/DCoTE-mods/issues/19) |
 | Levels and projects | Planned | Spawn model preview and scaling [#25](https://github.com/coreydwillis/DCoTE-mods/issues/25) |
 | Levels and projects | Planned | Validate older projects [#37](https://github.com/coreydwillis/DCoTE-mods/issues/37) |
@@ -205,7 +205,7 @@ Preview work is available in a local build. GitHub issues track remaining verifi
 | Settings | Preview ready | Settings save feedback [#16](https://github.com/coreydwillis/DCoTE-mods/issues/16) |
 | Settings | Preview ready | Startup level dropdowns [#23](https://github.com/coreydwillis/DCoTE-mods/issues/23) |
 | Settings | Preview ready | All Settings search in installed builds [#39](https://github.com/coreydwillis/DCoTE-mods/issues/39) |
-| Settings | Needs in-game test | Crashes at certain startup levels [#42](https://github.com/coreydwillis/DCoTE-mods/issues/42) |
+| Settings | Input validation verified, launch test pending | Crashes at certain startup levels [#42](https://github.com/coreydwillis/DCoTE-mods/issues/42) |
 | Settings | Preview ready | Reset Group confirmation layout [#43](https://github.com/coreydwillis/DCoTE-mods/issues/43) |
 | Settings | Preview ready | Bodies After Death options missing [#44](https://github.com/coreydwillis/DCoTE-mods/issues/44) |
 | Sounds and recording | Needs in-game test | Positional sound radius and gain [#11](https://github.com/coreydwillis/DCoTE-mods/issues/11) |
