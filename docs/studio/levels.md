@@ -126,7 +126,7 @@ the level's bundle and go into mod packs.
 |---|---|
 | **Character** | The bodies this level's archive holds. Type in the filter to narrow the list by name or class. **Other Levels** adds the characters only other levels have, dimmed. Click one to see it and the level it comes from: the game loads a level's own archive and the common one, so they can't be spawned here yet |
 | **Behaves like** | One of the level's characters to take the name text, stats and weapons from. Choosing a character sets it to the level's own character made with that body, such as Rebecca for Rebecca Lawrence |
-| **Scripts** | **Idle** (the default) gives a clean character that stands where you put it: none of the behaviour scripts or event answers of the one it behaves like are copied, so no script of the game's moves it or talks to it. **Its own** copies them too, and a numbered character (Police1) is copied whole as the next free number (Police7), with its whole script folder renamed to match |
+| **Scripts** | **Idle** (the default) gives a character the selected setup without running its original behaviour scripts. **Its Own** can copy a numbered character such as Police1 when Studio confirms the model and variant match and finds where the level creates and activates that character. Copied scripts can still depend on the level's story, so test the spawn in a New Game |
 | **Weapon** | Given with `AddWeapon` and `SelectWeapon` |
 | **Changes** | **Hunts the Player**: the character goes after the player on sight and keeps chasing and attacking. **Can't Be Hurt**: the player's attacks don't land on it |
 
