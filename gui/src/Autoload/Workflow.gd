@@ -408,14 +408,14 @@ func _set_running(running: bool) -> void:
 
 # ---- sounds -------------------------------------------------------------------------------------
 
-func replace_sound(rel: String, file: String) -> void:
+func replace_sound(rel: String, file: String, prompt_for_subtitle := true) -> void:
 	Global.stop_sound()
 	var args := PackedStringArray(["sound", "replace", rel, file]) + Global.game_args()
 	if Global.get_setting("sound_match_volume", "1") == "1":
 		args.append("--match-volume")
 	Global.run(args, func(code: int, out: String) -> void:
 		_after_sound(code, out)
-		if code == 0:
+		if code == 0 and prompt_for_subtitle:
 			offer_subtitle(rel))
 
 
@@ -547,10 +547,10 @@ func offer_voice_line(rel: String, text: String) -> void:
 	d.ok_button_text = "Record..."
 	d.cancel_button_text = "Keep the Audio"
 	d.add_button("Replace with a File...", false, "file")
-	d.confirmed.connect(func() -> void: Global.get_tree().call_group("inspector", "open_recorder", rel))
+	d.confirmed.connect(func() -> void: Global.get_tree().call_group("inspector", "open_recorder", rel, false))
 	d.custom_action.connect(func(_a: StringName) -> void:
 		d.hide()
-		Global.get_tree().call_group("inspector", "pick_replacement", rel))
+		Global.get_tree().call_group("inspector", "pick_replacement", rel, false))
 	d.visibility_changed.connect(func() -> void:
 		if not d.visible:
 			d.queue_free.call_deferred())
