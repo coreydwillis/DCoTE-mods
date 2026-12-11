@@ -1381,6 +1381,8 @@ static func remove(work: String, g: Dictionary) -> Array:
 		var e := _remove_line(work, st[0], st[1], st[2])
 		if e != "":
 			errors.append(e)
+	if not errors.is_empty():
+		return errors
 	var se := _editor()
 	for f: String in g["files"]:
 		if se and se.has_method("close_script"):

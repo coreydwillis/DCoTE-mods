@@ -52,13 +52,15 @@ func _on_detected(code: int, out: String) -> void:
 # ---- scripts ------------------------------------------------------------------------------------
 
 func extract() -> void:
+	if _exploring() or game_running or level_run_active or Global.is_busy():
+		return
 	if Global.extracting:
 		Global.log_message("The scripts are being extracted already.")
 		return
 	if not _need_game():
 		return
 	if Global.is_extracted():
-		Global.confirm.call("Reset this project's scripts to the game's?\nThey are copied fresh from the game scripts on the project list, and this project's script changes are LOST.", "Reset Scripts", _run_extract.bind(true))
+		Global.confirm.call("Replace this project's scripts with the originals and remove its built, installed and set-aside script bundles? Game Settings and other project assets are kept. Script edits, including Difficulty values, are discarded.", "Reset Scripts", _run_extract.bind(true))
 	else:
 		_run_extract(false)
 
@@ -89,27 +91,45 @@ func make_shared(rebuild: bool, then := Callable()) -> void:
 
 
 func _run_extract(force: bool) -> void:
+	if force and (game_running or level_run_active or Global.is_busy() or _exploring()):
+		return
 	# the game's scripts are decompiled once, into a read-only folder every project copies from
 	var args := PackedStringArray(["extract"]) + Global.game_args() + Global.work_args() \
 		+ PackedStringArray(["--cache", Global.shared_dir()])
 	if force:
 		args.append("--force")
-	Global.extracting = Global.run(args, _after_extract)   # false when it could not start
+	Global.extracting = Global.run(args, _after_extract.bind(force))   # false when it could not start
 	if Global.world_explorer:
 		Global.explorer_setup_failed = not Global.extracting
 		Global.settings_changed.emit("work")
 
 
-func _after_extract(code: int, _out: String) -> void:
+func _after_extract(code: int, _out: String, force := false) -> void:
 	Global.extracting = false
 	if Global.world_explorer:
 		Global.explorer_setup_failed = code != 0 or not Global.is_extracted()
 	Global.shared_status(true)
 	Global.settings_changed.emit("work")
 	Global.refresh_script_status()
+	if code == 0 and force:
+		invalidate_reset_outputs(true)
 	if code == 0:
 		Global.log_message("The game’s browser cache is ready." if Global.world_explorer else
 			"The game's scripts are in the project. Open one from the FileSystem dock.", Global.LogKind.SUCCESS)
+
+
+func invalidate_reset_outputs(scripts: bool, levels := PackedStringArray()) -> void:
+	var args := PackedStringArray(["state", "invalidate"]) + Global.game_args() + Global.work_args()
+	if scripts:
+		args.append("--scripts")
+	if not levels.is_empty():
+		args.append_array(["--levels", ",".join(levels)])
+	_run_when_free(args, func(code: int, out: String) -> void:
+		if code == 0:
+			get_tree().call_group("home_screen", "refresh")
+		else:
+			Global.log_failure(out)
+			Global.alert("Some applied files could not be refreshed. See Output before running the game.", "Reset Incomplete"))
 
 
 ## Saves open scripts and rebuilds the changed ones. then_call(ok: bool) runs afterwards.

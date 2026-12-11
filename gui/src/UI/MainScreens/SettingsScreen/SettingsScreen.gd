@@ -642,18 +642,17 @@ func _reset_project_settings(work: String) -> void:
 	edits.clear()
 	if not _save_edits():
 		return
+	var affected := PackedStringArray()
+	for level: String in LevelMade.game_levels(work):
+		if not LevelMade.bodies_of(LevelMade.groups(work, level)).is_empty():
+			affected.append(level)
 	await set_bodies_keep(-1)
 	if bodies_keep() >= 0:
 		return
 	_read_level_choices()
 	_fill_list()
-	var list := Global.game_dir().path_join("mods/.dcotemod-settings.txt")
-	if Global.is_game_valid() and not Workflow.changes_set_aside() and FileAccess.file_exists(list):
-		Global.run(PackedStringArray(["xml", "apply"]) + Global.work_args() + Global.game_args(), func(code: int, out: String) -> void:
-			if code != 0:
-				Global.log_failure(out)
-			else:
-				Global.log_message("Game Settings reset. Build and Run to use the original body behavior."))
+	if Global.is_game_valid():
+		Workflow.invalidate_reset_outputs(not affected.is_empty(), affected)
 
 
 func _refresh_list_counts() -> void:
