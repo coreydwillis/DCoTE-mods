@@ -420,15 +420,40 @@ func _explorer_home() -> void:
 	choose.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	choose.pressed.connect(func() -> void: Global.explorer_game_folder_requested.emit())
 	panel.add_child(choose)
+	var progress := ProgressBar.new()
+	progress.custom_minimum_size.y = 36
+	progress.indeterminate = true
+	panel.add_child(progress)
+	var retry := Button.new()
+	retry.text = "Try Again"
+	retry.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	retry.pressed.connect(func() -> void: Global.explorer_retry_requested.emit())
+	panel.add_child(retry)
 	var refresh := func() -> void:
-		if Global.is_game_valid() and Global.is_extracted():
+		var found := Global.is_game_valid()
+		var ready := found and Global.is_extracted()
+		choose.visible = not Global.explorer_detecting and not found
+		retry.visible = found and Global.explorer_setup_failed
+		progress.visible = found and not ready and not Global.explorer_setup_failed
+		if Global.explorer_detecting:
+			detail.text = "Looking for your game installation…"
+		elif retry.visible:
+			detail.text = "World Explorer couldn’t prepare the game scripts. Select Try Again to retry setup."
+			progress.indeterminate = true
+		elif ready:
 			detail.text = "Choose a level under World, meet the characters in Lore, or browse the game's textures, sounds and text under Assets."
-		elif Global.is_game_valid():
-			detail.text = "Preparing the game’s browser cache. If this does not finish, check Output."
+		elif found:
+			detail.text = "First-time setup is decompiling the game scripts. This only needs to happen once. You can explore as soon as it finishes."
 		else:
 			detail.text = "Choose the game folder that contains Engine and Scripts."
+	Global.progress_changed.connect(func(done: int, total: int, _label: String) -> void:
+		if progress.visible and Global.extracting:
+			progress.indeterminate = total <= 0
+			if total > 0:
+				progress.max_value = total
+				progress.value = done)
 	Global.settings_changed.connect(func(key: String) -> void:
-		if key == "game" or key == "work":
+		if key in ["game", "work", "game_detection"]:
 			refresh.call())
 	Global.script_status_changed.connect(refresh)
 	refresh.call()

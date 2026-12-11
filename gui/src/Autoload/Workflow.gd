@@ -32,10 +32,14 @@ func _need_game() -> bool:
 
 
 func detect_game() -> void:
-	Global.run(PackedStringArray(["game"]), _on_detected)
+	if not Global.run(PackedStringArray(["game"]), _on_detected) and Global.world_explorer:
+		_on_detected(1, "")
 
 
 func _on_detected(code: int, out: String) -> void:
+	if Global.world_explorer:
+		Global.explorer_detecting = false
+		Global.settings_changed.emit("game_detection")
 	if code == 0:
 		Global.set_setting("game", out.split("\n")[0].strip_edges())
 		Global.log_message("Game found: " + Global.game_dir(), Global.LogKind.SUCCESS)
@@ -89,10 +93,15 @@ func _run_extract(force: bool) -> void:
 	if force:
 		args.append("--force")
 	Global.extracting = Global.run(args, _after_extract)   # false when it could not start
+	if Global.world_explorer:
+		Global.explorer_setup_failed = not Global.extracting
+		Global.settings_changed.emit("work")
 
 
 func _after_extract(code: int, _out: String) -> void:
 	Global.extracting = false
+	if Global.world_explorer:
+		Global.explorer_setup_failed = code != 0 or not Global.is_extracted()
 	Global.shared_status(true)
 	Global.settings_changed.emit("work")
 	Global.refresh_script_status()
