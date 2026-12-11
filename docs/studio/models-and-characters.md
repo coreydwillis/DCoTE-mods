@@ -36,9 +36,10 @@ with **as** and the name. Hover a row to see every script name that uses its mod
 extracted scripts.
 
 **View**, above the model, picks how it is shown: **Turntable** (it turns, the default), **Front**, **Face Close-Up**,
-**Three Quarter**, **Side**, **Back**, **Top** or **Free Camera**. The free camera works as in Levels: middle drag (or
-left drag) orbits, Shift + middle drag pans, the wheel zooms, and holding the right button looks around while W, A, S,
-D, Q and E fly. F starts over. Any of these switches to **Free Camera**. When a character has a page in
+**Three Quarter**, **Side**, **Back**, **Top** or **Free Camera**. Left or middle drag orbits, and Shift + middle drag
+pans. Scroll to zoom. Hold the right mouse button to look around and use W, A, S, D, Q and E to fly. While flying,
+Shift speeds up movement and scrolling adjusts the fly speed. Using the mouse controls switches to **Free Camera**.
+Press F to reset to **Turntable**. When a character has a page in
 [Lore > Wiki](lore.md), the Inspector links it.
 
 | Tab | What it lists |

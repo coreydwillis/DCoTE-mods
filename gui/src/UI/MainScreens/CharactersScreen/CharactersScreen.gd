@@ -7,6 +7,7 @@ const ModelsScreen := preload("res://src/UI/MainScreens/ModelsScreen/ModelsScree
 const Markers := preload("res://src/UI/MainScreens/LevelViewer/ScriptMarkers.gd")
 const Links := preload("res://src/Classes/Links.gd")
 const ViewControls := preload("res://src/Classes/ViewControls.gd")
+const CAMERA_HELP := "Left or middle drag: orbit · Shift + middle drag: pan\nWheel: zoom · F: reset to turntable\nHold right mouse: look · WASD / Q E: fly\nWhile flying: Shift to speed up · wheel to adjust speed"
 const ViewerCamera := preload("res://src/UI/MainScreens/LevelViewer/ViewerCamera.gd")
 ## a weapon's name in the scripts -> words its sounds' descriptions and files use
 const WEAPON_WORDS := {"shotgundouble": ["shotgun"], "tommygun": ["tommy", "thompson", "machine gun"], "springfieldrifle": ["rifle", "springfield"],
@@ -53,8 +54,7 @@ var _texts_work := ""     # the work folder _texts was read from ("" : read agai
 var _texts_lock := Mutex.new()
 var _scan_id := 0         # the latest search: older results are dropped
 
-# The model view: Turntable (the model turns), fixed views, and a free camera (drag to orbit, right or middle drag
-# to pan, wheel to zoom). Dragging in any view switches to the free camera.
+# The model view offers a turntable, fixed views and a free camera.
 const VIEWS := ["Turntable", "Front", "Face Close-Up", "Three Quarter", "Side", "Back", "Top", "Free Camera"]
 var view_menu: OptionButton
 var _view := 0
@@ -111,7 +111,7 @@ func _ready() -> void:
 	view_menu = OptionButton.new()
 	for v: String in VIEWS:
 		view_menu.add_item(v)
-	view_menu.tooltip_text = "How the model is shown. In the view, as in Levels: middle (or left) drag orbits, Shift + middle drag pans, the wheel zooms, hold the right button and W A S D Q E to fly, F to start over"
+	view_menu.tooltip_text = CAMERA_HELP
 	view_menu.item_selected.connect(_set_view)
 	bar.add_child(view_menu)
 	bar.add_child(ViewControls.toggle())
@@ -120,7 +120,7 @@ func _ready() -> void:
 	vpc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	vpc.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	vpc.custom_minimum_size = Vector2(160, 160) * sc
-	vpc.tooltip_text = "The model of the variant picked on the right. As in Levels: middle (or left) drag orbits, Shift + middle drag pans, the wheel zooms, hold the right button and W A S D Q E to fly, F to start over. Double-click a variant to open it in the Models screen"
+	vpc.tooltip_text = CAMERA_HELP + "\nDouble-click a variant to open it in Models."
 	vpc.gui_input.connect(_view_input)
 	view_box.add_child(vpc)
 	viewport = SubViewport.new()
@@ -139,7 +139,7 @@ func _ready() -> void:
 	camera = ViewerCamera.new()   # the Levels and Models screens' camera, so the free camera's controls are the same
 	camera.look_speed = Global.get_number("levels_mouse_look", 1.0)
 	viewport.add_child(camera)
-	vpc.add_child(ViewControls.overlay(ViewControls.HELP.replace("Middle mouse: orbit", "Middle (or left) mouse: orbit")))
+	vpc.add_child(ViewControls.overlay(CAMERA_HELP))
 	vpc.mouse_exited.connect(func() -> void: camera.release())
 	vpc.focus_mode = Control.FOCUS_CLICK
 	variants = Tree.new()
@@ -268,8 +268,7 @@ func _place_camera() -> void:
 	camera._sync_angles()
 
 
-## The Levels screen's controls: middle drag orbits, Shift + middle drag pans, the wheel zooms, the right button held
-## looks around and W A S D Q E fly; F frames the model again. Left drag orbits too. Any of these makes it the free camera.
+## Mouse input switches to the free camera. Left drag is an orbit shortcut.
 func _view_input(event: InputEvent) -> void:
 	if _box.size == Vector3.ZERO:
 		return
@@ -300,9 +299,11 @@ static func _as_middle(mb: InputEventMouseButton) -> InputEventMouseButton:
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	var k := event as InputEventKey
+	var focus := get_viewport().gui_get_focus_owner()
 	if k and k.pressed and not k.echo and k.keycode == KEY_F and is_visible_in_tree() and _box.size != Vector3.ZERO \
-			and get_viewport().gui_get_focus_owner() == null:
+			and (focus == null or focus == viewport.get_parent()):
 		_set_view(0)
+		get_viewport().set_input_as_handled()
 
 
 ## The free camera, from where the camera is now (the turntable's turn folded into the camera's angle).
