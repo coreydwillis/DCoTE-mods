@@ -1,7 +1,7 @@
 # Regenerates gui/assets/themes/editor_theme.tres from the Godot editor's own theme code.
 # Uses a self-contained copy of the Godot editor (scratch folder) set to 100% display scale, so the theme
 # is built at scale 1 and your own editor settings are not changed.
-#   .\gui\tools\export_editor_theme.ps1 -Godot "C:\...\Godot_v4.7.2-stable_mono_win64.exe"
+#   .\gui\tools\export_editor_theme.ps1 -Godot "C:\...\Godot_v4.8-stable_win64.exe"
 param([Parameter(Mandatory = $true)][string]$Godot)
 $ErrorActionPreference = 'Stop'
 $gui = Split-Path $PSScriptRoot -Parent

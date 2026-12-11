@@ -9,13 +9,13 @@ To contribute, see [CONTRIBUTING.md](../CONTRIBUTING.md).
 **Before you begin**, install:
 
 - the [.NET 9 SDK](https://dotnet.microsoft.com/download);
-- for the Studio, [Godot 4.7](https://godotengine.org/download) (standard or .NET; the app uses only GDScript) and
+- for the Studio, [Godot 4.8](https://godotengine.org/download) (standard or .NET; the app uses only GDScript) and
   its Windows export templates (**Editor > Manage Export Templates**).
 
 Then run, from the repository root:
 
 ```powershell
-.\build.ps1 -Godot "C:\path\to\Godot_v4.7.2-stable_mono_win64.exe"
+.\build.ps1 -Godot "C:\path\to\Godot_v4.8-stable_win64.exe"
 ```
 
 | Output | What it is |
@@ -61,7 +61,7 @@ Explorer build opens its viewers, rejects editing commands and leaves the game c
 | `src/setup/` | Per-user Windows setup and installer packaging |
 | `src/shared/` | Mod pack code shared with the Complete Launcher (`ModPacks.cs`, kept to C# 7.3) |
 | `src/sucklead/` | Project files that build sucklead's tool chain on .NET 9 |
-| `gui/` | DCoTE Mod Studio (Godot 4.7, GDScript) |
+| `gui/` | DCoTE Mod Studio (Godot 4.8, GDScript) |
 | `packs/` | The built-in mod packs, written as edits so they hold no game content |
 | `data/` | Project data: the sound descriptions for the catalog, and the script functions sucklead's table lacks (`functiontable-extra.csv`, added to it at build time) |
 | `docs/` | This documentation |
@@ -77,7 +77,7 @@ diagnostics options belong to the launcher's settings file and do not need to be
 
 ## Mod Studio
 
-Open `gui/project.godot` in Godot 4.7. The layout follows Pixelorama's:
+Open `gui/project.godot` in Godot 4.8. The layout follows Pixelorama's:
 
 | Path | Contents |
 |---|---|
@@ -96,10 +96,10 @@ Keyboard shortcuts are input actions in **Project Settings > Input Map**.
 ### Theme
 
 The Studio uses the Godot editor's own theme. `gui/assets/themes/editor_theme.tres` is a saved copy of the theme
-Godot 4.7.2 builds for itself. After a Godot update, regenerate it:
+Godot 4.8 builds for itself. After a Godot update, regenerate it:
 
 ```powershell
-.\gui\tools\export_editor_theme.ps1 -Godot "C:\...\Godot_v4.7.2-stable_mono_win64.exe"
+.\gui\tools\export_editor_theme.ps1 -Godot "C:\...\Godot_v4.8-stable_win64.exe"
 ```
 
 The script runs a separate copy of the editor at 100% scale, so your editor settings are untouched. The plugin in
@@ -127,7 +127,7 @@ The Studio takes switches after `--` for automated checks:
 
 ```powershell
 DCoTEModStudio.exe -- --section=Settings
-Godot_v4.7.2-stable_mono_win64.exe --path gui -- --section=Settings
+Godot_v4.8-stable_win64.exe --path gui -- --section=Settings
 ```
 
 **General**

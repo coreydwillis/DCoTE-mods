@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Builds dcotemod (self-contained, single file, no .NET install needed to run it) and, if Godot 4.7
+  Builds dcotemod (self-contained, single file, no .NET install needed to run it) and, if Godot 4.8
   is installed, DCoTE Mod Studio (the GUI) into .\dist, or .\dist-linux and .\dist-macos for the other systems.
   GUI builds also export DCoTE World Explorer. A native Windows build packages both the Studio setup
   and a portable World Explorer ZIP.
@@ -9,7 +9,7 @@
   windows, linux or macos. Defaults to the system the script runs on. dcotemod can be built for any of them
   from any system; the Studio needs Godot's export templates for that platform.
 .PARAMETER Godot
-  Path to a Godot 4.7.x editor exe (the main exe, standard or .NET build, not _console.exe) with its Windows
+  Path to a Godot 4.8.x editor exe (the main exe, standard or .NET build, not _console.exe) with its Windows
   export templates, to also export
   DCoTE Mod Studio (the GUI in .\gui) into .\dist. Defaults to $env:GODOT, then the usual install folder.
 .PARAMETER NoGui
@@ -27,7 +27,7 @@ param(
     [string]$Platform = $(if ($IsLinux) { 'linux' } elseif ($IsMacOS) { 'macos' } else { 'windows' }),
     [switch]$FrameworkDependent,
     [switch]$NoGui,
-    # Godot 4.7 editor used to export the GUI; skipped if not found.
+    # Godot 4.8 editor used to export the GUI; skipped if not found.
     [string]$Godot = $env:GODOT,
     # Build here instead of .\dist.
     [string]$Out,
@@ -147,14 +147,14 @@ if ($NoGui) {
 } elseif (-not $Godot -and $Platform -eq 'windows' -and -not ($IsLinux -or $IsMacOS)) {
     # Prefer an editor whose export templates are installed: a standard build uses export_templates\<version>.stable,
     # a .NET build export_templates\<version>.stable.mono.
-    $found = @(Get-ChildItem 'C:\Program Files\Godot*', "$env:USERPROFILE\Downloads\Godot_v4.7*" -Recurse -Filter 'Godot_v4.7*_win64.exe' -ErrorAction SilentlyContinue)
+    $found = @(Get-ChildItem 'C:\Program Files\Godot*', "$env:USERPROFILE\Downloads\Godot_v4.8*" -Recurse -Filter 'Godot_v4.8*_win64.exe' -ErrorAction SilentlyContinue)
     $withTemplates = $found | Where-Object {
-        if ($_.Name -match '^Godot_v([\d.]+)-stable(_mono)?_win64\.exe$') {
+        if ($_.Name -match '^Godot_v(4\.8(?:\.\d+)?)-stable(_mono)?_win64\.exe$') {
             $folder = $Matches[1] + '.stable' + $(if ($Matches[2]) { '.mono' } else { '' })
             Test-Path (Join-Path $env:APPDATA "Godot\export_templates\$folder\windows_release_x86_64.exe")
         }
     }
-    $Godot = @($withTemplates) + $found | Select-Object -First 1 -ExpandProperty FullName
+    $Godot = @($withTemplates) + $found | Where-Object Name -Match '^Godot_v4\.8(?:\.\d+)?-stable(?:_mono)?_win64\.exe$' | Select-Object -First 1 -ExpandProperty FullName
 }
 if ($Godot -and (Test-Path $Godot)) {
     $gui = Join-Path $root 'gui'
@@ -163,13 +163,14 @@ if ($Godot -and (Test-Path $Godot)) {
         $quoted = $GodotArgs | ForEach-Object { if ($_ -match '\s') { '"' + $_ + '"' } else { $_ } }
         $log = Join-Path $temp 'dcotemod-godot.log'
         $err = Join-Path $temp 'dcotemod-godot-errors.log'
-        Start-Process -FilePath $Godot -ArgumentList (@('--headless') + $quoted) -Wait -NoNewWindow -RedirectStandardOutput $log -RedirectStandardError $err
+        $process = Start-Process -PassThru -FilePath $Godot -ArgumentList (@('--headless') + $quoted) -Wait -NoNewWindow -RedirectStandardOutput $log -RedirectStandardError $err
         # a script that does not parse is still exported, and fails only when the app runs: stop the build instead
         $scriptErrors = Select-String -Path $log, $err -Pattern 'SCRIPT ERROR|Parse Error|Failed to load script' -ErrorAction SilentlyContinue
         if ($scriptErrors) {
             $scriptErrors | ForEach-Object { Write-Host $_.Line -ForegroundColor Red }
             throw "Godot reported script errors (see $err)"
         }
+        if ($process.ExitCode -ne 0) { throw "Godot failed (exit $($process.ExitCode)). See $log and $err." }
     }
     Invoke-Godot @('--path', $gui, '--import')
     Invoke-Godot @('--path', $gui, '--export-release', $preset, (Join-Path $dist $studio))
@@ -215,7 +216,7 @@ if ($Godot -and (Test-Path $Godot)) {
     }
     Write-Host "Built $(Join-Path $worldDist $explorerApp)"
 } elseif (-not $NoGui) {
-    Write-Host 'Godot 4.7 not found: skipped the GUI (pass -Godot <path to Godot_v4.7.x ... _win64.exe>).'
+    Write-Host 'Godot 4.8 not found: skipped the GUI (pass -Godot <path to Godot_v4.8.x ... _win64.exe>).'
 }
 
 Write-Host ''
