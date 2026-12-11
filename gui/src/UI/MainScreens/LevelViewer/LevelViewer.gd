@@ -1390,12 +1390,16 @@ func _inspect_marker_again(node: Node3D) -> void:
 
 
 func remove_added(g: Dictionary) -> void:
+	if Global.is_busy() or Workflow.game_running:
+		return
 	var errors := LevelMade.remove(Global.work_dir(), g)
 	if not errors.is_empty():
 		Global.log_error("Removing it: " + "; ".join(errors))
+		return
 	Global.log_message("Removed: %s (deleted %s, and the line that started it)." % [g["what"], ", ".join((g["files"] as Array).map(func(f: String) -> String: return f.get_file()))], Global.LogKind.SCRIPT)
 	editor.select_marker(null)
 	_refresh_added([])
+	Workflow.invalidate_reset_outputs(true, PackedStringArray([level]))
 
 
 ## Props > Remove All Added: every thing Add wrote into the level's scripts, and every copied prop.
@@ -2025,11 +2029,38 @@ func moved_markers() -> Array:
 
 ## Props, items, room parts and pieces put back, copies deleted, removed things brought back, and (with markers)
 ## the moved script markers put back: everything this level's Levels screen changed.
-func put_back_everything(markers := true) -> void:
-	editor.put_back_all()
-	if markers:
-		for n in moved_markers():
-			put_back_marker(n)
+func put_back_everything(reset_level: String, work: String) -> void:
+	if level != reset_level or work != Global.work_dir() or Global.is_busy() or Workflow.game_running or Global.explore:
+		return
+	if not Global.save_all_scripts.call():
+		return
+	for node in moved_markers():
+		# Real use points and collision are scoped separately from script markers.
+		if String((node.get_meta("marker") as Dictionary).get("use", "")).is_empty():
+			put_back_marker(node)
+	var groups := _level_reset_groups(work, reset_level)
+	while not groups.is_empty():
+		var errors := LevelMade.remove(work, groups[0])
+		if not errors.is_empty():
+			Global.alert("Some additions could not be removed.\n" + "\n".join(errors), "Level Reset Incomplete")
+			return
+		var remaining := _level_reset_groups(work, reset_level)
+		if remaining.size() >= groups.size():
+			Global.alert("Some generated scripts remain. See the project scripts before running the game.", "Level Reset Incomplete")
+			return
+		groups = remaining
+	var body_errors := LevelMade.refresh_bodies(work, reset_level)
+	if not body_errors.is_empty():
+		Global.log_error("Refreshing Bodies After Death: " + "; ".join(body_errors))
+	_refresh_added([])
+	editor.put_back_all(func(code: int) -> void:
+		if code == OK:
+			Workflow.invalidate_reset_outputs(true, PackedStringArray([reset_level])))
+
+
+static func _level_reset_groups(work: String, name: String) -> Array:
+	return LevelMade.groups(work, name).filter(func(group: Dictionary) -> bool:
+		return group["settings"].get("kind") != "bodies")
 
 
 ## A marker was dragged or typed to a new place: rewrites the MakePoint of each script line that has it (through
@@ -2504,7 +2535,7 @@ func _on_props_menu(id: int) -> void:
 	if id == 0:
 		ask.call("Put every moved prop and part of %s back where the game has it, and delete its copies?" % level, "Put Back All", editor.put_back_all)
 	elif id == 3:
-		ask.call("Put everything in %s back as the game has it: moved, removed and copied props and parts, and %d moved script marker(s)?" % [level, moved_markers().size()], "Put Back Everything", put_back_everything)
+		Global.confirm.call("Reset props, room parts, moved script markers and Studio-added scripts in %s? The affected script bundles are removed until rebuilt. Manual script edits, Game Settings, separate collision and use-point edits are kept." % level, "Put Back Everything", put_back_everything.bind(level, Global.work_dir()))
 	elif id == 4:
 		ask.call("Put %d moved script marker(s) of %s back where the game's scripts have them?" % [moved_markers().size(), level], "Put Back Markers", func() -> void:
 			for n in moved_markers():

@@ -20,8 +20,9 @@ carries them to other players.
 
 Verified on/off fields such as **God Mode** save as `0` or `1`. In **Startup**, level menus show the level's display
 name and save its internal ID. **Home > Reset Settings** clears the project's game-setting overrides and generated
-body watchers. Build and run again to apply the original body behavior. Other script edits and Studio preferences are
-preserved.
+body watchers. Studio refreshes applied settings and removes stale bundles for the levels whose watchers were removed.
+Build and run again to apply the original body behavior and reinstall any remaining edits to those bundles.
+Other script edits and Studio preferences are preserved.
 
 The four basic player movement speeds accept 0.1–999.9 with up to one decimal place for new edits. This limits the
 entry format while the game's safe movement range is being investigated.

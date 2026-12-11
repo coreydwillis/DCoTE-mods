@@ -18,6 +18,11 @@ In Mod Studio on Windows, select a level and click **Run from This Level**. When
 Complete Launcher game hook. The temporary start level is restored when the game closes or fails to launch.
 Regular **Run** uses the project's saved **StartupLoading > GameStartLevel**.
 
+**Props > Put Back Everything in This Level** removes Studio-added scripts and restores props, room parts,
+and moved script markers. It clears the affected built, installed and set-aside script bundles. Rebuild to
+apply any remaining manual script edits. Separate collision and use-point edits, project Game Settings, and
+other levels remain in place. Start a New Game to check the reset.
+
 ## Move around
 
 | Action | Control |

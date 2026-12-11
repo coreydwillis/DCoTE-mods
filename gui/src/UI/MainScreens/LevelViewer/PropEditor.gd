@@ -758,8 +758,10 @@ func _group_back(entry: Array, other: Array) -> void:
 	select_many(ids)
 
 
-func put_back_all() -> void:
+func put_back_all(on_done := Callable()) -> void:
 	if level_moves().is_empty():
+		if on_done.is_valid():
+			on_done.call(OK)
 		return
 	_undo.clear()
 	_redo.clear()
@@ -775,7 +777,9 @@ func put_back_all() -> void:
 	_run(PackedStringArray(["model", "move", level, "--all"]), func(code: int, _out: String) -> void:
 		if code != 0:
 			Global.log_error("Putting the props back failed. See the Output panel.")
-		get_tree().call_group("home_screen", "refresh"))
+		get_tree().call_group("home_screen", "refresh")
+		if on_done.is_valid():
+			on_done.call(code))
 	moves_changed.emit()
 
 
