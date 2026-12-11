@@ -1,14 +1,16 @@
 ## The Settings main screen: the settings XMLs built into the game's exe (weapons, ammo, AI, the player...),
-## every value editable. Changes are kept in the work folder's settings.json; Project > Export Mod Pack
+## organized by how they are used. Changes are kept in the work folder's settings.json; Project > Export Mod Pack
 ## puts them in a mod pack, which the Complete Launcher writes into the game when it starts it.
 extends VBoxContainer
 
 const EDITS_FILE := "settings.json"
 const FOLDER_ICON := preload("res://assets/graphics/icons/godot/Folder.svg")
 const LevelMade := preload("res://src/UI/MainScreens/LevelViewer/LevelMade.gd")
-const GROUPS := ["@Player", "@Combat", "@Interface", "@Display", "@Startup", "@Game"]
-const INTERNAL_FILES := ["DebugUser", "DebugScripts", "DebugCulling", "PoolSizes", "MemoryLayout",
-	"LanguageRemap", "Category0", "Category1", "Category2"]
+const GROUPS := ["@Player", "@Combat", "@Interface", "@Display", "@Effects", "@Startup", "@Game", "@Runtime", "@Diagnostics"]
+const CATEGORIES := ["Game Settings", "Graphics Settings", "Engine Settings", "Developer Settings"]
+const GRAPHICS := ["@Display", "@Effects", "BloodSettings"]
+const ENGINE := ["@Runtime", "PoolSizes", "MemoryLayout", "LanguageRemap", "Category0", "Category1", "Category2"]
+const DEVELOPER := ["@Diagnostics", "DebugUser", "DebugScripts", "DebugCulling"]
 const DISPLAY_FIELDS := ["Application/FullScreen", "Application/FullScreenWidth", "Application/FullScreenHeight",
 	"Application/FullScreenBitDepth", "Application/AntiAlias", "Application/SafeAreaEnabled",
 	"Application/WinWindowed", "Application/WinWidth", "Application/WinHeight"]
@@ -21,10 +23,12 @@ const GROUP_HELP := {
 	"@Player": "Movement, health, stealth and how Jack handles weapons.",
 	"@Combat": "Weapon accuracy, sanity and combat behavior.",
 	"@Interface": "Subtitles, dialogue timing and interface sound.",
-	"@Display": "Window size, fullscreen and display options.",
+	"@Display": "Window size, fullscreen, display bit depth and anti-aliasing defaults stored by the game.",
+	"@Effects": "Rendering values for tracer appearance and the distance at which scenery impacts are culled.",
 	"@Startup": "Starting levels, intro videos and loading screens.",
 	"@Game": "Stamina, controller vibration and general gameplay behavior.",
-	"@Engine Reference": "Internal application and engine values.",
+	"@Runtime": "Engine initialization, asset loading lists and implementation values.",
+	"@Diagnostics": "Debug rendering overlays, profiling streams, logging and free-camera controls.",
 	BODIES: "Choose how long bodies remain after death."
 }
 
@@ -54,8 +58,8 @@ const ABOUT := {
 	"Materials": "Surface materials: footstep and impact sounds and effects",
 	"SoundData": "Sound categories and volumes",
 	"MusicData": "Music tracks and when they play",
-	"PoolSizes": "How many of each object the engine keeps ready",
-	"MemoryLayout": "Engine memory budgets (change with care)",
+	"PoolSizes": "Capacity of preallocated engine pools such as animation players, effects and objects",
+	"MemoryLayout": "Engine memory allocations and budgets",
 	"AnimSettings": "Animation blending",
 	"LanguageRemap": "Text language mapping",
 	"Category0": "Physics categories",
@@ -111,9 +115,9 @@ func _ready() -> void:
 	filter_edit.text_changed.connect(_on_search_changed)
 	%FilterTimer.timeout.connect(_fill_list)
 	changed_only.toggled.connect(func(_on: bool) -> void: _fill_list())
-	%Reference.toggled.connect(func(on: bool) -> void:
-		filter_edit.placeholder_text = "Filter reference values" if on else "Filter Game Settings"
-		_fill_list())
+	for category: String in CATEGORIES:
+		%Category.add_item(category)
+	%Category.item_selected.connect(_select_category)
 	tree.item_edited.connect(_on_item_edited)
 	tree.item_selected.connect(_inspect)
 	%ResetValue.pressed.connect(_reset_selected)
@@ -295,9 +299,13 @@ static func _source(section: String) -> String:
 
 static func _group(path: String) -> String:
 	var first := path.get_slice("/", 0)
+	if first in ["Streams", "Visualisations", "XboxFlyMode", "WindowsFlyMode"] or path.begins_with("Application/Debug") or path in ["Application/AllowDebugMenu", "Application/LogSanity", "Application/DisplayMemoryStats", "Application/UseTestNormalMap"]:
+		return "@Diagnostics"
+	if path.begins_with("Application/Tracer") or path == "Application/SceneryImpactCullDist":
+		return "@Effects"
 	if first == "Player" or first.begins_with("Player"):
 		return "@Player"
-	if first in ["WeaponAccuracy", "Sanity", "GarethAi"] or path.begins_with("Application/Tracer"):
+	if first in ["WeaponAccuracy", "Sanity", "GarethAi"]:
 		return "@Combat"
 	if first in ["SubTitles", "SayCommandSettings"] or path in ["Application/InterfaceVolume", "Application/InterfaceFadeInTime", "Application/JournalFadeInTime"]:
 		return "@Interface"
@@ -305,9 +313,9 @@ static func _group(path: String) -> String:
 		return "@Display"
 	if first in ["StartupLoading", "LoadingScreens", "IntroVideos"]:
 		return "@Startup"
-	if first == "Application" and not (path.begins_with("Application/Debug") or path in ["Application/ReleaseMode", "Application/DisplayMemoryStats", "Application/BlockLoadSoundsAtStartUp", "Application/UseTestNormalMap"]):
+	if first == "Application" and path not in ["Application/ReleaseMode", "Application/BlockLoadSoundsAtStartUp"]:
 		return "@Game"
-	return "@Engine Reference"
+	return "@Runtime"
 
 
 func _rows_for(section: String) -> Array:
@@ -329,7 +337,23 @@ func _update_editing() -> void:
 
 
 static func _is_reference(section: String) -> bool:
-	return section == "@Engine Reference" or section in INTERNAL_FILES
+	return section in ENGINE or section in DEVELOPER
+
+
+static func category_for(section: String) -> int:
+	if section in GRAPHICS:
+		return 1
+	if section in ENGINE:
+		return 2
+	if section in DEVELOPER:
+		return 3
+	return 0
+
+
+func _select_category(index: int) -> void:
+	%Category.select(index)
+	filter_edit.placeholder_text = "Filter " + CATEGORIES[index]
+	_fill_list()
 
 
 
@@ -377,13 +401,13 @@ func _fill_list() -> void:
 	var names := values.keys()
 	names.erase("settings")
 	names.sort_custom(func(a: String, b: String) -> bool: return _rank(a) < _rank(b) or (_rank(a) == _rank(b) and a.naturalcasecmp_to(b) < 0))
-	names = GROUPS + [BODIES, "@Engine Reference"] + names
+	names = GROUPS + [BODIES] + names
 	var search := filter_edit.text.strip_edges().to_lower()
 	var selected := -1
 	var first_match := -1
 	var selected_matches := false
 	for x: String in names:
-		if _is_reference(x) != %Reference.button_pressed:
+		if category_for(x) != %Category.selected:
 			continue
 		var rows := _rows_for(x)
 		if x == BODIES:

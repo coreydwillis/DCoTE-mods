@@ -9,8 +9,17 @@ use the groups on the left to find player movement, combat, interface, display, 
 Use **All Settings** above the tabs to find values across Game Settings, Difficulty and Tuning Tables.
 Choose a result to open its tab. Each tab also has a local filter. In Game Settings, the local filter
 narrows the values while keeping the categories visible. **Changed Only** shows groups with project overrides.
-Turn on **Reference** to browse engine and developer values. They remain available to Studio features and existing
-project overrides still load and export.
+Use the category selector beside the local filter to change which settings appear in the sidebar.
+
+| Category | What it contains |
+|---|---|
+| **Game Settings** | Player movement, health and stealth, weapons, pickups, AI behavior, subtitles, startup levels, and body behavior. |
+| **Graphics Settings** | The game's window and fullscreen defaults, anti-aliasing, tracers, impact culling, and blood effects. |
+| **Engine Settings** | Read-only memory budgets, object pool capacities, asset loading, language mappings, and physics categories. Memory budgets reserve space for engine work. Pools limit how many instances of a resource, such as animation players, the engine can have allocated. |
+| **Developer Settings** | Read-only test-script definitions, debug draws and culling switches, profiling, logging, and free-camera settings. These are primarily for inspecting the game and may depend on the game build. |
+
+Engine Settings and Developer Settings contain the values previously shown by **Reference**. Existing project overrides
+still load and export using their original XML paths.
 
 1. Find a value. **Game Value** shows the original.
 2. Edit it in the **Value** column.

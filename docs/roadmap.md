@@ -17,7 +17,7 @@ See [Known issues](known-issues.md) for reported bugs and their GitHub tickets.
 
 | Status | Feature |
 |---|---|
-| 🛠 | Replace automatic setup steps with short instructions for Levels, Lore and the other main screens. Start the Levels instructions with selecting a level in the left panel. [#20](https://github.com/coreydwillis/DCoTE-mods/issues/20) |
+| ✅ | Replace automatic setup steps with short instructions for Levels, Lore and the other main screens. Start the Levels instructions with selecting a level in the left panel. [#20](https://github.com/coreydwillis/DCoTE-mods/issues/20) |
 
 ## Scripts
 
@@ -44,10 +44,10 @@ See [Known issues](known-issues.md) for reported bugs and their GitHub tickets.
 | Status | Feature |
 |---|---|
 | ⬜ | The Settings screen's values in the game: **Run** and **Install** write them to `mods\Settings` |
-| 🛠 | Give Player its own section. Group Game options by purpose, put window and display options together, and keep internal fields in the reference. [#24](https://github.com/coreydwillis/DCoTE-mods/issues/24) |
-| 🛠 | Use switches for verified true/false fields, such as God Mode, and write the game's `0` or `1` value. [#22](https://github.com/coreydwillis/DCoTE-mods/issues/22) |
-| 🛠 | Populate **StartupLoading** dropdowns with the levels each field accepts. [#23](https://github.com/coreydwillis/DCoTE-mods/issues/23) |
-| 🛠 | Add **Reset Settings** to Home so game settings overrides can be restored separately from scripts. [#18](https://github.com/coreydwillis/DCoTE-mods/issues/18) |
+| ⬜ | Group everyday options by purpose and organize Graphics, Engine and Developer Settings under explicit categories. [#24](https://github.com/coreydwillis/DCoTE-mods/issues/24) |
+| ⬜ | Use checkboxes for verified true/false fields, such as God Mode, and write the game's `0` or `1` value. [#22](https://github.com/coreydwillis/DCoTE-mods/issues/22) |
+| ⬜ | Populate **StartupLoading** dropdowns with the levels each field accepts. [#23](https://github.com/coreydwillis/DCoTE-mods/issues/23) |
+| ⬜ | Add **Reset Settings** to Home so game settings overrides can be restored separately from scripts. [#18](https://github.com/coreydwillis/DCoTE-mods/issues/18) |
 | ⬜ | `dcotemod tune` and the Difficulty screen: 78 named values (allies and the 1915 raid included), five presets |
 | ⬜ | Tuning tables: the 148 curves in `common.xbd`, 21 named; scale, shift or redraw, carried in packs |
 | ⬜ | More or faster enemies in levels that already spawn waves |
@@ -91,7 +91,7 @@ See [Known issues](known-issues.md) for reported bugs and their GitHub tickets.
 | 🛠 | Walk-to series: move-to points added to a path in order, each with its timing |
 | 🛠 | Isolate in place: the whole level with only one spawn's script points |
 | 🛠 | Show character models at their spawns and preview scale edits. Verify whether the scale applies in game. [#25](https://github.com/coreydwillis/DCoTE-mods/issues/25) |
-| 🛠 | **Run from This Level** temporarily uses the selected level as `GameStartLevel` and restores the exact prior value on exit or launch failure. Regular **Run** uses the project's saved value. [#26](https://github.com/coreydwillis/DCoTE-mods/issues/26) |
+| ⬜ | **Run from This Level** temporarily uses the selected level as `GameStartLevel` and restores the exact prior value on exit or launch failure. Regular **Run** uses the project's saved value. [#26](https://github.com/coreydwillis/DCoTE-mods/issues/26) |
 | 🛠 | Props, items and characters from other levels, loading the files they need |
 | 🛠 | Adding and removing Elder Sign save points |
 | 🛠 | Cameras placed and animated; animations played in Models |
@@ -184,6 +184,37 @@ The existing research and verification backlog follows:
 7. **Animations and cameras**.
 8. **AI navigation**: find the nav mesh the exe uses, then show where characters can walk.
 9. **macOS and Linux**. See [Platforms](#platforms).
+
+## Issue tracker status
+
+Preview work is available in a local build. GitHub issues track remaining verification and release work.
+
+| Area | Status | Item |
+|---|---|---|
+| Levels and projects | Preview ready | Reset outputs and level recovery [#6](https://github.com/coreydwillis/DCoTE-mods/issues/6) |
+| Levels and projects | Needs reproduction | Spawn using its own scripts [#8](https://github.com/coreydwillis/DCoTE-mods/issues/8) |
+| Levels and projects | Fix released | Multiple-spawn crash [#9](https://github.com/coreydwillis/DCoTE-mods/issues/9) |
+| Levels and projects | Needs reproduction | Invisible placed objects [#10](https://github.com/coreydwillis/DCoTE-mods/issues/10) |
+| Levels and projects | Needs reproduction | Hunt toggle moves a spawn [#12](https://github.com/coreydwillis/DCoTE-mods/issues/12) |
+| Levels and projects | Planned | Edit existing spawn behavior [#19](https://github.com/coreydwillis/DCoTE-mods/issues/19) |
+| Levels and projects | Planned | Spawn model preview and scaling [#25](https://github.com/coreydwillis/DCoTE-mods/issues/25) |
+| Levels and projects | Planned | Validate older projects [#37](https://github.com/coreydwillis/DCoTE-mods/issues/37) |
+| Levels and projects | Planned | Spawn characters from other levels [#38](https://github.com/coreydwillis/DCoTE-mods/issues/38) |
+| Settings | Needs in-game test | Movement speed validation [#7](https://github.com/coreydwillis/DCoTE-mods/issues/7) |
+| Settings | Needs in-game test | Body fade behavior [#15](https://github.com/coreydwillis/DCoTE-mods/issues/15) |
+| Settings | Preview ready | Settings save feedback [#16](https://github.com/coreydwillis/DCoTE-mods/issues/16) |
+| Settings | Preview ready | Startup level dropdowns [#23](https://github.com/coreydwillis/DCoTE-mods/issues/23) |
+| Settings | Reported | All Settings search in installed builds [#39](https://github.com/coreydwillis/DCoTE-mods/issues/39) |
+| Settings | Needs in-game test | Crashes at certain startup levels [#42](https://github.com/coreydwillis/DCoTE-mods/issues/42) |
+| Settings | Reported | Reset Group confirmation layout [#43](https://github.com/coreydwillis/DCoTE-mods/issues/43) |
+| Settings | Reported | Bodies After Death options missing [#44](https://github.com/coreydwillis/DCoTE-mods/issues/44) |
+| Sounds and recording | Needs in-game test | Positional sound radius and gain [#11](https://github.com/coreydwillis/DCoTE-mods/issues/11) |
+| Sounds and recording | Planned | Choose a Sound layout [#45](https://github.com/coreydwillis/DCoTE-mods/issues/45) |
+| Sounds and recording | Planned | Subtitles for directional sounds [#46](https://github.com/coreydwillis/DCoTE-mods/issues/46) |
+| Tooling and compatibility | Planned | Crash reports and source links [#21](https://github.com/coreydwillis/DCoTE-mods/issues/21) |
+| Tooling and compatibility | Released | Godot 4.8 stable [#34](https://github.com/coreydwillis/DCoTE-mods/issues/34) |
+| Tooling and compatibility | Needs in-game test | All Weapons across levels [#36](https://github.com/coreydwillis/DCoTE-mods/issues/36) |
+| Tooling and compatibility | Reported | Shaders in Explore mode [#41](https://github.com/coreydwillis/DCoTE-mods/issues/41) |
 
 ## Related
 
