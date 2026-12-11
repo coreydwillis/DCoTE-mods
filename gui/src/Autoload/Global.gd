@@ -396,7 +396,9 @@ func open_project(dir: String, remember := true, fresh := false, switch_state :=
 	if before == explore_dir():
 		before = ""   # the Explore workspace never owns the game's changes
 	if switch_state and not world_explorer:
-		_switch_game_state(dir, before, fresh)
+		if not _switch_game_state(dir, before, fresh):
+			alert("Studio couldn't switch the applied game files to this project. See Output for details, then reopen the project.", "Could Not Open Project")
+			return false
 	project = cfg
 	has_project = true
 	if bool(cfg.get_value("game", "set_aside", false)):   # opening it put its set-aside changes back in the game
@@ -424,11 +426,11 @@ func open_project(dir: String, remember := true, fresh := false, switch_state :=
 ## collision). Opening one keeps the game's changes in the project they belong to (its game-state folder),
 ## resets the game and puts this one's back (dcotemod state switch). fresh: a new project, which starts from the
 ## game as it shipped. before: the project open until now, which owns the game's changes if none is recorded.
-func _switch_game_state(dir: String, before: String, fresh: bool) -> void:
+func _switch_game_state(dir: String, before: String, fresh: bool) -> bool:
 	if cmd_arg("keep-game") != "":   # testing: --keep-game=1 opens a project without touching the game
-		return
+		return true
 	if not is_game_valid() or runner.exe_path == "" or not FileAccess.file_exists(runner.exe_path):
-		return
+		return true
 	var args := PackedStringArray(["state", "switch", native_path(dir.path_join(GAME_STATE))]) + game_args()
 	if before == "" and fresh:
 		var recent: Array = config.get_value("projects", "recent", [])
@@ -446,6 +448,7 @@ func _switch_game_state(dir: String, before: String, fresh: bool) -> void:
 	if "\n".join(out).contains("Reset the game"):
 		sounds_changed.emit()
 		textures_changed.emit.call_deferred("Resources/Xbox/common.pc.xbd")   # cached pictures and levels show the old state
+	return code == 0
 
 
 ## The project file of dir, made first for a work folder from before projects (named from the last mod pack
