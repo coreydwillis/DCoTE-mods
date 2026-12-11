@@ -52,7 +52,7 @@ func _on_detected(code: int, out: String) -> void:
 # ---- scripts ------------------------------------------------------------------------------------
 
 func extract() -> void:
-	if _exploring() or game_running or level_run_active or Global.is_busy():
+	if game_running or level_run_active or Global.is_busy():
 		return
 	if Global.extracting:
 		Global.log_message("The scripts are being extracted already.")
@@ -60,6 +60,8 @@ func extract() -> void:
 	if not _need_game():
 		return
 	if Global.is_extracted():
+		if _exploring():
+			return
 		Global.confirm.call("Replace this project's scripts with the originals and remove its built, installed and set-aside script bundles? Game Settings and other project assets are kept. Script edits, including Difficulty values, are discarded.", "Reset Scripts", _run_extract.bind(true))
 	else:
 		_run_extract(false)
