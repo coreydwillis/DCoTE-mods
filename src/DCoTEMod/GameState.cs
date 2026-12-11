@@ -82,8 +82,9 @@ namespace DCoTEMods
         {
             string snapshot = Path.Combine(work.Root, "game-state");
             string owner = Owner(game);
-            if (owner != null && !Same(owner, snapshot))
-                throw new ToolException("The game folder is currently owned by another project. Open this project before resetting its applied changes.");
+            bool ownsLiveState = owner == null || Same(owner, snapshot);
+            string savedMods = Path.Combine(snapshot, "mods");
+            string liveMods = Game.ModsDir(game);
 
             string Family(string name) => System.Text.RegularExpressions.Regex.Replace(name, @"_pt\d+$", "",
                 System.Text.RegularExpressions.RegexOptions.IgnoreCase);
@@ -112,23 +113,28 @@ namespace DCoTEMods
 
             if (scripts)
             {
-                ClearList(Game.ModsDir(game), Matches);
-                ClearList(Path.Combine(snapshot, "mods"), Matches);
+                ClearList(savedMods, Matches);
                 if (Directory.Exists(work.Bat))
                     foreach (string bat in Directory.GetFiles(work.Bat, "*.bat").Where(f => Matches(Path.GetFileNameWithoutExtension(f))))
                         File.Delete(bat);
                 string stock = Game.ScriptsDir(game);
                 string backup = Path.Combine(stock, Game.BackupFolder);
-                if (Directory.Exists(backup))
+                if (ownsLiveState)
+                    ClearList(liveMods, Matches);
+                if (ownsLiveState && Directory.Exists(backup))
                     foreach (string bat in Game.Bundles(backup).Where(f => Matches(Path.GetFileNameWithoutExtension(f))))
                         File.Copy(bat, Path.Combine(stock, Path.GetFileName(bat)), true);
             }
 
-            foreach (string mods in new[] { Game.ModsDir(game), Path.Combine(snapshot, "mods") })
-                if (File.Exists(Path.Combine(mods, ModCommands.SettingsListFile)))
-                    ModCommands.ApplySettings(work.Root, game, Console.WriteLine, mods);
+            if (File.Exists(Path.Combine(savedMods, ModCommands.SettingsListFile)))
+                ModCommands.ApplySettings(work.Root, game, Console.WriteLine, savedMods);
+            if (ownsLiveState && File.Exists(Path.Combine(liveMods, ModCommands.SettingsListFile)))
+                ModCommands.ApplySettings(work.Root, game, Console.WriteLine, liveMods);
 
-            Console.WriteLine("Cleared stale reset outputs. Rebuild to apply remaining script edits.");
+            if (ownsLiveState)
+                Console.WriteLine("Cleared stale reset outputs. Rebuild to apply remaining script edits.");
+            else
+                Console.WriteLine($"Cleared this project's stale outputs in {work.Root}. The game currently holds changes from {owner}. Reopen this project before rebuilding and applying changes.");
         }
 
         public static string Owner(string game)

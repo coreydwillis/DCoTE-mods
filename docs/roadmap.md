@@ -192,6 +192,7 @@ Preview work is available in a local build. GitHub issues track remaining verifi
 | Area | Status | Item |
 |---|---|---|
 | Levels and projects | Preview ready | Reset outputs and level recovery [#6](https://github.com/coreydwillis/DCoTE-mods/issues/6) |
+| Levels and projects | Preview ready | Project reset blocked by stale game ownership [#49](https://github.com/coreydwillis/DCoTE-mods/issues/49) |
 | Levels and projects | Preview ready | Guard and clean up spawns using their own scripts [#8](https://github.com/coreydwillis/DCoTE-mods/issues/8) |
 | Levels and projects | Fix released | Multiple-spawn crash [#9](https://github.com/coreydwillis/DCoTE-mods/issues/9) |
 | Levels and projects | Preview ready | Placed object visibility and selection [#10](https://github.com/coreydwillis/DCoTE-mods/issues/10) |
