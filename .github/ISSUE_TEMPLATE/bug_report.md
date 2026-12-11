@@ -15,6 +15,10 @@ A clear description of the problem.
 3.
 
 **What you expected**
+- 
+
+**What actually happened**
+- 
 
 **Versions**
 
