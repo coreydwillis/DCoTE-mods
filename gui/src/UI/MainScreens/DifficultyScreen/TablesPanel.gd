@@ -119,6 +119,7 @@ func _ready() -> void:
 			if is_visible_in_tree():
 				_load())
 	Global.explore_changed.connect(func(_on: bool) -> void: _set_editing(not _current.is_empty()))
+	Global.busy_changed.connect(func(_busy: bool) -> void: _set_editing(not _current.is_empty()))
 
 
 func _label(t: String) -> Label:
@@ -139,7 +140,7 @@ func _spin(lo: float, hi: float, step: float, v: float, tip: String) -> SpinBox:
 
 
 func _set_editing(on: bool) -> void:
-	var can := on and not Global.explore
+	var can := on and not Global.explore and not Global.is_busy()
 	for c: Control in [_scale, _add, _points, _apply, _reset]:
 		c.visible = not Global.explore
 	_scale.editable = can
@@ -375,6 +376,8 @@ func _on_reset() -> void:
 
 
 func _run(args: PackedStringArray, done: String) -> void:
+	if Global.is_busy():
+		return
 	var index := int(_current["index"])
 	Global.run(args, func(code: int, out: String) -> void:
 		if code != 0:

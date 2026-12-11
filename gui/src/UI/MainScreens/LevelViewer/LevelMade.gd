@@ -1227,6 +1227,7 @@ static func body_names(work: String, level: String) -> Array:
 		return []
 	var add_rx := RegEx.create_from_string("AddCharacter\\(\\s*\"([^\"]+)\"\\s*,\\s*[^,]+,\\s*\"([^\"]+)\"\\s*\\)")   # the model may be a variable
 	var by_rx := RegEx.create_from_string("GetCharacterByName\\(\\s*\"([^\"]+)\"\\s*\\)")
+	var fade_rx := RegEx.create_from_string("StartDeathFade\\(\\s*(?:GetCharacterByName\\(\\s*\"([^\"]+)\"\\s*\\)|([A-Za-z_][A-Za-z_0-9]*))\\s*\\)")
 	var names := {}
 	var start_dirs := {}
 	var fading := []
@@ -1241,9 +1242,18 @@ static func body_names(work: String, level: String) -> Array:
 			fading.append([rel.replace("\\", "/").to_lower(), t])
 	var skip := {}
 	for f: Array in fading:
-		for m in by_rx.search_all(String(f[1])):
-			skip[m.get_string(1).to_lower()] = true
-		if RegEx.create_from_string("StartDeathFade\\(\\s*Me\\s*\\)").search(String(f[1])):
+		var source := String(f[1])
+		for fade: RegExMatch in fade_rx.search_all(source):
+			var target := fade.get_string(2)
+			if not fade.get_string(1).is_empty():
+				skip[fade.get_string(1).to_lower()] = true
+				continue
+			if target != "Me":
+				var assignment := RegEx.create_from_string("\\b"+ target + "\\s*=\\s*" + by_rx.get_pattern())
+				var matches := assignment.search_all(source, 0, fade.get_start())
+				if not matches.is_empty():
+					skip[matches[-1].get_string(1).to_lower()] = true
+				continue
 			for n: String in start_dirs:
 				if start_dirs[n] != "" and String(f[0]).contains("/" + String(start_dirs[n]) + "/"):
 					skip[n] = true

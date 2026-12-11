@@ -182,7 +182,7 @@ func _install_after_build(ok: bool, then_call: Callable) -> void:
 ## another task (a script status check after a build), and the runner takes one task at a time.
 func _run_when_free(args: PackedStringArray, on_done := Callable()) -> void:
 	while Global.is_busy():
-		await Global.runner.busy_changed
+		await Global.busy_changed
 	Global.run(args, on_done)
 
 
