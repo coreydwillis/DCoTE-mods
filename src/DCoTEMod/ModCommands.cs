@@ -4,6 +4,7 @@
 //   dcotemod xml list | dump | values | get | set
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -579,11 +580,9 @@ namespace DCoTEMods
             }
 
             // settings tweaks
-            string settingsFile = Path.Combine(w.Root, SettingsEditsFile);
-            if (File.Exists(settingsFile) && !opts.Flag("no-settings"))
+            if (!opts.Flag("no-settings"))
             {
-                foreach (var e in ReadSettingsEdits(settingsFile))
-                    p.Settings.Add(e);
+                p.Settings.AddRange(ProjectSettings(w, game, !opts.Flag("no-scripts")));
                 if (p.Settings.Count > 0)
                     Console.WriteLine($"  {p.Settings.Count} setting(s)");
             }
@@ -677,6 +676,71 @@ namespace DCoTEMods
             return list;
         }
 
+        private static List<SettingEdit> ProjectSettings(Workspace work, string game, bool includeSpawns)
+        {
+            string file = Path.Combine(work.Root, SettingsEditsFile);
+            var edits = File.Exists(file) ? ReadSettingsEdits(file) : new List<SettingEdit>();
+            if (!includeSpawns || !File.Exists(work.HashFile))
+                return edits;
+
+            // Each generated spawn has one metadata header. Start scripts without a header do not add a character.
+            const string header = "// DCoTE Mod Studio settings: ";
+            var originals = work.LoadHashes();
+            var counts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            foreach (string source in work.SourceFiles().Where(source => !originals.ContainsKey(source)))
+            {
+                var (_, relative) = work.Locate(source);
+                string[] path = relative.Replace('\\', '/').Split('/');
+                if (path.Length < 3 || !path[0].Equals("scripts", StringComparison.OrdinalIgnoreCase))
+                    continue;
+                string metadata = File.ReadLines(Path.Combine(work.Root, source), SettingsXml.Encoding)
+                    .Skip(1).FirstOrDefault();
+                if (metadata == null || !metadata.StartsWith(header, StringComparison.Ordinal))
+                    continue;
+                string[] fields = metadata.Substring(header.Length).Split(';').Select(field => field.Trim()).ToArray();
+                if (!fields.Contains("kind=spawn", StringComparer.Ordinal))
+                    continue;
+                string part = fields.FirstOrDefault(field => field.StartsWith("part=", StringComparison.Ordinal));
+                string level = part == null ? path[1] : Uri.UnescapeDataString(part.Substring(5));
+                if (level.Length == 0)
+                    level = path[1];
+                counts.TryGetValue(level, out int count);
+                counts[level] = count + 1;
+            }
+            if (counts.Count == 0)
+                return edits;
+
+            const string pool = "PoolSizes";
+            const string suffix = "/StaticPools/HfSkeletonAnimPlayer";
+            string xml = SettingsXml.ReadFromExe(Path.Combine(game, "Engine", "CoCMainWin32.exe"), pool);
+            foreach (var leaf in SettingsXml.Leaves(xml))
+            {
+                string path = SettingsXml.Display(leaf.Path);
+                if (!path.EndsWith(suffix, StringComparison.OrdinalIgnoreCase) ||
+                    !int.TryParse(leaf.Value.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out int stock))
+                    continue;
+                string level = path.Substring(0, path.Length - suffix.Length);
+                counts.TryGetValue(level, out int spawns);
+                int part = level.LastIndexOf("_PT", StringComparison.OrdinalIgnoreCase);
+                if (part >= 0 && counts.TryGetValue(level.Substring(0, part), out int sharedSpawns))
+                    spawns += sharedSpawns;
+                if (spawns == 0)
+                    continue;
+
+                // The game can exhaust this fixed pool before the second added character finishes loading.
+                // Reserve two slots per spawn for its main animation player and room for a transition.
+                int minimum = checked(stock + 2 * spawns);
+                var current = edits.FindLast(edit => edit.Xml.Equals(pool, StringComparison.OrdinalIgnoreCase) &&
+                    SettingsXml.Display(edit.Path).Equals(path, StringComparison.OrdinalIgnoreCase));
+                if (current == null)
+                    edits.Add(new SettingEdit { Xml = pool, Path = path, Value = minimum.ToString(CultureInfo.InvariantCulture) });
+                else if (!int.TryParse(current.Value, NumberStyles.None, CultureInfo.InvariantCulture, out int configured) ||
+                    configured < minimum)
+                    current.Value = minimum.ToString(CultureInfo.InvariantCulture);
+            }
+            return edits;
+        }
+
         // ---- the settings XMLs ----------------------------------------------------------------
 
         public static int Xml(Options opts)
@@ -767,8 +831,7 @@ namespace DCoTEMods
                 }
                 File.Delete(list);
             }
-            string file = Path.Combine(work, SettingsEditsFile);
-            var edits = File.Exists(file) ? ReadSettingsEdits(file) : new List<SettingEdit>();
+            var edits = ProjectSettings(new Workspace(work), game, includeSpawns: true);
             if (edits.Count == 0)
             {
                 log("Settings: none changed, so the game uses its own.");
