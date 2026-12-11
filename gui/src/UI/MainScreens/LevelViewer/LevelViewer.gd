@@ -118,6 +118,7 @@ const MOVE_INDEX := {"x": 0, "y": 1, "z": 2, "turn": 3, "scale": 4, "tilt": 5, "
 @onready var isolate_button: Button = %Isolate
 @onready var export_button: Button = %ExportGltf
 @onready var reconvert_button: Button = %Reconvert
+@onready var run_from_level: Button = %RunFromLevel
 @onready var viewport_container: SubViewportContainer = %ViewportContainer
 @onready var viewport: SubViewport = %Viewport
 @onready var world_root: Node3D = %World
@@ -165,6 +166,11 @@ func _ready() -> void:
 	isolate_button.toggled.connect(_on_isolate_toggled)
 	export_button.pressed.connect(_on_export_pressed)
 	reconvert_button.pressed.connect(func() -> void: if level != "": open_level(level, true))
+	run_from_level.pressed.connect(func() -> void: Workflow.run_project(level))
+	Global.explore_changed.connect(func(_on: bool) -> void: _update_level_run())
+	Global.busy_changed.connect(func(_busy: bool) -> void: _update_level_run())
+	Workflow.game_running_changed.connect(func(_running: bool) -> void: _update_level_run())
+	_update_level_run()
 	export_dialog.file_selected.connect(_on_export_file)
 	viewport_container.gui_input.connect(_on_viewport_input)
 	viewport_container.mouse_exited.connect(func() -> void: camera.release())
@@ -3622,6 +3628,7 @@ func _set_level_loading(loading: bool) -> void:
 	for i in level_list.item_count:
 		level_list.set_item_disabled(i, loading)
 	reconvert_button.disabled = loading or level == ""
+	_update_level_run()
 
 
 func _set_loaded(loaded: bool) -> void:
@@ -3629,6 +3636,12 @@ func _set_loaded(loaded: bool) -> void:
 	reconvert_button.disabled = _level_loading or level == ""
 	isolate_button.disabled = not loaded
 	view_menu.disabled = not loaded
+	_update_level_run()
+
+
+func _update_level_run() -> void:
+	run_from_level.visible = Global.can_run_game() and not Global.explore
+	run_from_level.disabled = level.is_empty() or _level_loading or Global.is_busy() or Workflow.game_running
 
 
 # ---- materials --------------------------------------------------------------------------------------

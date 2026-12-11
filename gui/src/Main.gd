@@ -314,6 +314,9 @@ func _on_confirmed() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and not _quitting:
+		if Workflow.level_run_active:
+			Global.alert("Close the game before quitting Studio. This lets Studio finish restoring its startup settings.", "Level Test Running")
+			return
 		if script_editor.has_unsaved():
 			if _quit_dialog == null:
 				_quit_dialog = ConfirmationDialog.new()

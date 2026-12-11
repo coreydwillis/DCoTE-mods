@@ -1,0 +1,86 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
+using System.Threading;
+using System.Xml.Linq;
+using DCoTEMods.Packs;
+
+namespace DCoTEMods
+{
+    internal static class LevelRun
+    {
+        private const string StartLevel = "StartupLoading/GameStartLevel";
+
+        // Hold this handle for the entire test run. Another Studio cannot apply settings over the temporary file.
+        public static Mutex Lock(string game)
+        {
+            string key = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Path.TrimEndingDirectorySeparator(game).ToUpperInvariant())));
+            var mutex = new Mutex(true, "DCoTEModStudio.Run." + key, out bool owned);
+            if (owned) return mutex;
+            mutex.Dispose();
+            throw new ToolException("Another Studio run is still using this game folder.");
+        }
+
+        internal static int WithOverride(string game, string exe, string background, Func<int> run)
+        {
+            string LevelXml(string name)
+            {
+                string file = Path.Combine(Game.ModsDir(game), SettingsXml.OverlayPath(name));
+                return File.Exists(file) ? SettingsXml.Encoding.GetString(File.ReadAllBytes(file)) : SettingsXml.ReadFromExe(exe, name);
+            }
+
+            // The picker lists Backgrounds folders. The game uses the corresponding internal level Name.
+            string level = XElement.Parse(LevelXml("Levels")).Elements("Level")
+                .FirstOrDefault(e => string.Equals(((string)e.Element("BackgroundPath"))?.Trim(), background, StringComparison.OrdinalIgnoreCase))
+                ?.Element("Name")?.Value.Trim();
+            if (string.IsNullOrEmpty(level))
+                throw new ToolException($"'{background}' has no matching start level in Levels.xml.");
+
+            string path = Path.Combine(Game.ModsDir(game), SettingsXml.OverlayPath("settings"));
+            byte[] previous = File.Exists(path) ? File.ReadAllBytes(path) : null;
+            string original = SettingsXml.ReadFromExe(exe, "settings");
+            string text = previous == null ? original : SettingsXml.Encoding.GetString(previous);
+            if (SettingsXml.Get(text, StartLevel) != null)
+                text = SettingsXml.Set(text, StartLevel, level);
+            else
+            {
+                var root = XElement.Parse(text, LoadOptions.PreserveWhitespace);
+                var startup = root.Element("StartupLoading");
+                if (startup == null)
+                {
+                    startup = new XElement("StartupLoading");
+                    root.Add(startup);
+                }
+                startup.SetElementValue("GameStartLevel", level);
+                text = root.ToString(SaveOptions.DisableFormatting);
+            }
+
+            byte[] temporary = SettingsXml.Encoding.GetBytes(SettingsXml.Fit("settings", text, SettingsXml.Encoding.GetByteCount(original)));
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            WriteSettings(path, temporary);
+            try
+            {
+                Console.WriteLine($"Choose New Game to start at {level} for this run.");
+                return run();
+            }
+            finally
+            {
+                if (previous == null) File.Delete(path);
+                else WriteSettings(path, previous);
+            }
+        }
+
+        private static void WriteSettings(string path, byte[] contents)
+        {
+            string file = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            try
+            {
+                File.WriteAllBytes(file, contents);
+                File.Move(file, path, true);
+            }
+            finally { File.Delete(file); }
+        }
+    }
+}

@@ -34,8 +34,24 @@ namespace DCoTEMods
             string exe = Path.Combine(engine, "CoCMainWin32.exe");
             if (!File.Exists(exe))
                 throw new FileNotFoundException("Game program not found: " + exe);
+            string level = opts.Get("start-level");
+            using var runLock = LevelRun.Lock(game);
+            try { return RunGame(opts, game, engine, exe, level); }
+            finally { runLock.ReleaseMutex(); }
+        }
+
+        private static int RunGame(Options opts, string game, string engine, string exe, string level)
+        {
+            if (level != null && Process.GetProcessesByName("CoCMainWin32").Length != 0)
+                throw new ToolException("Close the running game before testing another start level.");
             // an older game hook first: the hook is what reads the mods folder, and its fixes come with dcotemod
             if (Hook.Update(game, false) is string updated) Console.WriteLine(updated);
+            if (level != null && !File.Exists(Path.Combine(engine, "scripts", "CoCHD.asi")))
+                throw new ToolException("Run from This Level requires the Complete Launcher game hook.");
+            if (opts.Get("work") is string work)
+                ModCommands.ApplySettings(Path.GetFullPath(work), game, Console.WriteLine);
+            if (level != null)
+                return LevelRun.WithOverride(game, exe, level, () => StartGame(exe, engine, false, true));
             // without the Complete Launcher, sucklead's DCoTEHook (as Vortex sets it up) is what makes the game read the mods folder
             string hook = Path.Combine(DCoTEMods.Game.ModsDir(game), "Engine", "DCoTEHook.exe");
             if (!File.Exists(Path.Combine(engine, "scripts", "CoCHD.asi")) && File.Exists(hook))
@@ -43,8 +59,13 @@ namespace DCoTEMods
                 exe = hook;
                 engine = Path.GetDirectoryName(hook);
             }
+            return StartGame(exe, engine, exe == hook, false);
+        }
+
+        private static int StartGame(string exe, string engine, bool launcher, bool waitForExit)
+        {
             AllowSetForegroundWindow(-1);   // ASFW_ANY
-            var p = Process.Start(new ProcessStartInfo(exe) { WorkingDirectory = engine, UseShellExecute = true });
+            using var p = Process.Start(new ProcessStartInfo(exe) { WorkingDirectory = engine, UseShellExecute = true });
             // bring its window to the front once it has one
             var until = DateTime.Now.AddSeconds(20);
             while (p != null && !p.HasExited && DateTime.Now < until)
@@ -57,12 +78,17 @@ namespace DCoTEMods
                 }
                 System.Threading.Thread.Sleep(100);
             }
-            if ((p == null || p.HasExited) && exe != hook)   // the hook starts the game and may then exit
+            if ((p == null || p.HasExited) && !launcher)   // the hook starts the game and may then exit
             {
                 Console.Error.WriteLine("The game closed right after starting.");
                 return 1;
             }
             Console.WriteLine("Started " + exe);
+            if (waitForExit)
+            {
+                Console.WriteLine("Game process ID: " + p.Id);
+                p.WaitForExit();
+            }
             return 0;
         }
 

@@ -11,6 +11,13 @@ Open **World > Levels** and pick a level. It is converted on first use (about te
 
 ![A level in 3D, with the room list, the map and the Inspector](../images/levels.png)
 
+## Test a level in game
+
+In Mod Studio on Windows, select a level and click **Run from This Level**. When the game opens, choose
+**New Game** to start at that level. The action uses your project's current changes and requires the
+Complete Launcher game hook. The temporary start level is restored when the game closes or fails to launch.
+Regular **Run** uses the project's saved **StartupLoading > GameStartLevel**.
+
 ## Move around
 
 | Action | Control |

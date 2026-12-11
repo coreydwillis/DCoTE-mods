@@ -10,6 +10,8 @@ signal game_text_changed(id: int, text: String, changed: bool)
 signal game_running_changed(running: bool)
 
 var game_running := false
+var level_run_active := false
+var _level_game_pid := 0
 const WAIT_SCRIPTS := "The game's scripts are still being copied into the project: try again when that is done."
 var _game_poll: Timer
 
@@ -339,13 +341,16 @@ func _after_verify(code: int, _out: String) -> void:
 # ---- running the game ---------------------------------------------------------------------------
 
 ## Like Run Project (F5) in Godot: save, build and install changed scripts, then start the game.
-func run_project() -> void:
+func run_project(start_level := "") -> void:
 	if not Global.can_run_game():
 		Global.log_message("The Studio starts the game only on Windows. Select Install into Game, then start the game the way you usually do (Steam with Proton, Wine, CrossOver or Lutris): it reads the mods folder there too.")
 		return
 	if _exploring() or not _need_game():
 		return
-	if _moves_first(run_project):
+	if game_running:
+		Global.log_error("Close the running game before starting another run.")
+		return
+	if _moves_first(run_project.bind(start_level)):
 		return
 	if Global.is_busy():
 		Global.log_error("Wait for the current task to finish.")
@@ -353,16 +358,17 @@ func run_project() -> void:
 	if not Global.save_all_scripts.call():
 		return
 	if not Global.is_extracted() or Global.modified.is_empty():
-		launch_game()
+		launch_game(start_level)
 		return
+	var launch := launch_game.bind(start_level)
 	if Global.has_script_backup():
-		_build_then_install(launch_game)
+		_build_then_install(launch)
 	else:
-		Global.confirm.call("You have changed scripts. Build them, put them in the game's mods folder, then start the game?\nThe game's own files are not changed.", "Build, Install and Run", _build_then_install.bind(launch_game))
+		Global.confirm.call("You have changed scripts. Build them, put them in the game's mods folder, then start the game?\nThe game's own files are not changed.", "Build, Install and Run", _build_then_install.bind(launch))
 
 
-func launch_game() -> void:
-	if _moves_first(launch_game):
+func launch_game(start_level := "") -> void:
+	if _moves_first(launch_game.bind(start_level)):
 		return
 	var exe := Global.game_dir().path_join(Global.GAME_EXE)
 	if not FileAccess.file_exists(exe):
@@ -373,12 +379,34 @@ func launch_game() -> void:
 		Global.log_message("Moved, copied or removed props and room parts show in a New Game: a saved game keeps where things were.")
 	# dcotemod starts it as the Complete Launcher does: from its Engine folder, and lets it take the foreground.
 	# Started through "cmd /c start", it closed after a few seconds.
-	if Global.has_project and not Global.explore and not changes_set_aside():
-		# the Settings screen's values: written to mods\Settings first, which the game hook reads
-		_run_when_free(PackedStringArray(["xml", "apply"]) + Global.work_args() + Global.game_args(), func(_code: int, _out: String) -> void:
-			_run_when_free(PackedStringArray(["run"]) + Global.game_args(), _after_launch))
+	while Global.is_busy():
+		await Global.busy_changed
+	if game_running or level_run_active:
 		return
-	_run_when_free(PackedStringArray(["run"]) + Global.game_args(), _after_launch)
+	var args := PackedStringArray(["run"]) + Global.game_args()
+	if Global.has_project and not Global.explore and not changes_set_aside():
+		args += Global.work_args()
+	if start_level.is_empty():
+		Global.run(args, _after_launch)
+		return
+	args += PackedStringArray(["--start-level", start_level])
+	level_run_active = true
+	Global.runner.line.connect(_level_run_line)
+	if not Global.run(args, _finish_level_run):
+		_finish_level_run(FAILED, "")
+
+
+func _level_run_line(line: String, is_error: bool) -> void:
+	if not is_error and line.begins_with("Game process ID: "):
+		_level_game_pid = line.trim_prefix("Game process ID: ").to_int()
+		_set_running(_level_game_pid > 0)
+
+
+func _finish_level_run(_code: int, _out: String) -> void:
+	Global.runner.line.disconnect(_level_run_line)
+	level_run_active = false
+	_level_game_pid = 0
+	_set_running(false)
 
 
 func _after_launch(code: int, _out: String) -> void:
@@ -390,13 +418,18 @@ func _after_launch(code: int, _out: String) -> void:
 func stop_project() -> void:
 	if not game_running or not Global.can_run_game():
 		return
+	if level_run_active:
+		# The CLI restores the previous settings after this exact process has exited.
+		if _level_game_pid > 0 and OS.kill(_level_game_pid) != OK:
+			Global.log_error("Could not stop the game.")
+		return
 	OS.execute("taskkill", ["/IM", Global.GAME_EXE.get_file(), "/F"])
 	Global.log_message("> Stopped " + Global.GAME_EXE.get_file(), Global.LogKind.COMMAND)
 	_set_running(false)
 
 
 func _poll_game() -> void:
-	if not Global.can_run_game():
+	if level_run_active or not Global.can_run_game():
 		return
 	var out := []
 	OS.execute("tasklist", ["/FI", "IMAGENAME eq " + Global.GAME_EXE.get_file(), "/NH"], out)
