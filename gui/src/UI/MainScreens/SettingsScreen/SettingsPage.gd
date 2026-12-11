@@ -54,11 +54,11 @@ func _fill_results() -> void:
 	if text.is_empty():
 		return
 	var game = tabs.get_child(0)
-	for section: String in game.GROUPS + ["@Engine Reference"] + game.values.keys():
+	for section: String in game.GROUPS + game.values.keys():
 		if section == "settings":
 			continue
 		for row: Array in game._rows_for(section):
-			if game._matches(row, text):
+			if game._matches(row, text) or game._list_name(section).to_lower().contains(text):
 				_add_result(0, game._list_name(section), str(row[0]).get_file().capitalize(), section, str(row[0]).get_file())
 	if Global.has_project and "bodies after death".contains(text):
 		_add_result(0, "Game Settings", "Bodies After Death", game.BODIES, "Bodies After Death")
@@ -92,11 +92,9 @@ func _open_result(index: int) -> void:
 	match result[0]:
 		0:
 			pane.changed_only.set_pressed_no_signal(false)
-			pane.get_node("%Reference").set_pressed_no_signal(pane._is_reference(result[1]))
 			pane.filter_edit.text = result[2]
-			pane.filter_edit.placeholder_text = "Filter reference values" if pane._is_reference(result[1]) else "Filter Game Settings"
 			pane.current = result[1]
-			pane._fill_list()
+			pane._select_category(pane.category_for(result[1]))
 		1:
 			pane.changed_only.set_pressed_no_signal(false)
 			pane.filter_edit.text = result[2]

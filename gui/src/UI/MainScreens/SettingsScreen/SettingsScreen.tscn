@@ -24,11 +24,10 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "Changed Only"
 
-[node name="Reference" type="CheckButton" parent="Filters"]
+[node name="Category" type="OptionButton" parent="Filters"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Reference"
-tooltip_text = "Browse engine and development values"
+tooltip_text = "Choose which settings to browse"
 
 [node name="Sections" type="HSplitContainer" parent="."]
 layout_mode = 2
