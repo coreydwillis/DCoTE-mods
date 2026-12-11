@@ -7,6 +7,9 @@ var _searching := false
 
 
 func _ready() -> void:
+	tabs.get_child(0).values_loaded.connect(func() -> void:
+		if results.visible:
+			_fill_results())
 	query.text_changed.connect(_search)
 	query.focus_entered.connect(func() -> void: _search(query.text))
 	query.text_submitted.connect(func(_text: String) -> void:
@@ -31,7 +34,10 @@ func _search(text: String) -> void:
 		return
 	_searching = true
 	_fill_results()
-	for pane in tabs.get_children():
+	var game = tabs.get_child(0)
+	if not game._loaded:
+		game._load()
+	for pane in tabs.get_children().slice(1):
 		if query.text.strip_edges().is_empty():
 			break
 		while Global.is_busy():

@@ -194,13 +194,14 @@ Preview work is available in a local build. GitHub issues track remaining verifi
 | Levels and projects | Preview ready | Reset outputs and level recovery [#6](https://github.com/coreydwillis/DCoTE-mods/issues/6) |
 | Levels and projects | Needs reproduction | Spawn using its own scripts [#8](https://github.com/coreydwillis/DCoTE-mods/issues/8) |
 | Levels and projects | Fix released | Multiple-spawn crash [#9](https://github.com/coreydwillis/DCoTE-mods/issues/9) |
-| Levels and projects | Needs reproduction | Invisible placed objects [#10](https://github.com/coreydwillis/DCoTE-mods/issues/10) |
+| Levels and projects | Preview ready | Placed object visibility and selection [#10](https://github.com/coreydwillis/DCoTE-mods/issues/10) |
 | Levels and projects | Preview ready | Hunt toggle moves a spawn [#12](https://github.com/coreydwillis/DCoTE-mods/issues/12) |
 | Levels and projects | Planned | Edit existing spawn behavior [#19](https://github.com/coreydwillis/DCoTE-mods/issues/19) |
 | Levels and projects | Planned | Spawn model preview and scaling [#25](https://github.com/coreydwillis/DCoTE-mods/issues/25) |
 | Levels and projects | Planned | Validate older projects [#37](https://github.com/coreydwillis/DCoTE-mods/issues/37) |
 | Levels and projects | Planned | Spawn characters from other levels [#38](https://github.com/coreydwillis/DCoTE-mods/issues/38) |
 | Settings | Needs in-game test | Movement speed validation [#7](https://github.com/coreydwillis/DCoTE-mods/issues/7) |
+| Settings | Preview ready | Game Settings categories during script builds [#14](https://github.com/coreydwillis/DCoTE-mods/issues/14) |
 | Settings | Needs in-game test | Body fade behavior [#15](https://github.com/coreydwillis/DCoTE-mods/issues/15) |
 | Settings | Preview ready | Settings save feedback [#16](https://github.com/coreydwillis/DCoTE-mods/issues/16) |
 | Settings | Preview ready | Startup level dropdowns [#23](https://github.com/coreydwillis/DCoTE-mods/issues/23) |

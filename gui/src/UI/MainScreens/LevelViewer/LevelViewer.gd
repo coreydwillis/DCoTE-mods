@@ -2611,7 +2611,7 @@ func view_point_cm() -> Vector3:
 func _ray_level(from: Vector3, dir: Vector3) -> float:
 	var best := INF
 	for mi: MeshInstance3D in _scene.find_children("*", "MeshInstance3D", true, false):
-		if not mi.is_visible_in_tree() or mi.mesh == null or (markers_node() and markers_node().is_ancestor_of(mi)):
+		if not mi.is_visible_in_tree() or mi.mesh == null or mi.has_meta("copy_placeholder") or (markers_node() and markers_node().is_ancestor_of(mi)):
 			continue
 		var box := mi.global_transform * mi.get_aabb()
 		var hit = box.intersects_ray(from, dir)
@@ -3760,6 +3760,8 @@ func _apply_view() -> void:
 		if objects:
 			for mi in objects.find_children("*(animated)*", "MeshInstance3D", true, false):
 				mi.visible = _show["animated"]
+			if editor and _isolated == null:
+				editor.update_copy_previews()
 
 
 ## Explore mode: the level lit, no markers or collision, and only what looks (pick, View, Isolate, Map, export):
@@ -4028,20 +4030,21 @@ func _fill_tree() -> void:
 			continue
 		var gi := content.create_item(root)
 		_check_item(gi, group.capitalize(), g, FOLDER_ICON)
-		# copies are listed right under what they copy
-		var copies := {}
 		if group == "objects":
+			var copies: TreeItem
 			for child in g.get_children():
 				if child.has_meta("copy"):
-					var src := PropEditor.copy_of(String(child.get_meta("prop_id")))
-					if not copies.has(src):
-						copies[src] = []
-					copies[src].append(child)
-		var add_copies := func(parent: TreeItem, src: String) -> void:
-			for c: Node3D in copies.get(src, []):
-				var cl := _label(c)
-				if filter == "" or cl.to_lower().contains(filter):
-					_check_item(content.create_item(parent), cl, c, OBJECT_ICON)
+					var label := _label(child)
+					var id := String(child.get_meta("prop_id"))
+					if filter != "" and not label.to_lower().contains(filter) and not id.to_lower().contains(filter):
+						continue
+					if copies == null:
+						copies = content.create_item(gi)
+						copies.set_text(0, "Placed Copies")
+						copies.set_icon(0, FOLDER_ICON)
+						copies.set_selectable(0, false)
+						copies.set_selectable(1, false)
+					_check_item(content.create_item(copies), label, child, OBJECT_ICON)
 		for child in g.get_children():
 			var node := child as Node3D
 			if node.has_meta("copy"):
@@ -4050,8 +4053,7 @@ func _fill_tree() -> void:
 			var label := _label(node)
 			var moved_only := _moved_only != null and _moved_only.button_pressed
 			var gid := String(node.get_meta("prop_id", ""))
-			var has_copies := copies.keys().any(func(k: String) -> bool: return k == gid or k.begins_with(gid + "."))
-			if group == "objects" and moved_only and not editor.group_touched(gid) and not has_copies:
+			if group == "objects" and moved_only and not editor.group_touched(gid):
 				continue
 			if group == "rooms" and moved_only and not editor.group_touched(String(node.get_meta("prop_id", "-"))):
 				continue
@@ -4072,23 +4074,18 @@ func _fill_tree() -> void:
 					if filter != "" and not cl.to_lower().contains(filter) and not label.to_lower().contains(filter):
 						continue
 					var cid := String(c.get_meta("prop_id", ""))
-					if moved_only and not editor.is_moved(cid) and not copies.has(cid) \
+					if moved_only and not editor.is_moved(cid) \
 							and not (c.has_meta("marker") and (c.get_meta("marker") as Dictionary).get("yours", false)):
 						continue
 					any = true
 					_check_item(content.create_item(oi), cl, c, OBJECT_ICON)
-					add_copies.call(oi, cid)
 				oi.collapsed = filter == "" and not moved_only
-				if not any and not has_copies:
+				if not any:
 					oi.free()
-				elif group == "objects":
-					add_copies.call(gi, gid)
 			else:
 				if filter != "" and not label.to_lower().contains(filter):
 					continue
 				_check_item(content.create_item(gi), label, node, ROOM_ICON)
-				if group == "objects":
-					add_copies.call(gi, gid)
 	_fill_collision(root, filter)
 	_filling = false
 	_mark_tree()
@@ -4160,6 +4157,9 @@ func _mark_tree() -> void:
 				tip = "Removed from the level (Bring Back in the Inspector or the Props menu)\n" + tip
 			elif state == "new":
 				tip = "A copy you added (rename it in the Inspector)\n" + tip
+				var placeholder: MeshInstance3D = node.get_meta("preview_placeholder")
+				if placeholder.visible:
+					tip = "Preview geometry is unavailable. Move the blue placement box to edit the copy.\n" + tip
 			if editor.is_moved(id) and state != "removed":
 				var m := editor.move_of(id)
 				tip = "Moved %.2f, %.2f, %.2f m, turned %d°, tilted %d°, rolled %d°, scale %.2f\n" % [m[0], m[1], m[2], int(m[3]), int(m[5]), int(m[6]), m[4]] + tip
@@ -4350,6 +4350,12 @@ func _isolate(node: Node3D) -> void:
 	for m in _scene.find_children("*", "MeshInstance3D", true, false):
 		var inside := m == node or node.is_ancestor_of(m)
 		(m as Node3D).visible = inside
+	# Reapply preview visibility for the copies inside the isolated subtree.
+	var objects := _group_node("objects")
+	if objects:
+		for copy: Node3D in objects.get_children():
+			if copy.has_meta("copy") and (copy == node or node.is_ancestor_of(copy)):
+				editor._update_copy_preview(copy)
 	var n: Node = node
 	while n and n != _scene:
 		(n as Node3D).visible = true
