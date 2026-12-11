@@ -55,6 +55,7 @@ var _show := {"textures": true, "lighting": false, "lightmaps": false, "rooms": 
 	"wireframe": false, "overdraw": false, "animated": false, "markers": true, "collision": false, "fps": false, "paths": true}
 var _isolated: Node3D
 var _filling := false
+var _level_loading := false
 var _load_thread: Thread
 var _pending_export := ""
 var _pending_pick := ""
@@ -953,7 +954,7 @@ func _next_point_level() -> void:
 			return
 	for n: String in all:
 		if not n in tried:
-			if Global.is_busy() or _load_thread != null:
+			if Global.is_busy() or _level_loading:
 				get_tree().create_timer(0.3).timeout.connect(_next_point_level, CONNECT_ONE_SHOT)
 				return
 			tried.append(n)
@@ -2968,6 +2969,8 @@ func _process(_delta: float) -> void:
 
 ## Opens a level with one of its props picked (from the Models screen and other screens).
 func open_prop(name: String, id: String) -> void:
+	if _level_loading:
+		return
 	_clear_filters()
 	_pending_pick = id
 	if level.to_lower() == name.to_lower() and _scene and editor.pivots.has(id):
@@ -3322,7 +3325,7 @@ func _on_visibility_changed() -> void:
 ## moves, copies, removed props, added things, use points and collision shapes are forgotten, and the list is read
 ## again (the new project's game state, and its own converted levels).
 func _on_project_changed() -> void:
-	if _load_thread != null:   # a level still loading: forgotten once it is in
+	if _level_loading:   # discard either a pending conversion or a scene still loading
 		_drop_loaded = true
 	_close_level()
 	_levels_loaded = false
@@ -3378,6 +3381,7 @@ func _on_levels(code: int, out: String) -> void:
 			continue
 		var i := level_list.add_item(name, ROOM_ICON)
 		level_list.set_item_tooltip(i, l.strip_edges())
+		level_list.set_item_disabled(i, _level_loading)
 	status_label.text = "%d levels. Pick one to view it." % level_list.item_count
 	var wanted := Global.cmd_arg("level")
 	if not _pending_point.is_empty():
@@ -3409,32 +3413,47 @@ func _clear_filters() -> void:
 
 
 func open_level(name: String, reconvert := false) -> void:
-	if Global.is_busy() or _load_thread != null:
+	if _level_loading:
+		return
+	if Global.is_busy():
 		status_label.text = "Busy; try again in a moment."
 		return
 	level = name
 	for i in level_list.item_count:
 		if level_list.get_item_text(i).to_lower() == name.to_lower():
 			level_list.select(i)
+	_set_level_loading(true)
 	var path := _cache_path(name)
 	if reconvert or not FileAccess.file_exists(path):
 		status_label.text = "Converting %s..." % name
 		DirAccess.make_dir_recursive_absolute(path.get_base_dir())
-		Global.run(PackedStringArray(["level", "export", name, "--unmoved", "--parts", "--out", path]) + Global.game_args(),
-			func(code: int, _out: String) -> void:
-				if code == 0:
-					_load(path)
-				else:
-					status_label.text = "Converting %s failed. See the Output panel." % name)
+		if not Global.run(PackedStringArray(["level", "export", name, "--unmoved", "--parts", "--out", path]) + Global.game_args(),
+				_on_converted.bind(name, path)):
+			_on_converted(FAILED, "", name, path)
 	else:
 		_load(path)
+
+
+func _on_converted(code: int, _out: String, name: String, path: String) -> void:
+	if _drop_loaded:
+		_drop_loaded = false
+	elif code == OK:
+		_load(path)
+		return
+	else:
+		status_label.text = "Converting %s failed. See the Output panel." % name
+	_set_level_loading(false)
 
 
 func _load(path: String) -> void:
 	status_label.text = "Loading %s..." % level
 	_set_loaded(false)
 	_load_thread = Thread.new()
-	_load_thread.start(_load_work.bind(path))
+	var err := _load_thread.start(_load_work.bind(path))
+	if err != OK:
+		_load_thread = null
+		status_label.text = "Could not start loading %s (error %d)." % [level, err]
+		_set_level_loading(false)
 
 
 func _load_work(path: String) -> void:
@@ -3452,6 +3471,7 @@ func _on_loaded(scene: Node3D, state: GLTFState, err: int) -> void:
 		_drop_loaded = false
 		if scene:
 			scene.queue_free()
+		_set_level_loading(false)
 		return
 	if _scene:
 		_scene.queue_free()
@@ -3462,6 +3482,7 @@ func _on_loaded(scene: Node3D, state: GLTFState, err: int) -> void:
 	map.visible = false
 	if scene == null:
 		status_label.text = "Could not load the converted level (error %d). Try Reconvert." % err
+		_set_level_loading(false)
 		return
 	_scene = scene
 	_state = state
@@ -3542,6 +3563,7 @@ func _on_loaded(scene: Node3D, state: GLTFState, err: int) -> void:
 	var room := Global.cmd_arg("room")
 	if room != "":
 		_select_by_name(room)
+	_set_level_loading(false)
 
 
 ## Editor Settings > Levels: what a level shows when it opens.
@@ -3595,9 +3617,16 @@ func _keep_camera() -> void:
 		Global.set_kept("camera", level.to_upper(), st)
 
 
+func _set_level_loading(loading: bool) -> void:
+	_level_loading = loading
+	for i in level_list.item_count:
+		level_list.set_item_disabled(i, loading)
+	reconvert_button.disabled = loading or level == ""
+
+
 func _set_loaded(loaded: bool) -> void:
 	export_button.disabled = not loaded
-	reconvert_button.disabled = level == ""
+	reconvert_button.disabled = _level_loading or level == ""
 	isolate_button.disabled = not loaded
 	view_menu.disabled = not loaded
 
