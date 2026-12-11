@@ -831,6 +831,18 @@ namespace DCoTEMods
                     cur = SettingsXml.ReadFromExe(exe, e.Xml);
                 texts[e.Xml] = SettingsXml.Set(cur, e.Path, e.Value);
             }
+            if (texts.TryGetValue("settings", out string settings) &&
+                SettingsXml.Get(settings, LevelRun.StartLevel) is string start &&
+                edits.Any(e => e.Xml == "settings" && SettingsXml.Display(e.Path).Equals(LevelRun.StartLevel, StringComparison.OrdinalIgnoreCase)))
+            {
+                string levelsPath = Path.Combine(mods, SettingsXml.OverlayPath("Levels"));
+                string levelsXml = texts.TryGetValue("Levels", out string currentLevels) ? currentLevels :
+                    File.Exists(levelsPath) && (!File.Exists(list) ||
+                        !File.ReadAllLines(list).Any(rel => rel.Trim().Replace('\\', '/').Equals("Settings/Levels.xml", StringComparison.OrdinalIgnoreCase)))
+                        ? SettingsXml.Encoding.GetString(File.ReadAllBytes(levelsPath)) : SettingsXml.ReadFromExe(exe, "Levels");
+                LevelRun.ValidateStart(levelsXml, start);
+                log($"Settings: New Game start level is {start}.");
+            }
             var prepared = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             foreach (var kv in texts)
             {

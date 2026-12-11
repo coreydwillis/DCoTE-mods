@@ -1144,13 +1144,23 @@ static func groups(work: String, level: String) -> Array:
 		var first := lines[0].strip_edges()
 		g["what"] = first.substr(first.find(":") + 1).strip_edges() if first.contains(":") else rel.get_file()
 		g["at"] = null
+		var spawn := String(s.get("kind", "")) == "spawn"
+		var placement := RegEx.create_from_string("\\bpt(?:Dcote)?Start\\s*=\\s*" + ScriptMarkers._rx_make.get_pattern()) if spawn else null
 		for f: String in g["files"]:
-			var m := ScriptMarkers._rx_make.search(String(made.get(f, "")))
+			var content := String(all.get(f, ""))
+			var m: RegExMatch = placement.search(content) if spawn else ScriptMarkers._rx_make.search(content)
 			if m:
 				g["at"] = Vector3(float(m.get_string(1)), float(m.get_string(2)), float(m.get_string(3)))
-		if String(s.get("at", "")).split(",").size() == 3:
+				break
+		if g["at"] == null and String(s.get("at", "")).split(",").size() == 3:
 			var a := String(s["at"]).split(",")
 			g["at"] = Vector3(float(a[0]), float(a[1]), float(a[2]))
+		if g["at"] == null and spawn and String(s.get("clone", "")) != "1":
+			for f: String in g["files"]:
+				var m := ScriptMarkers._rx_make.search(String(all.get(f, "")))
+				if m:
+					g["at"] = Vector3(float(m.get_string(1)), float(m.get_string(2)), float(m.get_string(3)))
+					break
 		# the line that starts it: RunScript("<it>" for most, AddCharacter(..., "<it>") for a full copy
 		# (and for a full copy, the lines that start its other scripts on it: RunScriptEx(..., "<one of its scripts>")
 		var calls := ["\"%s\"" % script_name(rel).to_lower()] if copies.has(rel) else ["runscript(\"%s\"" % script_name(rel).to_lower()]
@@ -1406,6 +1416,8 @@ static func change(work: String, level: String, g: Dictionary, s: Dictionary) ->
 
 static func _change_one(work: String, level: String, g: Dictionary, s: Dictionary) -> Array:
 	var old: Dictionary = g["settings"]
+	if String(s.get("kind", "")) == "spawn" and g["at"] == null:
+		return ["Could not determine the spawn's existing position. Its scripts were left unchanged."]
 	var full_copy := is_full_copy(work, s)
 	if full_copy:
 		var model_error := _clone_model_error(work, level, s)
