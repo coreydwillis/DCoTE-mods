@@ -79,10 +79,10 @@ metres, the turn, tilt and roll in degrees, and the scale.
 | **Undo** (Ctrl+Z), **Redo** (Ctrl+Shift+Z) | Each drag or typed value is one step |
 | **Put Back** | Returns the selected props to where the game has them |
 | **Props > Put Back Everything in This Level...** | Returns everything in the level. **Put Back All Props and Parts...** and **Put Back All Script Markers...** return only those |
-| **Duplicate** (Ctrl+D) | Copies the selected object, item or room part (a wall, rock or barrier) 1 m along X. Copies are listed in green with **(1)**, **(2)** and so on. A whole room can't be copied |
+| **Duplicate** (Ctrl+D) | Copies the selected object, item or room part (a wall, rock or barrier) 1 m along X. Find copies in green under **Objects → Placed Copies**. A whole room can't be copied |
 | **Remove** (Delete) | Takes the selection out of the level, with its collision. Removed things are listed in red; **Bring Back** returns them |
 | **Props > Drop Selected to the Floor** | Moves the selection straight down, or up when it is sunk in, until its lowest point rests on what is under it (up to 30 m below). One undo step |
-| **Add > Object from This Level Here...** | Copies any object or item of the level to where the view is looking |
+| **Add > Object from This Level Here...** | Copies an object or item to where the view is looking. If its model preview is unavailable, select or move the blue placement box |
 
 Rooms come apart too: a room lists its parts (a fence, a rock), and an item that draws several things lists its
 pieces. Both move like props.

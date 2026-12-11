@@ -87,9 +87,14 @@ var current := ""
 var _loaded := false
 var _filling := false
 var _level_choices: Array[Dictionary] = []
-var _load_generation := 0
 var _data_game := ""
+var _loading_game := ""
+var _load_error := ""
+var _reader := DcoteRunner.new()
 var _writing_bodies := false
+var _test_bodies_started := false
+
+signal values_loaded
 
 @onready var xml_list: ItemList = %XmlList
 @onready var filter_edit: LineEdit = %Filter
@@ -100,6 +105,10 @@ var _writing_bodies := false
 
 func _ready() -> void:
 	add_to_group("settings_screen")
+	add_child(_reader)
+	_reader.line.connect(func(message: String, is_error: bool) -> void:
+		if is_error:
+			Global.log_error(message))
 	tree.set_column_title(0, "Setting")
 	tree.set_column_title(1, "Value")
 	tree.set_column_title(2, "Game Value")
@@ -141,14 +150,16 @@ func _on_visibility_changed() -> void:
 func _on_settings_changed(key: String) -> void:
 	if key == "game" or key == "work":
 		_read_edits()
-		if not values.is_empty() and _data_game == Global.game_dir():
+		if _loaded and _data_game == Global.game_dir():
 			_read_level_choices()
 			_fill_list()
 			return
 		_loaded = false
-		_load_generation += 1
 		values.clear()
 		_level_choices.clear()
+		if _data_game != Global.game_dir():
+			_load_error = ""
+			status_label.tooltip_text = ""
 		_fill_list()
 		if is_visible_in_tree():
 			_load()
@@ -228,7 +239,10 @@ func set_bodies_keep(keep: int) -> void:
 
 
 func _load() -> void:
-	if Global.cmd_arg("bodies") != "" and not _loaded:   # --bodies=<seconds, 0 never, -1 the game's way>: Bodies After Death (testing)
+	if _loading_game != "":
+		return
+	if Global.cmd_arg("bodies") != "" and not _test_bodies_started:   # --bodies=<seconds, 0 never, -1 the game's way>
+		_test_bodies_started = true
 		current = BODIES
 		await set_bodies_keep(int(Global.cmd_arg("bodies")))
 		_fill_list()
@@ -239,36 +253,39 @@ func _load() -> void:
 	if not Global.is_game_valid():
 		status_label.text = "Set the game folder first (Project > Project Settings)."
 		return
-	_loaded = true
-	_load_generation += 1
-	var generation := _load_generation
 	var game := Global.game_dir()
+	_loading_game = game
+	_load_error = ""
+	status_label.tooltip_text = ""
 	_read_edits()
-	status_label.text = "Reading the settings from the game's exe..."
-	while Global.is_busy():
-		await Global.busy_changed
-	if generation != _load_generation:
-		return
-	if not Global.run(PackedStringArray(["xml", "values", "--all", "--original"]) + Global.game_args(), _on_values.bind(generation, game), true):
-		_loaded = false
+	_update_editing()
+	_update_status()
+	# This command only reads the original executable. It can load the sidebar while the project builds.
+	_reader.exe_path = Global.runner.exe_path
+	if not _reader.run(PackedStringArray(["xml", "values", "--all", "--original", "--game", game]), _on_values.bind(game), true):
+		_on_values(-1, "Could not start dcotemod. See Output.", game)
 
 
-func _on_values(code: int, out: String, generation: int, game := "") -> void:
-	if generation != _load_generation:
+func _on_values(code: int, out: String, game: String) -> void:
+	_loading_game = ""
+	_update_editing()
+	if game != Global.game_dir():
+		if is_visible_in_tree():
+			_load()
 		return
 	if code != 0:
 		var why := out.strip_edges().get_slice("\n", 0).strip_edges().trim_prefix("ERROR:").strip_edges()
 		if why.contains("not the version the settings table is for"):
-			status_label.text = "This game's exe is not the GOG release: Settings can't read it."
+			_load_error = "This game's exe is not the GOG release: Settings can't read it."
 		else:
-			status_label.text = "Could not read the settings from the game's exe" + (": " + why if why != "" else ". See Output.")
+			_load_error = "Could not read the settings from the game's exe" + (": " + why if why != "" else ". See Output.")
 		status_label.tooltip_text = "The Settings screen reads CoCMainWin32.exe in %s. It needs the GOG release's exe." % Global.native_path(Global.game_dir())
-		Global.log_failure(out)
-		_loaded = false
+		_update_status()
 		return
 	_read_edits()
 	values.clear()
-	_data_game = game if not game.is_empty() else Global.game_dir()
+	_data_game = game
+	_loaded = true
 	for line in out.split("\n", false):
 		var p := line.trim_suffix("\r").split("\t")
 		if p.size() < 3:
@@ -278,6 +295,7 @@ func _on_values(code: int, out: String, generation: int, game := "") -> void:
 		values[p[0]].append([p[1], p[2], p[3] if p.size() > 3 else ""])
 	_read_level_choices()
 	_fill_list()
+	values_loaded.emit()
 
 
 func _read_level_choices() -> void:
@@ -336,7 +354,7 @@ func _update_editing() -> void:
 	tree.focus_mode = Control.FOCUS_NONE if locked else Control.FOCUS_ALL
 	%ResetValue.disabled = locked or _is_reference(current)
 	%ResetXml.disabled = locked or _is_reference(current)
-	%Reload.disabled = Global.is_busy() or _writing_bodies
+	%Reload.disabled = _loading_game != ""
 	%BodyPolicy.disabled = locked
 
 
@@ -488,7 +506,7 @@ func _fill() -> void:
 		%BodyPolicy.select(_bodies_index(keep))
 		%SectionHelp.text = BODIES_ABOUT
 		_filling = false
-		status_label.text = "Bodies After Death applies to every level. %s in all; Build, Run or Install puts it in the game, Export Mod Pack in a pack." % _changes(change_count())
+		_update_status()
 		return
 	var f := filter_edit.text.strip_edges().to_lower()
 	var mine: Dictionary = edits.get(_source(current), {})
@@ -710,7 +728,15 @@ func _refresh_list_counts() -> void:
 
 func _update_status() -> void:
 	var n := change_count()
-	if current.is_empty():
+	if _writing_bodies:
+		return
+	if _loading_game != "" and values.is_empty():
+		status_label.text = "Reading Game Settings from the original game…"
+	elif not _load_error.is_empty():
+		status_label.text = _load_error
+	elif current == BODIES:
+		status_label.text = "Bodies After Death applies to every level. %s in all; Build, Run or Install puts it in the game, Export Mod Pack in a pack." % _changes(n)
+	elif current.is_empty():
 		status_label.text = "No matching settings." if not values.is_empty() else "No settings loaded."
 	elif not filter_edit.text.strip_edges().is_empty() and tree.get_root() != null and tree.get_root().get_child_count() == 0:
 		status_label.text = "No matches in %s. Clear search to show all its settings." % _list_name(current)
