@@ -842,6 +842,18 @@ static func is_full_copy(work: String, s: Dictionary) -> bool:
 		and not clone_source(work, String(s.get("like", ""))).is_empty()
 
 
+static func _clone_model_error(work: String, level: String, s: Dictionary) -> String:
+	var model: Array = s.get("model", [])
+	if model.size() < 3:
+		return "Choose a character model before copying its scripts."
+	var source := script_name(String(s.get("like", ""))).replace("\\", "/").to_lower()
+	var source_model := String(character_models(work, level).get(source, ""))
+	var requested := "%d/%d" % [int(model[1]), maxi(int(model[2]) - 1, 0)]
+	if source_model == "" or source_model == requested:
+		return ""
+	return "Its Own requires scripts for the selected character model. Choose a matching Behaves like entry or use Idle."
+
+
 # ---- a full copy of one of the level's characters -------------------------------------------------------
 
 ## A character a spawn can be a full copy of: one whose scripts are in a folder named for it with a number
@@ -895,6 +907,9 @@ static func _added_at(work: String, level: String, like_rel: String) -> Dictiona
 ## after it: the copy's globals set as the original's are, then CreateModel, AddCharacter and ActivateCharacter, as
 ## the game adds its own. Returns {made, target, line} or {error}.
 static func clone(work: String, level: String, s: Dictionary, at: Vector3) -> Dictionary:
+	var model_error := _clone_model_error(work, level, s)
+	if model_error != "":
+		return {"error": model_error}
 	var like_rel := String(s.get("like", ""))
 	var src := clone_source(work, like_rel)
 	var dir: String = src[0]
@@ -1379,6 +1394,11 @@ static func change(work: String, level: String, g: Dictionary, s: Dictionary) ->
 
 static func _change_one(work: String, level: String, g: Dictionary, s: Dictionary) -> Array:
 	var old: Dictionary = g["settings"]
+	var full_copy := is_full_copy(work, s)
+	if full_copy:
+		var model_error := _clone_model_error(work, level, s)
+		if model_error != "":
+			return [model_error]
 	var part := part_of(work, level)
 	if part != "" and not String(s.get("kind", "")) in ["tweak", "bodies"]:
 		s["part"] = part
@@ -1388,7 +1408,7 @@ static func _change_one(work: String, level: String, g: Dictionary, s: Dictionar
 		var le := ensure_lib(work, level)
 		if le != "":
 			return [le]
-	if String(old.get("clone", "")) == "1" or is_full_copy(work, s):
+	if String(old.get("clone", "")) == "1" or full_copy:
 		var errs := remove(work, g)
 		var at0: Vector3 = g["at"] if g["at"] != null else Vector3.ZERO
 		var r := add(work, level, s, at0)

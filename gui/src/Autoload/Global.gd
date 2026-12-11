@@ -51,6 +51,9 @@ var world_explorer := OS.has_feature("world_explorer")
 var TOOL_NAME := ("dcoteexplore" if world_explorer else "dcotemod") + (".exe" if OS.has_feature("windows") else "")
 const EXPLORER_SCREENS := ["Home", "Levels", "Models", "Wiki", "Characters", "Textures", "Sounds", "Text", "Shaders"]
 signal explorer_game_folder_requested
+signal explorer_retry_requested
+var explorer_detecting := true
+var explorer_setup_failed := false
 var explorer_closing := false
 const DOCS_URL := "https://github.com/coreydwillis/DCoTE-mods/tree/main/docs"
 const ISSUES_URL := "https://github.com/coreydwillis/DCoTE-mods/issues"

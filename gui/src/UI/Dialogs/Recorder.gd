@@ -10,6 +10,7 @@ const SILENCE_DB := -42.0      # quieter than this counts as silence
 const KEEP_GAP := 0.25         # pauses longer than this (seconds) are shortened to it
 
 var sound_rel := ""
+var _prompt_for_subtitle := true
 var _record: AudioEffectRecord
 var _mic: AudioStreamPlayer
 var _take: AudioStreamWAV
@@ -136,7 +137,8 @@ func _button(parent: Control, text: String, tooltip: String, action: Callable) -
 
 
 ## Opens the recorder for a sound; words are what to read (the subtitle), if known.
-func open(rel: String, words: String) -> void:
+func open(rel: String, words: String, prompt_for_subtitle := true) -> void:
+	_prompt_for_subtitle = prompt_for_subtitle
 	sound_rel = rel
 	title = "Record Replacement: " + rel.get_file()
 	script_label.text = words if words != "" else "(No subtitle for this sound. Record whatever it should be.)"
@@ -381,7 +383,7 @@ func _use() -> void:
 		DirAccess.make_dir_recursive_absolute(keep.get_base_dir())
 		DirAccess.copy_absolute(path, keep)
 	_close()
-	Workflow.replace_sound(sound_rel, path)
+	Workflow.replace_sound(sound_rel, path, _prompt_for_subtitle)
 
 
 func _close() -> void:

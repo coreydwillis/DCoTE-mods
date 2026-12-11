@@ -521,12 +521,13 @@ func _set_pick_note(t: String) -> void:
 		_pick_note.visible = t != ""
 
 
-## Behaves like: the level's character made with the chosen model (Rebecca for Rebecca Lawrence), when there is one.
+## Choose a matching character's behavior, or clear the selection from the previous model.
 func _match_like() -> void:
 	if _like == null or _chosen < 0 or _chosen >= _models.size():
 		return
 	var c: Array = _models[_chosen]
 	var key := "%d/%d" % [c[1], maxi(int(c[2]) - 1, 0)]
+	_like.select(0)
 	for i in range(1, _like_models.size()):
 		if String(_like_models[i]) == key:
 			_like.select(i)
