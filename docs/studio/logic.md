@@ -6,7 +6,9 @@
 
 **Logic > Settings** brings together **Game Settings**, **Difficulty**, and **Tuning Tables**. In Game Settings,
 use the groups on the left to find player movement, combat, interface, display, startup and other game options.
-Use **Search settings** to narrow the list across groups, or **Changed Only** to see project overrides.
+Use **All Settings** above the tabs to find values across Game Settings, Difficulty and Tuning Tables.
+Choose a result to open its tab. Each tab also has a local filter. In Game Settings, the local filter
+narrows the values while keeping the categories visible. **Changed Only** shows groups with project overrides.
 Turn on **Reference** to browse engine and developer values. They remain available to Studio features and existing
 project overrides still load and export.
 

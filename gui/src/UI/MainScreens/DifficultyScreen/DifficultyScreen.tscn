@@ -41,7 +41,7 @@ layout_mode = 2
 unique_name_in_owner = true
 custom_minimum_size = Vector2(180, 0)
 layout_mode = 2
-placeholder_text = "Filter, e.g. Health or Sorcerer"
+placeholder_text = "Filter Difficulty values"
 clear_button_enabled = true
 right_icon = ExtResource("2")
 

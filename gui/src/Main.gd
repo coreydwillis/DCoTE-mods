@@ -196,7 +196,7 @@ func show_main_screen(screen_name: String) -> void:
 	if target == null:
 		return
 	if screen_name == "Settings":
-		(target as TabContainer).current_tab = 1 if open_difficulty else 0
+		target.get_node("Tabs").current_tab = 1 if open_difficulty else 0
 	for c in main_screen.get_children():
 		c.visible = c == target
 	top_menu.set_main_screen(screen_name)
