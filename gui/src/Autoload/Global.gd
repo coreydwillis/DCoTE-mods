@@ -49,7 +49,7 @@ const GAME_EXE := "Engine/CoCMainWin32.exe"
 ## The command-line tool's file name on this system.
 var world_explorer := OS.has_feature("world_explorer")
 var TOOL_NAME := ("dcoteexplore" if world_explorer else "dcotemod") + (".exe" if OS.has_feature("windows") else "")
-const EXPLORER_SCREENS := ["Home", "Levels", "Models", "Wiki", "Characters", "Textures", "Sounds", "Text", "Shaders"]
+const EXPLORER_SCREENS := ["Home", "Levels", "Models", "Wiki", "Characters", "Textures", "Sounds", "Text"]
 signal explorer_game_folder_requested
 signal explorer_retry_requested
 var explorer_detecting := true

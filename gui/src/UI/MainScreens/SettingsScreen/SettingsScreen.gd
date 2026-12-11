@@ -120,6 +120,9 @@ func _ready() -> void:
 	%Category.item_selected.connect(_select_category)
 	tree.item_edited.connect(_on_item_edited)
 	tree.item_selected.connect(_inspect)
+	for choice: Array in BODY_KEEPS:
+		%BodyPolicy.add_item(choice[1])
+	%BodyPolicy.item_selected.connect(func(i: int) -> void: set_bodies_keep(int(BODY_KEEPS[i][0])))
 	%ResetValue.pressed.connect(_reset_selected)
 	%ResetXml.pressed.connect(_reset_xml)
 	%Reload.pressed.connect(_load)
@@ -334,6 +337,7 @@ func _update_editing() -> void:
 	%ResetValue.disabled = locked or _is_reference(current)
 	%ResetXml.disabled = locked or _is_reference(current)
 	%Reload.disabled = Global.is_busy() or _writing_bodies
+	%BodyPolicy.disabled = locked
 
 
 static func _is_reference(section: String) -> bool:
@@ -477,23 +481,12 @@ func _fill() -> void:
 	%SectionHelp.text = GROUP_HELP.get(current, ABOUT.get(current, ""))
 	%SectionHelp.visible = not %SectionHelp.text.is_empty()
 	_update_editing()
+	tree.visible = current != BODIES
+	%BodyPolicy.visible = current == BODIES
 	if current == BODIES:
-		if not "bodies after death".contains(filter_edit.text.strip_edges().to_lower()):
-			_filling = false
-			_update_status()
-			return
 		var keep := bodies_keep()
-		var it := root.create_child()
-		it.set_text(0, "Bodies")
-		it.set_metadata(0, "keep")
-		it.set_cell_mode(1, TreeItem.CELL_MODE_RANGE)
-		it.set_text(1, ",".join(BODY_KEEPS.map(func(k: Array) -> String: return String(k[1]))))
-		it.set_range(1, _bodies_index(keep))
-		it.set_editable(1, true)
-		it.set_text(2, String(BODY_KEEPS[0][1]))
-		it.set_text(3, BODIES_ABOUT)
-		it.set_tooltip_text(3, BODIES_ABOUT)
-		_mark(it, keep >= 0)
+		%BodyPolicy.select(_bodies_index(keep))
+		%SectionHelp.text = BODIES_ABOUT
 		_filling = false
 		status_label.text = "Bodies After Death applies to every level. %s in all; Build, Run or Install puts it in the game, Export Mod Pack in a pack." % _changes(change_count())
 		return
@@ -579,9 +572,6 @@ func _on_item_edited() -> void:
 	var it := tree.get_edited()
 	if it == null or it.get_metadata(0) == null:
 		return
-	if current == BODIES:
-		set_bodies_keep(int(BODY_KEEPS[clampi(int(it.get_range(1)), 0, BODY_KEEPS.size() - 1)][0]))
-		return
 	var path: String = it.get_metadata(0)
 	var v := _value(it)
 	var source := _source(current)
@@ -660,7 +650,7 @@ func _reset_xml() -> void:
 		return
 	if current == BODIES:
 		if bodies_keep() >= 0:
-			set_bodies_keep(-1)
+			Global.confirm.call("Restore the game's original body fade behavior?", "Reset Group", set_bodies_keep.bind(-1))
 		return
 	if _count(current) == 0:
 		return
