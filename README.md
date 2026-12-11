@@ -13,7 +13,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License: MIT"></a>
   <img src="https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078d4" alt="Platform: Windows 10 and 11">
   <img src="https://img.shields.io/badge/.NET-9-512bd4" alt=".NET 9">
-  <img src="https://img.shields.io/badge/Godot-4.7-478cbf" alt="Godot 4.7">
+  <img src="https://img.shields.io/badge/Godot-4.8-478cbf" alt="Godot 4.8">
 </p>
 
 ![A level open in DCoTE Mod Studio](docs/images/levels.png)
