@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
   Builds dcotemod (self-contained, single file, no .NET install needed to run it) and, if Godot 4.8
-  is installed, DCoTE Mod Studio (the GUI) into .\dist, or .\dist-linux and .\dist-macos for the other systems.
+  is installed, DCoTE Mod Studio (the GUI) into .\dist, with Linux and macOS builds in their own subfolders.
   GUI builds also export DCoTE World Explorer. A native Windows build packages both the Studio setup
   and a portable World Explorer ZIP.
   Runs in Windows PowerShell and in PowerShell 7 on macOS and Linux.
@@ -17,7 +17,7 @@
 .PARAMETER FrameworkDependent
   Build a small exe that needs the .NET 9 runtime installed instead.
 .PARAMETER Out
-  The folder to build into instead of .\dist (for a release built while the Studio runs from dist).
+  The output folder for this platform. In a linked worktree, pass the main checkout's dist folder on Windows.
 .PARAMETER Hook
   The Complete Launcher repository (built), whose game hook and ASI loader go into dist\hook for Run to install.
   Defaults to ..\CoC-DCotE-HD-Patch2 next to this repository.
@@ -37,7 +37,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 $proj = Join-Path $root 'src/DCoTEMod/DCoTEMod.csproj'
-$dist = if ($Out) { [IO.Path]::GetFullPath($Out) } elseif ($Platform -eq 'windows') { Join-Path $root 'dist' } else { Join-Path $root "dist-$Platform" }
+$dist = if ($Out) { [IO.Path]::GetFullPath($Out) } elseif ($Platform -eq 'windows') { Join-Path $root 'dist' } else { Join-Path $root "dist/$Platform" }
 $tool = if ($Platform -eq 'windows') { 'dcotemod.exe' } else { 'dcotemod' }
 # what each platform gets: the .NET runtime ids for dcotemod, and the Godot export preset and file for the Studio
 $rids = @{ windows = @('win-x64'); linux = @('linux-x64'); macos = @('osx-arm64', 'osx-x64') }[$Platform]
@@ -57,10 +57,22 @@ $running = Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -a
 if ($running) {
     throw "Close $(($running | ForEach-Object { $_.Name + '.exe' } | Sort-Object -Unique) -join ' and ') first: it runs from $dist, which the build replaces."
 }
-if (Test-Path $dist) {
-    # -NoGui rebuilds only dcotemod.exe: keep the Studio from the last full build
-    $keep = if ($NoGui) { @($studio, 'LICENSE-Godot.txt') } else { @() }
-    Get-ChildItem $dist | Where-Object { $keep -notcontains $_.Name } | Remove-Item -Recurse -Force
+if (Test-Path -LiteralPath $dist) {
+    $distItem = Get-Item -LiteralPath $dist -Force
+    if ($distItem.FullName -ne $dist -or ($distItem.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+        throw "Unexpected build output path: $dist"
+    }
+    $keep = @('linux', 'macos')
+    if ($NoGui) { $keep += @($studio, 'LICENSE-Godot.txt', 'world-explorer') }
+    $oldFiles = Get-ChildItem -LiteralPath $dist -Force | Where-Object { $keep -notcontains $_.Name }
+    foreach ($item in $oldFiles) {
+        if ((Split-Path -Parent $item.FullName) -ne $dist -or
+            ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -or
+            ($item.PSIsContainer -and (Get-ChildItem -LiteralPath $item.FullName -Recurse -Force -Attributes ReparsePoint))) {
+            throw "Unexpected build output item: $($item.FullName)"
+        }
+    }
+    foreach ($item in $oldFiles) { Remove-Item -LiteralPath $item.FullName -Recurse -Force }
 }
 dotnet clean $proj -c Release -v quiet | Out-Null
 
@@ -185,17 +197,7 @@ if ($Godot -and (Test-Path $Godot)) {
         & (Join-Path $root 'src/setup/Build-Setup.ps1') -Dist $dist
     }
 
-    $worldDist = [IO.Path]::GetFullPath($dist.TrimEnd('\', '/') + '-world-explorer')
-    if (Test-Path -LiteralPath $worldDist) {
-        $worldItem = Get-Item -LiteralPath $worldDist -Force
-        if ($worldItem.FullName -ne $worldDist -or ($worldItem.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
-            throw "Unexpected Explorer output path: $worldDist"
-        }
-        if (Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($worldDist + [IO.Path]::DirectorySeparatorChar, 'OrdinalIgnoreCase') }) {
-            throw "Close World Explorer before rebuilding $worldDist."
-        }
-        Remove-Item -LiteralPath $worldItem.FullName -Recurse -Force
-    }
+    $worldDist = Join-Path $dist 'world-explorer'
     Publish-PlatformTool $worldDist $explorerTool -Explorer
     Invoke-Godot @('--path', $gui, '--export-release', $explorerPreset, (Join-Path $worldDist $explorerApp))
     if (-not (Test-Path -LiteralPath (Join-Path $worldDist $explorerApp))) {
@@ -208,7 +210,7 @@ if ($Godot -and (Test-Path $Godot)) {
     if ($Platform -eq 'windows' -and -not $FrameworkDependent) {
         $version = [regex]::Match((Get-Content (Join-Path $gui 'project.godot') -Raw), 'config/version="([^"]+)"').Groups[1].Value
         if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid World Explorer release version.' }
-        $worldZip = Join-Path (Split-Path $dist -Parent) "DCoTEWorldExplorer-$version-windows-x64-portable.zip"
+        $worldZip = Join-Path $dist "DCoTEWorldExplorer-$version-windows-x64-portable.zip"
         Add-Type -AssemblyName System.IO.Compression.FileSystem
         if (Test-Path -LiteralPath $worldZip) { Remove-Item -LiteralPath $worldZip }
         [IO.Compression.ZipFile]::CreateFromDirectory($worldDist, $worldZip)

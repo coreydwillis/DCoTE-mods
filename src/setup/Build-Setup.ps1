@@ -48,6 +48,7 @@ using System.Reflection;
         foreach ($file in Get-ChildItem -LiteralPath $Dist -File -Recurse) {
             if ($file.FullName -eq $setup -or $file.FullName -eq "$setup.sha256") { continue }
             $relative = $file.FullName.Substring($prefix.Length).Replace('\', '/')
+            if ($relative -match '^(world-explorer|linux|macos)/|^DCoTE(ModStudio|WorldExplorer)-.*-portable\.zip$') { continue }
             [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, $file.FullName, $relative) | Out-Null
         }
         [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, $uninstaller, 'DCoTEModStudio_Uninstall.exe') | Out-Null
