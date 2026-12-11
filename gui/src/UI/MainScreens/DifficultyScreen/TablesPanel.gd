@@ -35,7 +35,7 @@ func _ready() -> void:
 	var bar := HBoxContainer.new()
 	left.add_child(bar)
 	_filter = LineEdit.new()
-	_filter.placeholder_text = "Filter, e.g. Recoil"
+	_filter.placeholder_text = "Filter Tuning Tables"
 	_filter.clear_button_enabled = true
 	_filter.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_filter.text_changed.connect(func(_t: String) -> void: _fill())

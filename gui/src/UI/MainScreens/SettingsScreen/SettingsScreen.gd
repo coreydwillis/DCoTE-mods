@@ -1,7 +1,7 @@
 ## The Settings main screen: the settings XMLs built into the game's exe (weapons, ammo, AI, the player...),
 ## every value editable. Changes are kept in the work folder's settings.json; Project > Export Mod Pack
 ## puts them in a mod pack, which the Complete Launcher writes into the game when it starts it.
-extends HSplitContainer
+extends VBoxContainer
 
 const EDITS_FILE := "settings.json"
 const FOLDER_ICON := preload("res://assets/graphics/icons/godot/Folder.svg")
@@ -84,6 +84,7 @@ var _loaded := false
 var _filling := false
 var _level_choices: Array[Dictionary] = []
 var _load_generation := 0
+var _data_game := ""
 var _writing_bodies := false
 
 @onready var xml_list: ItemList = %XmlList
@@ -95,9 +96,6 @@ var _writing_bodies := false
 
 func _ready() -> void:
 	add_to_group("settings_screen")
-	var reference_switch: CheckButton = %Reference
-	tree.add_theme_icon_override("checked", reference_switch.get_theme_icon("on"))
-	tree.add_theme_icon_override("unchecked", reference_switch.get_theme_icon("off"))
 	tree.set_column_title(0, "Setting")
 	tree.set_column_title(1, "Value")
 	tree.set_column_title(2, "Game Value")
@@ -110,10 +108,12 @@ func _ready() -> void:
 	for i in 4:
 		tree.set_column_title_alignment(i, HORIZONTAL_ALIGNMENT_LEFT)
 	xml_list.item_selected.connect(_on_xml_selected)
-	filter_edit.text_changed.connect(func(_t: String) -> void: %FilterTimer.start())
+	filter_edit.text_changed.connect(_on_search_changed)
 	%FilterTimer.timeout.connect(_fill_list)
 	changed_only.toggled.connect(func(_on: bool) -> void: _fill_list())
-	%Reference.toggled.connect(func(_on: bool) -> void: _fill_list())
+	%Reference.toggled.connect(func(on: bool) -> void:
+		filter_edit.placeholder_text = "Filter reference values" if on else "Filter Game Settings"
+		_fill_list())
 	tree.item_edited.connect(_on_item_edited)
 	tree.item_selected.connect(_inspect)
 	%ResetValue.pressed.connect(_reset_selected)
@@ -133,12 +133,26 @@ func _on_visibility_changed() -> void:
 
 func _on_settings_changed(key: String) -> void:
 	if key == "game" or key == "work":
+		_read_edits()
+		if not values.is_empty() and _data_game == Global.game_dir():
+			_read_level_choices()
+			_fill_list()
+			return
 		_loaded = false
 		_load_generation += 1
 		values.clear()
+		_level_choices.clear()
 		_fill_list()
 		if is_visible_in_tree():
 			_load()
+
+
+func _on_search_changed(query: String) -> void:
+	if query.strip_edges().is_empty():
+		%FilterTimer.stop()
+		_fill_list()
+	else:
+		%FilterTimer.start()
 
 
 func edits_path() -> String:
@@ -221,17 +235,18 @@ func _load() -> void:
 	_loaded = true
 	_load_generation += 1
 	var generation := _load_generation
+	var game := Global.game_dir()
 	_read_edits()
 	status_label.text = "Reading the settings from the game's exe..."
 	while Global.is_busy():
 		await Global.busy_changed
 	if generation != _load_generation:
 		return
-	if not Global.run(PackedStringArray(["xml", "values", "--all", "--original"]) + Global.game_args(), _on_values.bind(generation), true):
+	if not Global.run(PackedStringArray(["xml", "values", "--all", "--original"]) + Global.game_args(), _on_values.bind(generation, game), true):
 		_loaded = false
 
 
-func _on_values(code: int, out: String, generation: int) -> void:
+func _on_values(code: int, out: String, generation: int, game := "") -> void:
 	if generation != _load_generation:
 		return
 	if code != 0:
@@ -244,7 +259,9 @@ func _on_values(code: int, out: String, generation: int) -> void:
 		Global.log_failure(out)
 		_loaded = false
 		return
+	_read_edits()
 	values.clear()
+	_data_game = game if not game.is_empty() else Global.game_dir()
 	for line in out.split("\n", false):
 		var p := line.trim_suffix("\r").split("\t")
 		if p.size() < 3:
@@ -363,20 +380,25 @@ func _fill_list() -> void:
 	names = GROUPS + [BODIES, "@Engine Reference"] + names
 	var search := filter_edit.text.strip_edges().to_lower()
 	var selected := -1
+	var first_match := -1
+	var selected_matches := false
 	for x: String in names:
 		if _is_reference(x) != %Reference.button_pressed:
 			continue
 		var rows := _rows_for(x)
 		if x == BODIES:
-			if not Global.has_project or (not search.is_empty() and not "bodies after death".contains(search)):
+			if not Global.has_project:
 				continue
-		elif rows.is_empty() or not rows.any(func(row: Array) -> bool:
-			return _matches(row, search) and (not changed_only.button_pressed or edits.get(_source(x), {}).has(row[0]))):
+		elif rows.is_empty():
 			continue
 		var n := _count(x)
 		if changed_only.button_pressed and n == 0:
 			continue
 		var i := xml_list.add_item(_list_name(x) + ("  (%d)" % n if n > 0 else ""))
+		var matches := "bodies after death".contains(search) if x == BODIES else rows.any(func(row: Array) -> bool:
+			return _matches(row, search) and (not changed_only.button_pressed or edits.get(_source(x), {}).has(row[0])))
+		if matches and first_match < 0:
+			first_match = i
 		xml_list.set_item_metadata(i, x)
 		if x == BODIES:
 			xml_list.set_item_tooltip(i, "What happens to the bodies of characters that die, in every level (a script the Studio adds; no XML of the game holds it)")
@@ -386,8 +408,11 @@ func _fill_list() -> void:
 			Global.mark_changed_item(xml_list, i)
 		if x == keep:
 			selected = i
+			selected_matches = matches
 	current = ""
 	if xml_list.item_count > 0:
+		if not search.is_empty() and not selected_matches and first_match >= 0:
+			selected = first_match
 		selected = maxi(0, selected)
 		xml_list.select(selected)
 		current = xml_list.get_item_metadata(selected)
@@ -429,6 +454,10 @@ func _fill() -> void:
 	%SectionHelp.visible = not %SectionHelp.text.is_empty()
 	_update_editing()
 	if current == BODIES:
+		if not "bodies after death".contains(filter_edit.text.strip_edges().to_lower()):
+			_filling = false
+			_update_status()
+			return
 		var keep := bodies_keep()
 		var it := root.create_child()
 		it.set_text(0, "Bodies")
@@ -473,10 +502,10 @@ func _fill() -> void:
 		var saved := str(mine.get(path, row[1]))
 		it.set_text(1, saved)
 		it.set_editable(1, not _is_reference(current))
-		if _source(current) == "settings" and path in BOOLEAN_FIELDS and saved in ["0", "1"]:
+		if _source(current) == "settings" and path in BOOLEAN_FIELDS:
 			it.set_cell_mode(1, TreeItem.CELL_MODE_CHECK)
 			it.set_text(1, "")
-			it.set_checked(1, saved == "1")
+			it.set_checked(1, saved.to_lower() in ["1", "true"])
 		elif _source(current) == "settings" and path in LEVEL_FIELDS and not _level_choices.is_empty():
 			_set_level_control(it, path, saved)
 		it.set_text(2, row[1])
@@ -667,6 +696,8 @@ func _update_status() -> void:
 	var n := change_count()
 	if current.is_empty():
 		status_label.text = "No matching settings." if not values.is_empty() else "No settings loaded."
+	elif not filter_edit.text.strip_edges().is_empty() and tree.get_root() != null and tree.get_root().get_child_count() == 0:
+		status_label.text = "No matches in %s. Clear search to show all its settings." % _list_name(current)
 	else:
 		status_label.text = "%s across Game Settings." % _changes(n)
 		if _is_reference(current):
