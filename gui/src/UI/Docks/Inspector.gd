@@ -378,20 +378,20 @@ static func _ogg_format(head: PackedByteArray) -> String:
 var _recorder: Window
 
 
-func open_recorder(sound_rel: String) -> void:
-	_open_recorder(sound_rel)
+func open_recorder(sound_rel: String, prompt_for_subtitle := true) -> void:
+	_open_recorder(sound_rel, prompt_for_subtitle)
 
 
-func _open_recorder(sound_rel: String) -> void:
+func _open_recorder(sound_rel: String, prompt_for_subtitle := true) -> void:
 	if _recorder == null:
 		_recorder = preload("res://src/UI/Dialogs/Recorder.gd").new()
 		_recorder.visible = false
 		add_child(_recorder)
-	_recorder.open(sound_rel, String(Global.sound_info.get(sound_rel, {}).get("text", "")))
+	_recorder.open(sound_rel, String(Global.sound_info.get(sound_rel, {}).get("text", "")), prompt_for_subtitle)
 
 
 ## Asks for an audio file and replaces the sound with it, converted to the sound's format.
-func pick_replacement(sound_rel: String) -> void:
+func pick_replacement(sound_rel: String, prompt_for_subtitle := true) -> void:
 	var fd := FileDialog.new()
 	fd.access = FileDialog.ACCESS_FILESYSTEM
 	fd.use_native_dialog = true
@@ -401,7 +401,7 @@ func pick_replacement(sound_rel: String) -> void:
 		"*.ogg, *.wav, *.mp3, *.flac, *.m4a, *.aac, *.wma, *.aif, *.aiff ; Audio files",
 		"*.ogg ; Ogg Vorbis", "*.wav ; WAV", "*.mp3 ; MP3", "*.flac ; FLAC", "*.m4a, *.aac ; AAC",
 		"*.wma ; Windows Media Audio", "*.aif, *.aiff ; AIFF"])
-	fd.file_selected.connect(func(file: String) -> void: Workflow.replace_sound(sound_rel, file))
+	fd.file_selected.connect(func(file: String) -> void: Workflow.replace_sound(sound_rel, file, prompt_for_subtitle))
 	fd.canceled.connect(fd.queue_free)
 	fd.file_selected.connect(func(_f: String) -> void: fd.queue_free())
 	add_child(fd)
