@@ -16,7 +16,7 @@
   <img src="https://img.shields.io/badge/Godot-4.8-478cbf" alt="Godot 4.8">
 </p>
 
-![A level open in DCoTE Mod Studio](docs/images/levels.png)
+<img width="3087" height="1847" alt="DCoTEModStudio_VBlZQ6QFFB" src="https://github.com/user-attachments/assets/df1efc2d-49e6-4392-949b-d32be23f0c22" />
 
 DCoTE Mod Studio lets you change how the game plays, looks and sounds, and share your changes as mod packs. The tools work
 on the copy of the game you own. This repository contains none of the game's files; the screenshots in the docs show
