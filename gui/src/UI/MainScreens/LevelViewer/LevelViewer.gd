@@ -2272,7 +2272,7 @@ func _setup_editing() -> void:
 	_map_button.text = "Map"
 	_map_button.toggle_mode = true
 	_map_button.button_pressed = Global.get_flag("levels_map", true)
-	_map_button.tooltip_text = "Show the level from above in a corner of the view. Hover the map to move it to another corner or change its size (or View > Map)"
+	_map_button.tooltip_text = "Show or hide the map overview (M). Hover the map for corner and size controls."
 	_map_button.toggled.connect(func(on: bool) -> void: map.visible = on and _scene != null)
 	bar.add_child(_map_button)
 	bar.move_child(_map_button, isolate_button.get_index() + 1)
@@ -4389,6 +4389,19 @@ func _on_export_file(path: String) -> void:
 
 
 # ---- input ------------------------------------------------------------------------------------------
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	if not is_visible_in_tree() or _scene == null or not key or not key.pressed or key.echo:
+		return
+	if key.keycode != KEY_M or key.get_modifiers_mask() != 0:
+		return
+	var focus := get_viewport().gui_get_focus_owner()
+	if focus is LineEdit or focus is TextEdit:
+		return
+	_on_map_menu(0)
+	get_viewport().set_input_as_handled()
+
 
 func _on_viewport_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
