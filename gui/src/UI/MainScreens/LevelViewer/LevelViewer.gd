@@ -150,7 +150,7 @@ func _ready() -> void:
 	# created, and only while this flag is set. Levels are loaded later, so all of them get one.
 	RenderingServer.set_debug_generate_wireframes(true)
 	visibility_changed.connect(_on_visibility_changed)
-	level_list.item_selected.connect(func(i: int) -> void: open_level(level_list.get_item_text(i)))
+	level_list.item_selected.connect(func(i: int) -> void: open_level(String(level_list.get_item_metadata(i))))
 	content.item_edited.connect(_on_item_edited)
 	content.item_activated.connect(_on_item_activated)
 	content.multi_selected.connect(func(_it: TreeItem, _col: int, _on: bool) -> void:
@@ -942,7 +942,7 @@ func show_point(folder: String, pos_cm: Vector3) -> void:
 func _point_levels(folder: String) -> Array:
 	var r := []
 	for i in level_list.item_count:
-		var n := level_list.get_item_text(i)
+		var n := String(level_list.get_item_metadata(i))
 		var l := n.to_lower()
 		if l == folder or l.begins_with(folder + "_pt") or (folder.substr(0, 2).is_valid_int() and l.substr(0, 3) == folder.substr(0, 3)):
 			r.append(n)
@@ -3416,7 +3416,8 @@ func _on_levels(code: int, out: String) -> void:
 		var name := l.strip_edges().get_slice(" ", 0)
 		if name == "" or name.begins_with("Note"):
 			continue
-		var i := level_list.add_item(name, ROOM_ICON)
+		var i := level_list.add_item(_level_label(name), ROOM_ICON)
+		level_list.set_item_metadata(i, name)
 		level_list.set_item_tooltip(i, l.strip_edges())
 		level_list.set_item_disabled(i, _level_loading)
 	status_label.text = "%d levels. Pick one to view it." % level_list.item_count
@@ -3431,6 +3432,14 @@ func _on_levels(code: int, out: String) -> void:
 		_pending_open = ""
 	if wanted != "":
 		open_level(wanted)
+
+
+static func _level_label(id: String) -> String:
+	var key := id.to_lower()
+	var part := key.rfind("_pt")
+	if part >= 0 and key.substr(part + 3).is_valid_int():
+		return "%s, Part %s" % [key.left(part).capitalize(), key.substr(part + 3)]
+	return key.capitalize()
 
 
 func _cache_path(name: String) -> String:
@@ -3457,7 +3466,7 @@ func open_level(name: String, reconvert := false) -> void:
 		return
 	level = name
 	for i in level_list.item_count:
-		if level_list.get_item_text(i).to_lower() == name.to_lower():
+		if String(level_list.get_item_metadata(i)).nocasecmp_to(name) == 0:
 			level_list.select(i)
 	_set_level_loading(true)
 	var path := _cache_path(name)
