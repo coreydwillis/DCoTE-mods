@@ -36,7 +36,7 @@ const GROUP_HELP := {
 ## character out a few seconds after it dies; the choice is kept in the project file (bodies_keep) and written into
 ## every level as a script that keeps the bodies (LevelMade.apply_bodies). keep: -1 the game's way, 0 never, else s.
 const BODY_KEEPS := [[-1, "Fade Out"], [60, "Stay 1 Minute"], [300, "Stay 5 Minutes"], [900, "Stay 15 Minutes"], [0, "Never Fade"]]
-const BODIES_ABOUT := "When a character dies, the game fades its body out a few seconds later. This keeps the bodies of every level's characters (and your spawns) where they fall, for a time or for good. It adds a script to each playable level that sets a body visible again while the game fades it. Bodies the game's own scripts fade out in a scene are left alone. A saved game shows the bodies again after loading."
+const BODIES_ABOUT := "Keep combat bodies and supported story deaths visible for a time or for good. Studio adds a script to each playable level. Scenes that explicitly fade or remove a body still control its cleanup. Build the project and start a New Game to test the change."
 
 ## What each XML holds, for the list's tooltips.
 const ABOUT := {
