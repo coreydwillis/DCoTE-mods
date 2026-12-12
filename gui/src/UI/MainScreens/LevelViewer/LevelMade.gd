@@ -333,7 +333,8 @@ static func build(work: String, s: Dictionary, rels: Array, at: Vector3) -> Dict
 			main.append_array(lib_lines(s, main_rel.get_base_dir().get_base_dir(), "cDcoteWho"))
 		"bodies":
 			var target := String(s.get("target", "")).replace("\\", "/").split("/")
-			main.append_array(body_lines(body_names(work, target[2] if target.size() > 2 else ""), int(_f(s, "keep", 0.0))))
+			var level := String(target[2]) if target.size() > 2 else ""
+			main.append_array(body_lines(body_names(work, level), int(_f(s, "keep", 0.0)), level))
 	r[main_rel] = main
 	return r
 
@@ -1248,6 +1249,8 @@ static func set_tweak(work: String, level: String, who: String, key: String, on:
 ## How often the watcher looks (s), and how long it holds a new body visible (ticks): past the end of any death fade.
 const BODY_TICK := 0.2
 const BODY_HOLD := 75
+const BODY_REVISION := "2"
+const BODY_STORY_FLAGS := {"01_house": {"Police2": "Police2_Dead"}}
 
 
 ## The level's characters whose bodies the watcher keeps: every AddCharacter name in its scripts (Studio spawns too),
@@ -1262,7 +1265,10 @@ static func body_names(work: String, level: String) -> Array:
 	var start_dirs := {}
 	var fading := []
 	for rel: String in index(work, level).values():
-		var t := text_of(work, rel)
+		var source := text_of(work, rel)
+		if not source.contains("AddCharacter") and not source.contains("StartDeathFade"):
+			continue
+		var t := "\n".join(Array(source.split("\n")).map(ScriptRefs._code))
 		if t.contains("AddCharacter"):
 			for m in add_rx.search_all(t):
 				var n := m.get_string(1)
@@ -1278,7 +1284,7 @@ static func body_names(work: String, level: String) -> Array:
 			if not fade.get_string(1).is_empty():
 				skip[fade.get_string(1).to_lower()] = true
 				continue
-			if target != "Me":
+			if target.nocasecmp_to("Me") != 0:
 				var assignment := RegEx.create_from_string("\\b"+ target + "\\s*=\\s*" + by_rx.get_pattern())
 				var matches := assignment.search_all(source, 0, fade.get_start())
 				if not matches.is_empty():
@@ -1295,18 +1301,20 @@ static func body_names(work: String, level: String) -> Array:
 	return r
 
 
-## The watcher's lines: every BODY_TICK seconds, each character that is there and dead counts ticks since it died and is
-## set visible for the first BODY_HOLD of them; keep > 0: at keep seconds it fades out as the game would (5 s). A name
-## that is alive again (waves reuse names) starts over.
-static func body_lines(names: Array, keep: int) -> PackedStringArray:
-	var r := PackedStringArray(["int nDcoteThere;", "Character cDcoteBody;"])
+## Keep combat corpses, and story deaths where a known flag replaces the engine's death state.
+## A name that disappears or becomes alive again (waves reuse names) starts over.
+static func body_lines(names: Array, keep: int, level := "") -> PackedStringArray:
+	var r := PackedStringArray(["int nDcoteThere;", "Character cDcoteBody;", "int nDcotePulse;", "nDcotePulse = 0;"])
 	for k in names.size():
 		r.append_array(["int nDcoteDead%d;" % k, "nDcoteDead%d = 0;" % k])
 	if names.is_empty():
 		r.append("Print(\"No characters to keep the bodies of\");")
 		return r
 	var keep_ticks := int(round(keep / BODY_TICK)) if keep > 0 else 0
-	r.append_array(["while (1)", "{", "    Wait(%sF);" % ScriptMarkers._num(BODY_TICK)])
+	var flags: Dictionary = BODY_STORY_FLAGS.get(level.to_lower(), {})
+	r.append_array(["Print(\"DCoTE Bodies After Death watcher started\");",
+		"while (1)", "{", "    Wait(%sF);" % ScriptMarkers._num(BODY_TICK),
+		"    nDcotePulse = nDcotePulse + 1;", "    if (nDcotePulse >= 5) { nDcotePulse = 0; }"])
 	for k in names.size():
 		var n := String(names[k]).replace("\"", "")
 		var v := "nDcoteDead%d" % k
@@ -1314,16 +1322,20 @@ static func body_lines(names: Array, keep: int) -> PackedStringArray:
 			"    nDcoteThere = DoesCharacterExist(\"%s\");" % n,
 			"    if (nDcoteThere == 1)", "    {",
 			"        cDcoteBody = GetCharacterByName(\"%s\");" % n,
-			"        nDcoteThere = IsCharacterDead(cDcoteBody);",
-			"        if (nDcoteThere == 1)", "        {",
-			"            if (%s <= %d)" % [v, maxi(BODY_HOLD, keep_ticks)], "            {",
-			"                %s = %s + 1;" % [v, v], "            }",
-			"            if (%s < %d)" % [v, BODY_HOLD if keep_ticks == 0 else mini(BODY_HOLD, keep_ticks)], "            {",
-			"                SetVisibility(cDcoteBody, 1, 0.1F);", "            }"])
+			"        nDcoteThere = IsCharacterDead(cDcoteBody);"])
+		if flags.has(n):
+			r.append_array(["        if (D_GetGlobalInt(\"%s\") == 1)" % flags[n],
+				"        {", "            nDcoteThere = 1;", "        }"])
+		r.append_array(["    }", "    if (nDcoteThere == 1)", "    {",
+			"        if (%s == 0) { Print(\"DCoTE body detected: %s\"); }" % [v, n],
+			"        if (%s <= %d) { %s = %s + 1; }" % [v, maxi(BODY_HOLD, keep_ticks), v, v]])
+		var still_kept := "%s < %d && " % [v, keep_ticks] if keep_ticks > 0 else ""
+		r.append_array(["        if (%s(%s <= %d || nDcotePulse == 0))" % [still_kept, v, BODY_HOLD],
+			"        {", "            SetVisibility(cDcoteBody, 1, 0.1F);", "        }"])
 		if keep_ticks > 0:
-			r.append_array(["            if (%s == %d)" % [v, keep_ticks], "            {",
-				"                SetVisibility(cDcoteBody, 0, 5F);", "            }"])
-		r.append_array(["        }", "        else", "        {", "            %s = 0;" % v, "        }", "    }"])
+			r.append_array(["        if (%s == %d)" % [v, keep_ticks], "        {",
+				"            SetVisibility(cDcoteBody, 0, 5F);", "        }"])
+		r.append_array(["    }", "    else", "    {", "        %s = 0;" % v, "    }"])
 	r.append("}")
 	return r
 
@@ -1346,7 +1358,7 @@ static func set_bodies(work: String, level: String, keep: int) -> Array:
 	var folder := level_folder(work, level)
 	if folder == "":
 		return ["No script folder of %s in the project." % level]
-	var s := {"kind": "bodies", "keep": str(keep), "target": entry_script(work, folder), "when": "level"}
+	var s := {"kind": "bodies", "keep": str(keep), "body_revision": BODY_REVISION, "target": entry_script(work, folder), "when": "level"}
 	if g.is_empty():
 		var r := add(work, level, s, Vector3.ZERO)
 		return [r["error"]] if r.has("error") else []
@@ -1375,7 +1387,8 @@ static func apply_bodies(work: String, keep: int, all := false) -> Array:
 		var g := bodies_of(groups(work, level))
 		if keep < 0 and g.is_empty():
 			continue
-		if not all and not g.is_empty() and keep >= 0 and int(String((g["settings"] as Dictionary).get("keep", "-2"))) == keep:
+		var settings: Dictionary = g.get("settings", {})
+		if not all and keep >= 0 and settings.get("keep") == str(keep) and settings.get("body_revision") == BODY_REVISION:
 			continue
 		for e: String in set_bodies(work, level, keep):
 			errs.append("%s: %s" % [level, e])
