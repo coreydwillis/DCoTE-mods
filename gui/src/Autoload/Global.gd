@@ -180,7 +180,8 @@ func mark_state(it: TreeItem, state: String) -> void:
 ## The same for an ItemList item (the Textures grid, the Settings files).
 func mark_changed_item(list: ItemList, i: int, on := true) -> void:
 	list.set_item_custom_bg_color(i, CHANGED_BG if on else Color(0, 0, 0, 0))
-	list.set_item_custom_fg_color(i, CHANGED_FG if on else Color(0, 0, 0, 0))
+	# ItemList uses Color() to inherit the theme's text color.
+	list.set_item_custom_fg_color(i, CHANGED_FG if on else Color())
 
 ## The scale in use: --scale=<factor> on the command line, else the "ui_scale" setting, else auto_ui_scale().
 func ui_scale() -> float:

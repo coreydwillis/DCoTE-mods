@@ -58,7 +58,7 @@ orbit away, as in Godot. See [The 3D View Compared with Godot](3d-view.md) for w
 **View > Script Item Types > Walk-to Paths** draws dotted orange lines between the points a character walks to in one script, in
 script order, with an arrow at each end, so you can see the way they go.
 
-**The map** shows the level from above. Click an item to select it, double-click to go there, use the wheel to zoom
+**The map** shows the level from above. Press **M** or click **Map** to show or hide it. Click an item to select it, double-click to go there, use the wheel to zoom
 and drag to pan. Drag its inner corner or edges to resize it. **View > Map** has corner and size presets.
 
 Props carry the game's names where the level has them (doors, pickups, save points, physics props), and an unnamed

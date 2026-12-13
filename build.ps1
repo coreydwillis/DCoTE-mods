@@ -52,6 +52,29 @@ if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) {
     throw 'The .NET 9 SDK is needed: https://dotnet.microsoft.com/download'
 }
 
+if ($NoGui) {
+    $Godot = $null
+} elseif ($Godot) {
+    if (-not (Test-Path -LiteralPath $Godot -PathType Leaf)) {
+        throw "Godot editor executable not found at '$Godot'. Pass -Godot the path to the executable inside the extracted folder."
+    }
+    $Godot = (Get-Item -LiteralPath $Godot).FullName
+} elseif ($Platform -eq 'windows' -and -not ($IsLinux -or $IsMacOS)) {
+    # Extracted archives can contain a directory and an executable with the same name.
+    $found = @(Get-ChildItem 'C:\Program Files\Godot*', "$env:USERPROFILE\Downloads\Godot_v4.8*", "$env:USERPROFILE\Desktop\Godot 4.8" -File -Recurse -Filter 'Godot_v4.8*_win64.exe' -ErrorAction SilentlyContinue |
+        Where-Object Name -Match '^Godot_v4\.8(?:\.\d+)?-stable(?:_mono)?_win64\.exe$')
+    $withTemplates = $found | Where-Object {
+        if ($_.Name -match '^Godot_v(4\.8(?:\.\d+)?)-stable(_mono)?_win64\.exe$') {
+            $folder = $Matches[1] + '.stable' + $(if ($Matches[2]) { '.mono' } else { '' })
+            $templateRoot = if (Test-Path -LiteralPath (Join-Path $_.DirectoryName '_sc_')) {
+                Join-Path $_.DirectoryName 'editor_data\export_templates'
+            } else { Join-Path $env:APPDATA 'Godot\export_templates' }
+            Test-Path -LiteralPath (Join-Path $templateRoot "$folder\windows_release_x86_64.exe") -PathType Leaf
+        }
+    }
+    $Godot = @($withTemplates | Where-Object { $_ }) + $found | Select-Object -First 1 -ExpandProperty FullName
+}
+
 # Stop before deleting anything if a program in dist is still running (it would leave dist half emptied).
 $running = Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($dist + [IO.Path]::DirectorySeparatorChar, 'OrdinalIgnoreCase') }
 if ($running) {
@@ -154,21 +177,8 @@ if ($Platform -eq 'windows') {
 }
 
 # The GUI (Godot project in .\gui), exported next to dcotemod.exe, which it uses.
-if ($NoGui) {
-    $Godot = $null
-} elseif (-not $Godot -and $Platform -eq 'windows' -and -not ($IsLinux -or $IsMacOS)) {
-    # Prefer an editor whose export templates are installed: a standard build uses export_templates\<version>.stable,
-    # a .NET build export_templates\<version>.stable.mono.
-    $found = @(Get-ChildItem 'C:\Program Files\Godot*', "$env:USERPROFILE\Downloads\Godot_v4.8*" -Recurse -Filter 'Godot_v4.8*_win64.exe' -ErrorAction SilentlyContinue)
-    $withTemplates = $found | Where-Object {
-        if ($_.Name -match '^Godot_v(4\.8(?:\.\d+)?)-stable(_mono)?_win64\.exe$') {
-            $folder = $Matches[1] + '.stable' + $(if ($Matches[2]) { '.mono' } else { '' })
-            Test-Path (Join-Path $env:APPDATA "Godot\export_templates\$folder\windows_release_x86_64.exe")
-        }
-    }
-    $Godot = @($withTemplates) + $found | Where-Object Name -Match '^Godot_v4\.8(?:\.\d+)?-stable(?:_mono)?_win64\.exe$' | Select-Object -First 1 -ExpandProperty FullName
-}
-if ($Godot -and (Test-Path $Godot)) {
+if ($Godot) {
+    Write-Host "Exporting with $Godot"
     $gui = Join-Path $root 'gui'
     # Start-Process -Wait: calling the editor exe directly can return before it has finished writing the export.
     function Invoke-Godot([string[]]$GodotArgs) {

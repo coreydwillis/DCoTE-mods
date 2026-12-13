@@ -4,6 +4,7 @@
 [ext_resource type="Texture2D" path="res://assets/graphics/icons/godot/Search.svg" id="2"]
 [ext_resource type="Texture2D" path="res://assets/graphics/icons/godot/Reload.svg" id="3"]
 [ext_resource type="Texture2D" path="res://assets/graphics/icons/godot/Back.svg" id="4"]
+[ext_resource type="Script" path="res://src/UI/MainScreens/SettingsScreen/SettingsTable.gd" id="5"]
 
 [node name="Settings" type="VBoxContainer"]
 script = ExtResource("1")
@@ -91,6 +92,7 @@ column_titles_visible = true
 hide_root = true
 select_mode = 1
 theme_override_constants/v_separation = 6
+script = ExtResource("5")
 
 [node name="BodyPolicy" type="OptionButton" parent="Sections/Right"]
 unique_name_in_owner = true
