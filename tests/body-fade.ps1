@@ -27,8 +27,10 @@ function Expect-Policy([string]$Path, [int]$Seconds) {
 try {
     New-Item -ItemType Directory -Path (Join-Path $game 'Engine'), (Join-Path $game 'Scripts'), $project -Force | Out-Null
     Set-Content -LiteralPath (Join-Path $game 'Scripts/01_house.bat') 'fixture'
-    Select-Duration 60
-    Expect-Policy $policy 60
+    foreach ($duration in 60, 300, 900) {
+        Select-Duration $duration
+        Expect-Policy $policy $duration
+    }
     if ((Get-Content -LiteralPath $manifest -Raw).Trim() -ne 'Settings\DCoTEBodyFade.ini') {
         throw 'Policy missing from the settings manifest.'
     }
