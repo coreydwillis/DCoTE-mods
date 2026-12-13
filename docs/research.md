@@ -130,7 +130,7 @@ of keys with times, written as the calls a cutscene script uses.
 Combat deaths use two independent engine paths:
 
 - `CoCCharacterDeath` (`0x59B240`) records the death time and a removal deadline five seconds later. An
-  animation note (`0x59BC97` to `0x59B1D0`) sends an alpha fade to the blend controller (`0x4CB480`).
+  animation note (`0x59BC05` to `0x59B1D0`) sends an alpha fade to the blend controller (`0x4CB480`).
 - The character update (`0x596610`) compares the game tick to the same death state's removal deadline and sets
   the removal flag at actor offset `0x4C`. The registry checks the flag immediately after the update returns
   (`0x5CA12F` to `0x5CA15D`), removes the actor from the active list, and frees it for reuse. This happens even
@@ -161,6 +161,9 @@ controller both finish. Combat holds start at the recorded death time. The remov
 when the animation produced no fade note. The VM still receives the original five-second return value from
 `StartDeathFade` and defers paired scripted deactivation. The hook checks actor identity and clears pending
 fades on level reset. Studio supplies the policy in `mods/Settings/DCoTEBodyFade.ini`.
+
+To add this fix to your own mod, see the launcher's
+[fix guide](https://github.com/coreydwillis/DCotE-Launcher/blob/main/docs/fixes/gameplay-and-stability.md#bodies-after-death).
 
 ## Character textures
 
