@@ -10,6 +10,8 @@ Use **All Settings** above the tabs to find values across Game Settings, Difficu
 Choose a result to open its tab. Each tab also has a local filter. In Game Settings, the local filter
 narrows the values while keeping the categories visible. **Changed Only** shows groups with project overrides.
 Use the category selector beside the local filter to change which settings appear in the sidebar.
+Drag the edge of a column header to resize it in any Settings tab. Double-click the divider to return the
+column to its automatic width.
 
 | Category | What it contains |
 |---|---|
@@ -46,21 +48,20 @@ Select **Bodies After Death** in Game Settings to change the body fade behavior:
 
 | Choice | Bodies |
 |---|---|
-| **Fade Out** | Fade out as the game does |
+| **Use Launcher Setting** | Follow the launcher’s Game tab, which defaults to **Stay 5 Minutes** |
+| **Game Original** | Override the launcher and fade out as the game does |
 | **Stay 1 Minute**, **Stay 5 Minutes**, **Stay 15 Minutes** | Stay where they fall, then fade out |
-| **Never Fade** | Stay for good |
+| **Never Fade** | Stay until the level unloads |
 
-Studio adds a watcher to levels with supported characters. It keeps combat bodies and added spawns visible
-until the selected time. In the opening house, Police2's scripted shooting plays a death animation and sets
-a story flag. The watcher also recognizes that flag. The scenes that explicitly fade and deactivate Police1,
-Police6, and Cultist2 retain their original cleanup.
+The updated GOG game hook holds combat deaths and explicit scripted death fades before starting the ordinary
+fade. It delays automatic combat cleanup and deactivation paired with a scripted death fade until the fade
+finishes. **Never Fade** disables that timer and defers the matching cleanup until the level unloads.
+Separate story commands that directly hide or remove an actor still apply.
 
-The choice is stored in the project. **Build** regenerates missing or older watchers. Start a **New Game** to
-test the change. Mod packs carry the watcher as script changes.
-
-> [!NOTE]
-> A loaded save shows its bodies again, as the script sets every dead character visible when the level
-> starts.
+An explicit choice overrides the launcher. Resetting the group returns it to **Use Launcher Setting**.
+**Build** removes watchers from older projects, and **Install** or **Run**
+applies the policy for the game hook. Start a **New Game** to test it. Exported mod packs carry the policy as a
+settings file and require the updated GOG hook. A fade delay is tracked during the current level session.
 
 > [!NOTE]
 > The game reads its settings when it starts: quit and start it again after a change. Some values, such as the

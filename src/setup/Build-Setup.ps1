@@ -40,6 +40,7 @@ using System.Reflection;
     & $csc @argsBase "/out:$uninstaller" @sources
     if ($LASTEXITCODE -ne 0) { throw 'Studio uninstaller build failed.' }
 
+    Add-Type -AssemblyName System.IO.Compression
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     $zip = Join-Path $staging 'StudioPayload.zip'
     $archive = [IO.Compression.ZipFile]::Open($zip, [IO.Compression.ZipArchiveMode]::Create)

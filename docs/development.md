@@ -26,8 +26,9 @@ Run the build from the repository root. All build outputs go under `dist/`. Linu
 | `dist\world-explorer\DCoTEWorldExplorer.exe` | The separate World Explorer app and its bundled reader |
 | `dist\CREDITS.md`, license files | The notices that must ship with the tools, including `LICENSE-Godot.txt` |
 
-Without `-Godot`, the script looks for Godot in the usual places. `-NoGui` builds only the command-line tool. Use
-Godot's main exe, not `_console.exe`.
+Without `-Godot`, the script looks for a Godot editor in Program Files, Downloads and the `Godot 4.8` folder
+on the desktop. It prefers an editor with matching Windows export templates. For a manually extracted editor,
+point `-Godot` to the main executable inside the extracted folder. `-NoGui` builds only the command-line tool.
 
 The [Complete Launcher](https://github.com/coreydwillis/DCotE-Launcher) build bundles this `dist` folder, so its setup
 installs `dcotemod.exe` for the launcher's Mods tab.
