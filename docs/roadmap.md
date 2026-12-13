@@ -57,7 +57,7 @@ See [Known issues](known-issues.md) for reported bugs and their GitHub tickets.
 | 🛠 | Spawning a character from another level: copying its body, textures and animations between archives |
 | ⬜ | Copies of other characters (cultists), with their start and event scripts |
 | ⬜ | Moved character spawns far from where they were (paths, triggers and other scripts that name the place) |
-| ⬜ | Bodies after death, for every level: fade out as the game does, stay 1, 5 or 15 minutes, or never fade (**Logic > Settings > Bodies After Death**); see [Bodies after death](research.md#bodies-after-death) |
+| ✅ | Bodies after death in the GOG game. Follow the launcher or choose the original timing, 1, 5 or 15 minutes, or Never Fade in **Logic > Settings > Bodies After Death**. See [#15](https://github.com/coreydwillis/DCoTE-mods/issues/15) and the [research notes](research.md#bodies-after-death). |
 | 🛠 | A most-bodies-in-a-level limit, removing the oldest |
 | ❓ | Enemy types whose art is not in the level's archive |
 | 🛠 | Names for the other 127 tuning tables, and the levels' own tables |
@@ -203,13 +203,13 @@ Preview work is available in a local build. GitHub issues track remaining verifi
 | Levels and projects | Planned | Spawn characters from other levels [#38](https://github.com/coreydwillis/DCoTE-mods/issues/38) |
 | Settings | Needs in-game test | Movement speed validation [#7](https://github.com/coreydwillis/DCoTE-mods/issues/7) |
 | Settings | Preview ready | Game Settings categories during script builds [#14](https://github.com/coreydwillis/DCoTE-mods/issues/14) |
-| Settings | Preview ready | Combat body fade and scripted House deaths [#15](https://github.com/coreydwillis/DCoTE-mods/issues/15) |
+| Settings | Fix released | Combat body fade and scripted House deaths [#15](https://github.com/coreydwillis/DCoTE-mods/issues/15) |
 | Settings | Preview ready | Settings save feedback [#16](https://github.com/coreydwillis/DCoTE-mods/issues/16) |
 | Settings | Preview ready | Startup level dropdowns [#23](https://github.com/coreydwillis/DCoTE-mods/issues/23) |
 | Settings | Preview ready | All Settings search in installed builds [#39](https://github.com/coreydwillis/DCoTE-mods/issues/39) |
 | Settings | Input validation verified, launch test pending | Crashes at certain startup levels [#42](https://github.com/coreydwillis/DCoTE-mods/issues/42) |
 | Settings | Preview ready | Reset Group confirmation layout [#43](https://github.com/coreydwillis/DCoTE-mods/issues/43) |
-| Settings | Preview ready | Bodies After Death options missing [#44](https://github.com/coreydwillis/DCoTE-mods/issues/44) |
+| Settings | Fix released | Bodies After Death options missing [#44](https://github.com/coreydwillis/DCoTE-mods/issues/44) |
 | Sounds and recording | Needs in-game test | Positional sound radius and gain [#11](https://github.com/coreydwillis/DCoTE-mods/issues/11) |
 | Sounds and recording | Planned | Choose a Sound layout [#45](https://github.com/coreydwillis/DCoTE-mods/issues/45) |
 | Sounds and recording | Planned | Subtitles for directional sounds [#46](https://github.com/coreydwillis/DCoTE-mods/issues/46) |
