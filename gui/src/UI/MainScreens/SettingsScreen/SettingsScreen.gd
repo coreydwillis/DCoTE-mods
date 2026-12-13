@@ -17,6 +17,7 @@ const DISPLAY_FIELDS := ["Application/FullScreen", "Application/FullScreenWidth"
 const BOOLEAN_FIELDS := ["Player/GodMode", "Application/FullScreen", "Application/WinWindowed",
 	"Application/RumbleDisabled", "Application/AllowDebugMenu", "StartupLoading/SkipMenu"]
 const LEVEL_FIELDS := ["StartupLoading/GameStartLevel", "StartupLoading/DebugLevel", "StartupLoading/MenuDebugLevel"]
+const UNSAFE_START_LEVELS := ["LOADING_SCREEN_DUMMY", "MISC01_CITY_OF_DREAMS_01"]
 const SPEED_FIELDS := ["Player/MoveSpeedCrawl", "Player/MoveSpeedWalk", "Player/MoveSpeedRun", "Player/MoveSpeedJump"]
 const BODIES := "__bodies"
 const GROUP_HELP := {
@@ -529,7 +530,7 @@ func _set_level_control(it: TreeItem, path: String, saved: String) -> void:
 	var labels := PackedStringArray()
 	for entry: Dictionary in _level_choices:
 		var id := str(entry["Name"])
-		if ids.has(id) or (path == LEVEL_FIELDS[0] and (str(entry.get("HideInRelease", "0")) == "1" or str(entry.get("ID", "")) == "999" or id == "LOADING_SCREEN_DUMMY")):
+		if ids.has(id) or (path == LEVEL_FIELDS[0] and (str(entry.get("HideInRelease", "0")) == "1" or str(entry.get("ID", "")) == "999" or id.to_upper() in UNSAFE_START_LEVELS)):
 			continue
 		var title := str(entry.get("Display", id)).replace(",", " ").replace(":", " ").strip_edges()
 		ids.append(id)
@@ -542,7 +543,7 @@ func _set_level_control(it: TreeItem, path: String, saved: String) -> void:
 	it.set_text(1, ",".join(labels))
 	it.set_range(1, ids.find(saved))
 	if path == LEVEL_FIELDS[0]:
-		it.set_tooltip_text(1, "Used when you choose New Game. Later levels may rely on earlier story state. Reset this value for the original start.")
+		it.set_tooltip_text(1, "Used when you choose New Game. City of Dreams is unavailable as a direct start because it can crash. Reset this value for the original start.")
 
 
 static func _value(it: TreeItem) -> String:
@@ -625,11 +626,11 @@ func _inspect() -> void:
 func _reset_selected() -> void:
 	if %ResetValue.disabled:
 		return
-	var it := tree.get_selected()
-	if it == null or it.get_metadata(0) == null:
-		return
 	if current == BODIES:
 		set_bodies_keep(INHERIT_BODY_POLICY)
+		return
+	var it := tree.get_selected()
+	if it == null or it.get_metadata(0) == null:
 		return
 	edits.get(_source(current), {}).erase(it.get_metadata(0))
 	_save_edits()

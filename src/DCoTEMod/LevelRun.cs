@@ -12,6 +12,7 @@ namespace DCoTEMods
     internal static class LevelRun
     {
         internal const string StartLevel = "StartupLoading/GameStartLevel";
+        private const string CityOfDreams = "MISC01_CITY_OF_DREAMS_01";
 
         internal static bool CanStart(XElement level) =>
             level != null && ((string)level.Element("HideInRelease"))?.Trim() != "1" &&
@@ -20,6 +21,8 @@ namespace DCoTEMods
 
         internal static void ValidateStart(string levelsXml, string id)
         {
+            if (string.Equals(id, CityOfDreams, StringComparison.OrdinalIgnoreCase))
+                throw new ToolException($"Game Start Level '{id}' can crash when started directly. Choose another level or reset this setting.");
             var level = XElement.Parse(levelsXml).Elements("Level").FirstOrDefault(e =>
                 string.Equals(((string)e.Element("Name"))?.Trim(), id, StringComparison.Ordinal));
             if (string.IsNullOrWhiteSpace(id) || !CanStart(level))
