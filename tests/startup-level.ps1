@@ -20,6 +20,10 @@ try {
     Set-Content -LiteralPath (Join-Path $gameCopy 'Scripts/01_house.bat') -Value 'fixture'
     Run-Tool @('xml','set','settings','StartupLoading/GameStartLevel','01_HOUSE')
     Run-Tool @('xml','apply')
+    # the game reads line by line into 1024 bytes without a check, and stops at an empty line
+    $lines = [IO.File]::ReadAllText($overlay) -split "`n"
+    if ($lines | Where-Object { $_.Length -gt 1000 }) { throw 'A line of the settings is too long for the game.' }
+    if ($lines[0..($lines.Count - 2)] -eq '') { throw 'The settings have an empty line.' }
     $valid = (Get-FileHash -LiteralPath $overlay).Hash
     Run-Tool @('xml','set','settings','StartupLoading/GameStartLevel','MISC01_CITY_OF_DREAMS_01')
     $message = & $Tool xml apply --game $gameCopy --work $work 2>&1
