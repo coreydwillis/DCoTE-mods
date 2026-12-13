@@ -7,8 +7,8 @@ const DETAILS := {
 	"name": ["Mod Name", "What the mod is called; also the name of its mod pack"],
 	"author": ["Author", "Who made it"],
 	"version": ["Version", "The mod's version, e.g. 1.0"],
-	"description": ["Description", "What the mod does. The launcher's Mods tab shows it"],
-	"attribution": ["Attribution", "Credits: whose work the mod uses or builds on (tools, sounds, ideas), and their licenses. The launcher's Mods tab shows it"],
+	"description": ["Description", "What the mod does. The launcher's Mods page shows it"],
+	"attribution": ["Attribution", "Credits: whose work the mod uses or builds on (tools, sounds, ideas), and their licenses. The launcher's Mods page shows it"],
 }
 ## Keys edited in a box of several lines.
 const MULTILINE := ["description", "attribution"]
@@ -83,7 +83,7 @@ func _add_details() -> void:
 	content.move_child(sep, 1)
 
 
-## The mod's logo: shown in the project list, on Home, and on the launcher's Mods tab once exported.
+## The mod's logo: shown in the project list, on Home, and on the launcher's Mods page once exported.
 func _add_logo_row(grid: GridContainer) -> void:
 	var l := Label.new()
 	l.text = "Logo"
@@ -184,7 +184,7 @@ func _add_ai_row(grid: GridContainer) -> void:
 	box.add_child(ai_box)
 	ai_note = LineEdit.new()
 	ai_note.placeholder_text = "What AI was used for (optional), e.g. the new poster textures"
-	ai_note.tooltip_text = "Shown with your answer on the launcher's Mods tab"
+	ai_note.tooltip_text = "Shown with your answer on the launcher's Mods page"
 	ai_note.text_submitted.connect(func(_t: String) -> void: _apply_ai_note())
 	ai_note.focus_exited.connect(_apply_ai_note)
 	box.add_child(ai_note)
@@ -195,7 +195,7 @@ func _add_ai_row(grid: GridContainer) -> void:
 ## The honor-system reminder shown under the AI usage box here and in Export Mod Pack.
 static func honor_label() -> Label:
 	var h := Label.new()
-	h.text = "This is on the honor system: nobody checks it, so please be honest. Players see your answer on the launcher's Mods tab."
+	h.text = "This is on the honor system: nobody checks it, so please be honest. Players see your answer on the launcher's Mods page."
 	h.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	h.custom_minimum_size.x = 300
 	h.add_theme_color_override("font_color", Color(1, 1, 1, 0.6))

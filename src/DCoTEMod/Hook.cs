@@ -1,4 +1,4 @@
-// DCoTE-mods - the game hook: the Complete Launcher's CoCHD.asi, loaded by the ASI loader (Engine\dinput8.dll), is
+// DCoTE-mods - the game hook: the DCoTE Launcher's CoCHD.asi, loaded by the ASI loader (Engine\dinput8.dll), is
 // what makes the game read <game>\mods. The tools carry a copy (hook\ next to dcotemod.exe, put there by build.ps1);
 // dcotemod hook says how the game's compares, and installs or updates it. dcotemod run updates an older one first,
 // so a fix to the hook reaches the game with the next Run.

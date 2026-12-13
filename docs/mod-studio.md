@@ -110,7 +110,7 @@ Levels opens lit as in the game. View options and Editor Settings still work.
 
 ## The game hook
 
-The game reads your changes from its `mods` folder only through a hook: the Complete Launcher's
+The game reads your changes from its `mods` folder only through a hook: the DCoTE Launcher's
 `Engine\scripts\CoCHD.asi`, loaded by the ASI loader (`Engine\dinput8.dll`). The Studio carries its own copy of
 the hook, so a fix to the hook comes with the Studio.
 

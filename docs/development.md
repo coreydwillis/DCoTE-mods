@@ -30,8 +30,8 @@ Without `-Godot`, the script looks for a Godot editor in Program Files, Download
 on the desktop. It prefers an editor with matching Windows export templates. For a manually extracted editor,
 point `-Godot` to the main executable inside the extracted folder. `-NoGui` builds only the command-line tool.
 
-The [Complete Launcher](https://github.com/coreydwillis/DCotE-Launcher) build bundles this `dist` folder, so its setup
-installs `dcotemod.exe` for the launcher's Mods tab.
+The [DCoTE Launcher](https://github.com/coreydwillis/DCotE-Launcher) build bundles this `dist` folder, so its setup
+installs `dcotemod.exe` for the launcher's Mods page.
 
 ## Releases
 
@@ -60,7 +60,7 @@ Explorer build opens its viewers, rejects editing commands and leaves the game c
 |---|---|
 | `src/DCoTEMod/` | The `dcotemod` command-line tool (C#, .NET 9) |
 | `src/setup/` | Per-user Windows setup and installer packaging |
-| `src/shared/` | Mod pack code shared with the Complete Launcher (`ModPacks.cs`, kept to C# 7.3) |
+| `src/shared/` | Mod pack code shared with the DCoTE Launcher (`ModPacks.cs`, kept to C# 7.3) |
 | `src/sucklead/` | Project files that build sucklead's tool chain on .NET 9 |
 | `gui/` | DCoTE Mod Studio (Godot 4.8, GDScript) |
 | `packs/` | The built-in mod packs, written as edits so they hold no game content |

@@ -4,12 +4,12 @@
 > `dcotemod` command-line tool.
 
 New here? Start with [Getting started](getting-started.md). To play mods rather than make them, install the
-[DCoTE Complete Launcher](https://github.com/coreydwillis/DCotE-Launcher) and use its **Mods** tab.
+[Dark Corners of the Earth Launcher](https://github.com/coreydwillis/DCotE-Launcher) and use its **Mods** page.
 
 ## Get started
 
 - [Getting started](getting-started.md): install the tools, make a project and see your first change in the game.
-- [How mods reach the game](getting-started.md#how-mods-reach-the-game): the `mods` folder, the Complete Launcher, and why
+- [How mods reach the game](getting-started.md#how-mods-reach-the-game): the `mods` folder, the DCoTE Launcher, and why
   some changes need a new game.
 
 ## DCoTE Mod Studio
@@ -61,5 +61,5 @@ New here? Start with [Getting started](getting-started.md). To play mods rather 
 
 ## Related
 
-- [DCoTE Complete Launcher](https://github.com/coreydwillis/DCotE-Launcher): the patch and launcher that load mods
+- [Dark Corners of the Earth Launcher](https://github.com/coreydwillis/DCotE-Launcher): the patch and launcher that load mods
   from the `mods` folder and apply mod packs.

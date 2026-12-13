@@ -48,7 +48,7 @@ EOF
 
 step "bundle them into a stand-in game (folders named in other cases)"
 mkdir -p fixture/lists game/SCRIPTS game/ENGINE/SCRIPTS "game/pc sound"
-# an empty stand-in for the HD Patch hook, so install uses the mods folder
+# an empty stand-in for the DCoTE Launcher hook, so install uses the mods folder
 : > game/ENGINE/SCRIPTS/cochd.ASI
 printf 'scripts\\01_house\\porttest\\hello.bin\r\ngamescripts\\01_house\\porttest\\later.bin\r\n' > fixture/lists/01_house.lst
 "$tool" batch fixture/bin fixture/lists/01_house.lst game/SCRIPTS

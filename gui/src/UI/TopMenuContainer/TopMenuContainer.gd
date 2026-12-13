@@ -335,7 +335,7 @@ func _setup_file_menu() -> void:
 	m.add_item("Close Project", ProjectMenu.CLOSE_PROJECT)
 	m.add_separator()
 	m.add_item("Import Mod Pack...", ProjectMenu.IMPORT_PACK)
-	m.set_item_tooltip(m.get_item_index(ProjectMenu.IMPORT_PACK), "Adds a mod pack (a .zip) to the game's mod packs, as the launcher's Mods tab does")
+	m.set_item_tooltip(m.get_item_index(ProjectMenu.IMPORT_PACK), "Adds a mod pack (a .zip) to the game's mod packs, as the launcher's Mods page does")
 	m.add_item("Export Mod Pack...", ProjectMenu.EXPORT_PACK)
 	m.set_item_tooltip(m.get_item_index(ProjectMenu.EXPORT_PACK), "Save everything this project changed as one mod pack to share")
 	m.add_separator()
