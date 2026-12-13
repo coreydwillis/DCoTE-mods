@@ -35,11 +35,11 @@ installs `dcotemod.exe` for the launcher's Mods tab.
 
 ## Releases
 
-Releases are built on Windows with `build.ps1` and are Windows only for now. Name them so that is clear:
+Releases are built on Windows with `build.ps1` and are Windows only for now. Put the version first in the GitHub release title so it appears in the repository sidebar.
 
 | Part | Pattern |
 |---|---|
-| Title | `DCoTE Mod Studio <version> for Windows` |
+| Title | `v<version> · DCoTE Mod Studio` |
 | Installer | `DCoTEModStudio_Setup.exe` and its `.sha256` file |
 | Optional portable ZIP | `DCoTEModStudio-<version>-windows-x64-portable.zip`, with the Studio and CLI files from `dist` |
 | World Explorer | `DCoTEWorldExplorer-<version>-windows-x64-portable.zip`, written to `dist` |
