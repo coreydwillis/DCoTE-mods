@@ -127,12 +127,14 @@ of keys with times, written as the calls a cutscene script uses.
 
 ## Bodies after death
 
-The engine does not remove the dead. When a character dies with no scripted death response, `CoCCharacterDeath`
-(`0x59B240`) marks it dead and keeps the time. A note in its death animation then starts a fade
-(`CoCCharacterAnimNoteHandler`, AI note 4, `0x59BC97` to `0x59B1D0`): the model's alpha goes to 0 over what is left of
-5 seconds from the death (a constant at `0x69EBE4`), or over 1 second after a scripted death. The fade is done by
-`CoCCharactersBlendController` (`0x4CB480`), which only changes alpha. The body stays in the level, active and
-invisible; nothing deactivates it.
+Combat deaths use two independent engine paths:
+
+- `CoCCharacterDeath` (`0x59B240`) records the death time and a removal deadline five seconds later. An
+  animation note (`0x59BC97` to `0x59B1D0`) sends an alpha fade to the blend controller (`0x4CB480`).
+- The character update (`0x596610`) compares the game tick to the same death state's removal deadline and sets
+  the removal flag at actor offset `0x4C`. The registry checks the flag immediately after the update returns
+  (`0x5CA12F` to `0x5CA15D`), removes the actor from the active list, and frees it for reuse. This happens even
+  when the blend controller never receives a fade.
 
 - `StartDeathFade(c)` starts the same fade from a script and returns 5. 9 scripts call it on story deaths, then
   `DeactivateCharacter` after `Wait`.
@@ -150,12 +152,15 @@ In the House scripts, Police1, Police6 and Cultist2 explicitly request `StartDea
 Police2's scripted shooting plays a death animation and sets `Police2_Dead`; it has no matching explicit
 fade request in that sequence. The animation and VM fade paths therefore both matter, even within the same level.
 
-The GOG hook now intercepts the animation note's fade request and the script VM's `StartDeathFade` call.
-It delays the fade until the selected time, then uses the original controller. The VM receives the original
-five-second return value so a script's wait can finish on schedule. If the VM then deactivates the same actor,
-the hook defers that cleanup until the delayed fade finishes. It checks the actor's identity before touching it
-and clears pending fades on the engine's level reset paths. Studio supplies the policy in
-`mods/Settings/DCoTEBodyFade.ini`.
+In the 0.4.7 in-game test, Police1 and Police6 faded on schedule after one minute. The log showed
+the hook queued the death-animation fades for Police2, Police3 and Police4 as well, but ordinary combat
+bodies still disappeared early. Tracing the registry update identified the separate removal deadline above.
+
+The 0.4.8 GOG hook defers automatic combat removal until the selected hold and the fade on the original
+controller both finish. Combat holds start at the recorded death time. The removal path also queues a hold
+when the animation produced no fade note. The VM still receives the original five-second return value from
+`StartDeathFade` and defers paired scripted deactivation. The hook checks actor identity and clears pending
+fades on level reset. Studio supplies the policy in `mods/Settings/DCoTEBodyFade.ini`.
 
 ## Character textures
 
