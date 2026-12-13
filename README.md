@@ -25,10 +25,20 @@ the game only to explain the tools.
 Mods made with DCoTE Mod Studio are played with the [DCoTE Complete Launcher](https://github.com/coreydwillis/DCotE-Launcher),
 whose launcher lists mod packs on its **Mods** tab and applies them when you select **Play**.
 
+## Feature spotlight — Bodies After Death
+
+Give the aftermath of a fight time to stay on screen. In **Logic > Settings > Game Settings > Bodies After Death**,
+keep bodies visible for **1, 5, or 15 minutes**, keep them until the level unloads with **Never Fade**, or restore
+the original timing. The GOG hook handles both ordinary combat deaths and scripted death fades. Pick a policy for
+your project and share it in a mod pack, or follow your launcher’s setting.
+
+[Bodies After Death guide](docs/studio/logic.md#bodies-after-death) · [How the fix works](docs/research.md#bodies-after-death)
+
 ## Features
 
-It comes as two programs. **The Studio** (`DCoTEModStudio.exe`) is a Windows app laid out like the Godot editor.
-**`dcotemod`** is the command-line tool that does the work; the Studio runs it for every action, and you can use it on its own.
+**Mod Studio** (`DCoTEModStudio.exe`) is the Windows editor for creating mods.
+**World Explorer** is a separate portable app for browsing levels, characters, and other game assets.
+**`dcotemod`** is the command-line tool used by the Studio, and you can run it on its own.
 
 | Area | What you can do |
 |---|---|
@@ -41,7 +51,7 @@ It comes as two programs. **The Studio** (`DCoTEModStudio.exe`) is a Windows app
 | **Shaders** | Read the game's shaders and change their built-in colours and numbers |
 | **Difficulty** | Tune player damage, enemy health, aim and senses, or apply a preset; reshape fall damage, recoil and aiming curves |
 | **Settings** | Change any of about 5,000 values in the settings built into the game's exe |
-| **Logs** | Read the game's log live, and get crash reports that name the scripts involved |
+| **Logs** | Read the game's log live, inspect crash reports, and see which mod files the game opened |
 | **Projects** | Keep each mod's changes separate; switching projects swaps them in the game |
 | **Mod packs** | Bundle your changes into a pack that holds no game content, for the launcher's Mods tab |
 

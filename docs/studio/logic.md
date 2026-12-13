@@ -33,6 +33,7 @@ carries them to other players.
 
 Verified on/off fields such as **God Mode** save as `0` or `1`. In **Startup**, level menus show the level's display
 name and save its internal ID. Studio rejects unknown IDs, hidden debug maps, and the loading placeholder for **Game Start Level**.
+City of Dreams can crash when started directly, so Studio leaves it out of the **Game Start Level** picker.
 Later levels may rely on earlier story state. Confirm a changed starting level with **New Game**, and use **Reset Value** to return to the default.
 **Home > Reset Settings** clears the project's game-setting overrides and generated
 body watchers. Studio refreshes applied settings and removes stale bundles for the levels whose watchers were removed.
