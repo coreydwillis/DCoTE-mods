@@ -80,8 +80,8 @@ everything here: **no game content**, and **respect licenses**.
 
 ## About AI
 
-The tools in this repository were written with the help of an AI coding assistant, Claude, under the maintainer's
-direction and review. The tools are for people making their own mods: the scripts, sounds, recordings, textures and
+The tools in this repository were written with the help of AI coding assistants, under the maintainer's direction and
+review. The tools are for people making their own mods: the scripts, sounds, recordings, textures and
 text you put into a mod are meant to be your own work. If you used AI to make any of your mod's content, please say so
 in its description.
 
