@@ -285,13 +285,12 @@ namespace DCoTE.Studio.Setup
                     Process.Start(new ProcessStartInfo(app) { WorkingDirectory = Path.GetDirectoryName(app), UseShellExecute = true });
                     Close();
                 }
-                catch (Exception ex) { Program.Report(ex, false); }
+                catch (Exception ex) { Program.Report(ex, false, this); }
                 return;
             }
 
             if (removing && !uninstall &&
-                MessageBox.Show(this, "Remove Studio and its command-line tool? Your projects and settings stay.",
-                                Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+                !SetupDialog.Ask(this, "Remove Studio and its command-line tool? Your projects and settings stay.", "Uninstall"))
                 return;
 
             string action = removing ? "Uninstall" : apply.Text;
@@ -320,7 +319,7 @@ namespace DCoTE.Studio.Setup
             catch (Exception ex)
             {
                 log.AppendText(ex.Message + Environment.NewLine);
-                Program.Report(ex, false);
+                Program.Report(ex, false, this);
                 folder.ReadOnly = wasReadOnly;
                 browse.Enabled = couldBrowse;
                 desktop.Enabled = startMenu.Enabled = true;
