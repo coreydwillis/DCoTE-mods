@@ -202,6 +202,9 @@ func set_bodies_keep(keep: int) -> void:
 		return
 	Global.set_project_value("bodies_keep", keep)
 	get_tree().call_group("home_screen", "refresh")
+	if changed_only.button_pressed:
+		_fill_list()
+		return
 	_refresh_list_counts()
 	if current == BODIES:
 		_fill()
@@ -416,7 +419,7 @@ func _fill_list() -> void:
 			first_match = i
 		xml_list.set_item_metadata(i, x)
 		if x == BODIES:
-			xml_list.set_item_tooltip(i, "What happens to the bodies of characters that die, in every level (a script the Studio adds; no XML of the game holds it)")
+			xml_list.set_item_tooltip(i, "Choose when the game starts fading bodies after death.")
 		else:
 			xml_list.set_item_tooltip(i, "%s.xml · %d values" % [_source(x), rows.size()])
 		if n > 0:
