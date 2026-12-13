@@ -7,6 +7,7 @@ extends HSplitContainer
 
 const GAME_COLOR := Color(1, 1, 1, 0.35)
 const MINE_COLOR := Color("ffd07b")
+const SettingsTable := preload("res://src/UI/MainScreens/SettingsScreen/SettingsTable.gd")
 
 var _rows := []        # "table list --all --json"
 var _current := {}     # "table get --json" of the selected table
@@ -46,7 +47,7 @@ func _ready() -> void:
 	_named.tooltip_text = "Only the tables whose use is known. The others are listed by number"
 	_named.toggled.connect(func(_on: bool) -> void: _fill())
 	bar.add_child(_named)
-	_tree = Tree.new()
+	_tree = SettingsTable.new()
 	_tree.columns = 3
 	_tree.column_titles_visible = true
 	_tree.hide_root = true

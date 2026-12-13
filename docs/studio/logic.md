@@ -10,6 +10,8 @@ Use **All Settings** above the tabs to find values across Game Settings, Difficu
 Choose a result to open its tab. Each tab also has a local filter. In Game Settings, the local filter
 narrows the values while keeping the categories visible. **Changed Only** shows groups with project overrides.
 Use the category selector beside the local filter to change which settings appear in the sidebar.
+Drag the edge of a column header to resize it in any Settings tab. Double-click the divider to return the
+column to its automatic width.
 
 | Category | What it contains |
 |---|---|
