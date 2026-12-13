@@ -144,13 +144,13 @@ namespace DCoTE.Studio.Setup
             }
         }
 
-        public static void Report(Exception ex, bool silent)
+        public static void Report(Exception ex, bool silent, IWin32Window owner = null)
         {
             try { File.WriteAllText(LogFile, ex + Environment.NewLine); }
             catch (IOException) { }
             catch (UnauthorizedAccessException) { }
             if (!silent)
-                MessageBox.Show(ex.Message, Installer.Product + " Setup", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                SetupDialog.ShowError(owner, ex.Message);
         }
     }
 }
