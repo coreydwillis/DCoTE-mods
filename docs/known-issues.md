@@ -10,29 +10,26 @@ project owns an edit.
 
 | Area | Reported behavior | Issue |
 |---|---|---|
-| Character spawns | One added character works, but a second spawn using a different character crashes the level. | [#9](https://github.com/coreydwillis/DCoTE-mods/issues/9) |
-| Character scripts | **Scripts > Its Own** crashes on level load while **Idle** works. The crash can persist after deleting the spawn. | [#8](https://github.com/coreydwillis/DCoTE-mods/issues/8) |
 | Level and script resets | **Put Back Everything in This Level** and **Reset Scripts to the Game's** can leave a crash in place. Creating a new project worked in the reported case. | [#6](https://github.com/coreydwillis/DCoTE-mods/issues/6) |
-| Movement settings | Some longer movement speed values crash the game. The accepted range, numeric format, and field width still need checking. | [#7](https://github.com/coreydwillis/DCoTE-mods/issues/7) |
-| Startup settings | Some selected starting levels reportedly crash when starting a new game. | [#42](https://github.com/coreydwillis/DCoTE-mods/issues/42) |
+| Project ownership | A stale ownership record could block a reset. The fix has passed disposable-fixture tests and awaits a check in the Home workflow. | [#49](https://github.com/coreydwillis/DCoTE-mods/issues/49) |
+| Startup settings | City of Dreams was confirmed by a player to crash as a direct New Game start. The 0.6.13 preview blocks that start; other starts are still being checked. | [#42](https://github.com/coreydwillis/DCoTE-mods/issues/42) |
 
 ## Levels
 
 | Area | Reported behavior | Issue |
 |---|---|---|
-| Added objects | New props can be invisible when placed and unselectable after deselection, even though they still render in game. | [#10](https://github.com/coreydwillis/DCoTE-mods/issues/10) |
 | Spawn editing | Creation fields such as **Behaves like** are unavailable after placement. | [#19](https://github.com/coreydwillis/DCoTE-mods/issues/19) |
-| Spawn behavior | Toggling **Hunts the player** can move the spawn. | [#12](https://github.com/coreydwillis/DCoTE-mods/issues/12) |
+| Map shortcut | The M shortcut could select a level. The 0.6.12 release includes the fix, and the installed build still needs a hands-on check. | [#53](https://github.com/coreydwillis/DCoTE-mods/issues/53) |
 | Positional sounds | Looping works, but radius can appear inverted and the `1.0` volume cap may be too low. The game's supported gain range is unverified. | [#11](https://github.com/coreydwillis/DCoTE-mods/issues/11) |
 
 ## Settings and recording
 
 | Area | Reported behavior | Issue |
 |---|---|---|
-| Bodies After Death | First-level police bodies fade immediately with a timed fade or **Never fade** selected. | [#15](https://github.com/coreydwillis/DCoTE-mods/issues/15) |
-| All Settings search | The installed build reportedly shows no useful results when typing into the global search. | [#39](https://github.com/coreydwillis/DCoTE-mods/issues/39) |
-| Bodies After Death control | The settings pane reportedly opens without the body policy choices. | [#44](https://github.com/coreydwillis/DCoTE-mods/issues/44) |
-| Reset Group prompt | The Settings confirmation can be too wide. | [#43](https://github.com/coreydwillis/DCoTE-mods/issues/43) |
-| Settings saves | A save can be slow, with little feedback until another action reports that Studio is busy. | [#16](https://github.com/coreydwillis/DCoTE-mods/issues/16) |
+| Settings sidebar | Category visibility and Changed Only still need a hands-on check in the Windows build. | [#14](https://github.com/coreydwillis/DCoTE-mods/issues/14) |
+| Bodies After Death reset | Reset Value could leave the override enabled. The 0.6.13 preview returns it to Use Launcher Setting. | [#55](https://github.com/coreydwillis/DCoTE-mods/issues/55) |
+
+The body fade timing and missing options were resolved in the [0.6.12 release](https://github.com/coreydwillis/DCoTE-mods/releases/tag/v0.6.12).
+See [#15](https://github.com/coreydwillis/DCoTE-mods/issues/15) for verification and [#44](https://github.com/coreydwillis/DCoTE-mods/issues/44) for the options fix.
 
 To add a reproduction or report a new problem, see [Contributing](../CONTRIBUTING.md#report-a-bug-or-request-a-feature).
