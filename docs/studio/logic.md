@@ -50,17 +50,14 @@ Select **Bodies After Death** in Game Settings to change the body fade behavior:
 | **Stay 1 Minute**, **Stay 5 Minutes**, **Stay 15 Minutes** | Stay where they fall, then fade out |
 | **Never Fade** | Stay for good |
 
-Studio adds a watcher to levels with supported characters. It keeps combat bodies and added spawns visible
-until the selected time. In the opening house, Police2's scripted shooting plays a death animation and sets
-a story flag. The watcher also recognizes that flag. The scenes that explicitly fade and deactivate Police1,
-Police6, and Cultist2 retain their original cleanup.
+The updated GOG game hook holds combat deaths and explicit script-requested death fades before starting the
+ordinary fade. When a script asks to deactivate a character whose fade is held, the hook delays that actor's
+cleanup until after the fade. Other character removals run on the game's normal timing. With **Never Fade**,
+held bodies remain until the level unloads.
 
-The choice is stored in the project. **Build** regenerates missing or older watchers. Start a **New Game** to
-test the change. Mod packs carry the watcher as script changes.
-
-> [!NOTE]
-> A loaded save shows its bodies again, as the script sets every dead character visible when the level
-> starts.
+The choice is stored in the project. **Build** removes watchers from older projects, and **Install** or **Run**
+applies the policy for the game hook. Start a **New Game** to test it. Exported mod packs carry the policy as a
+settings file and require the updated GOG hook. A fade delay is tracked during the current level session.
 
 > [!NOTE]
 > The game reads its settings when it starts: quit and start it again after a change. Some values, such as the

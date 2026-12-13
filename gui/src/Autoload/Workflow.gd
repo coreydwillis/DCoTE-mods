@@ -159,13 +159,29 @@ func build(then_call := Callable()) -> void:
 	if not Global.is_extracted():
 		Global.log_error(WAIT_SCRIPTS)
 		return
-	if not Global.save_all_scripts.call():
+	if not await save_scripts_for_build():
 		return
-	# Bodies After Death (Settings): a level whose scripts were reset since, or a new spawn's name, gets it again
-	var errs := LevelMade.apply_bodies(Global.work_dir(), int(Global.project_value("bodies_keep", -1)))
-	if not errs.is_empty():
-		Global.log_error("Bodies after death: " + "; ".join(errs))
 	Global.run(PackedStringArray(["build"]) + Global.work_args(), _after_build.bind(then_call))
+
+
+## Remove the old watchers from the source before compiling or exporting it.
+func save_scripts_for_build() -> bool:
+	if not Global.save_all_scripts.call():
+		return false
+	if not _has_legacy_body_watchers():
+		return true
+	var errors := LevelMade.apply_bodies(Global.work_dir(), -1)
+	if not errors.is_empty():
+		Global.log_error("Could not remove old body watchers: " + "; ".join(errors))
+		return false
+	await get_tree().process_frame
+	return Global.save_all_scripts.call()
+
+
+func _has_legacy_body_watchers() -> bool:
+	var work := Global.work_dir()
+	return LevelMade.game_levels(work).any(func(level: String) -> bool:
+		return not LevelMade.bodies_of(LevelMade.groups(work, level)).is_empty())
 
 
 func _after_build(code: int, _out: String, then_call: Callable) -> void:
@@ -379,7 +395,7 @@ func run_project(start_level := "") -> void:
 		return
 	if not Global.save_all_scripts.call():
 		return
-	if not Global.is_extracted() or Global.modified.is_empty():
+	if not Global.is_extracted() or (Global.modified.is_empty() and not _has_legacy_body_watchers()):
 		launch_game(start_level)
 		return
 	var launch := launch_game.bind(start_level)
