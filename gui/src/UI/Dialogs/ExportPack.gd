@@ -137,7 +137,7 @@ func _export() -> void:
 	c.set_value(SECTION, "new_game", new_game.button_pressed)
 	c.set_value(SECTION, "enable", enable_box.button_pressed)
 	c.save(Global.SETTINGS_PATH)
-	if not Global.save_all_scripts.call():
+	if not await Workflow.save_scripts_for_build():
 		return
 	var id := make_id(name_edit.text)
 	var args := PackedStringArray(["pack", "export", "--name", name_edit.text.strip_edges(), "--id", id,

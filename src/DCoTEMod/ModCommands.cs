@@ -580,6 +580,15 @@ namespace DCoTEMods
             }
 
             // settings tweaks
+            string bodyFade = Path.Combine(p.FilesDir, BodyFadePath);
+            string bodyPolicy = opts.Flag("no-settings") ? null : ReadBodyPolicy(w.Root);
+            if (bodyPolicy != null)
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(bodyFade));
+                File.WriteAllText(bodyFade, bodyPolicy);
+            }
+            else if (File.Exists(bodyFade))
+                File.Delete(bodyFade);
             if (!opts.Flag("no-settings"))
             {
                 p.Settings.AddRange(ProjectSettings(w, game, !opts.Flag("no-scripts")));
@@ -650,7 +659,8 @@ namespace DCoTEMods
             foreach (var e in p.Settings)
                 p.Changes.Add($"Setting {e.Xml}: {e.Path} = {e.Value}");
             foreach (string f in p.OverrideFiles())
-                p.Changes.Add(f.StartsWith(@"Pc Sound\", StringComparison.OrdinalIgnoreCase)
+                p.Changes.Add(f.Equals(BodyFadePath, StringComparison.OrdinalIgnoreCase)
+                    ? "Bodies After Death policy" : f.StartsWith(@"Pc Sound\", StringComparison.OrdinalIgnoreCase)
                     ? "Sound replaced: " + f.Substring(9)
                     : ModPack.IsShaderFile(f) ? "Shader replaced: " + f.Split('\\').Last() : "Picture replaced: " + f);
             if (p.NewGame)
@@ -814,6 +824,27 @@ namespace DCoTEMods
 
         /// <summary>The list of settings XMLs <see cref="ApplySettings"/> wrote in the mods folder.</summary>
         public const string SettingsListFile = ".dcotemod-settings.txt";
+        private static readonly string BodyFadePath = Path.Combine("Settings", "DCoTEBodyFade.ini");
+
+        private static string ReadBodyPolicy(string work)
+        {
+            string path = Path.Combine(work, "project.dcotemod");
+            if (!File.Exists(path)) return null;
+            bool project = false;
+            foreach (string line in File.ReadLines(path))
+            {
+                string text = line.Trim();
+                if (text.StartsWith("[", StringComparison.Ordinal))
+                    project = text.Equals("[project]", StringComparison.Ordinal);
+                if (!project || !text.StartsWith("bodies_keep=", StringComparison.Ordinal))
+                    continue;
+                if (int.TryParse(text.Substring("bodies_keep=".Length), NumberStyles.Integer, CultureInfo.InvariantCulture, out int keep) &&
+                    (keep == 0 || keep == 60 || keep == 300 || keep == 900))
+                    return "[Bodies]\r\nKeepSeconds=" + keep.ToString(CultureInfo.InvariantCulture) + "\r\n";
+                return null;
+            }
+            return null;
+        }
 
         /// <summary>Writes the project's settings.json into mods\Settings\&lt;name&gt;.xml, which the game hook reads in
         /// place of the XMLs built into the exe, so Install and Run use them without a mod pack. The XMLs it wrote last
@@ -850,13 +881,18 @@ namespace DCoTEMods
                 int capacity = SettingsXml.Encoding.GetByteCount(SettingsXml.ReadFromExe(exe, kv.Key));
                 prepared[rel] = SettingsXml.Fit(kv.Key, kv.Value, capacity);
             }
+            string policy = ReadBodyPolicy(work);
+            if (policy != null)
+                prepared[BodyFadePath] = policy;
             if (File.Exists(list))
             {
                 foreach (string rel in File.ReadAllLines(list).Select(l => l.Trim().Replace('\\', '/')))
                 {
                     string file = Path.GetFileName(rel);
-                    if (rel.Equals("Settings/" + file, StringComparison.OrdinalIgnoreCase) &&
-                        file.EndsWith(".xml", StringComparison.OrdinalIgnoreCase) && SettingsXml.Find(file) != null &&
+                    bool ownedSetting = rel.Equals("Settings/DCoTEBodyFade.ini", StringComparison.OrdinalIgnoreCase) ||
+                        (rel.Equals("Settings/" + file, StringComparison.OrdinalIgnoreCase) &&
+                         file.EndsWith(".xml", StringComparison.OrdinalIgnoreCase) && SettingsXml.Find(file) != null);
+                    if (ownedSetting &&
                         !prepared.ContainsKey(rel.Replace('/', Path.DirectorySeparatorChar)))
                         File.Delete(Path.Combine(mods, rel));
                 }
@@ -875,6 +911,8 @@ namespace DCoTEMods
             }
             var written = prepared.Keys.ToList();
             File.WriteAllLines(list, written);
+            if (policy != null)
+                log("Bodies After Death: native policy written (requires the updated GOG game hook).");
             log($"Settings: {edits.Count} changed value(s) written to {string.Join(", ", written.Select(r => "mods\\" + r))}.");
             if (!Game.HasModsHook(game))
                 log("  No game hook reads the mods folder here: install the Complete Launcher (or DCoTEHook) for the game to use them.");

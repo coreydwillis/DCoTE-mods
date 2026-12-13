@@ -141,9 +141,21 @@ invisible; nothing deactivates it.
 - The controller holds 16 fades at once; more are dropped.
 - `BloodSettings` (`Fixed_Alive_For`, `Random_Alive_For`) time blood decals, not bodies.
 
-The Studio's **Bodies After Death** setting uses this: a script per level watches its characters and holds each new
-body visible past the fade, then fades it out after the chosen time, or never. Patching the note (`push 1` to
-`push 0` at `0x59BC97`) would stop the fade in the exe itself, but mod packs carry no exe changes.
+Studio's former script watcher tried to reverse a fade after it started. A rebuilt House bundle contained that
+watcher and its startup call, but testing still showed early fades for both combat and scripted deaths.
+Missing watcher messages in the game log do not establish whether it ran. The same run also omitted messages
+from the game's own script `Print` calls.
+
+In the House scripts, Police1, Police6 and Cultist2 explicitly request `StartDeathFade` and later deactivate.
+Police2's scripted shooting plays a death animation and sets `Police2_Dead`; it has no matching explicit
+fade request in that sequence. The animation and VM fade paths therefore both matter, even within the same level.
+
+The GOG hook now intercepts the animation note's fade request and the script VM's `StartDeathFade` call.
+It delays the fade until the selected time, then uses the original controller. The VM receives the original
+five-second return value so a script's wait can finish on schedule. If the VM then deactivates the same actor,
+the hook defers that cleanup until the delayed fade finishes. It checks the actor's identity before touching it
+and clears pending fades on the engine's level reset paths. Studio supplies the policy in
+`mods/Settings/DCoTEBodyFade.ini`.
 
 ## Character textures
 

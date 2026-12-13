@@ -32,11 +32,10 @@ const GROUP_HELP := {
 	BODIES: "Choose how long bodies remain after death."
 }
 
-## Bodies After Death: not an XML of the game (none holds it) but the first entry of the list. The game fades a
-## character out a few seconds after it dies; the choice is kept in the project file (bodies_keep) and written into
-## every level as a script that keeps the bodies (LevelMade.apply_bodies). keep: -1 the game's way, 0 never, else s.
+## Bodies After Death is stored in the project and applied by the game hook.
+## -1 uses the original fade, 0 keeps bodies, and positive values count seconds before fading.
 const BODY_KEEPS := [[-1, "Fade Out"], [60, "Stay 1 Minute"], [300, "Stay 5 Minutes"], [900, "Stay 15 Minutes"], [0, "Never Fade"]]
-const BODIES_ABOUT := "Keep combat bodies and supported story deaths visible for a time or for good. Studio adds a script to each playable level. Scenes that explicitly fade or remove a body still control its cleanup. Build the project and start a New Game to test the change."
+const BODIES_ABOUT := "Keep bodies visible before the game starts fading them. The updated GOG game hook handles combat deaths and scripted death fades. Apply the project and start a New Game to test the setting."
 
 ## What each XML holds, for the list's tooltips.
 const ABOUT := {
@@ -91,7 +90,6 @@ var _data_game := ""
 var _loading_game := ""
 var _load_error := ""
 var _reader := DcoteRunner.new()
-var _writing_bodies := false
 var _test_bodies_started := false
 
 signal values_loaded
@@ -198,40 +196,11 @@ static func _bodies_index(keep: int) -> int:
 	return 0
 
 
-## Sets Bodies After Death for the project and writes it into every level.
+## Keeps the policy with the project; Install and Run write it for the game hook.
 func set_bodies_keep(keep: int) -> void:
 	if Global.is_busy() or not Global.has_project or Global.explore:
 		return
-	_writing_bodies = true
-	Global.set_settings_saving(true)
-	var started := Time.get_ticks_msec()
-	var work := Global.work_dir()
-	var levels := LevelMade.game_levels(work)
-	var previous := bodies_keep()
-	var errs := []
-	for i in levels.size():
-		var level: String = levels[i]
-		status_label.text = "Saving Bodies After Death · %d/%d · %s" % [i + 1, levels.size(), level]
-		Global.progress_changed.emit(i + 1, levels.size(), "Saving Bodies After Death")
-		await get_tree().process_frame
-		for error: String in LevelMade.set_bodies(work, level, keep):
-			errs.append("%s: %s" % [level, error])
-		if not errs.is_empty():
-			status_label.text = "Restoring the previous Bodies After Death setting…"
-			for j in range(i, -1, -1):
-				await get_tree().process_frame
-				for error: String in LevelMade.set_bodies(work, levels[j], previous):
-					errs.append("%s (restore): %s" % [levels[j], error])
-			break
-	if errs.is_empty():
-		Global.set_project_value("bodies_keep", keep)
-		Global.log_message("Saved Bodies After Death for %d levels in %d ms. Build to apply the change." % [levels.size(), Time.get_ticks_msec() - started], Global.LogKind.SCRIPT)
-	else:
-		Global.log_error("Bodies after death: " + "; ".join(errs))
-		Global.alert("Some levels could not be updated. See Output for the affected levels.", "Bodies After Death")
-	_writing_bodies = false
-	Global.set_settings_saving(false)
-	Global.refresh_script_status()
+	Global.set_project_value("bodies_keep", keep)
 	get_tree().call_group("home_screen", "refresh")
 	_refresh_list_counts()
 	if current == BODIES:
@@ -244,7 +213,7 @@ func _load() -> void:
 	if Global.cmd_arg("bodies") != "" and not _test_bodies_started:   # --bodies=<seconds, 0 never, -1 the game's way>
 		_test_bodies_started = true
 		current = BODIES
-		await set_bodies_keep(int(Global.cmd_arg("bodies")))
+		set_bodies_keep(int(Global.cmd_arg("bodies")))
 		_fill_list()
 		var work := Global.work_dir()
 		for lv: String in LevelMade.game_levels(work):
@@ -349,7 +318,7 @@ static func _matches(row: Array, query: String) -> bool:
 
 
 func _update_editing() -> void:
-	var locked := Global.is_busy() or _writing_bodies or not Global.has_project or Global.explore
+	var locked := Global.is_busy() or not Global.has_project or Global.explore
 	tree.mouse_filter = Control.MOUSE_FILTER_IGNORE if locked else Control.MOUSE_FILTER_STOP
 	tree.focus_mode = Control.FOCUS_NONE if locked else Control.FOCUS_ALL
 	%ResetValue.disabled = locked or _is_reference(current)
@@ -587,7 +556,7 @@ func _mark(it: TreeItem, changed: bool) -> void:
 
 
 func _on_item_edited() -> void:
-	if _filling or Global.is_busy() or _writing_bodies or not Global.has_project or Global.explore or _is_reference(current):
+	if _filling or Global.is_busy() or not Global.has_project or Global.explore or _is_reference(current):
 		return
 	var it := tree.get_edited()
 	if it == null or it.get_metadata(0) == null:
@@ -635,7 +604,7 @@ func _inspect() -> void:
 		var keep := bodies_keep()
 		Global.inspect_info({"title": "Bodies After Death", "sections": [{"name": "Setting", "rows": [
 			["Bodies", String(BODY_KEEPS[_bodies_index(keep)][1])], ["Game", String(BODY_KEEPS[0][1])], ["Applies to", "Every playable level"]],
-			"buttons": [["Reset to the Game's Way", _reset_selected, "Take the scripts that keep the bodies out of every level"]] if keep >= 0 else []},
+			"buttons": [["Reset to the Game's Way", _reset_selected, "Restore original body fade timings"]] if keep >= 0 else []},
 			{"name": "About", "text": BODIES_ABOUT}]}, self)
 		return
 	var path: String = it.get_metadata(0)
@@ -709,7 +678,15 @@ func _reset_project_settings(work: String) -> void:
 	for level: String in LevelMade.game_levels(work):
 		if not LevelMade.bodies_of(LevelMade.groups(work, level)).is_empty():
 			affected.append(level)
-	await set_bodies_keep(-1)
+	var errors := LevelMade.apply_bodies(work, -1)
+	if not errors.is_empty():
+		Global.alert("Some older body watchers could not be removed.\n" + "\n".join(errors), "Reset Settings")
+		return
+	if not affected.is_empty():
+		await get_tree().process_frame
+		if not Global.save_all_scripts.call():
+			return
+	set_bodies_keep(-1)
 	if bodies_keep() >= 0:
 		return
 	_read_level_choices()
@@ -728,14 +705,12 @@ func _refresh_list_counts() -> void:
 
 func _update_status() -> void:
 	var n := change_count()
-	if _writing_bodies:
-		return
 	if _loading_game != "" and values.is_empty():
 		status_label.text = "Reading Game Settings from the original game…"
 	elif not _load_error.is_empty():
 		status_label.text = _load_error
 	elif current == BODIES:
-		status_label.text = "Bodies After Death applies to every level. %s in all; Build, Run or Install puts it in the game, Export Mod Pack in a pack." % _changes(n)
+		status_label.text = "%s in all. Install or Run applies the body fade policy with the updated game hook." % _changes(n)
 	elif current.is_empty():
 		status_label.text = "No matching settings." if not values.is_empty() else "No settings loaded."
 	elif not filter_edit.text.strip_edges().is_empty() and tree.get_root() != null and tree.get_root().get_child_count() == 0:
