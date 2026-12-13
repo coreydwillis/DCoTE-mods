@@ -4,6 +4,7 @@
 [ext_resource type="Texture2D" path="res://assets/graphics/icons/godot/Search.svg" id="2"]
 [ext_resource type="Texture2D" path="res://assets/graphics/icons/godot/Reload.svg" id="3"]
 [ext_resource type="Texture2D" path="res://assets/graphics/icons/godot/Back.svg" id="4"]
+[ext_resource type="Script" path="res://src/UI/MainScreens/SettingsScreen/SettingsTable.gd" id="5"]
 
 [node name="Difficulty" type="VBoxContainer"]
 script = ExtResource("1")
@@ -82,6 +83,7 @@ columns = 4
 column_titles_visible = true
 hide_root = true
 select_mode = 1
+script = ExtResource("5")
 
 [node name="Status" type="Label" parent="."]
 unique_name_in_owner = true
