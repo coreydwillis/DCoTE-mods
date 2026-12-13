@@ -21,7 +21,7 @@ namespace DCoTEMods
             return 0;
         }
 
-        /// <summary>Starts the game as the Complete Launcher does: from its Engine folder, through the shell, and
+        /// <summary>Starts the game as the DCoTE Launcher does: from its Engine folder, through the shell, and
         /// lets it take the foreground, which it needs at startup. Started through "cmd /c start", it closed after a
         /// few seconds.</summary>
         public static int Run(Options opts)
@@ -47,12 +47,12 @@ namespace DCoTEMods
             // an older game hook first: the hook is what reads the mods folder, and its fixes come with dcotemod
             if (Hook.Update(game, false) is string updated) Console.WriteLine(updated);
             if (level != null && !File.Exists(Path.Combine(engine, "scripts", "CoCHD.asi")))
-                throw new ToolException("Run from This Level requires the Complete Launcher game hook.");
+                throw new ToolException("Run from This Level requires the DCoTE Launcher game hook.");
             if (opts.Get("work") is string work)
                 ModCommands.ApplySettings(Path.GetFullPath(work), game, Console.WriteLine);
             if (level != null)
                 return LevelRun.WithOverride(game, exe, level, () => StartGame(exe, engine, false, true));
-            // without the Complete Launcher, sucklead's DCoTEHook (as Vortex sets it up) is what makes the game read the mods folder
+            // without the DCoTE Launcher, sucklead's DCoTEHook (as Vortex sets it up) is what makes the game read the mods folder
             string hook = Path.Combine(DCoTEMods.Game.ModsDir(game), "Engine", "DCoTEHook.exe");
             if (!File.Exists(Path.Combine(engine, "scripts", "CoCHD.asi")) && File.Exists(hook))
             {
@@ -519,7 +519,7 @@ namespace DCoTEMods
             return 0;
         }
 
-        /// <summary>With a hook that reads the mods folder (the Complete Launcher, or DCoTEHook): copies the changed bundles to
+        /// <summary>With a hook that reads the mods folder (the DCoTE Launcher, or DCoTEHook): copies the changed bundles to
         /// mods\Scripts, where Vortex and other tools look too, and leaves the game's own files alone. Without one: the
         /// old way, backing up Scripts once and copying the bundles over it.</summary>
         public static int Install(Options opts)
@@ -596,7 +596,7 @@ namespace DCoTEMods
                     Console.WriteLine("  installed (modded) " + name);
                 }
             }
-            Console.WriteLine("No hook reads the mods folder (install the Complete Launcher or DCoTEHook), so the bundles were copied over Scripts.");
+            Console.WriteLine("No hook reads the mods folder (install the DCoTE Launcher or DCoTEHook), so the bundles were copied over Scripts.");
             Console.WriteLine(modded == 0
                 ? "Installed: all bundles match the originals."
                 : $"Installed {modded} modded bundle(s). Undo with: dcotemod restore");

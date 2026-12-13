@@ -12,7 +12,7 @@ You need:
 
 - Windows 10 or 11 (64-bit). See [Platforms](roadmap.md#platforms) for macOS and Linux.
 - Call of Cthulhu: Dark Corners of the Earth for PC (GOG, Steam or retail).
-- The [DCoTE Complete Launcher](https://github.com/coreydwillis/DCotE-Launcher), installed into the game. Most
+- The [Dark Corners of the Earth Launcher](https://github.com/coreydwillis/DCotE-Launcher), installed into the game. Most
   changes reach the game through the `mods` folder, which the patch makes the game read. See
   [How mods reach the game](#how-mods-reach-the-game).
 - DCoTE Mod Studio, installed with `DCoTEModStudio_Setup.exe` from the latest
@@ -62,7 +62,7 @@ saved with.
 
 **6. Share it**
 
-Select **Project > Export Mod Pack**. The pack appears on the Complete Launcher's **Mods** tab. See
+Select **Project > Export Mod Pack**. The pack appears on the DCoTE Launcher's **Mods** page. See
 [Mod packs](mod-packs.md).
 
 To put the game back as it shipped, select **Restore Originals** on **Home**. Your project keeps its changes, and
@@ -126,7 +126,7 @@ kept as the game compiled them.
 ## How mods reach the game
 
 The game's own files are never changed, with one exception (sounds, below). Changes go into `<game>\mods`, a folder
-the Complete Launcher's `CoCHD.asi` makes the game read instead of its own files: when `<game>\mods\Scripts\01_house.bat`
+the DCoTE Launcher's `CoCHD.asi` makes the game read instead of its own files: when `<game>\mods\Scripts\01_house.bat`
 exists, the game loads it in place of `<game>\Scripts\01_house.bat`. sucklead's DCoTEHook works the same way, and
 the Vortex mod manager installs into the same folder.
 
@@ -143,7 +143,7 @@ the Vortex mod manager installs into the same folder.
 > A save holds the state of the scripts that were running and where the props were. Loading a save shows the old
 > scripts and props. Start a new game, or reach the level from the previous one.
 
-Without the Complete Launcher or DCoTEHook, `dcotemod install` falls back to copying the bundles into `Scripts\`, after
+Without the DCoTE Launcher or DCoTEHook, `dcotemod install` falls back to copying the bundles into `Scripts\`, after
 backing up the originals to `Scripts\_dcotemod_original`. The other kinds of change need the patch.
 
 ## Check the tool chain
@@ -162,4 +162,4 @@ matter only for scripts you change.
 - [Mod Studio overview](mod-studio.md)
 - [Command reference](commands.md)
 - [Mod packs](mod-packs.md)
-- [DCoTE Complete Launcher](https://github.com/coreydwillis/DCotE-Launcher)
+- [Dark Corners of the Earth Launcher](https://github.com/coreydwillis/DCotE-Launcher)

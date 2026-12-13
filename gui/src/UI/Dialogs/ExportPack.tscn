@@ -25,7 +25,7 @@ text = "Name"
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-tooltip_text = "Shown on the launcher's Mods tab"
+tooltip_text = "Shown on the launcher's Mods page"
 
 [node name="IdLabel" type="Label" parent="VBox/Grid"]
 layout_mode = 2
@@ -97,7 +97,7 @@ text = "Needs a new game"
 [node name="EnableAfter" type="CheckBox" parent="VBox"]
 unique_name_in_owner = true
 layout_mode = 2
-tooltip_text = "Tick it on the launcher's Mods tab right away"
+tooltip_text = "Tick it on the launcher's Mods page right away"
 text = "Turn it on in the launcher's Mods list"
 
 [node name="Summary" type="Label" parent="VBox"]
