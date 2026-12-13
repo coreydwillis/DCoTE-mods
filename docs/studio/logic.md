@@ -40,7 +40,7 @@ body watchers. Studio refreshes applied settings and removes stale bundles for t
 Build and run again to apply the original body behavior and reinstall any remaining edits to those bundles.
 Other script edits and Studio preferences are preserved.
 
-The four basic player movement speeds accept 0.1–999.9 with up to one decimal place for new edits. This limits the
+The four basic player movement speeds accept 0.1 to 999.9 with up to one decimal place for new edits. This limits the
 entry format while the game's safe movement range is being investigated.
 
 ### Bodies After Death

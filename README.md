@@ -25,7 +25,7 @@ the game only to explain the tools.
 Mods made with DCoTE Mod Studio are played with the [DCoTE Complete Launcher](https://github.com/coreydwillis/DCotE-Launcher),
 whose launcher lists mod packs on its **Mods** tab and applies them when you select **Play**.
 
-## Feature spotlight — Bodies After Death
+## Feature Spotlight: Bodies After Death
 
 Give the aftermath of a fight time to stay on screen. In **Logic > Settings > Game Settings > Bodies After Death**,
 keep bodies visible for **1, 5, or 15 minutes**, keep them until the level unloads with **Never Fade**, or restore
@@ -57,8 +57,8 @@ your project and share it in a mod pack, or follow your launcher’s setting.
 
 ## Get started
 
-**Before you begin**, install the game and the [Complete Launcher](https://github.com/coreydwillis/DCotE-Launcher). The
-patch's setup also installs `dcotemod.exe` for the launcher.
+**Before you begin**, install the game and the [launcher](https://github.com/coreydwillis/DCotE-Launcher). Its
+setup also installs `dcotemod.exe` for the launcher.
 
 1. Download and run `DCoTEModStudio_Setup.exe` from the latest [Windows release](https://github.com/coreydwillis/DCoTE-mods/releases).
    If that release only offers a ZIP, extract it and run `DCoTEModStudio.exe`. To build from source, see [Development](docs/development.md#build-from-source).
