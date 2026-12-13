@@ -207,7 +207,9 @@ Preview work is available in a local build. GitHub issues track remaining verifi
 | Settings | Preview ready | Settings save feedback [#16](https://github.com/coreydwillis/DCoTE-mods/issues/16) |
 | Settings | Preview ready | Startup level dropdowns [#23](https://github.com/coreydwillis/DCoTE-mods/issues/23) |
 | Settings | Preview ready | All Settings search in installed builds [#39](https://github.com/coreydwillis/DCoTE-mods/issues/39) |
-| Settings | Input validation verified, launch test pending | Crashes at certain startup levels [#42](https://github.com/coreydwillis/DCoTE-mods/issues/42) |
+| Settings | Preview ready, in-game test pending | Block the reported City of Dreams direct-start crash [#42](https://github.com/coreydwillis/DCoTE-mods/issues/42) |
+| Studio and World Explorer | Planned | Refine navigation and layouts with Godot 4.8 [#54](https://github.com/coreydwillis/DCoTE-mods/issues/54) |
+| Settings | Preview ready | Reset Value for Bodies After Death [#55](https://github.com/coreydwillis/DCoTE-mods/issues/55) |
 | Settings | Preview ready | Reset Group confirmation layout [#43](https://github.com/coreydwillis/DCoTE-mods/issues/43) |
 | Settings | Fix released | Bodies After Death options missing [#44](https://github.com/coreydwillis/DCoTE-mods/issues/44) |
 | Sounds and recording | Needs in-game test | Positional sound radius and gain [#11](https://github.com/coreydwillis/DCoTE-mods/issues/11) |
