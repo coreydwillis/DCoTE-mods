@@ -50,12 +50,13 @@ Select **Bodies After Death** in Game Settings to change the body fade behavior:
 | **Stay 1 Minute**, **Stay 5 Minutes**, **Stay 15 Minutes** | Stay where they fall, then fade out |
 | **Never Fade** | Stay for good |
 
-The Studio adds a script to each level with characters (`<level>\dcote\keepbodies.hfs`), started from the
-level's own script, that sets a body visible again while the game fades it. It covers the level's characters and
-your spawns. Story deaths with their own scripted cleanup, including Police1 and Police6 in the opening house, keep that
-behavior. The choice is kept in the
-project file, and **Build** adds the script again to a level whose scripts were reset. **Build** or **Run** to try
-it; a mod pack carries it as script changes.
+Studio adds a watcher to levels with supported characters. It keeps combat bodies and added spawns visible
+until the selected time. In the opening house, Police2's scripted shooting plays a death animation and sets
+a story flag. The watcher also recognizes that flag. The scenes that explicitly fade and deactivate Police1,
+Police6, and Cultist2 retain their original cleanup.
+
+The choice is stored in the project. **Build** regenerates missing or older watchers. Start a **New Game** to
+test the change. Mod packs carry the watcher as script changes.
 
 > [!NOTE]
 > A loaded save shows its bodies again, as the script sets every dead character visible when the level

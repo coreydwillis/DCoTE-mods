@@ -203,7 +203,7 @@ Preview work is available in a local build. GitHub issues track remaining verifi
 | Levels and projects | Planned | Spawn characters from other levels [#38](https://github.com/coreydwillis/DCoTE-mods/issues/38) |
 | Settings | Needs in-game test | Movement speed validation [#7](https://github.com/coreydwillis/DCoTE-mods/issues/7) |
 | Settings | Preview ready | Game Settings categories during script builds [#14](https://github.com/coreydwillis/DCoTE-mods/issues/14) |
-| Settings | Needs in-game test | Body fade behavior [#15](https://github.com/coreydwillis/DCoTE-mods/issues/15) |
+| Settings | Preview ready | Combat body fade and scripted House deaths [#15](https://github.com/coreydwillis/DCoTE-mods/issues/15) |
 | Settings | Preview ready | Settings save feedback [#16](https://github.com/coreydwillis/DCoTE-mods/issues/16) |
 | Settings | Preview ready | Startup level dropdowns [#23](https://github.com/coreydwillis/DCoTE-mods/issues/23) |
 | Settings | Preview ready | All Settings search in installed builds [#39](https://github.com/coreydwillis/DCoTE-mods/issues/39) |
