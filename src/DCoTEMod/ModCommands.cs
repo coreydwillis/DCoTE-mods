@@ -839,7 +839,7 @@ namespace DCoTEMods
                 if (!project || !text.StartsWith("bodies_keep=", StringComparison.Ordinal))
                     continue;
                 if (int.TryParse(text.Substring("bodies_keep=".Length), NumberStyles.Integer, CultureInfo.InvariantCulture, out int keep) &&
-                    (keep == 0 || keep == 60 || keep == 300 || keep == 900))
+                    (keep == -1 || keep == 0 || keep == 60 || keep == 300 || keep == 900))
                     return "[Bodies]\r\nKeepSeconds=" + keep.ToString(CultureInfo.InvariantCulture) + "\r\n";
                 return null;
             }

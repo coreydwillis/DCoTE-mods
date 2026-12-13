@@ -57,10 +57,11 @@ func _test() -> void:
 			_fail("Unchanged sidebar labels must inherit the theme color. Got %s for %s." % [color, sidebar.get_item_text(i)])
 			return
 
-	policy.select(0)
-	policy.item_selected.emit(0)
+	var inherit := policy.item_count - 1
+	policy.select(inherit)
+	policy.item_selected.emit(inherit)
 	if sidebar.item_count != full_count or sidebar.get_item_custom_fg_color(body_index) != default_color:
-		_fail("Restoring Fade Out should remove the highlight and leave the full list.")
+		_fail("Using the launcher setting should remove the highlight and leave the full list.")
 		return
 	policy.select(1)
 	policy.item_selected.emit(1)
@@ -69,8 +70,8 @@ func _test() -> void:
 	if sidebar.item_count != 1 or not sidebar.get_item_text(0).begins_with("Bodies After Death"):
 		_fail("Changed Only should show the body policy while it is changed.")
 		return
-	policy.select(0)
-	policy.item_selected.emit(0)
+	policy.select(inherit)
+	policy.item_selected.emit(inherit)
 	if sidebar.item_count != 0:
 		_fail("Resetting the only edited policy should clear the filtered list.")
 		return
