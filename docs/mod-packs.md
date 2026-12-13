@@ -3,8 +3,8 @@
 > A mod pack is a folder that describes changes to the game. It never holds the game's own files, so it is safe to
 > share.
 
-Players turn packs on and off on the **Mods** tab of the
-[Complete Launcher](https://github.com/coreydwillis/DCotE-Launcher). When they select **Play**, the launcher
+Players turn packs on and off on the **Mods** page of the
+[DCoTE Launcher](https://github.com/coreydwillis/DCotE-Launcher). When they select **Play**, the launcher
 applies the packs to their own copy of the game.
 
 ## Share a mod
@@ -36,7 +36,8 @@ Select **File > Open Mod Packs Folder** and zip the pack's folder.
 
 **3. Share the zip**
 
-Players select **Import...** on the launcher's **Mods** tab (or run `dcotemod mods import <zip>`), then tick the pack.
+Players select **Import...** on the launcher's **Mods** page (or run `dcotemod mods import <zip>`), then tick the pack.
+The launcher's **KISS** view hides **Mods**. Turn it off at the top right to see the page.
 
 For hosting on GitHub or a mod site, with templates for the pages, see [Share your mod](sharing.md).
 
@@ -56,7 +57,7 @@ For hosting on GitHub or a mod site, with templates for the pages, see [Share yo
 | Tuning tables | Scale, add and your own points | 3 |
 | Shader constants | Four numbers per constant | 3 |
 
-The player's `dcotemod.exe` applies changes of format 2 and 3 to their own copy of the game. The Complete Launcher setup
+The player's `dcotemod.exe` applies changes of format 2 and 3 to their own copy of the game. The DCoTE Launcher setup
 installs it with the launcher.
 
 ## Where packs live
@@ -77,7 +78,7 @@ installs it with the launcher.
     .modpacks.txt          the files applying wrote, so only those are removed again
 ```
 
-The `mods` folder is shared with other tools. The Complete Launcher's `CoCHD.asi` and sucklead's DCoTEHook both make the game
+The `mods` folder is shared with other tools. The DCoTE Launcher's `CoCHD.asi` and sucklead's DCoTEHook both make the game
 read `<game>\mods\X` in place of `<game>\X`, and the Vortex mod manager installs this game's mods there. Packs in the
 older `<game>\ModPacks` folder are moved into `mods\ModPacks` the first time they are read.
 
@@ -107,15 +108,15 @@ older `<game>\ModPacks` folder are moved into `mods\ModPacks` the first time the
 |---|---|
 | `format` | 1, 2 or 3, from [What a pack can hold](#what-a-pack-can-hold). Older tools refuse a higher number |
 | `id` | The folder name: lower-case letters, digits and hyphens |
-| `name`, `version`, `author`, `description` | Shown on the Mods tab. `description` can be a string or an array of lines |
-| `attribution` | Credits: whose work the mod uses, and their licenses. Shown on the Mods tab |
+| `name`, `version`, `author`, `description` | Shown on the Mods page. `description` can be a string or an array of lines |
+| `attribution` | Credits: whose work the mod uses, and their licenses. Shown on the Mods page |
 | `changes` | What the pack changes, one line each. Written on export |
 | `made_with`, `updated` | The tool that made the pack, and the date (yyyy-MM-dd) |
 | `new_game` | `true` if the changes show only in a new game. The launcher says so |
-| `tags` | Free words, such as `cheat`, `balance` or `sounds`. Shown on the Mods tab |
-| `ai_art` | `"yes"` if the author says AI was used to make the mod's art, `"no"` if not. Left out when the author did not say. Shown on the Mods tab |
+| `tags` | Free words, such as `cheat`, `balance` or `sounds`. Shown on the Mods page |
+| `ai_art` | `"yes"` if the author says AI was used to make the mod's art, `"no"` if not. Left out when the author did not say. Shown on the Mods page |
 | `ai_note` | What AI was used for, in the author's words. Only with `"ai_art": "yes"` |
-| `logo` | The pack's logo: a picture in the pack folder, such as `"logo.png"`. Shown in the Mod Studio and on the Mods tab. See [Logo](#logo) |
+| `logo` | The pack's logo: a picture in the pack folder, such as `"logo.png"`. Shown in the Mod Studio and on the Mods page. See [Logo](#logo) |
 
 The other fields hold the changes, described below.
 
@@ -221,7 +222,7 @@ path.
   the same name.
 - A single value can also be written as `{ "xml": "settings", "path": "Player/GodMode", "value": "1" }`.
 - When the packs are applied, each changed XML is read from the player's exe, changed, and written to
-  `mods\Settings\<name>.xml`. The Complete Launcher loads it into the game's memory before the game starts.
+  `mods\Settings\<name>.xml`. The DCoTE Launcher loads it into the game's memory before the game starts.
 - A changed XML can't be longer than the original. Comments are removed if needed; a pack that still doesn't fit is
   left out with an error.
 
@@ -244,7 +245,7 @@ pack wins, with a warning.
 { "format": 1, "enabled": ["god-mode", "all-weapons"], "order": ["all-weapons", "god-mode", "more-ammo"], "tool": "C:\\...\\dcotemod.exe" }
 ```
 
-The launcher's Mods tab and `dcotemod mods` both edit it. When two packs change the same thing, the later one wins.
+The launcher's Mods page and `dcotemod mods` both edit it. When two packs change the same thing, the later one wins.
 
 When you select **Play** (or run `dcotemod mods apply`):
 
@@ -265,7 +266,7 @@ Steam `CoCMainWin32.exe`.
 
 ## Built-in packs
 
-These ship with the Complete Launcher and live in [packs/](../packs). They contain only the edits shown.
+These ship with the DCoTE Launcher and live in [packs/](../packs). They contain only the edits shown.
 
 | Pack | What it changes |
 |---|---|
@@ -310,6 +311,6 @@ See the [Command reference](commands.md#mod-packs) for every option.
 
 ## Related
 
-- [DCoTE Complete Launcher](https://github.com/coreydwillis/DCotE-Launcher)
+- [Dark Corners of the Earth Launcher](https://github.com/coreydwillis/DCotE-Launcher)
 - [Getting started](getting-started.md#how-mods-reach-the-game)
 - [Command reference](commands.md#mod-packs)

@@ -22,14 +22,15 @@ This mod works with an existing save.
 ## Requirements
 
 - *Call of Cthulhu: Dark Corners of the Earth* for PC (GOG, Steam or retail), on Windows.
-- The [DCoTE Complete Launcher](https://github.com/coreydwillis/DCotE-Launcher) {{MINIMUM_PATCH_VERSION}} or newer. Its
+- The [Dark Corners of the Earth Launcher](https://github.com/coreydwillis/DCotE-Launcher) {{MINIMUM_PATCH_VERSION}} or newer. Its
   launcher applies mod packs when you play.
 
 ## Install
 
-1. Install the Complete Launcher if you have not already.
+1. Install the DCoTE Launcher if you have not already.
 2. Download `{{MOD_ID}}-<version>.zip` from the [latest release]({{REPO_URL}}/releases/latest). Keep it zipped.
-3. Open the HD Launcher, go to the **Mods** tab and select **Import...**, then choose the zip.
+3. Open the DCoTE Launcher, go to the **Mods** page and select **Import...**, then choose the zip.
+   If you don't see **Mods**, turn off **KISS** at the top right.
 4. Tick **{{MOD_NAME}}** in the list and select **Play**.
 
 To update, import the new zip the same way. It replaces the old version and starts unticked, so tick it again. To
@@ -48,7 +49,7 @@ Generative AI was used for {{WHAT_IT_WAS_USED_FOR}}.
 
 ## Report a problem
 
-Open an [issue]({{REPO_URL}}/issues) and include the mod's version, the Complete Launcher version, and what happened. For a
+Open an [issue]({{REPO_URL}}/issues) and include the mod's version, the DCoTE Launcher version, and what happened. For a
 crash, add the report from the DCoTE Mod Studio **Logs** screen or the game's log.
 
 ## For modders

@@ -15,8 +15,8 @@ body:
   - type: input
     id: patch-version
     attributes:
-      label: Complete Launcher version
-      description: Shown at the top of the HD Launcher.
+      label: DCoTE Launcher version
+      description: Shown at the top of the DCoTE Launcher.
       placeholder: "1.3.4"
     validations:
       required: true
@@ -41,7 +41,7 @@ body:
     id: other-mods
     attributes:
       label: Other mods turned on
-      description: The packs ticked on the launcher's Mods tab, in their order.
+      description: The packs ticked on the launcher's Mods page, in their order.
   - type: textarea
     id: log
     attributes:

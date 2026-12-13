@@ -6,10 +6,11 @@
 
 ## Install
 
-1. Install the [DCoTE Complete Launcher](https://github.com/coreydwillis/DCotE-Launcher) {{MINIMUM_PATCH_VERSION}} or
+1. Install the [Dark Corners of the Earth Launcher](https://github.com/coreydwillis/DCotE-Launcher) {{MINIMUM_PATCH_VERSION}} or
    newer.
 2. Download `{{MOD_ID}}-{{VERSION}}.zip` below. Keep it zipped.
-3. In the HD Launcher, open the **Mods** tab, select **Import...** and choose the zip.
+3. In the DCoTE Launcher, open the **Mods** page, select **Import...** and choose the zip. If you don't see **Mods**,
+   turn off **KISS** at the top right.
 4. Tick **{{MOD_NAME}}** and select **Play**.
 
 Updating from an earlier version? Import this zip the same way and tick the mod again. {{Keep this sentence if it

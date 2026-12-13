@@ -300,7 +300,7 @@ response's script path, fix the header size, and load it. Then map the fixed blo
 
 ## How the game loads modded files
 
-The Complete Launcher redirects files the game opens as `..\X` to `<game>\mods\X` by hooking the exe's `CreateFileA` and
+The DCoTE Launcher redirects files the game opens as `..\X` to `<game>\mods\X` by hooking the exe's `CreateFileA` and
 `GetFileAttributesA`. Pictures loaded through `D3DXCreateTextureFromFile(Ex)A` are opened by `d3dx9_28.dll` itself,
 so the patch hooks those calls too. Any other file type that does not change in the game may be loaded by another DLL
 the same way: check its imports first.

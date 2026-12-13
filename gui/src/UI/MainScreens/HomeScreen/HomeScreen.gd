@@ -18,7 +18,7 @@ const STEPS := [
 	["Tune how it plays", "Logic > Settings holds game options, difficulty presets, and tuning tables.", "Open Settings", "Settings"],
 	["Change what happens", "Logic > Scripts: the level scripts say what happens, when and to whom. Build (Alt+B) checks and compiles your changes.", "Open Scripts", "Scripts"],
 	["Try it in the game", "Run (top right, F5) builds, installs and starts the game. Start a New Game to see script and level changes. If it crashes, Logic > Logs shows what was running.", "Run the Game", "run"],
-	["Share it", "Export Mod Pack saves everything you changed as one pack. The Complete Launcher's Mods tab installs it on another PC; none of the game's own files are in it.", "Export Mod Pack", "export"],
+	["Share it", "Export Mod Pack saves everything you changed as one pack. The DCoTE Launcher's Mods page installs it on another PC; none of the game's own files are in it.", "Export Mod Pack", "export"],
 ]
 ## Explore mode's tour: where to look.
 const EXPLORE_STEPS := [
@@ -376,7 +376,7 @@ func _hook_chip() -> Control:
 		return _chip(true, "Game hook: not checked", "This Studio was built without the game hook (hook\\CoCHD.asi next to dcotemod.exe), so it can't update the game's")
 	if not FileAccess.file_exists(theirs):
 		return _chip(false, "No game hook: Install It",
-			"The game reads the mods folder through the Complete Launcher's hook (Engine\\scripts\\CoCHD.asi), and the game has none. Click to put in the Studio's, with the ASI loader that loads it", install)
+			"The game reads the mods folder through the DCoTE Launcher's hook (Engine\\scripts\\CoCHD.asi), and the game has none. Click to put in the Studio's, with the ASI loader that loads it", install)
 	if FileAccess.get_md5(mine) == FileAccess.get_md5(theirs):
 		return _chip(true, "Game hook up to date", "The game reads the mods folder through Engine\\scripts\\CoCHD.asi, the same one this Studio carries")
 	return _chip(false, "Game hook differs: Update It",
@@ -501,7 +501,7 @@ func _refresh() -> void:
 		pack.pressed.connect(func() -> void: get_tree().call_group("export_pack", "popup_export"))
 		var inst: Button
 		inst = _button("Install into Game", true)
-		inst.tooltip_text = "Build, then put your changed scripts in the game's mods folder, where the Complete Launcher and DCoTEHook make the game read them. The game's own files are not changed.\nStart a New Game to see script changes"
+		inst.tooltip_text = "Build, then put your changed scripts in the game's mods folder, where the DCoTE Launcher and DCoTEHook make the game read them. The game's own files are not changed.\nStart a New Game to see script changes"
 		inst.pressed.connect(Workflow.install)
 		var gear := _button("Project Settings")
 		gear.tooltip_text = "The mod's name, description and credits, the game folder and where dcotemod.exe is"
