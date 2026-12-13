@@ -58,8 +58,10 @@ func _test() -> void:
 			return
 
 	var inherit := policy.item_count - 1
-	policy.select(inherit)
-	policy.item_selected.emit(inherit)
+	screen.get_node("%ResetValue").pressed.emit()
+	if policy.selected != inherit:
+		_fail("Reset Value should restore Use Launcher Setting for Bodies After Death.")
+		return
 	if sidebar.item_count != full_count or sidebar.get_item_custom_fg_color(body_index) != default_color:
 		_fail("Using the launcher setting should remove the highlight and leave the full list.")
 		return
@@ -79,7 +81,17 @@ func _test() -> void:
 	if sidebar.item_count != full_count or sidebar.get_item_custom_fg_color(body_index) != default_color:
 		_fail("Clearing Changed Only should restore all categories and the default text color.")
 		return
-	print("PASS Game Settings sidebar stays readable after changing or resetting Bodies After Death")
+	screen._level_choices.assign([{"Name": "01_HOUSE"}, {"Name": "MISC01_CITY_OF_DREAMS_01"}])
+	var start := (screen.tree as Tree).create_item()
+	screen._set_level_control(start, "StartupLoading/GameStartLevel", "01_HOUSE")
+	if start.get_metadata(1) != PackedStringArray(["01_HOUSE"]):
+		_fail("Game Start Level should omit the known crashing start.")
+		return
+	screen._set_level_control(start, "StartupLoading/DebugLevel", "01_HOUSE")
+	if not start.get_metadata(1).has("MISC01_CITY_OF_DREAMS_01"):
+		_fail("The Game Start Level restriction should leave Debug Level choices alone.")
+		return
+	print("PASS Settings sidebar, Reset Value, and direct start level choices")
 	quit()
 
 
