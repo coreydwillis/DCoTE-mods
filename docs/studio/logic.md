@@ -48,7 +48,8 @@ Select **Bodies After Death** in Game Settings to change the body fade behavior:
 
 | Choice | Bodies |
 |---|---|
-| **Fade Out** | Fade out as the game does |
+| **Use Launcher Setting** | Follow the launcher’s Game tab, which defaults to **Stay 5 Minutes** |
+| **Game Original** | Override the launcher and fade out as the game does |
 | **Stay 1 Minute**, **Stay 5 Minutes**, **Stay 15 Minutes** | Stay where they fall, then fade out |
 | **Never Fade** | Stay until the level unloads |
 
@@ -57,7 +58,8 @@ fade. It delays automatic combat cleanup and deactivation paired with a scripted
 finishes. **Never Fade** disables that timer and defers the matching cleanup until the level unloads.
 Separate story commands that directly hide or remove an actor still apply.
 
-The choice is stored in the project. **Build** removes watchers from older projects, and **Install** or **Run**
+An explicit choice overrides the launcher. Resetting the group returns it to **Use Launcher Setting**.
+**Build** removes watchers from older projects, and **Install** or **Run**
 applies the policy for the game hook. Start a **New Game** to test it. Exported mod packs carry the policy as a
 settings file and require the updated GOG hook. A fade delay is tracked during the current level session.
 

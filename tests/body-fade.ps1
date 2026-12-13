@@ -41,7 +41,9 @@ try {
     $pack = Get-ChildItem -LiteralPath $game -Recurse -Filter modpack.json | Select-Object -First 1
     Expect-Policy (Join-Path $pack.DirectoryName 'files/Settings/DCoTEBodyFade.ini') 0
     Select-Duration -1
-    if (Test-Path -LiteralPath $policy) { throw 'Fade Out left the project policy active.' }
+    Expect-Policy $policy -1
+    Select-Duration -2
+    if (Test-Path -LiteralPath $policy) { throw 'The project did not relinquish its override.' }
     Run-Tool @('mods','enable','body-fixture','--game',$game)
     Run-Tool @('mods','apply','--game',$game)
     Expect-Policy $policy 0

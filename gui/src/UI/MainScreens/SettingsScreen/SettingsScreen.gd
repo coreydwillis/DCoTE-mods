@@ -33,8 +33,8 @@ const GROUP_HELP := {
 }
 
 ## Bodies After Death is stored in the project and applied by the game hook.
-## -1 uses the original fade, 0 keeps bodies, and positive values count seconds before fading.
-const BODY_KEEPS := [[-1, "Fade Out"], [60, "Stay 1 Minute"], [300, "Stay 5 Minutes"], [900, "Stay 15 Minutes"], [0, "Never Fade"]]
+const INHERIT_BODY_POLICY := -2
+const BODY_KEEPS := [[-1, "Game Original"], [60, "Stay 1 Minute"], [300, "Stay 5 Minutes"], [900, "Stay 15 Minutes"], [0, "Never Fade"], [INHERIT_BODY_POLICY, "Use Launcher Setting"]]
 const BODIES_ABOUT := "Keep bodies visible before the game starts fading them. The updated GOG game hook handles combat deaths and scripted death fades. Apply the project and start a New Game to test the setting."
 
 ## What each XML holds, for the list's tooltips.
@@ -179,21 +179,21 @@ func edits_path() -> String:
 func change_count() -> int:
 	if not _loaded:
 		_read_edits()   # the screen has not been opened yet: count what the work folder holds
-	var n := 1 if bodies_keep() >= 0 else 0
+	var n := 1 if bodies_keep() != INHERIT_BODY_POLICY else 0
 	for x in edits:
 		n += edits[x].size()
 	return n
 
 
 static func bodies_keep() -> int:
-	return int(Global.project_value("bodies_keep", -1)) if Global.has_project else -1
+	return int(Global.project_value("bodies_keep", INHERIT_BODY_POLICY)) if Global.has_project else INHERIT_BODY_POLICY
 
 
 static func _bodies_index(keep: int) -> int:
 	for i in BODY_KEEPS.size():
 		if int(BODY_KEEPS[i][0]) == keep:
 			return i
-	return 0
+	return BODY_KEEPS.size() - 1
 
 
 ## Keeps the policy with the project; Install and Run write it for the game hook.
@@ -443,10 +443,10 @@ static func _list_name(x: String) -> String:
 	return NAMES.get(x, x.trim_prefix("@").capitalize())
 
 
-## Changed values of a list entry (Bodies After Death: 1 when not the game's way).
+## Changed values of a list entry (Bodies After Death: 1 for a project override).
 func _count(x: String) -> int:
 	if x == BODIES:
-		return 1 if bodies_keep() >= 0 else 0
+		return 1 if bodies_keep() != INHERIT_BODY_POLICY else 0
 	var saved: Dictionary = edits.get(_source(x), {})
 	return saved.keys().filter(func(path: String) -> bool: return _group(path) == x).size() if x.begins_with("@") else saved.size()
 
@@ -607,7 +607,7 @@ func _inspect() -> void:
 		var keep := bodies_keep()
 		Global.inspect_info({"title": "Bodies After Death", "sections": [{"name": "Setting", "rows": [
 			["Bodies", String(BODY_KEEPS[_bodies_index(keep)][1])], ["Game", String(BODY_KEEPS[0][1])], ["Applies to", "Every playable level"]],
-			"buttons": [["Reset to the Game's Way", _reset_selected, "Restore original body fade timings"]] if keep >= 0 else []},
+			"buttons": [["Use Launcher Setting", _reset_xml, "Remove the project's body fade override"]] if keep != INHERIT_BODY_POLICY else []},
 			{"name": "About", "text": BODIES_ABOUT}]}, self)
 		return
 	var path: String = it.get_metadata(0)
@@ -629,7 +629,7 @@ func _reset_selected() -> void:
 	if it == null or it.get_metadata(0) == null:
 		return
 	if current == BODIES:
-		set_bodies_keep(-1)
+		set_bodies_keep(INHERIT_BODY_POLICY)
 		return
 	edits.get(_source(current), {}).erase(it.get_metadata(0))
 	_save_edits()
@@ -641,8 +641,8 @@ func _reset_xml() -> void:
 	if %ResetXml.disabled:
 		return
 	if current == BODIES:
-		if bodies_keep() >= 0:
-			Global.confirm.call("Restore the game's original body fade behavior?", "Reset Group", set_bodies_keep.bind(-1))
+		if bodies_keep() != INHERIT_BODY_POLICY:
+			Global.confirm.call("Use the launcher's body fade setting for this project?", "Reset Group", set_bodies_keep.bind(INHERIT_BODY_POLICY))
 		return
 	if _count(current) == 0:
 		return
@@ -668,7 +668,7 @@ func reset_project_settings() -> void:
 	if not Global.has_project or Global.is_busy() or Global.explore or Workflow.game_running:
 		return
 	var work := Global.work_dir()
-	Global.confirm.call("Restore all project Game Settings, including Bodies After Death, to the game defaults? Your other scripts, Difficulty edits, and Studio preferences are kept.", "Reset Settings", _reset_project_settings.bind(work))
+	Global.confirm.call("Reset the project's Game Settings? Bodies After Death will follow the launcher setting. Other Game Settings return to their game defaults.", "Reset Settings", _reset_project_settings.bind(work))
 
 
 func _reset_project_settings(work: String) -> void:
@@ -689,8 +689,8 @@ func _reset_project_settings(work: String) -> void:
 		await get_tree().process_frame
 		if not Global.save_all_scripts.call():
 			return
-	set_bodies_keep(-1)
-	if bodies_keep() >= 0:
+	set_bodies_keep(INHERIT_BODY_POLICY)
+	if bodies_keep() != INHERIT_BODY_POLICY:
 		return
 	_read_level_choices()
 	_fill_list()
