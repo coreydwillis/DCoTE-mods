@@ -48,11 +48,12 @@ Select **Bodies After Death** in Game Settings to change the body fade behavior:
 |---|---|
 | **Fade Out** | Fade out as the game does |
 | **Stay 1 Minute**, **Stay 5 Minutes**, **Stay 15 Minutes** | Stay where they fall, then fade out |
-| **Never Fade** | Stay for good |
+| **Never Fade** | Stay until the level unloads |
 
 The updated GOG game hook holds combat deaths and explicit scripted death fades before starting the ordinary
 fade. It delays automatic combat cleanup and deactivation paired with a scripted death fade until the fade
-finishes. With **Never Fade**, those bodies remain until the level unloads.
+finishes. **Never Fade** disables that timer and defers the matching cleanup until the level unloads.
+Separate story commands that directly hide or remove an actor still apply.
 
 The choice is stored in the project. **Build** removes watchers from older projects, and **Install** or **Run**
 applies the policy for the game hook. Start a **New Game** to test it. Exported mod packs carry the policy as a
