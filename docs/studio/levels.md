@@ -15,7 +15,7 @@ Open **World > Levels** and pick a level. It is converted on first use (about te
 
 In Mod Studio on Windows, select a level and click **Run from This Level**. When the game opens, choose
 **New Game** to start at that level. The action uses your project's current changes and requires the
-Complete Launcher game hook. The temporary start level is restored when the game closes or fails to launch.
+DCoTE Launcher game hook. The temporary start level is restored when the game closes or fails to launch.
 Regular **Run** uses the project's saved **StartupLoading > GameStartLevel**.
 
 **Props > Put Back Everything in This Level** removes Studio-added scripts and restores props, room parts,

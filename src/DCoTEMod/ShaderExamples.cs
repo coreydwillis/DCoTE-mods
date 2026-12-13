@@ -59,7 +59,7 @@ namespace DCoTEMods
             }
             File.WriteAllText(Path.Combine(folder, "CoCFix-LICENSE.txt"), Source("CoCFix-LICENSE.txt"));
             pack.Save();
-            Console.WriteLine("Added " + label + " to the Mods library. Select it in the launcher's Graphics tab.");
+            Console.WriteLine("Added " + label + " to the Mods library. Select it in the launcher's Graphics page.");
 
             void Add(string target, string file, string source)
             {

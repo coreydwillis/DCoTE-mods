@@ -136,7 +136,7 @@ See [Known issues](known-issues.md) for reported bugs and their GitHub tickets.
 
 | Status | Feature |
 |---|---|
-| ✅ | Mod packs applied through the `mods` folder by the launcher's Mods tab, with zip import |
+| ✅ | Mod packs applied through the `mods` folder by the launcher's Mods page, with zip import |
 | ✅ | Packs carry script edits, new scripts, settings, sounds, textures, text, moved props, collision, use points, tuning tables and shaders, never game files |
 | ✅ | The game hook kept current from the Studio, so modded bundles larger than the game's load |
 | ⬜ | Mod pack logos in the Studio and the launcher |
@@ -162,7 +162,7 @@ See [Known issues](known-issues.md) for reported bugs and their GitHub tickets.
 
 The goal for macOS and Linux is a Studio that reads a copy of the game's files, lets you edit them, and exports mod
 packs. **Install**, **Run**, the live game log and crash reports may come later; players would still apply the packs
-on Windows with the Complete Launcher. `dcotemod` targets `net9.0` and finds files whatever the case of their names,
+on Windows with the DCoTE Launcher. `dcotemod` targets `net9.0` and finds files whatever the case of their names,
 `build.ps1 -Platform` builds for each system, and `tests/portable-cli.sh` runs the modding workflow without the game's
 files. Left to do: the test and the Studio exports in CI, and sound conversion from MP3, AAC and WMA, which uses
 Windows' decoders.

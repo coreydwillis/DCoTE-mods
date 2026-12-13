@@ -22,8 +22,8 @@ DCoTE Mod Studio lets you change how the game plays, looks and sounds, and share
 on the copy of the game you own. This repository contains none of the game's files; the screenshots in the docs show
 the game only to explain the tools.
 
-Mods made with DCoTE Mod Studio are played with the [DCoTE Complete Launcher](https://github.com/coreydwillis/DCotE-Launcher),
-whose launcher lists mod packs on its **Mods** tab and applies them when you select **Play**.
+Mods made with DCoTE Mod Studio are played with the [Dark Corners of the Earth Launcher](https://github.com/coreydwillis/DCotE-Launcher),
+which lists mod packs on its **Mods** page and applies them when you select **Play**.
 
 ## Feature Spotlight: Bodies After Death
 
@@ -53,7 +53,7 @@ your project and share it in a mod pack, or follow your launcher’s setting.
 | **Settings** | Change any of about 5,000 values in the settings built into the game's exe |
 | **Logs** | Read the game's log live, inspect crash reports, and see which mod files the game opened |
 | **Projects** | Keep each mod's changes separate; switching projects swaps them in the game |
-| **Mod packs** | Bundle your changes into a pack that holds no game content, for the launcher's Mods tab |
+| **Mod packs** | Bundle your changes into a pack that holds no game content, for the launcher's Mods page |
 
 ## Get started
 

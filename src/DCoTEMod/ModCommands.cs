@@ -33,6 +33,35 @@ namespace DCoTEMods
                 lib.Tool = self;
         }
 
+        /// <summary>Whether the game plays the launcher's Czech dub: on in CoCHD.ini, and imported.</summary>
+        private static bool CzechDubOn(string game)
+        {
+            string ini = Path.Combine(game, "Engine", "scripts", "CoCHD.ini");
+            if (!File.Exists(Path.Combine(CzechDubDir(game), ".imported")) || !File.Exists(ini)) return false;
+            bool audio = false;
+            foreach (string line in File.ReadLines(ini))
+            {
+                string text = line.Trim();
+                if (text.StartsWith("["))
+                    audio = text.StartsWith("[Audio]", StringComparison.OrdinalIgnoreCase);
+                else if (audio && text.Split('=')[0].Trim().Equals("CzechDub", StringComparison.OrdinalIgnoreCase))
+                    return text.Contains('=') && text.Split('=')[1].Trim().StartsWith("1");
+            }
+            return false;
+        }
+
+        private static string CzechDubDir(string game) => Path.Combine(Game.ModsDir(game), ".VoicePacks", "Czech");
+
+        /// <summary>Names the sounds this project replaced that the Czech dub also has: the dub is kept in its own
+        /// folder, and the game plays it before the files in Pc Sound, where replaced sounds go.</summary>
+        private static void CheckCzechDub(string game, Action<string> log)
+        {
+            if (!CzechDubOn(game)) return;
+            var hidden = Sounds.Replaced(game).Where(rel => File.Exists(Path.Combine(CzechDubDir(game), "Pc Sound", rel))).ToList();
+            if (hidden.Count > 0)
+                log($"warning: the Czech dub is on, and the game plays it instead of {hidden.Count} sound(s) this project replaced: {string.Join(", ", hidden.Take(5))}{(hidden.Count > 5 ? ", ..." : "")}. Set Game voices to Original voices on the launcher's Game page to hear yours.");
+        }
+
         /// <summary>What mod packs left in the mods folder, checked before the Studio installs a project or replaces a
         /// sound. The game reads the mods folder before its own files, so a pack's copy wins over the project's change:
         /// with no pack turned on, the files a pack put there (listed in .modpacks.txt) are removed, except those the
@@ -40,6 +69,7 @@ namespace DCoTEMods
         /// sounds is named. Returns the number of files removed.</summary>
         public static int CheckPackFiles(string game, Action<string> log)
         {
+            CheckCzechDub(game, log);
             var lib = new ModLibrary(game);
             string manifest = Path.Combine(lib.Overlay, ModLibrary.Manifest);
             if (!File.Exists(manifest)) return 0;
@@ -49,7 +79,7 @@ namespace DCoTEMods
                 var replaced = new HashSet<string>(Sounds.Replaced(game), StringComparer.OrdinalIgnoreCase);
                 foreach (string rel in listed)
                     if (rel.StartsWith("Pc Sound\\", StringComparison.OrdinalIgnoreCase) && replaced.Contains(rel.Substring(9)))
-                        log($"warning: a mod pack that is on puts mods\\{rel} in the game, and the game plays it instead of the sound this project replaced. Turn the pack off (Mods in the Complete Launcher) to hear yours.");
+                        log($"warning: a mod pack that is on puts mods\\{rel} in the game, and the game plays it instead of the sound this project replaced. Turn the pack off (Mods in the DCoTE Launcher) to hear yours.");
                 return 0;
             }
             string installedList = Game.InstalledList(game);
@@ -144,7 +174,7 @@ namespace DCoTEMods
             if (r.NewGame)
                 Console.WriteLine("Some of these packs only take effect in a new game.");
             if (r.Files > 0 && !HookPresent(lib.Game))
-                Console.WriteLine("Note: the game reads the mods folder only with the Complete Launcher's CoCHD.asi (or sucklead's DCoTEHook).");
+                Console.WriteLine("Note: the game reads the mods folder only with the DCoTE Launcher's CoCHD.asi (or sucklead's DCoTEHook).");
             return r.Errors.Count == 0 ? 0 : 1;
         }
 
@@ -639,7 +669,7 @@ namespace DCoTEMods
             if (Directory.Exists(p.FilesDir) && !Directory.EnumerateFileSystemEntries(p.FilesDir).Any())
                 Directory.Delete(p.FilesDir);
 
-            // what the pack changes, for the launcher's Mods tab: made here, never written by hand
+            // what the pack changes, for the launcher's Mods page: made here, never written by hand
             foreach (var sp in p.Scripts)
                 p.Changes.Add(sp.New ? $"New script {sp.File}" : $"Script {sp.File}: {sp.Edits.Count} edit{(sp.Edits.Count == 1 ? "" : "s")}");
             foreach (var lv in p.Levels)
@@ -915,7 +945,7 @@ namespace DCoTEMods
                 log("Bodies After Death: native policy written (requires the updated GOG game hook).");
             log($"Settings: {edits.Count} changed value(s) written to {string.Join(", ", written.Select(r => "mods\\" + r))}.");
             if (!Game.HasModsHook(game))
-                log("  No game hook reads the mods folder here: install the Complete Launcher (or DCoTEHook) for the game to use them.");
+                log("  No game hook reads the mods folder here: install the DCoTE Launcher (or DCoTEHook) for the game to use them.");
         }
 
         private static string Flat(string s) => s.Replace("\t", " ").Replace("\r", " ").Replace("\n", " ");

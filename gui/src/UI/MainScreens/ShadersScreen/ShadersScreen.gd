@@ -416,7 +416,7 @@ func _on_export_shader_pack(path: String) -> void:
 		if code != 0:
 			Global.log_failure(out)
 		else:
-			Global.log_message("Shader pack exported to " + path + ". Import it from the launcher's Mods tab."))
+			Global.log_message("Shader pack exported to " + path + ". Import it from the launcher's Mods page."))
 
 
 func _pick_export_file() -> void:

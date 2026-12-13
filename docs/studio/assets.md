@@ -114,6 +114,10 @@ level). Voice lines show **Speaker** and **Text** instead of **Note**. A replace
 Tick **Match the original's volume** to bring your sound to the original's loudness. Replacements apply at once,
 without a build.
 
+If the launcher's Czech dub is on and has the same sound, the game plays the dub. **Output** warns you when that happens.
+To hear yours, set **Game voices** to **Original voices** on the launcher's **Game** page. In a mod pack, your sound is
+used either way.
+
 See [Sounds](../sounds.md) for how sounds are named, converted and described.
 
 ## Text
@@ -155,7 +159,7 @@ characters, or the softer character variant. Editable CoCFix example sources and
 `shader-examples` next to the Studio executable.
 
 Use **Project > Export Mod Pack** and leave **Changed shaders** selected to ship shaders with the rest of a mod.
-**Export Shader Pack** creates a ZIP containing just the shader changes, importable from the launcher's **Mods** tab.
+**Export Shader Pack** creates a ZIP containing just the shader changes, importable from the launcher's **Mods** page.
 **Export Compiled File** saves your selected custom replacement as a loose shader. Use a pack for edits to built-in
 constants so the recipient's tool rebuilds them from their own game files. **Load Shader Pack** opens the ZIP's
 shader changes for editing in the current project. Keep your HLSL or assembly source alongside the project if you

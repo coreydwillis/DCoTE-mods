@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Complete Launcher issues
+  - name: DCoTE Launcher issues
     url: https://github.com/coreydwillis/DCotE-Launcher/issues
-    about: Problems with the Complete Launcher, the launcher or its Mods tab
+    about: Problems with the launcher, the game fixes or the Mods page
   - name: Documentation
     url: https://github.com/coreydwillis/DCoTE-mods/tree/main/docs
     about: Guides and reference for DCoTE Mod Studio and dcotemod

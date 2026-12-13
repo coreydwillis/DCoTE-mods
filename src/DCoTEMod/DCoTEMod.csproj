@@ -14,7 +14,7 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <AssemblyName>dcotemod</AssemblyName>
     <RootNamespace>DCoTEMods</RootNamespace>
-    <Version>0.6.14</Version>
+    <Version>0.6.15</Version>
     <Product>DCoTE-mods</Product>
     <!-- Task Manager shows this as the process description -->
     <AssemblyTitle>dcotemod (DCoTE Mod Studio tool)</AssemblyTitle>
@@ -41,7 +41,7 @@
     <Compile Include="$(SuckleadTools)/SucDecompiler/*.cs" Exclude="$(SuckleadTools)/SucDecompiler/Program.cs" />
     <Compile Include="$(SuckleadTools)/SucCompiler/**/*.cs" Exclude="$(SuckleadTools)/SucCompiler/Program.cs;$(SuckleadTools)/SucCompiler/Properties/**" />
     <Compile Include="../sucklead/Shared/CodePages.cs" />
-    <!-- mod packs: shared with the HD Patch launcher, so C# 7.3 only -->
+    <!-- mod packs: shared with the DCoTE Launcher, so C# 7.3 only -->
     <Compile Include="../shared/*.cs" />
   </ItemGroup>
 

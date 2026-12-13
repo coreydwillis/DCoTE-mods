@@ -19,7 +19,7 @@
 .PARAMETER Out
   The output folder for this platform. In a linked worktree, pass the main checkout's dist folder on Windows.
 .PARAMETER Hook
-  The Complete Launcher repository (built), whose game hook and ASI loader go into dist\hook for Run to install.
+  The DCoTE Launcher repository (built), whose game hook and ASI loader go into dist\hook for Run to install.
   Defaults to ..\CoC-DCotE-HD-Patch2 next to this repository.
 #>
 param(
@@ -31,7 +31,7 @@ param(
     [string]$Godot = $env:GODOT,
     # Build here instead of .\dist.
     [string]$Out,
-    # The Complete Launcher repository (built), whose game hook goes into dist\hook. Defaults to ..\CoC-DCotE-HD-Patch2.
+    # The DCoTE Launcher repository (built), whose game hook goes into dist\hook. Defaults to ..\CoC-DCotE-HD-Patch2.
     [string]$Hook
 )
 $ErrorActionPreference = 'Stop'
@@ -156,7 +156,7 @@ New-Item -ItemType Directory -Force $shaderSources | Out-Null
 Copy-Item (Join-Path $root 'data\shader-examples\*') $shaderSources
 Copy-Item (Join-Path $root 'third_party\notices\CoCFix-LICENSE.txt') (Join-Path $shaderSources 'LICENSE-CoCFix.txt')
 
-# The game hook (the Complete Launcher's CoCHD.asi, which makes the game read the mods folder) and the ASI loader
+# The game hook (the DCoTE Launcher's CoCHD.asi, which makes the game read the mods folder) and the ASI loader
 # that loads it (dinput8.dll), into dist\hook: Run installs or updates them in the game (dcotemod hook). From a
 # build of the launcher repository next to this one (-Hook to name its folder); skipped with a warning without it.
 if ($Platform -eq 'windows') {

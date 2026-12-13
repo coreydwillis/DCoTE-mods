@@ -7,7 +7,7 @@
 
 Check the [known issues](docs/known-issues.md) and search the [Studio issue tracker](https://github.com/coreydwillis/DCoTE-mods/issues). Add reproduction details to an existing issue, or [open a new issue](https://github.com/coreydwillis/DCoTE-mods/issues/new/choose) and pick a template.
 
-Use Studio issues for creating or previewing mods and for `dcotemod`. Use the [launcher issue tracker](https://github.com/coreydwillis/DCotE-Launcher/issues) for launcher setup, game fixes, or applying existing packs from the launcher's **Mods** tab.
+Use Studio issues for creating or previewing mods and for `dcotemod`. Use the [launcher issue tracker](https://github.com/coreydwillis/DCotE-Launcher/issues) for launcher setup, game fixes, or applying existing packs from the launcher's **Mods** page.
 
 For a bug, include:
 
