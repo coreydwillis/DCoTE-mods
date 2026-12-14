@@ -51,7 +51,7 @@ itself, so there is no game hook to install.
 
 | Feature | macOS and Linux |
 |---|---|
-| Sounds | OGG, WAV, and AIFF work everywhere. macOS also reads MP3, AAC, and FLAC. Linux needs the `ffmpeg` package for those |
+| Sounds | OGG, WAV, and AIFF work everywhere. macOS also reads MP3, AAC, and FLAC. Linux needs the `ffmpeg` package for those. The Flatpak has it |
 | Shaders | Compiling needs Windows. You can replace a shader with a compiled one |
 | Textures | The scan doesn't read the writing in pictures |
 | Logs | Shows DCoTE Recomp's log, with the script names. It writes a line that repeats only the first three times |
