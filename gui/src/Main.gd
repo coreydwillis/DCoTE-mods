@@ -456,6 +456,7 @@ func _cmdline_actions() -> void:
 		Workflow.find_sound_uses(%Sounds.selected)
 	# --project-list: show the project list (nothing is closed or saved)
 	if Global.cmd_arg("project-list") != "":
+		print("PROJECTS ", Global.projects_root())
 		$ProjectManager.refresh(true)
 	# --task=verify: start a long task, to check the progress bar
 	if Global.cmd_arg("task") == "verify":

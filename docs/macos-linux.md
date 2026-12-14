@@ -33,6 +33,7 @@ The Flatpak works on any Linux system with Flatpak.
 2. Double-click it and select **Install**. If nothing opens, run `flatpak install --user <the file>`.
 
 The Flatpak sees only some folders: `~/Games`, `Documents/DCoTE-mods` with your projects, and the games in Bottles and Wine.
+On a system without a Documents folder, projects are in `~/Games/DCoTE-mods`.
 Select a game or a project in another folder with **Browse**. That gives the Studio access to it.
 
 It has its own DCoTE Recomp, because one Flatpak can't start the program of another. So the first **Run** prepares the game
