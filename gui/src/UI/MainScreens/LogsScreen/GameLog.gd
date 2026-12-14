@@ -27,6 +27,8 @@ const CODES := {
 
 
 static func log_path() -> String:
+	if Global.uses_recomp():
+		return Global.recomp_data_dir().path_join("game.log")
 	return Global.game_dir().path_join("Engine/scripts/CoCHD.log")
 
 
@@ -36,6 +38,8 @@ static func ini_path() -> String:
 
 ## "on", "off", or "" when the DCoTE Launcher is not installed.
 static func logging() -> String:
+	if Global.uses_recomp():
+		return "on"   # DCoTE Recomp always writes its log
 	var ini := ini_path()
 	if Global.game_dir() == "" or not FileAccess.file_exists(ini):
 		return ""
@@ -96,7 +100,7 @@ static func decode(bytes: PackedByteArray) -> String:
 
 ## One line of the log: [kind, text]. In a crash report, the debug lines after "last debug lines" are CRASH too.
 static func kind_of(line: String, in_crash: bool) -> int:
-	if line.begins_with("CRASH:"):
+	if line.begins_with("CRASH:") or line.begins_with("[rt] fatal") or line.begins_with("[rt] signal"):
 		return Kind.CRASH
 	if in_crash and line.begins_with("  "):
 		return Kind.CRASH
@@ -155,6 +159,9 @@ static func crash_of(lines: Array) -> Dictionary:
 				c["access"] = t.substr(7).strip_edges()
 			elif c.is_empty():
 				c["code"] = "?"
+		elif e[0] == Kind.CRASH and t.begins_with("[rt] "):   # DCoTE Recomp's reason
+			c["code"] = "?"
+			c["what"] = t.substr(5).strip_edges()
 		elif e[0] == Kind.CRASH and t.begins_with("  "):
 			trace.append(t.strip_edges())
 	if c.is_empty():
@@ -167,7 +174,8 @@ static func crash_of(lines: Array) -> Dictionary:
 			names.append(n)
 	if names.is_empty() and last_script != "":
 		names.append(last_script)
-	c["what"] = CODES.get(c.get("code", ""), "")
+	if not c.has("what"):
+		c["what"] = CODES.get(c.get("code", ""), "")
 	c["scripts"] = names
 	c["last_script"] = names.back() if not names.is_empty() else last_script
 	c["trace"] = trace
@@ -225,7 +233,7 @@ static func keep_copy(project := "") -> String:
 	for f in DirAccess.get_files_at(SAVED_DIR):
 		if f.begins_with(stamp):
 			return ""
-	var crashed := decode(bytes).contains("\nCRASH: ")
+	var crashed := not crash_of(parse(decode(bytes))["lines"]).is_empty()
 	var path := SAVED_DIR.path_join(stamp + ("_crash" if crashed else "") + ".log")
 	var f := FileAccess.open(path, FileAccess.WRITE)
 	if f == null:

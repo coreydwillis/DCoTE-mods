@@ -26,9 +26,6 @@ namespace DCoTEMods
         /// few seconds.</summary>
         public static int Run(Options opts)
         {
-            if (!OperatingSystem.IsWindows())
-                throw new ToolException("dcotemod starts the game only on Windows. On macOS and Linux, start it the way you " +
-                                        "usually do (Steam with Proton, Wine, CrossOver or Lutris): it reads the mods folder there too.");
             string game = DCoTEMods.Game.Locate(opts);
             string engine = Path.Combine(game, "Engine");
             string exe = Path.Combine(engine, "CoCMainWin32.exe");
@@ -42,6 +39,8 @@ namespace DCoTEMods
 
         private static int RunGame(Options opts, string game, string engine, string exe, string level)
         {
+            if (!OperatingSystem.IsWindows())
+                return RunRecomp(opts, game, exe, level);
             if (level != null && Process.GetProcessesByName("CoCMainWin32").Length != 0)
                 throw new ToolException("Close the running game before testing another start level.");
             // an older game hook first: the hook is what reads the mods folder, and its fixes come with dcotemod
@@ -60,6 +59,20 @@ namespace DCoTEMods
                 engine = Path.GetDirectoryName(hook);
             }
             return StartGame(exe, engine, exe == hook, false);
+        }
+
+        /// <summary>macOS and Linux: DCoTE Recomp runs the game, and reads the mods folder without a hook.</summary>
+        private static int RunRecomp(Options opts, string game, string exe, string level)
+        {
+            var recomp = Recomp.Need(opts);
+            if (Recomp.IsRunning())
+                throw new ToolException("Close the running game first.");
+            Recomp.Prepare(recomp, game);
+            if (opts.Get("work") is string work)
+                ModCommands.ApplySettings(Path.GetFullPath(work), game, Console.WriteLine);
+            return level == null
+                ? Recomp.Start(recomp, game, false)
+                : LevelRun.WithOverride(game, exe, level, () => Recomp.Start(recomp, game, true));
         }
 
         private static int StartGame(string exe, string engine, bool launcher, bool waitForExit)

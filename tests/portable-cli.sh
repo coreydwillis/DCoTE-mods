@@ -77,6 +77,44 @@ installed=$(find game -iname 01_house.bat -path '*mods*' | head -1)
 [ -n "$installed" ] || fail "install did not put 01_house.bat in the mods folder: $(find game | head -30)"
 "$tool" restore --game game
 
+# macOS and Linux play with DCoTE Recomp. A stand-in for it checks how it is started and how its errors are read.
+if [ "$(uname)" = Linux ] || [ "$(uname)" = Darwin ]; then
+    step "start the game with a stand-in for DCoTE Recomp"
+    mkdir -p recomp home
+    cat > recomp/DCoTERecomp <<'EOS'
+#!/bin/sh
+echo "$@" >> "$RECOMP_CALLS"
+if [ "$1" = --prepare ]; then echo "progress 0.5"; echo "${RECOMP_ERROR:-progress 1}"; [ -z "${RECOMP_ERROR:-}" ]; exit; fi
+case "$(uname)" in Darwin) data="$HOME/Library/Application Support/DCoTE Recomp" ;; *) data="$HOME/.local/share/dcote-recomp" ;; esac
+mkdir -p "$data"
+echo "$RECOMP_LOG" > "$data/game.log"
+echo "this must not reach Mod Studio"
+exec "$(dirname "$0")/real/DCoTERecomp"
+EOS
+    chmod +x recomp/DCoTERecomp
+    # a real program: macOS names the process of a script after its shell
+    mkdir -p recomp/real
+    printf '#include <stdlib.h>\n#include <unistd.h>\nint main(void) { sleep(atoi(getenv("RECOMP_SECONDS"))); return 0; }\n' > recomp/real/stand-in.c
+    cc -o recomp/real/DCoTERecomp recomp/real/stand-in.c
+    : > game/ENGINE/CoCMainWin32.exe
+    play() { env -u XDG_DATA_HOME HOME="$out/home" RECOMP_CALLS="$out/calls" "$@" "$tool" run --game game --recomp recomp/DCoTERecomp 2>&1; }
+    said=$(play RECOMP_SECONDS=15 RECOMP_LOG=)
+    grep -q "^Started the game" <<< "$said" || fail "run did not start the game: $said"
+    ! grep -q "must not reach" <<< "$said" || fail "the game's output reached the caller"
+    [ "$(sed -n 1p calls)" = "--prepare $out/game" ] && [ "$(sed -n 2p calls)" = "CoCMainWin32.exe $out/game" ] || fail "wrong arguments: $(cat calls)"
+    if said=$(play RECOMP_SECONDS=0 RECOMP_LOG=); then fail "run did not notice the running game"; fi
+    grep -q "Close the running game" <<< "$said" || fail "wrong message for a running game: $said"
+    pkill -x DCoTERecomp || fail "the running game can't be found by its name, which Stop needs"
+    while pgrep -x DCoTERecomp > /dev/null; do sleep 0.2; done
+    if said=$(play RECOMP_SECONDS=0 "RECOMP_LOG=[rt] fatal: no graphics here"); then fail "run hid a game that stopped"; fi
+    grep -q "The game stopped: no graphics here" <<< "$said" || fail "run did not say why the game stopped: $said"
+    if said=$(play RECOMP_SECONDS=0 RECOMP_LOG= "RECOMP_ERROR=error not the GOG release"); then fail "run started a game that couldn't be prepared"; fi
+    grep -q "couldn't be prepared: not the GOG release" <<< "$said" || fail "run did not say why preparing failed: $said"
+    if said=$(env -u DCOTE_RECOMP HOME="$out/home" "$tool" run --game game 2>&1); then fail "run worked without DCoTE Recomp"; fi
+    grep -q "comes with the DCoTE Launcher" <<< "$said" || fail "run did not say what to install: $said"
+    rm game/ENGINE/CoCMainWin32.exe
+fi
+
 step "export a mod pack"
 "$tool" pack export --name "Port Test" --game game --work work --out pack --ai-art no --tags test
 [ -f pack/modpack.json ] || fail "pack export did not write modpack.json"

@@ -124,6 +124,8 @@ Workflow (game = the folder that holds Engine\ and Scripts\; found automatically
                                              keep and put back a project's changes, or list files no project made
   dcotemod run     [--game G] [--work W] [--start-level BACKGROUND]
                                              start the game, applying project settings if --work is set.
+                                             On macOS and Linux, with DCoTE Recomp from the installed DCoTE
+                                             Launcher, or the program that --recomp names.
                                              --start-level keeps the New Game override until the game closes.
   dcotemod hook    [--game G] [--install]    how the game hook (CoCHD.asi, which makes the game read the mods
                                              folder) compares with the one dcotemod carries; --install puts it in

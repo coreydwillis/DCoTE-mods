@@ -532,7 +532,8 @@ func _refresh() -> void:
 	if not FileAccess.file_exists(Global.runner.exe_path):
 		_status.add_child(_chip(false, "dcotemod.exe not found", Global.runner.exe_path + "\nSet where it is in Project Settings", settings))
 	elif game_ok and not exploring:
-		_status.add_child(_hook_chip())
+		if not Global.uses_recomp():
+			_status.add_child(_hook_chip())
 	if has and not exploring:
 		_status.add_child(_chip(extracted, "Scripts ready" if extracted else ("Copying the game's scripts..." if Global.extracting else "Scripts not copied yet"),
 			Global.native_path(Global.work_dir()) if extracted else "They are copied into the project by themselves", Callable()))

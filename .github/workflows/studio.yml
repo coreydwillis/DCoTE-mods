@@ -1,0 +1,98 @@
+# Builds DCoTE Mod Studio and DCoTE World Explorer for macOS and Linux, packs them, and starts the packed apps.
+# None of the game's files are used.
+name: Studio
+
+on:
+  push:
+    branches: [main]
+    paths: [src/**, data/**, gui/**, packaging/**, build.ps1, .godot-version, .github/workflows/studio.yml]
+  pull_request:
+    paths: [src/**, data/**, gui/**, packaging/**, build.ps1, .godot-version, .github/workflows/studio.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: studio-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # of Godot's release files for the version in .godot-version. Change them together
+  TEMPLATES_SHA256: b8469c093e25fab3b78c8e3e12474cd962550116ba363eac7bb83adc9c730c78
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            system: linux
+            editor: linux.x86_64.zip
+            sha256: df6cc1aa1dab73ae61bfe9607a4cbcd8e9d8312f1c2792bc7234c2c3bb3b8893
+            templates: .local/share/godot/export_templates
+          - os: macos-26
+            system: macos
+            editor: macos.arm64.zip
+            sha256: dfeed8673bc0795672fd895cec7ec0b0a7fe11185b1bff75cfe9883af6f1868a
+            templates: Library/Application Support/Godot/export_templates
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 9.0.x
+      - name: Keep Godot between runs
+        id: godot
+        uses: actions/cache@v5
+        with:
+          path: ~/godot
+          key: godot-${{ matrix.system }}-${{ matrix.sha256 }}-1
+      - name: Get Godot
+        if: steps.godot.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          version=$(tr -d ' \r\n' < .godot-version)
+          from=https://github.com/godotengine/godot/releases/download/$version-stable/Godot_v$version-stable_
+          get() { curl -fsSL --retry 3 -o "$2" "$from$1"; echo "$3  $2" | shasum -a 256 -c; }
+          mkdir -p ~/godot/templates && cd "$RUNNER_TEMP"
+          get ${{ matrix.editor }} editor.zip ${{ matrix.sha256 }}
+          get export_templates.tpz templates.zip "$TEMPLATES_SHA256"
+          unzip -q editor.zip -d ~/godot/editor
+          # only this system's: all of them are over 1 GB
+          unzip -q -j templates.zip templates/version.txt templates/${{ matrix.system == 'macos' && 'macos.zip' || 'linux_release.x86_64' }} -d ~/godot/templates
+          rm editor.zip templates.zip
+      - name: Build
+        run: |
+          set -euo pipefail
+          if [ "$RUNNER_OS" = macOS ]; then godot="$HOME/godot/editor/Godot.app/Contents/MacOS/Godot"; else godot=$(ls ~/godot/editor/Godot_v*.x86_64); fi
+          chmod +x "$godot"
+          folder="$HOME/${{ matrix.templates }}/$(cat ~/godot/templates/version.txt)"
+          mkdir -p "$folder" && cp ~/godot/templates/* "$folder/"
+          # the first import of a new checkout makes the list of classes, and complains until it has it
+          "$godot" --headless --path gui --import > "$RUNNER_TEMP/import.log" 2>&1 || { cat "$RUNNER_TEMP/import.log"; exit 1; }
+          pwsh -NoProfile -File build.ps1 -Platform ${{ matrix.system }} -Godot "$godot" || {
+            cat "${TMPDIR:-/tmp}"/dcotemod-godot*.log; exit 1; }
+      - name: Package
+        run: bash packaging/package.sh dist/${{ matrix.system }} "$RUNNER_TEMP/packages"
+      - name: A screen for the apps
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -qq && sudo apt-get install -qq -y xvfb libgl1-mesa-dri libgl1 > /dev/null
+      - name: Start the packed apps
+        run: bash tests/studio-start.sh "$RUNNER_TEMP/packages" "$RUNNER_TEMP/pictures"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: studio-${{ matrix.system }}-pictures
+          path: ${{ runner.temp }}/pictures
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v6
+        with:
+          name: studio-${{ matrix.system }}
+          path: ${{ runner.temp }}/packages
+          compression-level: 0
