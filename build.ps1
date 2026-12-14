@@ -221,7 +221,7 @@ if ($Godot) {
     if ($Platform -eq 'windows' -and -not $FrameworkDependent) {
         $version = [regex]::Match((Get-Content (Join-Path $gui 'project.godot') -Raw), 'config/version="([^"]+)"').Groups[1].Value
         if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid World Explorer release version.' }
-        $worldZip = Join-Path $dist "DCoTEWorldExplorer-$version-windows-x64-portable.zip"
+        $worldZip = Join-Path $dist "DCoTE_World_Explorer_${version}_Windows_Portable.zip"
         Add-Type -AssemblyName System.IO.Compression.FileSystem
         if (Test-Path -LiteralPath $worldZip) { Remove-Item -LiteralPath $worldZip }
         [IO.Compression.ZipFile]::CreateFromDirectory($worldDist, $worldZip)
