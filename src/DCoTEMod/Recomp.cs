@@ -57,16 +57,34 @@ namespace DCoTEMods
         {
             if (OperatingSystem.IsMacOS())
             {
+                // whatever the player named it: the launcher is "Dark Corners of the Earth Launcher.app"
                 foreach (string apps in new[] { "/Applications", Path.Combine(Home, "Applications") })
                     if (Directory.Exists(apps))
-                        foreach (string app in Directory.GetDirectories(apps, "DCoTE*.app"))
+                        foreach (string app in Directory.GetDirectories(apps, "*.app"))
                             yield return Path.Combine(app, InMacLauncher);
+                foreach (string app in Spotlight(LauncherId))   // and in any other folder
+                    yield return Path.Combine(app, InMacLauncher);
             }
             else
             {
                 foreach (string prefix in new[] { Path.Combine(Home, ".local"), "/usr/local", "/usr" })
                     yield return Path.Combine(prefix, InLinuxLauncher);
             }
+        }
+
+        /// <summary>The folders of an app, from its bundle identifier, as macOS' search knows them.</summary>
+        private static string[] Spotlight(string id)
+        {
+            try
+            {
+                var start = new ProcessStartInfo("/usr/bin/mdfind") { UseShellExecute = false, RedirectStandardOutput = true };
+                start.ArgumentList.Add($"kMDItemCFBundleIdentifier == '{id}'");
+                using var p = Process.Start(start);
+                string found = p.StandardOutput.ReadToEnd();
+                p.WaitForExit();
+                return found.Split('\n', StringSplitOptions.RemoveEmptyEntries);
+            }
+            catch (System.ComponentModel.Win32Exception) { return Array.Empty<string>(); }
         }
 
         private static Found Native(string file)

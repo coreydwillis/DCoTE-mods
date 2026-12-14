@@ -40,7 +40,7 @@ var _script_re := RegEx.create_from_string(GameLog.SCRIPT_RE)
 
 func _ready() -> void:
 	add_theme_constant_override("separation", 6)
-	var bar := HBoxContainer.new()
+	var bar := HFlowContainer.new()   # wraps onto a second row in a narrow window
 	add_child(bar)
 	run_option = OptionButton.new()
 	run_option.tooltip_text = "This run's log, read live while the game runs, or a copy of an earlier run (the game writes its log again on every start; the Studio keeps the last %d)" % GameLog.KEEP
@@ -150,7 +150,7 @@ func _ready() -> void:
 	_start.call_deferred()
 
 
-func _button(bar: HBoxContainer, text: String, icon: Texture2D, tip: String, on: Callable) -> Button:
+func _button(bar: Container, text: String, icon: Texture2D, tip: String, on: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.icon = icon

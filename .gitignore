@@ -3,7 +3,7 @@ bin/
 obj/
 dist/
 dist-*/
-/DCoTEWorldExplorer-*-windows-x64-portable.zip
+/DCoTE*_Windows_*
 *.user
 .vs/
 

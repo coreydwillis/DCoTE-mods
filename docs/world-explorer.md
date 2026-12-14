@@ -8,7 +8,7 @@ Download World Explorer from the [latest release](https://github.com/coreydwilli
 
 | System | File |
 |---|---|
-| Windows 10 and 11 | `DCoTEWorldExplorer-<version>-windows-x64-portable.zip`. Extract it and run `DCoTEWorldExplorer.exe` |
+| Windows 10 and 11 | `DCoTE_World_Explorer_<version>_Windows_Portable.zip`. Extract it and run `DCoTEWorldExplorer.exe` |
 | macOS on Apple silicon | `DCoTE_World_Explorer_<version>_macOS.dmg` |
 | Linux, 64-bit | `DCoTE_World_Explorer_<version>_Linux.tar.xz` |
 

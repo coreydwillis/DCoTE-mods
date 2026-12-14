@@ -38,9 +38,11 @@ jobs:
             test -f "DCoTE_Mod_Studio_${version}_$system"
             test -f "DCoTE_World_Explorer_${version}_$system"
           done
-          test -f DCoTEModStudio_Setup.exe
-          test -f "DCoTEModStudio-$version-windows-x64-portable.zip"
-          test -f "DCoTEWorldExplorer-$version-windows-x64-portable.zip"
+          test -f "DCoTE_Mod_Studio_${version}_Windows_Setup.exe"
+          test -f "DCoTE_Mod_Studio_${version}_Windows_Portable.zip"
+          test -f "DCoTE_World_Explorer_${version}_Windows_Portable.zip"
+          # every file has the same kind of name
+          for file in *; do case "$file" in DCoTE_*_"${version}"_Windows_*|DCoTE_*_"${version}"_macOS.*|DCoTE_*_"${version}"_Linux.*) ;; *) echo "::error::$file"; exit 1 ;; esac; done
           for sum in *.sha256; do sha256sum -c "$sum"; done
           # a release that people have isn't changed
           state=$(gh release view "v$version" --json isDraft --jq .isDraft 2> /dev/null || echo none)

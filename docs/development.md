@@ -51,13 +51,13 @@ tests, not for releases.
 | Part | Pattern |
 |---|---|
 | Title | `v<version> · DCoTE Mod Studio` |
-| Installer | `DCoTEModStudio_Setup.exe` and its `.sha256` file |
-| Optional portable ZIP | `DCoTEModStudio-<version>-windows-x64-portable.zip`, with the Studio and CLI files |
-| World Explorer | `DCoTEWorldExplorer-<version>-windows-x64-portable.zip` |
-| macOS | `DCoTE_Mod_Studio_<version>_macOS.dmg` and `DCoTE_World_Explorer_<version>_macOS.dmg`, each with a `.sha256` file |
-| Linux | `DCoTE_Mod_Studio_<version>_Linux.tar.xz` and `DCoTE_World_Explorer_<version>_Linux.tar.xz`, each with a `.sha256` file |
+| Windows setup | `DCoTE_Mod_Studio_<version>_Windows_Setup.exe` |
+| Windows portable ZIP | `DCoTE_Mod_Studio_<version>_Windows_Portable.zip`, with the Studio and CLI files |
+| World Explorer for Windows | `DCoTE_World_Explorer_<version>_Windows_Portable.zip` |
+| macOS | `DCoTE_Mod_Studio_<version>_macOS.dmg` and `DCoTE_World_Explorer_<version>_macOS.dmg` |
+| Linux | `DCoTE_Mod_Studio_<version>_Linux.tar.xz` and `DCoTE_World_Explorer_<version>_Linux.tar.xz` |
 
-Keep the macOS and Linux file names: **Check for Updates** looks for them. In the notes, link to [macOS and Linux](macos-linux.md).
+Every file is named `<app>_<version>_<system>`, and has a `.sha256` file. Keep the names: **Check for Updates** looks for them. In the notes, link to [macOS and Linux](macos-linux.md).
 
 Run `./tests/windows-setup.ps1 -Build .\dist` on Windows to exercise install, update, rollback, portable
 migration, and uninstall in a temporary folder.

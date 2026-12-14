@@ -18,7 +18,7 @@ You need:
 - The [Dark Corners of the Earth Launcher](https://github.com/coreydwillis/DCotE-Launcher), installed into the game. Most
   changes reach the game through the `mods` folder, which the launcher's game hook makes the game read. See
   [How mods reach the game](#how-mods-reach-the-game).
-- DCoTE Mod Studio, installed with `DCoTEModStudio_Setup.exe` from the latest
+- DCoTE Mod Studio, installed with `DCoTE_Mod_Studio_<version>_Windows_Setup.exe` from the latest
   [release](https://github.com/coreydwillis/DCoTE-mods/releases/latest). Setup installs Studio and its command-line tool together.
   To use it without installing, extract the portable ZIP. To build from source, see [Development](development.md#build-from-source).
 
@@ -29,7 +29,7 @@ You need:
 ## Update or uninstall Studio
 
 Select **Help > Check for Updates** to find new releases. Close Studio, run the new
-`DCoTEModStudio_Setup.exe`, and select **Update**. Setup finds the registered installation.
+`DCoTE_Mod_Studio_<version>_Windows_Setup.exe`, and select **Update**. Setup finds the registered installation.
 To update a copy you previously extracted from a ZIP, browse to its folder on your first run of setup.
 
 Setup installs for your Windows account and can add Start menu and desktop shortcuts. To remove Studio,
