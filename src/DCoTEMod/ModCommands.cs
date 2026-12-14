@@ -235,7 +235,7 @@ namespace DCoTEMods
                 foreach (var sp in p.Scripts)
                 {
                     string dest = Path.GetFullPath(Path.Combine(w.Root, "src", sp.File.Replace('/', Path.DirectorySeparatorChar)));
-                    if (!ModPack.SafeRelative(sp.File) || !dest.StartsWith(full, StringComparison.OrdinalIgnoreCase) ||
+                    if (!ModPack.SafeRelative(sp.File) || !dest.StartsWith(full, StringComparison.Ordinal) ||
                         !sp.File.EndsWith(".hfs", StringComparison.OrdinalIgnoreCase))
                     {
                         Console.WriteLine($"  refused {sp.File}: not a script path inside the project");
