@@ -67,6 +67,8 @@ namespace DCoTEMods
             }
             else
             {
+                // Mod Studio's Flatpak has its own, as it can't start the launcher's
+                yield return Path.Combine(AppContext.BaseDirectory, "DCoTE_Recomp/bin", Program);
                 foreach (string prefix in new[] { Path.Combine(Home, ".local"), "/usr/local", "/usr" })
                     yield return Path.Combine(prefix, InLinuxLauncher);
             }

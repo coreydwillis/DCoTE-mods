@@ -159,6 +159,17 @@ py=$(command -v python3 || command -v python)
 "$py" -c 'import zipfile; z = zipfile.ZipFile("outside.zip", "w"); z.writestr("modpack.json", "{\"format\": 2, \"id\": \"outside\", \"name\": \"Outside\"}"); z.writestr("..\\..\\..\\outside.txt", "x")'
 if "$tool" mods import outside.zip --game game; then fail "a pack with a file outside its folder was imported"; fi
 [ -z "$(find . -name '*outside.txt')" ] || fail "a pack wrote a file outside its folder"
+# a small zip whose index claims 3 files of almost 4 GB each: refused before anything is written
+"$py" -c 'import struct, zipfile
+z = zipfile.ZipFile("huge.zip", "w"); z.writestr("modpack.json", "{\"format\": 2, \"id\": \"huge\", \"name\": \"Huge\"}")
+for i in range(3): z.writestr("files/%d.bin" % i, "x")
+z.close(); b = bytearray(open("huge.zip", "rb").read()); at = b.find(b"PK\1\2")
+at = b.find(b"PK\1\2", at + 4)
+while at >= 0: b[at + 24:at + 28] = struct.pack("<I", 0xFFFFFFF0); at = b.find(b"PK\1\2", at + 4)
+open("huge.zip", "wb").write(b)'
+if "$tool" mods import huge.zip --game game 2> huge.txt; then fail "a pack of 12 GB was imported"; fi
+grep "unpacks to" huge.txt || fail "the reason wasn't its size: $(cat huge.txt)"
+[ -z "$(find game -name '.import-*')" ] || fail "a refused pack left its folder"
 "$tool" mods enable port-test --game game
 "$tool" mods apply --game game
 "$tool" mods --game game

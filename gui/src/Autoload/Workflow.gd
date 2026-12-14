@@ -467,7 +467,7 @@ func stop_project() -> void:
 	if Global.uses_recomp():
 		OS.execute("pkill", ["-x", RECOMP])
 	else:
-		OS.execute("taskkill", ["/IM", Global.GAME_EXE.get_file(), "/F"])
+		OS.execute(Global.windows_program("taskkill.exe"), ["/IM", Global.GAME_EXE.get_file(), "/F"])
 	Global.log_message("> Stopped " + (RECOMP if Global.uses_recomp() else Global.GAME_EXE.get_file()), Global.LogKind.COMMAND)
 	_set_running(false)
 
@@ -480,7 +480,7 @@ func _poll_game() -> void:
 			_set_running(false)
 		return
 	var out := []
-	OS.execute("tasklist", ["/FI", "IMAGENAME eq " + Global.GAME_EXE.get_file(), "/NH"], out)
+	OS.execute(Global.windows_program("tasklist.exe"), ["/FI", "IMAGENAME eq " + Global.GAME_EXE.get_file(), "/NH"], out)
 	if out.is_empty() or not String(out[0]).containsn(Global.GAME_EXE.get_file()):
 		_set_running(false)
 

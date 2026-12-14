@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.coreydwillis.DCoTEModStudio</id>
+  <name>DCoTE Mod Studio</name>
+  <summary>Make mods for Call of Cthulhu: Dark Corners of the Earth</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <developer id="io.github.coreydwillis">
+    <name>Corey Willis</name>
+  </developer>
+  <description>
+    <p>Changes the scripts, levels, characters, textures, sounds, texts and settings of the game, tries them in the game,
+    and shares them as mod packs for the Dark Corners of the Earth Launcher.</p>
+    <p>You need your own copy of the game. To play, it has to be the GOG release.</p>
+  </description>
+  <launchable type="desktop-id">io.github.coreydwillis.DCoTEModStudio.desktop</launchable>
+  <url type="homepage">https://github.com/coreydwillis/DCoTE-mods</url>
+  <url type="bugtracker">https://github.com/coreydwillis/DCoTE-mods/issues</url>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.7.2" date="2026-12-14"/>
+  </releases>
+</component>

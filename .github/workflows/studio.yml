@@ -6,9 +6,9 @@ name: Studio
 on:
   push:
     branches: [main]
-    paths: [src/**, data/**, gui/**, packaging/**, tests/studio-start.sh, build.ps1, .godot-version, .github/workflows/studio.yml]
+    paths: [src/**, data/**, gui/**, packaging/**, tests/studio-start.sh, tests/studio-flatpak.sh, tests/project-file.gd, build.ps1, .godot-version, .github/workflows/studio.yml]
   pull_request:
-    paths: [src/**, data/**, gui/**, packaging/**, tests/studio-start.sh, build.ps1, .godot-version, .github/workflows/studio.yml]
+    paths: [src/**, data/**, gui/**, packaging/**, tests/studio-start.sh, tests/studio-flatpak.sh, tests/project-file.gd, build.ps1, .godot-version, .github/workflows/studio.yml]
   workflow_dispatch:
   workflow_call:   # release.yml
 
@@ -23,7 +23,7 @@ env:
   # of Godot's release files for the version in .godot-version. Change them together
   TEMPLATES_SHA256: b8469c093e25fab3b78c8e3e12474cd962550116ba363eac7bb83adc9c730c78
   # of DCoTE Launcher, whose game hook comes with the Windows version
-  LAUNCHER_COMMIT: 0946d66dfce4fb163fa8efea23a877e4f6a49a97
+  LAUNCHER_COMMIT: 720eba93408e72edf3afb2c917c8ba16646ef2bf
 
 jobs:
   build:
@@ -107,6 +107,7 @@ jobs:
           mkdir -p "$folder" && cp ~/godot/templates/* "$folder/"
           # the first import of a new checkout makes the list of classes, and complains until it has it
           "$godot" --headless --path gui --import > "$RUNNER_TEMP/import.log" 2>&1 || { cat "$RUNNER_TEMP/import.log"; exit 1; }
+          "$godot" --headless --path gui -s ../tests/project-file.gd
           if [ "$RUNNER_OS" = Windows ]; then
             powershell -NoProfile -ExecutionPolicy Bypass -File build.ps1 -Godot "$(cygpath -w "$godot")" -Hook "$(cygpath -w "$RUNNER_TEMP/launcher")" || {
               cat "$(cygpath "$TEMP")"/dcotemod-godot*.log; exit 1; }
@@ -140,4 +141,43 @@ jobs:
         with:
           name: studio-${{ matrix.system }}
           path: ${{ runner.temp }}/packages
+          compression-level: 0
+
+  # The same Mod Studio as a Flatpak, for SteamOS and Bazzite. It is installed and started here as a player does
+  flatpak:
+    runs-on: ubuntu-24.04
+    needs: build
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: studio-linux
+          path: ${{ runner.temp }}/packages
+      - name: Install Flatpak
+        timeout-minutes: 8
+        run: |
+          apt() { sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=20 "$@"; }
+          sudo rm -f /etc/apt/sources.list.d/microsoft*
+          apt update
+          apt install -y --no-install-recommends flatpak zstd appstream appstream-compose librsvg2-bin librsvg2-common \
+            xvfb xauth weston dbus desktop-file-utils libgl1-mesa-dri libegl1
+          sudo sysctl -q kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Build the Flatpak
+        run: |
+          desktop-file-validate packaging/flatpak/*.desktop
+          bash packaging/flatpak.sh "$RUNNER_TEMP/packages"
+      - name: Install and start it
+        timeout-minutes: 20
+        run: bash tests/studio-flatpak.sh "$RUNNER_TEMP"/packages/*.flatpak "$RUNNER_TEMP/pictures"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: studio-flatpak-pictures
+          path: ${{ runner.temp }}/pictures
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v6
+        with:
+          name: studio-flatpak
+          path: ${{ runner.temp }}/packages/*.flatpak*
           compression-level: 0

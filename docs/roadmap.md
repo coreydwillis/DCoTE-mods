@@ -208,7 +208,7 @@ The open issues and where each one stands in the latest release. Closed issues a
 | Tooling and compatibility | Released, needs a hands-on check | All Weapons across levels [#36](https://github.com/coreydwillis/DCoTE-mods/issues/36) |
 | macOS and Linux | Released, needs testing with the game | Play from Mod Studio [#71](https://github.com/coreydwillis/DCoTE-mods/issues/71) |
 | macOS and Linux | Released, needs testing with the game | Find the game and its files [#74](https://github.com/coreydwillis/DCoTE-mods/issues/74) |
-| macOS and Linux | In progress | Packages, with a Flatpak left to do [#72](https://github.com/coreydwillis/DCoTE-mods/issues/72) |
+| macOS and Linux | In progress | Packages for macOS, Linux, SteamOS, and Bazzite [#72](https://github.com/coreydwillis/DCoTE-mods/issues/72) |
 | macOS and Linux | Planned | Features that use Windows [#73](https://github.com/coreydwillis/DCoTE-mods/issues/73) |
 | macOS and Linux | In progress | Mod packs on every system [#67](https://github.com/coreydwillis/DCoTE-mods/issues/67) |
 
