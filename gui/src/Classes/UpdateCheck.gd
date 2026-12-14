@@ -82,16 +82,16 @@ static func has_file(assets: Variant) -> bool:
 
 ## Older releases and non-Windows builds can still offer other packages.
 static func install_instructions(assets: Variant) -> String:
-	if Global.world_explorer:
+	if Global.world_explorer and OS.get_name() == "Windows":
 		if assets is Array:
 			for asset in assets:
-				if asset is Dictionary and String(asset.get("name", "")).begins_with("DCoTEWorldExplorer-"):
+				if asset is Dictionary and String(asset.get("name", "")).begins_with("DCoTE_World_Explorer_") and String(asset["name"]).contains("_Windows"):
 					return "Download and extract the World Explorer portable ZIP from the release page."
 		return "See the release page for World Explorer availability."
 	if OS.get_name() == "Windows" and assets is Array:
 		for asset in assets:
-			if asset is Dictionary and asset.get("name") == "DCoTEModStudio_Setup.exe":
-				return "Close Studio, download DCoTEModStudio_Setup.exe from the release page, and choose Update. If you use a portable copy, select its folder in setup."
+			if asset is Dictionary and String(asset.get("name", "")).ends_with("_Windows_Setup.exe"):
+				return "Close Studio, download " + String(asset["name"]) + " from the release page, and choose Update. If you use a portable copy, select its folder in setup."
 	return "Open the release page for installation instructions. Your projects and settings are kept separately."
 
 

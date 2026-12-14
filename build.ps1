@@ -106,8 +106,10 @@ function Publish-Tool([string]$rid, [string]$to, [switch]$Explorer) {
     if ($FrameworkDependent) {
         $publishArgs += @('--self-contained', 'false')
     } else {
-        $publishArgs += @('--self-contained', 'true', '-p:PublishSingleFile=true', '-p:IncludeNativeLibrariesForSelfExtract=true',
-                         '-p:EnableCompressionInSingleFile=true')
+        $publishArgs += @('--self-contained', 'true', '-p:PublishSingleFile=true', '-p:IncludeNativeLibrariesForSelfExtract=true')
+        # Not on macOS: there, a compressed program crashes at random when it starts threads or other programs. .NET fixed
+        # that in 10.0.13, but not in 9 (dotnet/runtime#123324). The disk image compresses it anyway.
+        if ($rid -notlike 'osx-*') { $publishArgs += '-p:EnableCompressionInSingleFile=true' }
     }
     dotnet publish @publishArgs | Out-Host   # printed, not returned
     if ($LASTEXITCODE -ne 0) { throw "dotnet publish for $rid failed ($LASTEXITCODE)" }
@@ -221,7 +223,7 @@ if ($Godot) {
     if ($Platform -eq 'windows' -and -not $FrameworkDependent) {
         $version = [regex]::Match((Get-Content (Join-Path $gui 'project.godot') -Raw), 'config/version="([^"]+)"').Groups[1].Value
         if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid World Explorer release version.' }
-        $worldZip = Join-Path $dist "DCoTEWorldExplorer-$version-windows-x64-portable.zip"
+        $worldZip = Join-Path $dist "DCoTE_World_Explorer_${version}_Windows_Portable.zip"
         Add-Type -AssemblyName System.IO.Compression.FileSystem
         if (Test-Path -LiteralPath $worldZip) { Remove-Item -LiteralPath $worldZip }
         [IO.Compression.ZipFile]::CreateFromDirectory($worldDist, $worldZip)

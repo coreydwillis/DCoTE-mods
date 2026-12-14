@@ -53,8 +53,12 @@ namespace DCoTEMods
 
         private static string Rel(string s) => s.Replace('/', '\\').Trim('\\');
 
-        /// <summary>Every file that holds textures: (kind, path relative to the game folder).</summary>
-        public static IEnumerable<(string Kind, string Rel)> Containers(string game)
+        /// <summary>Every file that holds textures: (kind, path relative to the game folder). The path has backslashes on
+        /// every system: the Studio, the list of replaced textures and mod packs compare it as text.</summary>
+        public static IEnumerable<(string Kind, string Rel)> Containers(string game) =>
+            FindContainers(game).Select(c => (c.Kind, Rel(c.Rel)));
+
+        private static IEnumerable<(string Kind, string Rel)> FindContainers(string game)
         {
             foreach (string level in NafLevel.List(game))
                 yield return ("level", Path.Combine("Backgrounds", level, NafLevel.ResourceFile));
@@ -176,12 +180,12 @@ namespace DCoTEMods
                         _ => bg == null ? null : Path.Combine("Backgrounds", bg, NafLevel.ResourceFile),
                     };
                     if (file != null)
-                        Console.WriteLine($"{file}	{u.Index}	{u.Kind}	{real}	{u.Label}");
+                        Console.WriteLine($"{Rel(file)}	{u.Index}	{u.Kind}	{real}	{u.Label}");
                 }
             }
             // The screens and HUD drawn from common.pc.xbd (found by looking at them): the main menu among them.
             foreach (var (id, label) in CommonScreens)
-                Console.WriteLine($"{Path.Combine("Resources", "Xbox", "common.pc.xbd")}	{id}	screen	common	{label}");
+                Console.WriteLine($"{Rel(Path.Combine("Resources", "Xbox", "common.pc.xbd"))}	{id}	screen	common	{label}");
             return 0;
         }
 

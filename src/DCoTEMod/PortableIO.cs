@@ -11,6 +11,8 @@
 // code builds unchanged and every platform reads and writes the same files.
 global using File = DCoTEMods.PortableIO.File;
 global using Directory = DCoTEMods.PortableIO.Directory;
+// and every "Path." call: off Windows, System.IO's takes "Backgrounds\01_house\NifExport.pc.naf" for one long file name
+global using Path = DCoTEMods.PortableIO.Path;
 
 using System;
 using System.Collections.Generic;
@@ -19,6 +21,7 @@ using System.Linq;
 using System.Text;
 using IOFile = System.IO.File;
 using IODirectory = System.IO.Directory;
+using IOPath = System.IO.Path;
 
 namespace DCoTEMods.PortableIO
 {
@@ -94,6 +97,28 @@ namespace DCoTEMods.PortableIO
             }
             return p;
         }
+    }
+
+    /// <summary>System.IO.Path for names with either kind of slash. The parts of a name are found in both; a path that
+    /// is only joined keeps the slashes it had, and File and Directory read those.</summary>
+    internal static class Path
+    {
+        private static string S(string path) => Fs.IsWindows ? path : path?.Replace('\\', '/');
+
+        public static readonly char DirectorySeparatorChar = IOPath.DirectorySeparatorChar;
+        public static string GetFileName(string path) => IOPath.GetFileName(S(path));
+        public static string GetFileNameWithoutExtension(string path) => IOPath.GetFileNameWithoutExtension(S(path));
+        public static string GetDirectoryName(string path) => IOPath.GetDirectoryName(S(path));
+        public static string GetExtension(string path) => IOPath.GetExtension(S(path));
+        public static string GetPathRoot(string path) => IOPath.GetPathRoot(S(path));
+        public static bool IsPathRooted(string path) => IOPath.IsPathRooted(S(path));
+        public static string GetFullPath(string path) => IOPath.GetFullPath(S(path));
+        public static string GetRelativePath(string from, string path) => IOPath.GetRelativePath(S(from), S(path));
+        public static string ChangeExtension(string path, string extension) => IOPath.ChangeExtension(path, extension);
+        public static string TrimEndingDirectorySeparator(string path) => IOPath.TrimEndingDirectorySeparator(S(path));
+        public static string Combine(params string[] parts) => IOPath.Combine(parts);
+        public static string GetTempPath() => IOPath.GetTempPath();
+        public static char[] GetInvalidFileNameChars() => IOPath.GetInvalidFileNameChars();
     }
 
     internal static class File

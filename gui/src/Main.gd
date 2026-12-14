@@ -29,10 +29,10 @@ const FILE_SCREENS := ["Scripts", "Sounds"]
 func _ready() -> void:
 	preload("res://src/Classes/UiStyle.gd").apply()
 	get_tree().auto_accept_quit = false
-	var area := DisplayServer.screen_get_usable_rect(DisplayServer.window_get_current_screen()).size
-	var min_size := Vector2(1000, 600) * Global.ui_scale()
-	get_window().min_size = Vector2i(mini(int(min_size.x), area.x), mini(int(min_size.y), area.y))
-	_base_min_size = get_window().min_size
+	_set_min_size()
+	get_window().dpi_changed.connect(func() -> void:   # moved to another screen: Global changes the scale first
+		_set_min_size()
+		_fit_min_width.call_deferred())
 	Global.confirm = _confirm
 	Global.leave_project = _leave_project
 	add_child(preload("res://src/Classes/UpdateCheck.gd").new())   # Help > Check for Updates, and once a day
@@ -240,6 +240,13 @@ func _open_after_extract() -> void:
 		var s := _after_extract_screen
 		_after_extract_screen = ""
 		show_main_screen(s)
+
+
+func _set_min_size() -> void:
+	var area := DisplayServer.screen_get_usable_rect(DisplayServer.window_get_current_screen()).size
+	var min_size := Vector2(1000, 600) * Global.ui_scale()
+	get_window().min_size = Vector2i(mini(int(min_size.x), area.x), mini(int(min_size.y), area.y))
+	_base_min_size = get_window().min_size
 
 
 ## Keeps the window at least as wide as the open screen needs, so a narrow window can't push the screen's edges
