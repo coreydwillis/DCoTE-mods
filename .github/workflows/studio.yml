@@ -74,9 +74,16 @@ jobs:
           mkdir -p ~/godot/templates && cd "$RUNNER_TEMP"
           get ${{ matrix.editor }} editor.zip ${{ matrix.sha256 }}
           get export_templates.tpz templates.zip "$TEMPLATES_SHA256"
-          unzip -q editor.zip -d ~/godot/editor
-          # only this system's: all of them are over 1 GB
-          unzip -q -j templates.zip templates/version.txt templates/${{ matrix.system == 'macos' && 'macos.zip' || matrix.system == 'windows' && 'windows_release_x86_64.exe' || 'linux_release.x86_64' }} -d ~/godot/templates
+          template=${{ matrix.system == 'macos' && 'macos.zip' || matrix.system == 'windows' && 'windows_release_x86_64.exe' || 'linux_release.x86_64' }}
+          # only this system's template: all of them are over 1 GB
+          if [ "$RUNNER_OS" = Windows ]; then   # no unzip there, but Windows' own tar reads zips
+            mkdir -p ~/godot/editor
+            /c/Windows/System32/tar.exe -xf editor.zip -C ~/godot/editor
+            /c/Windows/System32/tar.exe -xf templates.zip -C ~/godot/templates --strip-components 1 templates/version.txt "templates/$template"
+          else
+            unzip -q editor.zip -d ~/godot/editor
+            unzip -q -j templates.zip templates/version.txt "templates/$template" -d ~/godot/templates
+          fi
           rm editor.zip templates.zip
       - name: The game hook
         if: runner.os == 'Windows'
