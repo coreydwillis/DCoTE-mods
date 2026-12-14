@@ -81,7 +81,8 @@ func _ready() -> void:
 	head.add_child(_replace_button)
 	_compile_button = Button.new()
 	_compile_button.text = "Compile Source..."
-	_compile_button.tooltip_text = "Build a Direct3D 9 assembly or HLSL source file for the selected shader"
+	_compile_button.tooltip_text = "Build a Direct3D 9 assembly or HLSL source file for the selected shader" + \
+			("" if OS.has_feature("windows") else ". This needs Windows: you can still replace a shader with a compiled one")
 	_compile_button.pressed.connect(func() -> void: _pick_source(true))
 	head.add_child(_compile_button)
 	_reset_button = Button.new()

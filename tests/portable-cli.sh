@@ -133,6 +133,23 @@ if "$tool" mods import outside.zip --game game; then fail "a pack with a file ou
 "$tool" mods --game game
 "$tool" mods clear --game game
 
+step "convert a compressed sound"
+"$py" -c 'import math, struct, wave
+w = wave.open("tone.wav", "wb"); w.setnchannels(1); w.setsampwidth(2); w.setframerate(22050)
+w.writeframes(b"".join(struct.pack("<h", int(9000 * math.sin(i / 8))) for i in range(22050)))'
+"$tool" sound convert tone.wav tone.ogg
+[ -s tone.ogg ] || fail "converting a WAV made no file"
+if [ "$(uname)" = Darwin ]; then
+    afconvert -f m4af -d aac tone.wav tone.m4a
+elif command -v ffmpeg > /dev/null; then
+    ffmpeg -nostdin -v error -i tone.wav tone.m4a
+fi
+if [ -f tone.m4a ]; then
+    "$tool" sound convert tone.m4a tone-aac.ogg
+    [ -s tone-aac.ogg ] || fail "converting an M4A made no file"
+    [ -z "$(find "${TMPDIR:-/tmp}" -maxdepth 1 -name 'dcotemod-*.wav' 2>/dev/null)" ] || fail "a temporary WAV was left behind"
+fi
+
 step "hashes"
 {
     echo "fixture-bat $(sha game/SCRIPTS/01_house.bat)"

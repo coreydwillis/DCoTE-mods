@@ -310,6 +310,10 @@ static func native_path(path: String) -> String:
 	return path.replace("/", "\\") if OS.has_feature("windows") else path.replace("\\", "/")
 
 
+static func trash_name() -> String:
+	return "Recycle Bin" if OS.has_feature("windows") else "Trash"
+
+
 ## Whether the game runs with DCoTE Recomp, its native version, which comes with the DCoTE Launcher for macOS and
 ## Linux. It reads the mods folder without the game hook (CoCHD.asi) that Windows needs.
 static func uses_recomp() -> bool:

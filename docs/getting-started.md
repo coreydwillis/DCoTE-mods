@@ -10,7 +10,7 @@ use it on its own. Both work on the copy of the game you own.
 
 You need:
 
-- Windows 10 or 11 (64-bit). See [Platforms](roadmap.md#platforms) for macOS and Linux.
+- Windows 10 or 11 (64-bit). See [macOS and Linux](macos-linux.md) for the other systems.
 - Call of Cthulhu: Dark Corners of the Earth for PC (GOG, Steam or retail).
 - The [Dark Corners of the Earth Launcher](https://github.com/coreydwillis/DCotE-Launcher), installed into the game. Most
   changes reach the game through the `mods` folder, which the patch makes the game read. See
