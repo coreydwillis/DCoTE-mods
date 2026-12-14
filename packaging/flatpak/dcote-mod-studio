@@ -1,0 +1,5 @@
+#!/bin/sh
+# Starts DCoTE Mod Studio in its Flatpak. Godot looks for X11 first, which isn't there on a Wayland desktop.
+lib=/app/share/dcote-mod-studio
+if [ -n "${WAYLAND_DISPLAY:-}" ]; then set -- --display-driver wayland "$@"; fi
+exec "$lib/dcote-mod-studio" "$@"
