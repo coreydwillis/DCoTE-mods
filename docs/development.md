@@ -35,7 +35,7 @@ installs `dcotemod.exe` for the launcher's Mods page.
 
 ## Releases
 
-Releases are built on Windows with `build.ps1` and are Windows only for now. Put the version first in the GitHub release title so it appears in the repository sidebar.
+The Windows files are built on Windows with `build.ps1`. The macOS and Linux files come from the [Studio workflow](https://github.com/coreydwillis/DCoTE-mods/actions/workflows/studio.yml) of the same commit: download `studio-macos` and `studio-linux`. Put the version first in the GitHub release title so it appears in the repository sidebar.
 
 | Part | Pattern |
 |---|---|
@@ -43,11 +43,13 @@ Releases are built on Windows with `build.ps1` and are Windows only for now. Put
 | Installer | `DCoTEModStudio_Setup.exe` and its `.sha256` file |
 | Optional portable ZIP | `DCoTEModStudio-<version>-windows-x64-portable.zip`, with the Studio and CLI files from `dist` |
 | World Explorer | `DCoTEWorldExplorer-<version>-windows-x64-portable.zip`, written to `dist` |
+| macOS | `DCoTE_Mod_Studio_<version>_macOS.dmg` and `DCoTE_World_Explorer_<version>_macOS.dmg`, each with a `.sha256` file |
+| Linux | `DCoTE_Mod_Studio_<version>_Linux.tar.xz` and `DCoTE_World_Explorer_<version>_Linux.tar.xz`, each with a `.sha256` file |
 
 Attach the setup and checksum to the GitHub release. For the Studio portable ZIP, include only the Studio payload. Exclude the setup executable, checksum, existing ZIPs, and the platform and World Explorer subfolders.
 Label the assets **Windows installer (EXE)**, **Portable Windows app (ZIP)**, and **Installer checksum (SHA-256)**.
 Attach the [World Explorer](world-explorer.md) archive to the same release with the label **World Explorer (portable ZIP)**.
-Start the notes with a **Windows only** line that links to [Platforms](roadmap.md#platforms) on the roadmap.
+Keep the macOS and Linux file names: **Check for Updates** looks for them. In the notes, link to [macOS and Linux](macos-linux.md).
 
 Run `./tests/windows-setup.ps1 -Build .\dist` on Windows to exercise install, update, rollback, portable
 migration, and uninstall in a temporary folder.
