@@ -330,6 +330,16 @@ static func uses_recomp() -> bool:
 	return not OS.has_feature("windows")
 
 
+## Whether this is the Flatpak for SteamOS and Bazzite, which sees only some of the player's folders.
+static func in_flatpak() -> bool:
+	return OS.get_environment("FLATPAK_ID") != ""
+
+
+## Moves a file to the trash. From inside a Flatpak, only the desktop can: gio asks it.
+static func move_to_trash(path: String) -> bool:
+	return (OS.execute("gio", ["trash", path]) if in_flatpak() else OS.move_to_trash(path)) == OK
+
+
 ## Where DCoTE Recomp keeps its log and saved games. The launcher's Flatpak has a folder of its own.
 static func recomp_data_dir() -> String:
 	var home := OS.get_environment("HOME")

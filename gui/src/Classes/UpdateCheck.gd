@@ -67,12 +67,12 @@ func _on_done(result: int, code: int, _headers: PackedStringArray, body: PackedB
 		print("update check: latest %s, mine %s, newer %s" % [latest, mine, is_newer(latest, mine)])
 
 
-## Whether a release has this app for this system. A release can be for Windows only.
+## Whether a release has this app for this system. A release can be without some of them.
 static func has_file(assets: Variant) -> bool:
 	if OS.has_feature("windows"):
 		return true
 	var app := "DCoTE_World_Explorer_" if Global.world_explorer else "DCoTE_Mod_Studio_"
-	var system := "_macOS." if OS.has_feature("macos") else "_Linux."
+	var system := "_macOS." if OS.has_feature("macos") else "_SteamOS_Bazzite." if Global.in_flatpak() else "_Linux."
 	if assets is Array:
 		for asset in assets:
 			if asset is Dictionary and String(asset.get("name", "")).begins_with(app) and String(asset.get("name", "")).contains(system):

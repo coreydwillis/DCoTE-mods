@@ -346,7 +346,7 @@ func _show_unknown(files: Array) -> void:
 	var d := ConfirmationDialog.new()
 	d.title = "Files in the Mods Folder from No Project"
 	var listed := "\n".join(files.map(func(f: String) -> String: return "mods/" + f.replace("\\", "/")))
-	d.dialog_text = "The game reads these files from its mods folder, but no project of yours and no mod pack made them (an older version of the Studio, another tool, or by hand). Restore Originals and Reset leave them.\n\n%s\n\nMove them to the Recycle Bin? You can restore them from there." % listed
+	d.dialog_text = "The game reads these files from its mods folder, but no project of yours and no mod pack made them (an older version of the Studio, another tool, or by hand). Restore Originals and Reset leave them.\n\n%s\n\nMove them to the %s? You can restore them from there." % [listed, Global.trash_name()]
 	d.ok_button_text = "Move to " + Global.trash_name()
 	d.add_button("Show in Folder", false, "show")
 	d.custom_action.connect(func(a: StringName) -> void:
@@ -355,7 +355,7 @@ func _show_unknown(files: Array) -> void:
 	d.confirmed.connect(func() -> void:
 		var gone := 0
 		for f: String in files:
-			if OS.move_to_trash(mods.path_join(f.replace("\\", "/"))) == OK:
+			if Global.move_to_trash(mods.path_join(f.replace("\\", "/"))):
 				gone += 1
 		Global.log_message("Moved %d file(s) from the mods folder to the %s." % [gone, Global.trash_name()], Global.LogKind.SUCCESS)
 		Global.settings_changed.emit("game")
