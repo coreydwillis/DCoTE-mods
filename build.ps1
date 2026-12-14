@@ -40,7 +40,7 @@ $proj = Join-Path $root 'src/DCoTEMod/DCoTEMod.csproj'
 $dist = if ($Out) { [IO.Path]::GetFullPath($Out) } elseif ($Platform -eq 'windows') { Join-Path $root 'dist' } else { Join-Path $root "dist/$Platform" }
 $tool = if ($Platform -eq 'windows') { 'dcotemod.exe' } else { 'dcotemod' }
 # what each platform gets: the .NET runtime ids for dcotemod, and the Godot export preset and file for the Studio
-$rids = @{ windows = @('win-x64'); linux = @('linux-x64'); macos = @('osx-arm64', 'osx-x64') }[$Platform]
+$rids = @{ windows = @('win-x64'); linux = @('linux-x64'); macos = @('osx-arm64') }[$Platform]
 $preset = @{ windows = 'Windows Desktop'; linux = 'Linux'; macos = 'macOS' }[$Platform]
 $studio = @{ windows = 'DCoTEModStudio.exe'; linux = 'DCoTEModStudio.x86_64'; macos = 'DCoTEModStudio.zip' }[$Platform]
 $explorerPreset = @{ windows = 'Windows World Explorer'; linux = 'Linux World Explorer'; macos = 'macOS World Explorer' }[$Platform]
@@ -102,6 +102,7 @@ dotnet clean $proj -c Release -v quiet | Out-Null
 function Publish-Tool([string]$rid, [string]$to, [switch]$Explorer) {
     $publishArgs = @($proj, '-c', 'Release', '-r', $rid, '-o', $to, '-p:DebugType=none')
     if ($Explorer) { $publishArgs += '-p:WorldExplorer=true' }
+    if ($Platform -ne 'windows') { $publishArgs += '-p:InvariantGlobalization=true' }   # else Linux needs the ICU libraries
     if ($FrameworkDependent) {
         $publishArgs += @('--self-contained', 'false')
     } else {
@@ -153,8 +154,8 @@ foreach ($n in Get-ChildItem (Join-Path $root 'third_party/notices') -Filter '*.
 }
 $shaderSources = Join-Path $dist 'shader-examples'
 New-Item -ItemType Directory -Force $shaderSources | Out-Null
-Copy-Item (Join-Path $root 'data\shader-examples\*') $shaderSources
-Copy-Item (Join-Path $root 'third_party\notices\CoCFix-LICENSE.txt') (Join-Path $shaderSources 'LICENSE-CoCFix.txt')
+Copy-Item (Join-Path $root 'data/shader-examples/*') $shaderSources
+Copy-Item (Join-Path $root 'third_party/notices/CoCFix-LICENSE.txt') (Join-Path $shaderSources 'LICENSE-CoCFix.txt')
 
 # The game hook (the DCoTE Launcher's CoCHD.asi, which makes the game read the mods folder) and the ASI loader
 # that loads it (dinput8.dll), into dist\hook: Run installs or updates them in the game (dcotemod hook). From a

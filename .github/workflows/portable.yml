@@ -31,5 +31,8 @@ jobs:
         run: >-
           dotnet publish src/DCoTEMod/DCoTEMod.csproj -c Release -r ${{ matrix.runtime }} --self-contained
           -p:PublishSingleFile=true -p:InvariantGlobalization=true -p:DebugType=none -o "$RUNNER_TEMP/dcotemod"
+      - name: FFmpeg, for the sound formats
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -qq && sudo apt-get install -qq -y ffmpeg > /dev/null
       - name: The modding workflow
         run: bash tests/portable-cli.sh "$RUNNER_TEMP/dcotemod/dcotemod" "$RUNNER_TEMP/work"

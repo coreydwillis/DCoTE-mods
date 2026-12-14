@@ -347,7 +347,7 @@ func _show_unknown(files: Array) -> void:
 	d.title = "Files in the Mods Folder from No Project"
 	var listed := "\n".join(files.map(func(f: String) -> String: return "mods/" + f.replace("\\", "/")))
 	d.dialog_text = "The game reads these files from its mods folder, but no project of yours and no mod pack made them (an older version of the Studio, another tool, or by hand). Restore Originals and Reset leave them.\n\n%s\n\nMove them to the Recycle Bin? You can restore them from there." % listed
-	d.ok_button_text = "Move to Recycle Bin"
+	d.ok_button_text = "Move to " + Global.trash_name()
 	d.add_button("Show in Folder", false, "show")
 	d.custom_action.connect(func(a: StringName) -> void:
 		if a == &"show":
@@ -357,7 +357,7 @@ func _show_unknown(files: Array) -> void:
 		for f: String in files:
 			if OS.move_to_trash(mods.path_join(f.replace("\\", "/"))) == OK:
 				gone += 1
-		Global.log_message("Moved %d file(s) from the mods folder to the Recycle Bin." % gone, Global.LogKind.SUCCESS)
+		Global.log_message("Moved %d file(s) from the mods folder to the %s." % [gone, Global.trash_name()], Global.LogKind.SUCCESS)
 		Global.settings_changed.emit("game")
 		d.queue_free())
 	d.canceled.connect(d.queue_free)
@@ -504,7 +504,7 @@ func _refresh() -> void:
 		inst.tooltip_text = "Build, then put your changed scripts in the game's mods folder, where the DCoTE Launcher and DCoTEHook make the game read them. The game's own files are not changed.\nStart a New Game to see script changes"
 		inst.pressed.connect(Workflow.install)
 		var gear := _button("Project Settings")
-		gear.tooltip_text = "The mod's name, description and credits, the game folder and where dcotemod.exe is"
+		gear.tooltip_text = "The mod's name, description and credits, the game folder and where dcotemod is"
 		gear.pressed.connect(func() -> void: get_tree().call_group("project_settings", "popup_settings"))
 		for b: Button in [gear, pack, inst]:
 			_actions.add_child(b)
@@ -530,9 +530,10 @@ func _refresh() -> void:
 	_status.add_child(_chip(game_ok, "Game folder found" if game_ok else ("Game folder not set" if g == "" else "Not the game folder"),
 		Global.native_path(g) if game_ok else ("Set it in Project Settings" if g == "" else g + " has no Scripts/01_house.bat"), settings))
 	if not FileAccess.file_exists(Global.runner.exe_path):
-		_status.add_child(_chip(false, "dcotemod.exe not found", Global.runner.exe_path + "\nSet where it is in Project Settings", settings))
+		_status.add_child(_chip(false, Global.TOOL_NAME + " not found", Global.runner.exe_path + "\nSet where it is in Project Settings", settings))
 	elif game_ok and not exploring:
-		_status.add_child(_hook_chip())
+		if not Global.uses_recomp():
+			_status.add_child(_hook_chip())
 	if has and not exploring:
 		_status.add_child(_chip(extracted, "Scripts ready" if extracted else ("Copying the game's scripts..." if Global.extracting else "Scripts not copied yet"),
 			Global.native_path(Global.work_dir()) if extracted else "They are copied into the project by themselves", Callable()))

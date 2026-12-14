@@ -105,10 +105,6 @@ func _ready() -> void:
 	build_button.pressed.connect(Workflow.build)
 	run_button.pressed.connect(Workflow.run_project)
 	stop_button.pressed.connect(Workflow.stop_project)
-	if not Global.can_run_game():
-		run_button.disabled = true
-		stop_button.disabled = true
-		run_button.tooltip_text = "The Studio starts the game only on Windows. Install your changes, then start the game with Steam (Proton), Wine, CrossOver or Lutris."
 	Workflow.game_running_changed.connect(_on_game_running)
 	Global.busy_changed.connect(_on_busy)
 	_apply_explore()

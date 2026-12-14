@@ -310,10 +310,25 @@ static func native_path(path: String) -> String:
 	return path.replace("/", "\\") if OS.has_feature("windows") else path.replace("\\", "/")
 
 
-## Whether the Studio can start the game itself. On macOS and Linux players start it with Steam (Proton), Wine,
-## CrossOver or Lutris, which read the same mods folder.
-static func can_run_game() -> bool:
-	return OS.has_feature("windows")
+static func trash_name() -> String:
+	return "Recycle Bin" if OS.has_feature("windows") else "Trash"
+
+
+## Whether the game runs with DCoTE Recomp, its native version, which comes with the DCoTE Launcher for macOS and
+## Linux. It reads the mods folder without the game hook (CoCHD.asi) that Windows needs.
+static func uses_recomp() -> bool:
+	return not OS.has_feature("windows")
+
+
+## Where DCoTE Recomp keeps its log and saved games. The launcher's Flatpak has a folder of its own.
+static func recomp_data_dir() -> String:
+	var home := OS.get_environment("HOME")
+	if OS.has_feature("macos"):
+		return home.path_join("Library/Application Support/DCoTE Recomp")
+	var xdg := OS.get_environment("XDG_DATA_HOME")
+	var native := (xdg if xdg.begins_with("/") else home.path_join(".local/share")).path_join("dcote-recomp")
+	var flatpak := home.path_join(".var/app/io.github.coreydwillis.DCoTELauncher/data/dcote-recomp")
+	return flatpak if FileAccess.get_modified_time(flatpak.path_join("game.log")) > FileAccess.get_modified_time(native.path_join("game.log")) else native
 
 
 func game_dir() -> String:
