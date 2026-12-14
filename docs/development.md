@@ -35,20 +35,28 @@ installs `dcotemod.exe` for the launcher's Mods page.
 
 ## Releases
 
-The Windows files are built on Windows with `build.ps1`. The macOS and Linux files come from the [Studio workflow](https://github.com/coreydwillis/DCoTE-mods/actions/workflows/studio.yml) of the same commit: download `studio-macos` and `studio-linux`. Put the version first in the GitHub release title so it appears in the repository sidebar.
+One release has the files for Windows, macOS, and Linux. All of them are built on GitHub:
+
+1. Change the version in `gui/project.godot`, `gui/export_presets.cfg`, and `src/DCoTEMod/DCoTEMod.csproj`, and merge to `main`.
+2. Open [**Actions > Release**](https://github.com/coreydwillis/DCoTE-mods/actions/workflows/release.yml) and select
+   **Run workflow**. It builds and tests every system, and makes a draft release with the files and their SHA-256.
+3. Write the notes in the draft, then publish it.
+
+`LAUNCHER_COMMIT` in [studio.yml](../.github/workflows/studio.yml) names the commit of the DCoTE Launcher that the Windows game
+hook is built from. Change it to the newest launcher release first.
+
+The files on your own computer come from `build.ps1`, and `packaging/package.ps1 -Out <folder>` collects them. Use those for
+tests, not for releases.
 
 | Part | Pattern |
 |---|---|
 | Title | `v<version> · DCoTE Mod Studio` |
 | Installer | `DCoTEModStudio_Setup.exe` and its `.sha256` file |
-| Optional portable ZIP | `DCoTEModStudio-<version>-windows-x64-portable.zip`, with the Studio and CLI files from `dist` |
-| World Explorer | `DCoTEWorldExplorer-<version>-windows-x64-portable.zip`, written to `dist` |
+| Optional portable ZIP | `DCoTEModStudio-<version>-windows-x64-portable.zip`, with the Studio and CLI files |
+| World Explorer | `DCoTEWorldExplorer-<version>-windows-x64-portable.zip` |
 | macOS | `DCoTE_Mod_Studio_<version>_macOS.dmg` and `DCoTE_World_Explorer_<version>_macOS.dmg`, each with a `.sha256` file |
 | Linux | `DCoTE_Mod_Studio_<version>_Linux.tar.xz` and `DCoTE_World_Explorer_<version>_Linux.tar.xz`, each with a `.sha256` file |
 
-Attach the setup and checksum to the GitHub release. For the Studio portable ZIP, include only the Studio payload. Exclude the setup executable, checksum, existing ZIPs, and the platform and World Explorer subfolders.
-Label the assets **Windows installer (EXE)**, **Portable Windows app (ZIP)**, and **Installer checksum (SHA-256)**.
-Attach the [World Explorer](world-explorer.md) archive to the same release with the label **World Explorer (portable ZIP)**.
 Keep the macOS and Linux file names: **Check for Updates** looks for them. In the notes, link to [macOS and Linux](macos-linux.md).
 
 Run `./tests/windows-setup.ps1 -Build .\dist` on Windows to exercise install, update, rollback, portable
