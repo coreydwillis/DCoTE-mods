@@ -10,7 +10,19 @@ fail() { echo "FAIL: $*" >&2; exit 1; }
 inside() { dbus-run-session flatpak run --user --command=sh "$id" -c "$1"; }
 lib=/app/share/dcote-mod-studio
 
+# the newest release first: the same command updates it, and what the player saved stays
+latest=$(curl -fsSL --retry 3 https://api.github.com/repos/coreydwillis/DCoTE-mods/releases/latest | grep -o 'https://[^"]*_SteamOS_Bazzite\.flatpak' | head -1)
+curl -fsSL --retry 3 -o "$pictures/../latest.flatpak" "$latest"
+dbus-run-session flatpak install --user --noninteractive "$pictures/../latest.flatpak"
+rm "$pictures/../latest.flatpak"
+mkdir -p ~/.var/app/$id/data && echo kept > ~/.var/app/$id/data/update-test
+before=$(flatpak info --user --show-commit "$id")
 dbus-run-session flatpak install --user --noninteractive "$1"
+[ "$(flatpak info --user --show-commit "$id")" != "$before" ] || fail "a newer file doesn't update the app"
+[ "$(cat ~/.var/app/$id/data/update-test)" = kept ] || fail "the update removed the player's data"
+# what an app store reads: without a free license here, it says that the source isn't public
+inside "zcat /app/share/app-info/xmls/$id.xml.gz" | tee "$pictures/store.xml"
+grep -q "<project_license>MIT</project_license>" "$pictures/store.xml" || fail "no license for the app store"
 flatpak info --user --show-permissions "$id" | tee "$pictures/permissions.txt"
 # an app store warns about X11 without "fallback-x11", all devices, the whole home folder, and programs outside the sandbox
 grep -q "^sockets=.*fallback-x11" "$pictures/permissions.txt" || fail "X11 isn't just a fallback"

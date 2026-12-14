@@ -18,13 +18,15 @@ project owns an edit.
 
 | Area | Reported behavior | Issue |
 |---|---|---|
+| Spawns that fight | A spawn that hunts the player can crash the game in a level that has no combat positions: `01_HOUSE`, `02_STREETS_ONE` and its parts, `06_REFINERY_EXPLOSION`, `06_REFINERY_PT5`, and `09_REEF`. The fix is in the DCoTE Launcher and DCoTE Recomp, and comes with the next release. | [Details](https://github.com/coreydwillis/DCotE-Launcher/blob/main/docs/fixes/gameplay-and-stability.md#combat-positions) |
 | Spawn editing | Creation fields such as **Behaves like** are unavailable after placement. | [#19](https://github.com/coreydwillis/DCoTE-mods/issues/19) |
 | Map shortcut | The M shortcut could select a level. The 0.6.12 release includes a fix, which still needs a hands-on check. | [#53](https://github.com/coreydwillis/DCoTE-mods/issues/53) |
 | Positional sounds | Looping works, but radius can appear inverted and the `1.0` volume cap may be too low. The game's supported gain range is unverified. | [#11](https://github.com/coreydwillis/DCoTE-mods/issues/11) |
 
 ## macOS and Linux
 
-Nobody has reported on these versions with the game yet. See [what's different from Windows](macos-linux.md#whats-different-from-windows)
+Mod Studio and the game work on a Mac with Apple silicon and on Bazzite. A Steam Deck and other Linux distributions haven't
+been tested. See [what's different from Windows](macos-linux.md#whats-different-from-windows)
 and the [overview issue](https://github.com/coreydwillis/DCoTE-mods/issues/68).
 
 ## Settings and recording
