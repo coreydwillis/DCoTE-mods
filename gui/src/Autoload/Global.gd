@@ -133,6 +133,8 @@ func _ready() -> void:
 	player.finished.connect(stop_sound)
 	get_tree().node_added.connect(_on_node_added)
 	apply_ui_scale(true)
+	if OS.has_feature("macos"):   # the window was moved between a Retina screen and another one
+		get_tree().root.dpi_changed.connect(apply_ui_scale)
 
 
 # ---- interface scale ----------------------------------------------------------------------------
@@ -193,6 +195,8 @@ func ui_scale() -> float:
 func auto_ui_scale() -> float:
 	var screen := DisplayServer.window_get_current_screen()
 	var s := DisplayServer.screen_get_scale(screen)   # macOS and Wayland report it directly
+	if OS.has_feature("macos"):
+		return clampf(s, 1.0, 3.0)   # 1 is an answer too, for a screen that isn't a Retina one
 	if s <= 1.0:
 		var dpi := DisplayServer.screen_get_dpi(screen)
 		s = dpi / 96.0 if dpi > 0 else 1.0

@@ -54,6 +54,13 @@ var _explore_button: Button
 const EXPLORE_ICON := preload("res://assets/graphics/icons/Explore.svg")
 
 
+## macOS has a Help menu of its own in the menu bar: ours becomes that one, so there aren't two. Before the menus
+## enter the tree, as the MenuBar then adds them.
+func _enter_tree() -> void:
+	if NativeMenu.has_system_menu(NativeMenu.HELP_MENU_ID):
+		($HBox/Left/MenuBar/Help as PopupMenu).system_menu_id = NativeMenu.HELP_MENU_ID
+
+
 func _ready() -> void:
 	_menu_bar = $HBox/Left/MenuBar
 	_run_bar = $HBox/Right/RunBar

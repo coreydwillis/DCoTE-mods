@@ -6,9 +6,9 @@ name: Studio
 on:
   push:
     branches: [main]
-    paths: [src/**, data/**, gui/**, packaging/**, build.ps1, .godot-version, .github/workflows/studio.yml]
+    paths: [src/**, data/**, gui/**, packaging/**, tests/studio-start.sh, tests/run-often.sh, build.ps1, .godot-version, .github/workflows/studio.yml]
   pull_request:
-    paths: [src/**, data/**, gui/**, packaging/**, build.ps1, .godot-version, .github/workflows/studio.yml]
+    paths: [src/**, data/**, gui/**, packaging/**, tests/studio-start.sh, tests/run-often.sh, build.ps1, .godot-version, .github/workflows/studio.yml]
   workflow_dispatch:
   workflow_call:   # release.yml
 
@@ -124,6 +124,12 @@ jobs:
       - name: Package
         if: runner.os != 'Windows'
         run: bash packaging/package.sh dist/${{ matrix.system }} "$RUNNER_TEMP/packages"
+      - name: Run the packed tool many times
+        if: runner.os == 'macOS'
+        run: |
+          hdiutil attach -quiet -nobrowse -readonly -mountpoint "$RUNNER_TEMP/image" "$(ls "$RUNNER_TEMP"/packages/DCoTE_Mod_Studio_*_macOS.dmg)"
+          bash tests/run-often.sh "$RUNNER_TEMP/image/DCoTE Mod Studio.app/Contents/Resources/dcotemod"
+          hdiutil detach -quiet "$RUNNER_TEMP/image"
       - name: A screen for the apps
         if: runner.os == 'Linux'
         run: sudo apt-get update -qq && sudo apt-get install -qq -y xvfb libgl1-mesa-dri libgl1 > /dev/null

@@ -106,8 +106,10 @@ function Publish-Tool([string]$rid, [string]$to, [switch]$Explorer) {
     if ($FrameworkDependent) {
         $publishArgs += @('--self-contained', 'false')
     } else {
-        $publishArgs += @('--self-contained', 'true', '-p:PublishSingleFile=true', '-p:IncludeNativeLibrariesForSelfExtract=true',
-                         '-p:EnableCompressionInSingleFile=true')
+        $publishArgs += @('--self-contained', 'true', '-p:PublishSingleFile=true', '-p:IncludeNativeLibrariesForSelfExtract=true')
+        # Not on macOS: there, a compressed program crashes at random when it starts threads or other programs. .NET fixed
+        # that in 10.0.13, but not in 9 (dotnet/runtime#123324). The disk image compresses it anyway.
+        if ($rid -notlike 'osx-*') { $publishArgs += '-p:EnableCompressionInSingleFile=true' }
     }
     dotnet publish @publishArgs | Out-Host   # printed, not returned
     if ($LASTEXITCODE -ne 0) { throw "dotnet publish for $rid failed ($LASTEXITCODE)" }

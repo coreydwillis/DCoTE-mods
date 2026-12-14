@@ -39,6 +39,11 @@ start() { # <file name> <app name> <program> <tool> [<more arguments>]
     [ -s "$picture" ] || fail "$2 made no picture"
 }
 
-start DCoTE_Mod_Studio "DCoTE Mod Studio" dcote-mod-studio dcotemod --project-list=1
+start DCoTE_Mod_Studio "DCoTE Mod Studio" dcote-mod-studio dcotemod "--project-list=1 --layout-check=1"
+# every screen fits a small laptop's window: a 13-inch MacBook is 1440 wide at its normal size
+grep "^LAYOUT" "$pictures/DCoTE_Mod_Studio.log" > "$work/layout" || fail "no layout check"
+while read -r _ screen _ need _; do
+    [ "$need" -le 1280 ] || fail "$screen needs a window $need wide"
+done < "$work/layout"
 start DCoTE_World_Explorer "DCoTE World Explorer" dcote-world-explorer dcoteexplore
 echo PASS
