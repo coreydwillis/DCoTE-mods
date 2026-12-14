@@ -115,6 +115,29 @@ EOS
     rm game/ENGINE/CoCMainWin32.exe
 fi
 
+step "list and read textures by the names that Mod Studio uses"
+py=$(command -v python3 || command -v python)
+mkdir -p game/RESOURCES/xbox game/backgrounds/01_HOUSE
+: > game/RESOURCES/xbox/01_house.xbd   # both files have to be there
+: > game/backgrounds/01_HOUSE/NifExport.naf
+"$py" -c 'import struct
+dds = b"DDS " + struct.pack("<7I", 124, 0x81007, 4, 4, 8, 0, 1) + bytes(44) + struct.pack("<2I4s5I", 32, 4, b"DXT1", 0, 0, 0, 0, 0) + struct.pack("<5I", 0x1000, 0, 0, 0, 0)
+dds += struct.pack("<HHI", 0xF800, 0x001F, 0)
+open("game/RESOURCES/xbox/01_house.pc.xbd", "wb").write(struct.pack("<H4sHHI", 7, b"DXT1", 4, 4, len(dds)) + dds)
+open("game/backgrounds/01_HOUSE/NifExport.pc.naf", "wb").write(b"not a level")'
+"$tool" texture list --game game | tee textures.txt
+tr -d '\r' < textures.txt | grep -qF 'Resources\Xbox\01_house.pc.xbd' || fail "texture list has no 01_house.pc.xbd with backslashes"
+tr -d '\r' < textures.txt | grep -qF 'Backgrounds\01_HOUSE\NifExport.pc.naf' || fail "texture list has no level with backslashes"
+for name in 'Resources\Xbox\01_house.pc.xbd' 'Resources/Xbox/01_house.pc.xbd'; do
+    said=$("$tool" texture info "$name" --game game) || fail "texture info can't read $name: $said"
+    grep -q "^7" <<< "$said" || fail "texture info did not find texture 7 in $name: $said"
+done
+"$tool" texture export 'Resources\Xbox\01_house.pc.xbd' --game game --out textures
+[ -s textures/7.png ] || fail "texture export made no picture"
+said=$("$tool" texture info 'Backgrounds\01_house\NifExport.pc.naf' --game game 2>&1 || true)
+! grep -q "does not hold textures" <<< "$said" || fail "a level's texture file was not recognized: $said"
+rm -r game/RESOURCES game/backgrounds
+
 step "export a mod pack"
 "$tool" pack export --name "Port Test" --game game --work work --out pack --ai-art no --tags test
 [ -f pack/modpack.json ] || fail "pack export did not write modpack.json"
