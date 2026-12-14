@@ -23,7 +23,7 @@ jobs:
       # advisories published before this date are not reported (keeps the first run from filing old ones)
       ADVISORIES_SINCE: "2026-01-01"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Make the labels
         run: |
