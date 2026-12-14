@@ -28,9 +28,13 @@ inside "command -v pkill && command -v gio && command -v xdg-open" || fail "a pr
 inside "command -v ffmpeg || echo 'no ffmpeg'"
 inside "mkdir -p ~/Documents/DCoTE-mods/new ~/Games/new && rmdir ~/Documents/DCoTE-mods/new ~/Games/new && ! ls ~/.bashrc" || fail "wrong folders"
 
+# new projects go to the Documents folder that the player sees
+documents=$(inside "xdg-user-dir DOCUMENTS" 2> /dev/null)
+[ "$documents" = "$HOME/Documents" ] || fail "Documents is $documents"
+
 # Run finds the DCoTE Recomp in here, which refuses a stand-in game
 mkdir -p ~/Games/stand-in/Engine ~/Games/stand-in/Scripts
-echo "not the game" > ~/Games/stand-in/Engine/CoCMainWin32.exe
+echo "not the game" | tee ~/Games/stand-in/Engine/CoCMainWin32.exe > ~/Games/stand-in/Scripts/01_house.bat
 out=$(inside "$lib/dcotemod run --game ~/Games/stand-in" 2>&1 || true)
 echo "$out"
 grep -q "is not the GOG release" <<< "$out" || fail "Run didn't reach DCoTE Recomp"
