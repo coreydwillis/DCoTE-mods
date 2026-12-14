@@ -75,7 +75,7 @@ namespace DCoTEMods
 
         private static readonly (string Global, string Label, string Description, bool Integer, double Min, double Max)[] Senses =
         {
-            ("GS_nMaxNumCharactersActiveAtOnce", "Active Enemies at Once", "How many characters run their AI at the same time.", true, 1, 32),
+            ("GS_nMaxNumCharactersActiveAtOnce", "Characters Checked for Calls", "How many active characters the game goes through to find one that calls out. Raise it for large groups. It doesn't limit how many are active.", true, 1, 32),
             ("GS_fCharacterVisionRange", "Vision Range", "How far characters see, in centimetres.", false, 0, 50000),
             ("GS_fCharacterViewConeDot", "View Cone", "Width of the view cone as a dot product: lower is wider (0.5 is about 120 degrees).", false, -1, 1),
             ("GS_fCharacterSoundSensitivity", "Hearing", "How readily characters hear noise.", false, 0, 10),
