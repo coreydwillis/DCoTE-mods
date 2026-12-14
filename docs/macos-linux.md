@@ -1,6 +1,7 @@
 # macOS and Linux
 
-> Use DCoTE Mod Studio and World Explorer on a Mac or a Linux PC. These versions are new in 0.7.0.
+> Use DCoTE Mod Studio and World Explorer on a Mac or a Linux PC. Both have been tested with the game: on macOS 26, and on
+> Bazzite with the Flatpak.
 
 ## Requirements
 
@@ -31,6 +32,13 @@ The Flatpak works on any Linux system with Flatpak.
 1. Download `DCoTE_Mod_Studio_<version>_SteamOS_Bazzite.flatpak` from the
    [latest release](https://github.com/coreydwillis/DCoTE-mods/releases/latest).
 2. Double-click it and select **Install**. If nothing opens, run `flatpak install --user <the file>`.
+
+Bazaar says that the Studio is already installed when you open a newer file. Update it in a terminal instead. Your projects and
+settings stay:
+
+```sh
+flatpak install --user ~/Downloads/DCoTE_Mod_Studio_<version>_SteamOS_Bazzite.flatpak
+```
 
 The Flatpak sees only some folders: `~/Games`, `Documents/DCoTE-mods` with your projects, and the games in Bottles and Wine.
 On a system without a Documents folder, projects are in `~/Games/DCoTE-mods`.
