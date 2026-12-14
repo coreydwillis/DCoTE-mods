@@ -56,11 +56,15 @@ namespace DCoTEMods
             yield return Path.Combine(pf86, "GOG Games", "Call of Cthulhu - DCotE");
         }
 
-        /// <summary>macOS and Linux: Steam's libraries (the game runs there with Proton), and the usual install
-        /// folders inside Wine and CrossOver. Anywhere else, pass --game.</summary>
+        /// <summary>macOS and Linux: the folder the DCoTE Launcher takes the game out of GOG's installer into, then Heroic,
+        /// Lutris, Bottles, Wine and CrossOver, other drives, and Steam's libraries last: DCoTE Recomp can't run the
+        /// Steam copy, whose program is encrypted. Anywhere else, pass --game.</summary>
         private static IEnumerable<string> UnixCandidates()
         {
             string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            foreach (string games in new[] { Path.Combine(home, "Games"), Path.Combine(home, "Games", "Heroic") })
+                foreach (string dir in Folders(games))
+                    yield return dir;
             var steams = new[]
             {
                 Path.Combine(home, ".steam", "steam"),
@@ -68,19 +72,41 @@ namespace DCoTEMods
                 Path.Combine(home, ".var", "app", "com.valvesoftware.Steam", ".local", "share", "Steam"),
                 Path.Combine(home, "Library", "Application Support", "Steam"),
             };
-            foreach (string steam in steams.Where(System.IO.Directory.Exists))
-                foreach (string lib in SteamLibraries(steam))
-                    yield return Path.Combine(lib, "steamapps", "common", "Call of Cthulhu");
             var driveCs = new List<string> { Path.Combine(home, ".wine", "drive_c") };
             string bottles = Path.Combine(home, "Library", "Application Support", "CrossOver", "Bottles");
             if (System.IO.Directory.Exists(bottles))
                 driveCs.AddRange(System.IO.Directory.GetDirectories(bottles).Select(b => Path.Combine(b, "drive_c")));
+            foreach (string prefixes in new[]
+                     {
+                         Path.Combine(home, "Games"), Path.Combine(home, "Games", "Heroic", "Prefixes"),
+                         Path.Combine(home, ".local", "share", "wineprefixes"), Path.Combine(home, ".local", "share", "bottles", "bottles"),
+                         Path.Combine(home, ".var", "app", "com.usebottles.bottles", "data", "bottles", "bottles"),
+                     })
+                driveCs.AddRange(Folders(prefixes).Select(p => Path.Combine(p, "drive_c")));
+            foreach (string mounts in new[] { "/run/media", "/media" })
+                driveCs.AddRange(Folders(mounts).SelectMany(Folders));
+            foreach (string mounts in new[] { "/mnt", "/var/mnt" })
+                driveCs.AddRange(Folders(mounts));
             foreach (string c in driveCs)
             {
+                yield return c;
+                yield return Path.Combine(c, "Games", "DCoTE");
+                yield return Path.Combine(c, "Games", "Call of Cthulhu - DCotE");
                 yield return Path.Combine(c, "GOG Games", "Call of Cthulhu - DCotE");
                 yield return Path.Combine(c, "Program Files (x86)", "GOG Galaxy", "Games", "Call of Cthulhu - DCotE");
                 yield return Path.Combine(c, "Program Files (x86)", "Bethesda Softworks", "Call Of Cthulhu DCoTE");
             }
+            foreach (string steam in steams.Where(System.IO.Directory.Exists))
+                foreach (string lib in SteamLibraries(steam))
+                    yield return Path.Combine(lib, "steamapps", "common", "Call of Cthulhu");
+        }
+
+        /// <summary>The folders in a folder, or none when it isn't there or can't be read.</summary>
+        private static string[] Folders(string dir)
+        {
+            try { return System.IO.Directory.Exists(dir) ? System.IO.Directory.GetDirectories(dir) : Array.Empty<string>(); }
+            catch (IOException) { return Array.Empty<string>(); }
+            catch (UnauthorizedAccessException) { return Array.Empty<string>(); }
         }
 
         private static IEnumerable<string> SteamLibraries(string steam)
@@ -134,8 +160,10 @@ namespace DCoTEMods
         /// <summary>The bundles "dcotemod install" put in the mods folder, listed so restore removes only those.</summary>
         public static string InstalledList(string game) => Path.Combine(ModsDir(game), ".dcotemod-installed.txt");
 
-        /// <summary>Whether the game reads the mods folder: the DCoTE Launcher's CoCHD.asi, or sucklead's DCoTEHook.</summary>
+        /// <summary>Whether the game reads the mods folder: the DCoTE Launcher's CoCHD.asi, or sucklead's DCoTEHook.
+        /// On macOS and Linux, DCoTE Recomp reads it without a hook, so the game's own files are never changed there.</summary>
         public static bool HasModsHook(string game) =>
+            !OperatingSystem.IsWindows() ||
             File.Exists(Path.Combine(game, "Engine", "scripts", "CoCHD.asi")) ||
             File.Exists(Path.Combine(ModsDir(game), "Engine", "DCoTEHook.dll"));
 
@@ -143,6 +171,7 @@ namespace DCoTEMods
         /// .tga files): DCoTE Launcher builds from PR #9 on. Null when the DCoTE Launcher is not installed.</summary>
         public static bool? HookLoadsPictures(string game)
         {
+            if (!OperatingSystem.IsWindows()) return true;
             string asi = Path.Combine(game, "Engine", "scripts", "CoCHD.asi");
             if (!File.Exists(asi)) return null;
             byte[] d = File.ReadAllBytes(asi), want = System.Text.Encoding.ASCII.GetBytes("D3DXCreateTextureFromFileA");

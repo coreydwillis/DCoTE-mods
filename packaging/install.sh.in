@@ -1,0 +1,34 @@
+#!/bin/sh
+# Adds @NAME@ to the applications menu of the current user, or removes it again. Your projects and settings stay.
+# You can also start @PROGRAM@ from this folder without installing it.
+#   ./install.sh                installs into ~/.local
+#   ./install.sh --uninstall    removes it again
+set -eu
+here=$(cd "$(dirname "$0")" && pwd)
+lib="$HOME/.local/share/@PROGRAM@"
+desktop="$HOME/.local/share/applications/@PROGRAM@.desktop"
+bin="$HOME/.local/bin/@PROGRAM@"
+case "${1:-}" in
+    "") ;;
+    --uninstall)
+        rm -rf "$lib"
+        rm -f "$desktop" "$bin"
+        echo "Removed @NAME@."
+        exit 0 ;;
+    *) echo "Unknown option: $1" >&2; exit 2 ;;
+esac
+[ "$here" != "$lib" ] || { echo "Run install.sh from the folder you extracted." >&2; exit 1; }
+rm -rf "$lib"
+mkdir -p "$lib" "$(dirname "$desktop")" "$(dirname "$bin")"
+cp -R "$here/." "$lib/"
+ln -sf "$lib/@PROGRAM@" "$bin"
+cat > "$desktop" <<END
+[Desktop Entry]
+Type=Application
+Name=@NAME@
+Exec="$lib/@PROGRAM@"
+Icon=$lib/icon.svg
+Categories=Development;Game;
+Terminal=false
+END
+echo "Installed @NAME@. Start it from the applications menu."

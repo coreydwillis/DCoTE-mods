@@ -3680,7 +3680,7 @@ func _set_loaded(loaded: bool) -> void:
 
 
 func _update_level_run() -> void:
-	run_from_level.visible = Global.can_run_game() and not Global.explore
+	run_from_level.visible = not Global.explore
 	run_from_level.disabled = level.is_empty() or _level_loading or Global.is_busy() or Workflow.game_running
 
 
