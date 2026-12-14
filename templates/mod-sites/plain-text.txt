@@ -18,7 +18,7 @@ This mod works with an existing save.
 
 REQUIREMENTS
 
-- Call of Cthulhu: Dark Corners of the Earth for PC (GOG, Steam or retail), on Windows.
+- Call of Cthulhu: Dark Corners of the Earth for PC, on Windows (GOG, Steam or retail), or on macOS or Linux (GOG).
 - Dark Corners of the Earth Launcher {{MINIMUM_PATCH_VERSION}} or newer: https://github.com/coreydwillis/DCotE-Launcher
   Its launcher applies mod packs when you play.
 

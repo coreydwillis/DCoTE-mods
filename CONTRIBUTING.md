@@ -12,7 +12,7 @@ Use Studio issues for creating or previewing mods and for `dcotemod`. Use the [l
 For a bug, include:
 
 - the `dcotemod` version (`dcotemod version`, or **Help > About** in the Studio);
-- your copy of the game (GOG, Steam or retail);
+- your system (Windows, macOS or Linux) and your copy of the game (GOG, Steam or retail);
 - the level or asset involved, the steps that lead to the problem, and what you expected;
 - the **Output** panel text or the command's output. For a game crash, the report from the Studio's **Logs** screen
   (**Copy**).

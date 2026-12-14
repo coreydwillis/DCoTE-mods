@@ -1,14 +1,14 @@
 # Mod Studio overview
 
-> DCoTE Mod Studio is a Windows app for the whole modding workflow, laid out like the Godot editor.
+> DCoTE Mod Studio is an app for the whole modding workflow on Windows, macOS, and Linux, laid out like the Godot editor.
 
-The Studio does no conversion work itself. Every action runs `dcotemod.exe`, and the tool's output appears in the
-**Output** panel. Keep `DCoTEModStudio.exe` and `dcotemod.exe` in the same folder.
+The Studio does no conversion work itself. Every action runs `dcotemod`, and the tool's output appears in the
+**Output** panel. On Windows, keep `DCoTEModStudio.exe` and `dcotemod.exe` in the same folder.
 
 ## Getting started
 
 1. Select **File > New Project**, then name and describe your mod.
-2. Wait a few seconds while the project copies the game's scripts. The game's scripts are extracted only once, by the project list: when the Studio finds the game and they aren't extracted yet, it starts by itself and shows a progress bar under **Game Scripts**. Projects can't be created or opened until it is done. The extracted copy is kept read-only in `%APPDATA%\DCoTE Mod Studio\shared-scripts`. Every project gets its own copy as it opens, in the background, and changes only its copy. **Extract Again** on the project list extracts them again if they seem wrong. **Project > Reset Scripts to the Game's** copies them into a project fresh, and loses that project's script changes.
+2. Wait a few seconds while the project copies the game's scripts. The game's scripts are extracted only once, by the project list: when the Studio finds the game and they aren't extracted yet, it starts by itself and shows a progress bar under **Game Scripts**. Projects can't be created or opened until it is done. The extracted copy is kept read-only in `shared-scripts` in the [Studio's data folder](#editor-settings). Every project gets its own copy as it opens, in the background, and changes only its copy. **Extract Again** on the project list extracts them again if they seem wrong. **Project > Reset Scripts to the Game's** copies them into a project fresh, and loses that project's script changes.
 3. Make your changes on any screen.
 4. Select **Run** (F5) to build, install and start the game.
 5. Start a **New Game** to see script and prop changes.
@@ -95,7 +95,7 @@ and DCoTEHook stay.
 
 **Restore Originals** on **Home** sets the project's changes aside and puts the game back as it shipped. **Put My
 Changes Back**, or **Install**, returns them. Files in the `mods` folder that no project or pack made (an older
-Studio, another tool) are listed on **Home** separately, where you can show them or move them to the Recycle Bin.
+Studio, another tool) are listed on **Home** separately, where you can show them or move them to the Recycle Bin (the Trash on macOS and Linux).
 
 ## Explore mode
 
@@ -112,7 +112,7 @@ Levels opens lit as in the game. View options and Editor Settings still work.
 
 The game reads your changes from its `mods` folder only through a hook: the DCoTE Launcher's
 `Engine\scripts\CoCHD.asi`, loaded by the ASI loader (`Engine\dinput8.dll`). The Studio carries its own copy of
-the hook, so a fix to the hook comes with the Studio.
+the hook, so a fix to the hook comes with the Studio. This is only for Windows. On macOS and Linux, the game reads the folder by itself.
 
 - **Run** updates an older hook in the game before it starts the game, and says so in **Output**. The old one is
   kept as `CoCHD.asi.bak`.
@@ -127,7 +127,13 @@ the hook, so a fix to the hook comes with the Studio.
 ![Editor Settings, General page](images/editor-settings.png)
 
 **Editor > Editor Settings** holds the app's choices for every project. They are saved in
-`%APPDATA%\DCoTE Mod Studio\settings.cfg`.
+`settings.cfg` in the Studio's data folder, which **Editor > Open Editor Data Folder** opens:
+
+| System | Data folder |
+|---|---|
+| Windows | `%APPDATA%\DCoTE Mod Studio` |
+| macOS | `~/Library/Application Support/DCoTE Mod Studio` |
+| Linux | `~/.local/share/DCoTE Mod Studio` |
 
 | Page | Settings |
 |---|---|
@@ -140,7 +146,7 @@ the hook, so a fix to the hook comes with the Studio.
 **Back** (the start of the track, or the track before), **Play/Pause**, **Stop** and **Next**. The music pauses
 while the game runs or a sound plays. Turn the player off in **Editor Settings > General**.
 
-**Interface scale.** The app follows Windows' display scaling. **Editor > Interface Scale** sets a fixed scale from
+**Interface scale.** The app follows your system's display scaling. **View > Interface Scale** sets a fixed scale from
 75% to 300%, or **Auto**.
 
 ## Tips
@@ -148,7 +154,7 @@ while the game runs or a sound plays. Turn the player off in **Editor Settings >
 - Hover over any button for what it does.
 - When the game crashes, open **Logs**. See [Logs](studio/logic.md#logs).
 - Scripts are Windows-1252 text. The editor keeps that encoding, so special characters in a few scripts survive.
-- Settings changes reach the game only through a mod pack, because the XMLs are inside the exe.
+- **Run** and **Install** write your settings changes to `mods\Settings`, which the game reads in place of the XMLs inside its exe.
 
 ## Related
 

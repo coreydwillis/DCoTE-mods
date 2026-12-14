@@ -110,25 +110,25 @@ The change is written to the `mods` folder at once, and mod packs carry it. Not 
 
 **Logic > Logs** reads the game's log live while it runs.
 
-**Before you begin.** The DCoTE Launcher writes the log to `Engine\scripts\CoCHD.log` when `[Debug] Log=1` is set in
-`CoCHD.ini`. Select **Turn On Logging** to set it.
+**Before you begin.** On Windows, the DCoTE Launcher writes the log to `Engine\scripts\CoCHD.log` when `[Debug] Log=1` is set in
+`CoCHD.ini`. Select **Turn On Logging** to set it. On macOS and Linux, the log is always on.
 
 | View | What it shows |
 |---|---|
 | **Everything** | The whole log |
 | **Script Trace** | The scripts as they start |
 | **Mod Files** | The files the game read from the `mods` folder |
-| **DCoTE Launcher** | The patch's own lines |
+| **DCoTE Launcher** | The launcher's own lines |
 | **Crash Report** | What went wrong, when the game crashed |
 
-**Crash reports.** After a crash, a report sits at the top: the exception and where it happened (the game, the HD
-Patch, the graphics driver or the sound library), the scripts that ran last with the ones your project changed
+**Crash reports.** After a crash, a report sits at the top: the exception and where it happened (the game, the launcher's
+hook, the graphics driver or the sound library), the scripts that ran last with the ones your project changed
 marked, the files read from the `mods` folder last, and where to look first. **Copy** puts it on the clipboard for a
 bug report.
 
 - The Studio keeps a copy of each run (the last 30). Only the open project's runs are listed; **All Runs** shows the
   rest.
-- **Windows Reports** lists the crashes Windows recorded for the game, for a crash the log missed.
+- **Windows Reports** (on Windows) lists the crashes Windows recorded for the game, for a crash the log missed.
 - Double-click a line that names a script to open it.
 
 ## Related

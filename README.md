@@ -11,7 +11,7 @@
 <p align="center">
   <a href="https://github.com/coreydwillis/DCoTE-mods/releases/latest"><img src="https://img.shields.io/github/v/release/coreydwillis/DCoTE-mods?label=release" alt="Latest release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License: MIT"></a>
-  <img src="https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078d4" alt="Platform: Windows 10 and 11">
+  <img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-0078d4" alt="Platforms: Windows, macOS, and Linux">
   <img src="https://img.shields.io/badge/.NET-9-512bd4" alt=".NET 9">
   <img src="https://img.shields.io/badge/Godot-4.8-478cbf" alt="Godot 4.8">
 </p>
@@ -36,7 +36,7 @@ your project and share it in a mod pack, or follow your launcher’s setting.
 
 ## Features
 
-**Mod Studio** (`DCoTEModStudio.exe`) is the Windows editor for creating mods.
+**Mod Studio** is the editor for creating mods, for Windows, macOS, and Linux.
 **World Explorer** is a separate portable app for browsing levels, characters, and other game assets.
 **`dcotemod`** is the command-line tool used by the Studio, and you can run it on its own.
 
@@ -58,10 +58,10 @@ your project and share it in a mod pack, or follow your launcher’s setting.
 ## Get started
 
 **Before you begin**, install the game and the [launcher](https://github.com/coreydwillis/DCotE-Launcher). Its
-setup also installs `dcotemod.exe` for the launcher.
+setup also installs `dcotemod.exe` for the launcher. These steps are for Windows.
 
-1. Download and run `DCoTEModStudio_Setup.exe` from the latest [Windows release](https://github.com/coreydwillis/DCoTE-mods/releases).
-   If that release only offers a ZIP, extract it and run `DCoTEModStudio.exe`. To build from source, see [Development](docs/development.md#build-from-source).
+1. Download and run `DCoTEModStudio_Setup.exe` from the [latest release](https://github.com/coreydwillis/DCoTE-mods/releases/latest).
+   To use it without installing, extract the portable ZIP and run `DCoTEModStudio.exe`. On a Mac or a Linux PC, see [macOS and Linux](docs/macos-linux.md). To build from source, see [Development](docs/development.md#build-from-source).
 2. Open DCoTE Mod Studio and select **File > New Project**.
 3. Wait a few seconds while the project copies the game's scripts. The first start also extracts them once (a minute or two).
 4. Make a change, then select **Run** (F5) and start a new game.
@@ -80,6 +80,7 @@ The full documentation is in [docs/](docs/README.md).
 | [Command reference](docs/commands.md) | Every `dcotemod` command |
 | [Mod packs](docs/mod-packs.md) | Sharing mods, and the pack format |
 | [Roadmap](docs/roadmap.md) | What works and what comes next |
+| [macOS and Linux](docs/macos-linux.md) | Install and play there, and what's different from Windows |
 | [Known issues](docs/known-issues.md) | Reported bugs and links to their GitHub issues |
 
 ## Contributing
