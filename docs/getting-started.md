@@ -6,18 +6,21 @@ DCoTE Mod Studio comes as two programs. **The Studio** (`DCoTEModStudio.exe`) is
 (`dcotemod.exe`) is the command-line tool that does the work; the Studio runs it for every action, and you can also
 use it on its own. Both work on the copy of the game you own.
 
+This page is for Windows. The steps in the Studio are the same on a Mac or a Linux PC. See [macOS and Linux](macos-linux.md) to
+install it there.
+
 ## Before you begin
 
 You need:
 
-- Windows 10 or 11 (64-bit). See [macOS and Linux](macos-linux.md) for the other systems.
+- Windows 10 or 11 (64-bit).
 - Call of Cthulhu: Dark Corners of the Earth for PC (GOG, Steam or retail).
 - The [Dark Corners of the Earth Launcher](https://github.com/coreydwillis/DCotE-Launcher), installed into the game. Most
-  changes reach the game through the `mods` folder, which the patch makes the game read. See
+  changes reach the game through the `mods` folder, which the launcher's game hook makes the game read. See
   [How mods reach the game](#how-mods-reach-the-game).
 - DCoTE Mod Studio, installed with `DCoTEModStudio_Setup.exe` from the latest
-  [Windows release](https://github.com/coreydwillis/DCoTE-mods/releases). Setup installs Studio and its command-line tool together.
-  If your release only offers a ZIP, extract it first. To build from source, see [Development](development.md#build-from-source).
+  [release](https://github.com/coreydwillis/DCoTE-mods/releases/latest). Setup installs Studio and its command-line tool together.
+  To use it without installing, extract the portable ZIP. To build from source, see [Development](development.md#build-from-source).
 
 > [!NOTE]
 > If the game is under `Program Files`, Windows may refuse writes to its folder. Start the Studio (or your terminal)
@@ -137,14 +140,14 @@ the Vortex mod manager installs into the same folder.
 | Textures | `mods\<the game file's path>`, written at once |
 | Tuning tables and shaders | `mods\Resources\Xbox\common.xbd` and `mods\Resources\PC\SHADERS`, written at once |
 | Sounds | `Pc Sound` itself, with the originals kept in `Pc Sound\_dcotemod_original` |
-| Settings XMLs | A mod pack: the launcher writes them to `mods\Settings` when you select **Play** |
+| Settings | `mods\Settings`, written by **Run** and **Install**. For a mod pack, the launcher writes them when you select **Play** |
 
 > [!IMPORTANT]
 > A save holds the state of the scripts that were running and where the props were. Loading a save shows the old
 > scripts and props. Start a new game, or reach the level from the previous one.
 
 Without the DCoTE Launcher or DCoTEHook, `dcotemod install` falls back to copying the bundles into `Scripts\`, after
-backing up the originals to `Scripts\_dcotemod_original`. The other kinds of change need the patch.
+backing up the originals to `Scripts\_dcotemod_original`. The other kinds of change need the hook.
 
 ## Check the tool chain
 

@@ -57,7 +57,7 @@ For hosting on GitHub or a mod site, with templates for the pages, see [Share yo
 | Tuning tables | Scale, add and your own points | 3 |
 | Shader constants | Four numbers per constant | 3 |
 
-The player's `dcotemod.exe` applies changes of format 2 and 3 to their own copy of the game. The DCoTE Launcher setup
+The player's `dcotemod` applies changes of format 2 and 3 to their own copy of the game. The DCoTE Launcher setup
 installs it with the launcher.
 
 ## Where packs live

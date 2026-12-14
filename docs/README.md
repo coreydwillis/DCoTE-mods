@@ -9,14 +9,14 @@ New here? Start with [Getting started](getting-started.md). To play mods rather 
 ## Get started
 
 - [Getting started](getting-started.md): install the tools, make a project and see your first change in the game.
+- [macOS and Linux](macos-linux.md): install the Studio there, play from it, and what's different from Windows.
 - [How mods reach the game](getting-started.md#how-mods-reach-the-game): the `mods` folder, the DCoTE Launcher, and why
   some changes need a new game.
 
 ## DCoTE Mod Studio
 
-- [World Explorer](world-explorer.md): browse levels, characters, lore and assets in the separate read-only edition.
-
 - [Mod Studio overview](mod-studio.md): the window, menus, projects, Explore mode and settings.
+- [World Explorer](world-explorer.md): browse levels, characters, lore and assets in the separate read-only edition.
 - [Levels](studio/levels.md): view levels in 3D; move, copy and remove props; add characters, sounds and collision.
 - [The 3D view compared with Godot](studio/3d-view.md): Godot's 3D editor tools, which the Levels view has, and
   what comes next.

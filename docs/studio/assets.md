@@ -42,7 +42,7 @@ Mod packs carry your pictures, never the game's files.
 ### Writing and Kinds
 
 The first time the screen opens, the Studio reads every texture (about a minute; later only changed files are read
-again). For each one it works out its kind and reads any writing on it with Windows' own text recognition.
+again). For each one it works out its kind and reads any writing on it with Windows' own text recognition (not on macOS and Linux).
 
 - **Details**, under the thumbnails, shows a table: each texture's size, **Kind**, **Writing** and what it is
   **About** (its Lore pages). The choice is kept for next time.
