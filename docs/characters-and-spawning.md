@@ -111,6 +111,11 @@ the Player** and **Can't Be Hurt** checkboxes put these in two small scripts in 
 a spawn when it starts, or on one of the game's characters once it is alive (`IsCharacterAliveAndActive`,
 `GetCharacterByName`, `RunScriptEx`).
 
+A character that fights looks for combat positions, such as cover. They are in the level's `Development\<LEVEL>.AI3` file.
+`01_HOUSE`, `02_STREETS_ONE` and its parts, `06_REFINERY_EXPLOSION`, `06_REFINERY_PT5`, and `09_REEF` have no such file. The
+game can crash there when a character starts to fight, unless the DCoTE Launcher or DCoTE Recomp has the fix for it. See
+[Known issues](known-issues.md#levels).
+
 ## Placement
 
 Positions are world coordinates, `MakePoint(x, y, z)`. To find a spot, use the Levels screen (the view's point is

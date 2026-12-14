@@ -158,8 +158,8 @@ See [Known issues](known-issues.md) for reported bugs and their GitHub tickets.
 | Status | Platform |
 |---|---|
 | ✅ | Windows 10 and 11 (64-bit): the Studio, World Explorer, and `dcotemod` |
-| ⬜ | macOS on Apple silicon: the Studio, World Explorer, and `dcotemod`. Not tried with the game yet |
-| ⬜ | Linux (x86-64): the Studio, World Explorer, and `dcotemod`. Not tried with the game yet |
+| ✅ | macOS on Apple silicon: the Studio, World Explorer, and `dcotemod` |
+| ✅ | Linux (x86-64): the Studio, World Explorer, and `dcotemod`. Tested with the game on Bazzite, with the Flatpak |
 
 All three use the same Godot project. See [macOS and Linux](macos-linux.md) for how to play from the Studio there and what
 differs from Windows. Progress is in [#68](https://github.com/coreydwillis/DCoTE-mods/issues/68).
@@ -206,8 +206,8 @@ The open issues and where each one stands in the latest release. Closed issues a
 | Studio and World Explorer | Planned | Refine navigation and layouts with Godot 4.8 [#54](https://github.com/coreydwillis/DCoTE-mods/issues/54) |
 | Tooling and compatibility | Planned | Crash reports and source links [#21](https://github.com/coreydwillis/DCoTE-mods/issues/21) |
 | Tooling and compatibility | Released, needs a hands-on check | All Weapons across levels [#36](https://github.com/coreydwillis/DCoTE-mods/issues/36) |
-| macOS and Linux | Released, needs testing with the game | Play from Mod Studio [#71](https://github.com/coreydwillis/DCoTE-mods/issues/71) |
-| macOS and Linux | Released, needs testing with the game | Find the game and its files [#74](https://github.com/coreydwillis/DCoTE-mods/issues/74) |
+| macOS and Linux | Works, **Run From This Level** needs a check | Play from Mod Studio [#71](https://github.com/coreydwillis/DCoTE-mods/issues/71) |
+| macOS and Linux | Works, projects moved between systems need a check | Find the game and its files [#74](https://github.com/coreydwillis/DCoTE-mods/issues/74) |
 | macOS and Linux | In progress | Packages for macOS, Linux, SteamOS, and Bazzite [#72](https://github.com/coreydwillis/DCoTE-mods/issues/72) |
 | macOS and Linux | Planned | Features that use Windows [#73](https://github.com/coreydwillis/DCoTE-mods/issues/73) |
 | macOS and Linux | In progress | Mod packs on every system [#67](https://github.com/coreydwillis/DCoTE-mods/issues/67) |

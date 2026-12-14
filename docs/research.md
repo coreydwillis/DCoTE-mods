@@ -117,6 +117,9 @@ other events and the trigger volumes' shapes, to add new triggers the same way.
 contains `IAVN`, so the game's copy is elsewhere or in another form. Finding it would let Levels show where
 characters can walk, and let characters walk around added props.
 
+`.AI3` holds the tactical waypoints (`CoCAITacticalData`): zones of up to 512 positions each, and which of them see each other.
+A character that fights looks for them near itself (`GetWaypointsInRange`, `0x5C00A0`). Seven level files have none.
+
 ## Cameras
 
 No script function places a free camera. Cutscenes are animations stored in the level's `.xbd` and played by name
