@@ -23,6 +23,7 @@ A clear description of the problem.
 **Versions**
 
 - dcotemod / Mod Studio version (`dcotemod version` or Help > About):
+- System (Windows, macOS or Linux):
 - Game copy (GOG, Steam or retail):
 - DCoTE Launcher version, if installed:
 

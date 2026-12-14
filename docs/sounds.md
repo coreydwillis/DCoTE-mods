@@ -106,7 +106,7 @@ The game plays Ogg Vorbis, almost all at 44,100 Hz; voice lines and most effects
 |---|---|
 | `.ogg` | NVorbis |
 | `.wav`, `.aif`, `.aiff` | NAudio |
-| `.mp3`, `.m4a`, `.aac`, `.wma`, `.flac`, other WAV encodings | Windows Media Foundation, through NAudio |
+| `.mp3`, `.m4a`, `.aac`, `.wma`, `.flac`, other WAV encodings | Windows Media Foundation, through NAudio. On macOS, the system's `afconvert`. On Linux, `ffmpeg` |
 
 A replacement is converted to the original's channel count and sample rate. Stereo is mixed to mono and mono doubled
 to stereo as needed, and a result that would clip is lowered just enough.

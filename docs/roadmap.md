@@ -82,7 +82,7 @@ See [Known issues](known-issues.md) for reported bugs and their GitHub tickets.
 | ⬜ | Collision: edit as OBJ, cuts, moved loose pieces; collision follows moved props |
 | ⬜ | Add menu: player look, walk-to, named and glance points |
 | ⬜ | Positional sounds heard in the game: **Choose a Sound** lists only the sounds the level's sound bank and the common bank hold, and marks a silent one |
-| ❓ | Any sound in any level: adding a sound to a level's sound bank (see [Sound banks](research.md#sound-banks)) |
+| ⬜ | Any sound in any level: `dcotemod sound bank add` adds a sound to a level's sound bank ([how](sounds.md)) |
 | ✅ | 3D view: orthographic and axis views, **Normal View**, Overdraw, draw counts; the View menu in Level, Script Items, Display and Camera |
 | 🛠 | Use point radius shown and edited; why a moved use point (the police car) stopped working |
 | ⬜ | Removing script markers: the script line is turned off, and **Turn Back On** returns it |
@@ -149,16 +149,17 @@ See [Known issues](known-issues.md) for reported bugs and their GitHub tickets.
 | 🛠 | Save files that start in any level with the project's changes, for testing: `dcotemod save info` reads a save's characters; statuses and moved props can likely be written into a save, new characters cannot ([notes](research.md#save-files)) |
 | 🛠 | New files (text, sounds) offered by smart fill and the Levels pickers |
 | ⬜ | [DCoTE World Explorer](world-explorer.md), a separate read-only build of Explore mode with no project launcher or mod authoring tools |
-| 🛠 | Shared code and builds with the launcher kept in step: today `ModPacks.cs` and `MiniJson.cs` are copied by hand into the launcher, the launcher bundles `dcotemod` from a local build, and the Studio bundles the game hook from a local launcher build. Copies can fall behind (launcher 0.3.11 missed three mod pack security fixes). Options: one shared source (a package or a submodule), a CI check that fails when the copies differ, and builds that take each other's published release instead of a local folder |
+| ✅ | Shared code and builds with the launcher kept in step: a check on GitHub fails when the launcher's copies of `ModPacks.cs` and `MiniJson.cs` differ, and both projects build the other's part from a named commit |
+| 🛠 | One shared source for that code, in place of two copies |
 | ❓ | The developer debug menu: `AllowDebugMenu` turns it on and 85 debug scripts are listed; which key opens it is not known yet ([notes](research.md#the-developer-debug-menu)) |
 
 ## Platforms
 
 | Status | Platform |
 |---|---|
-| ✅ | Windows 10 and 11 (64-bit): the Studio and `dcotemod` |
-| 🛠 | macOS on Apple silicon: the Studio and `dcotemod`. Not tried with the game yet |
-| 🛠 | Linux (x86-64): the Studio and `dcotemod`. Not tried with the game yet |
+| ✅ | Windows 10 and 11 (64-bit): the Studio, World Explorer, and `dcotemod` |
+| ⬜ | macOS on Apple silicon: the Studio, World Explorer, and `dcotemod`. Not tried with the game yet |
+| ⬜ | Linux (x86-64): the Studio, World Explorer, and `dcotemod`. Not tried with the game yet |
 
 All three use the same Godot project. See [macOS and Linux](macos-linux.md) for how to play from the Studio there and what
 differs from Windows. Progress is in [#68](https://github.com/coreydwillis/DCoTE-mods/issues/68).
@@ -167,7 +168,7 @@ differs from Windows. Progress is in [#68](https://github.com/coreydwillis/DCoTE
 
 Start with the [crash and project-state reports](known-issues.md#crashes-and-project-state). Check one and two spawns in the game, then delete or reset them and run the same project again. Verify that a new project starts with the game's assets.
 
-Next, make settings safer to edit and levels easier to test. Prioritize the StartupLoading level pickers, **Run from This Level**, and crash-to-script navigation. Improve Home onboarding alongside that work.
+Next, try the macOS and Linux versions with the game, then work on crash-to-script navigation.
 
 The existing research and verification backlog follows:
 
@@ -183,38 +184,33 @@ The existing research and verification backlog follows:
 
 ## Issue tracker status
 
-Preview work is available in a local build. GitHub issues track remaining verification and release work.
+The open issues and where each one stands in the latest release. Closed issues aren't listed.
 
 | Area | Status | Item |
 |---|---|---|
-| Levels and projects | Preview ready | Reset outputs and level recovery [#6](https://github.com/coreydwillis/DCoTE-mods/issues/6) |
-| Levels and projects | Preview ready | Project reset blocked by stale game ownership [#49](https://github.com/coreydwillis/DCoTE-mods/issues/49) |
-| Levels and projects | Preview ready | Guard and clean up spawns using their own scripts [#8](https://github.com/coreydwillis/DCoTE-mods/issues/8) |
-| Levels and projects | Fix released | Multiple-spawn crash [#9](https://github.com/coreydwillis/DCoTE-mods/issues/9) |
-| Levels and projects | Preview ready | Placed object visibility and selection [#10](https://github.com/coreydwillis/DCoTE-mods/issues/10) |
-| Levels and projects | Preview ready | Hunt toggle moves a spawn [#12](https://github.com/coreydwillis/DCoTE-mods/issues/12) |
+| Levels and projects | Released, needs a hands-on check | Reset outputs and level recovery [#6](https://github.com/coreydwillis/DCoTE-mods/issues/6) |
+| Levels and projects | Released, needs a hands-on check | Project reset blocked by stale game ownership [#49](https://github.com/coreydwillis/DCoTE-mods/issues/49) |
+| Levels and projects | Released, needs a hands-on check | The map shortcut also changes the level [#53](https://github.com/coreydwillis/DCoTE-mods/issues/53) |
 | Levels and projects | Planned | Edit existing spawn behavior [#19](https://github.com/coreydwillis/DCoTE-mods/issues/19) |
 | Levels and projects | Planned | Spawn model preview and scaling [#25](https://github.com/coreydwillis/DCoTE-mods/issues/25) |
 | Levels and projects | Planned | Validate older projects [#37](https://github.com/coreydwillis/DCoTE-mods/issues/37) |
 | Levels and projects | Planned | Spawn characters from other levels [#38](https://github.com/coreydwillis/DCoTE-mods/issues/38) |
-| Settings | Needs in-game test | Movement speed validation [#7](https://github.com/coreydwillis/DCoTE-mods/issues/7) |
-| Settings | Preview ready | Game Settings categories during script builds [#14](https://github.com/coreydwillis/DCoTE-mods/issues/14) |
-| Settings | Fix released | Combat body fade and scripted House deaths [#15](https://github.com/coreydwillis/DCoTE-mods/issues/15) |
-| Settings | Preview ready | Settings save feedback [#16](https://github.com/coreydwillis/DCoTE-mods/issues/16) |
-| Settings | Preview ready | Startup level dropdowns [#23](https://github.com/coreydwillis/DCoTE-mods/issues/23) |
-| Settings | Preview ready | All Settings search in installed builds [#39](https://github.com/coreydwillis/DCoTE-mods/issues/39) |
-| Settings | Preview ready, in-game test pending | Block the reported City of Dreams direct-start crash [#42](https://github.com/coreydwillis/DCoTE-mods/issues/42) |
-| Studio and World Explorer | Planned | Refine navigation and layouts with Godot 4.8 [#54](https://github.com/coreydwillis/DCoTE-mods/issues/54) |
-| Settings | Preview ready | Reset Value for Bodies After Death [#55](https://github.com/coreydwillis/DCoTE-mods/issues/55) |
-| Settings | Preview ready | Reset Group confirmation layout [#43](https://github.com/coreydwillis/DCoTE-mods/issues/43) |
-| Settings | Fix released | Bodies After Death options missing [#44](https://github.com/coreydwillis/DCoTE-mods/issues/44) |
+| Settings | Released, needs a hands-on check | Game Settings categories during script builds [#14](https://github.com/coreydwillis/DCoTE-mods/issues/14) |
+| Settings | Released, needs a hands-on check | Block the reported City of Dreams direct-start crash [#42](https://github.com/coreydwillis/DCoTE-mods/issues/42) |
+| Settings | Released, needs a hands-on check | Reset Value for Bodies After Death [#55](https://github.com/coreydwillis/DCoTE-mods/issues/55) |
 | Sounds and recording | Needs in-game test | Positional sound radius and gain [#11](https://github.com/coreydwillis/DCoTE-mods/issues/11) |
 | Sounds and recording | Planned | Choose a Sound layout [#45](https://github.com/coreydwillis/DCoTE-mods/issues/45) |
 | Sounds and recording | Planned | Subtitles for directional sounds [#46](https://github.com/coreydwillis/DCoTE-mods/issues/46) |
+| Scripts and text | Planned | Decompile the remaining scripts [#65](https://github.com/coreydwillis/DCoTE-mods/issues/65) |
+| Scripts and text | Planned | Switch the game's text language in the Studio [#62](https://github.com/coreydwillis/DCoTE-mods/issues/62) |
+| Studio and World Explorer | Planned | Refine navigation and layouts with Godot 4.8 [#54](https://github.com/coreydwillis/DCoTE-mods/issues/54) |
 | Tooling and compatibility | Planned | Crash reports and source links [#21](https://github.com/coreydwillis/DCoTE-mods/issues/21) |
-| Tooling and compatibility | Released | Godot 4.8 stable [#34](https://github.com/coreydwillis/DCoTE-mods/issues/34) |
-| Tooling and compatibility | Needs in-game test | All Weapons across levels [#36](https://github.com/coreydwillis/DCoTE-mods/issues/36) |
-| Tooling and compatibility | Preview ready | Shaders in Explore mode [#41](https://github.com/coreydwillis/DCoTE-mods/issues/41) |
+| Tooling and compatibility | Released, needs a hands-on check | All Weapons across levels [#36](https://github.com/coreydwillis/DCoTE-mods/issues/36) |
+| macOS and Linux | Released, needs testing with the game | Play from Mod Studio [#71](https://github.com/coreydwillis/DCoTE-mods/issues/71) |
+| macOS and Linux | Released, needs testing with the game | Find the game and its files [#74](https://github.com/coreydwillis/DCoTE-mods/issues/74) |
+| macOS and Linux | In progress | Packages, with a Flatpak left to do [#72](https://github.com/coreydwillis/DCoTE-mods/issues/72) |
+| macOS and Linux | Planned | Features that use Windows [#73](https://github.com/coreydwillis/DCoTE-mods/issues/73) |
+| macOS and Linux | In progress | Mod packs on every system [#67](https://github.com/coreydwillis/DCoTE-mods/issues/67) |
 
 ## Related
 

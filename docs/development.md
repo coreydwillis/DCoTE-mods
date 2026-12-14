@@ -10,7 +10,7 @@ To contribute, see [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 - the [.NET 9 SDK](https://dotnet.microsoft.com/download);
 - for the Studio, [Godot 4.8](https://godotengine.org/download) (standard or .NET; the app uses only GDScript) and
-  its Windows export templates (**Editor > Manage Export Templates**).
+  the export templates for your system (**Editor > Manage Export Templates**).
 
 Run the build from the repository root. All build outputs go under `dist/`. Linux and macOS builds use `dist/linux/` and `dist/macos/`.
 
@@ -76,13 +76,15 @@ Explorer build opens its viewers, rejects editing commands and leaves the game c
 | `packs/` | The built-in mod packs, written as edits so they hold no game content |
 | `data/` | Project data: the sound descriptions for the catalog, and the script functions sucklead's table lacks (`functiontable-extra.csv`, added to it at build time) |
 | `docs/` | This documentation |
+| `packaging/` | Puts the built apps into the files of a release, for each system |
+| `tests/` | Tests for the setup, `dcotemod`, and starting the apps |
 | `third_party/sucklead/` | sucklead's MIT-licensed repositories, copied unchanged |
 
 > [!NOTE]
 > `src/shared/ModPacks.cs` is also compiled into the launcher, which builds with C# 7.3 on .NET Framework. After
 > changing it, copy it to the launcher's `src/common/ModPacks.cs` and build the launcher.
 
-When a launcher change affects the game at runtime, build the launcher first and pass its checkout to Studio's
+When a launcher change affects the game at runtime, build the launcher first (`build.ps1 -HookOnly` is enough) and pass its checkout to Studio's
 `build.ps1 -Hook`. Studio packages that same `CoCHD.asi` and the required notices. Controller, graphics and
 diagnostics options belong to the launcher's settings file and do not need to be stored in a Studio project.
 
@@ -167,7 +169,7 @@ Godot_v4.8-stable_win64.exe --path gui -- --section=Settings
 | `--window-size=1500x1000` | Start with a smaller window |
 | `--layout-check=1` | Print how wide each screen needs the window to be |
 | `--scale=1.5` | Use this interface scale |
-| `--menu=0` | Open a top menu (0 File, 1 Project, 2 Editor, 3 Help) and print where it opens |
+| `--menu=0` | Open a top menu (0 File, 1 View, 2 Project, 3 Editor, 4 Help) and print where it opens |
 | `--dialog=ProjectSettings` | Open a dialog (ProjectSettings, About, ExportPack, EditorSettings) or the `Editor` menu |
 | `--settings-tab=1` | With `--dialog=EditorSettings`, show a page (0 General, 1 Levels, 2 Scripts, 3 Assets) |
 | `--lore=<id or name>` | Open Lore > Wiki on a page |

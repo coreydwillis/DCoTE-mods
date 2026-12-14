@@ -42,7 +42,7 @@ Run `dcotemod help` for a summary in the terminal.
 | `dcotemod build [--add-to <bundle>]` | Compiles changed scripts and rebuilds all bundles into `work\bat`. `--add-to` adds new scripts to that bundle |
 | `dcotemod install` | Copies the rebuilt bundles that differ from the game's into `<game>\mods\Scripts`. Without the DCoTE Launcher or DCoTEHook, backs up the originals to `Scripts\_dcotemod_original` and copies into `Scripts\` |
 | `dcotemod restore` | Removes the installed bundles, or copies the backed-up originals back |
-| `dcotemod run` | Starts the game the way the DCoTE Launcher does. An older game hook is updated first (see `dcotemod hook`) |
+| `dcotemod run [--start-level BACKGROUND] [--recomp PROGRAM]` | Starts the game the way the DCoTE Launcher does. An older game hook is updated first (see `dcotemod hook`). `--start-level` starts **New Game** at that level until the game closes. On macOS and Linux, it uses DCoTE Recomp from the installed launcher, or the program that `--recomp` names |
 | `dcotemod hook [--install]` | Says how the game hook (`Engine\scripts\CoCHD.asi`, which makes the game read the mods folder) compares with the one dcotemod carries in `hook\`. `--install` updates an older one, or puts it in, with the ASI loader, when the game has none. A newer one is kept |
 | `dcotemod verify` | Round-trip test of the tool chain on a temporary copy of the scripts |
 | `dcotemod safety [--levels L,M] [--skip a.hfs,b.hfs] [--dry-run]` | Adds character checks to every extracted script. See [A stability pack](#a-stability-pack) |
@@ -90,6 +90,9 @@ number (`01234`), a script-style name (`Sound/SFX/01234.wav`) or a path under `P
 | `dcotemod sound find <sound>` | Lists the scripts that play it, with line numbers |
 | `dcotemod sound info [<sound>] [--out F]` | Describes a sound: subtitle, speaker, sound banks, scripts and your note. Without `<sound>`, all of them as JSON |
 | `dcotemod sound note <sound> [text]` | Saves your note for a sound, or clears it |
+| `dcotemod sound bank list` | Lists the sound banks you changed |
+| `dcotemod sound bank add <sound> --level L [--from L]` | Adds a sound effect to a level's sound bank, copied from a level that has it. `--from` picks that level |
+| `dcotemod sound bank restore --level L`, `sound bank restore --all` | Puts a level's sound bank back, or every one |
 | `dcotemod sound catalog [--out DIR]` | Writes the public [sound catalog](sound-catalog/README.md), with no game text |
 
 See [Sounds](sounds.md#converting-audio) for conversion details.
