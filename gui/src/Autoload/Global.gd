@@ -335,6 +335,14 @@ static func in_flatpak() -> bool:
 	return OS.get_environment("FLATPAK_ID") != ""
 
 
+## The player's Documents folder. A Flatpak on a system without one only has a home folder that goes away when the app
+## closes, so there it is ~/Games, which the Flatpak can always use.
+static func documents_dir() -> String:
+	var dir := OS.get_system_dir(OS.SYSTEM_DIR_DOCUMENTS).trim_suffix("/")
+	var home := OS.get_environment("HOME").trim_suffix("/")
+	return home.path_join("Games") if in_flatpak() and (dir == "" or dir == home) else dir
+
+
 ## Moves a file to the trash. From inside a Flatpak, only the desktop can: gio asks it.
 static func move_to_trash(path: String) -> bool:
 	return (OS.execute("gio", ["trash", path]) if in_flatpak() else OS.move_to_trash(path)) == OK
@@ -363,7 +371,7 @@ var _game_override = null
 func work_dir() -> String:
 	if _work_override != "":
 		return _work_override
-	return get_setting("work", OS.get_system_dir(OS.SYSTEM_DIR_DOCUMENTS).path_join("DCoTE-mods/work"))
+	return get_setting("work", documents_dir().path_join("DCoTE-mods/work"))
 
 
 # ---- projects -----------------------------------------------------------------------------------
@@ -383,7 +391,7 @@ var _work_override := ""   # --project=<folder>: open a project for this run onl
 
 ## The folder new projects go in by default.
 func projects_root() -> String:
-	return OS.get_system_dir(OS.SYSTEM_DIR_DOCUMENTS).path_join("DCoTE-mods/projects")
+	return documents_dir().path_join("DCoTE-mods/projects")
 
 
 func project_name() -> String:

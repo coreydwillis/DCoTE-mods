@@ -26,11 +26,24 @@ if grep "not found" "$pictures/libraries.txt"; then fail "a library is missing";
 inside "$lib/dcotemod version"
 inside "command -v pkill && command -v gio && command -v xdg-open" || fail "a program that the Studio starts is missing"
 inside "command -v ffmpeg || echo 'no ffmpeg'"
-inside "mkdir -p ~/Documents/DCoTE-mods/new ~/Games/new && rmdir ~/Documents/DCoTE-mods/new ~/Games/new && ! ls ~/.bashrc" || fail "wrong folders"
+echo secret > ~/flatpak-test-secret
+inside "! cat ~/flatpak-test-secret" || fail "it can read the home folder"
+rm ~/flatpak-test-secret
 
-# new projects go to the Documents folder that the player sees
-documents=$(inside "xdg-user-dir DOCUMENTS" 2> /dev/null)
-[ "$documents" = "$HOME/Documents" ] || fail "Documents is $documents"
+# new projects go to the player's Documents folder, whatever its name, and to ~/Games on a system without one. Anywhere
+# else in the home folder they would be gone when the app closes
+projects() { # <where they should be>
+    dbus-run-session xvfb-run -a flatpak run --user "$id" -- --project-list=1 --wait=1 "--screenshot=$HOME/Games/p.png" > "$pictures/projects.txt" 2>&1 || true
+    grep -qx "PROJECTS $1/DCoTE-mods/projects" "$pictures/projects.txt" || { cat "$pictures/projects.txt"; fail "projects aren't in $1"; }
+    inside "mkdir -p '$1/DCoTE-mods' && touch '$1/DCoTE-mods/from-inside'"
+    [ -f "$1/DCoTE-mods/from-inside" ] || fail "what is saved in $1 stays inside the Flatpak"
+}
+config=${XDG_CONFIG_HOME:-$HOME/.config}
+rm -f "$config/user-dirs.dirs"
+projects "$HOME/Games"
+mkdir -p ~/Dokumente "$config"
+echo 'XDG_DOCUMENTS_DIR="$HOME/Dokumente"' > "$config/user-dirs.dirs"
+projects "$HOME/Dokumente"
 
 # Run finds the DCoTE Recomp in here, which refuses a stand-in game
 mkdir -p ~/Games/stand-in/Engine ~/Games/stand-in/Scripts
