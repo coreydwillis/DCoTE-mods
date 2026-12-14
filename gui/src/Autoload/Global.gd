@@ -314,6 +314,12 @@ static func native_path(path: String) -> String:
 	return path.replace("/", "\\") if OS.has_feature("windows") else path.replace("\\", "/")
 
 
+## A program of Windows by its full path: by name alone, one in the current folder would start instead.
+static func windows_program(path: String) -> String:
+	var root := OS.get_environment("SystemRoot")
+	return (root if root != "" else "C:/Windows").replace("\\", "/").path_join("System32").path_join(path)
+
+
 static func trash_name() -> String:
 	return "Recycle Bin" if OS.has_feature("windows") else "Trash"
 
@@ -477,7 +483,7 @@ func _project_file(dir: String) -> ConfigFile:
 	var cfg := ConfigFile.new()
 	var file := dir.path_join(PROJECT_FILE)
 	if FileAccess.file_exists(file):
-		if cfg.load(file) != OK:
+		if not ProjectFile.read(file, cfg):
 			log_error("Could not read " + file)
 			return null
 		return cfg
@@ -684,7 +690,7 @@ func recent_projects() -> Array:
 		var file := String(d).path_join(PROJECT_FILE)
 		if FileAccess.file_exists(file):
 			var cfg := ConfigFile.new()
-			cfg.load(file)
+			ProjectFile.read(file, cfg)
 			out.append({"dir": d, "name": String(cfg.get_value("project", "name", String(d).get_file())),
 				"author": String(cfg.get_value("project", "author", "")),
 				"description": String(cfg.get_value("project", "description", "")),

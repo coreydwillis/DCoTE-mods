@@ -513,7 +513,7 @@ func _windows_reports() -> void:
 func _read_windows_reports() -> void:
 	var ps := "$ErrorActionPreference='SilentlyContinue'; Get-WinEvent -FilterHashtable @{LogName='Application'; ProviderName='Application Error'} -MaxEvents 400 | Where-Object { $_.Properties[0].Value -like 'CoCMainWin32*' } | Select-Object -First 10 | ForEach-Object { '{0}|{1}|{2}|{3}' -f $_.TimeCreated.ToString('yyyy-MM-dd HH:mm'), $_.Properties[3].Value, $_.Properties[6].Value, $_.Properties[7].Value }"
 	var out := []
-	OS.execute("powershell", ["-NoProfile", "-NonInteractive", "-Command", ps], out, true)
+	OS.execute(Global.windows_program("WindowsPowerShell/v1.0/powershell.exe"), ["-NoProfile", "-NonInteractive", "-Command", ps], out, true)
 	_show_windows_reports.call_deferred(String(out[0]) if not out.is_empty() else "")
 
 
