@@ -139,6 +139,14 @@ w = wave.open("tone.wav", "wb"); w.setnchannels(1); w.setsampwidth(2); w.setfram
 w.writeframes(b"".join(struct.pack("<h", int(9000 * math.sin(i / 8))) for i in range(22050)))'
 "$tool" sound convert tone.wav tone.ogg
 [ -s tone.ogg ] || fail "converting a WAV made no file"
+# the same sound as an "extensible" WAV, which many programs write
+"$py" -c 'import struct
+d = open("tone.wav", "rb").read(); data = d[d.index(b"data"):]
+fmt = struct.pack("<HHIIHHHHI", 0xFFFE, 1, 22050, 44100, 2, 16, 22, 16, 4) + struct.pack("<H", 1) + bytes.fromhex("000000001000800000aa00389b71")
+body = b"WAVEfmt " + struct.pack("<I", len(fmt)) + fmt + data
+open("tone-ext.wav", "wb").write(b"RIFF" + struct.pack("<I", len(body)) + body)'
+"$tool" sound convert tone-ext.wav tone-ext.ogg
+[ "$(wc -c < tone-ext.ogg)" = "$(wc -c < tone.ogg)" ] || fail "an extensible WAV gave another sound than a plain one"
 if [ "$(uname)" = Darwin ]; then
     afconvert -f m4af -d aac tone.wav tone.m4a
 elif command -v ffmpeg > /dev/null; then
