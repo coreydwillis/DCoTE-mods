@@ -1,0 +1,35 @@
+# Runs dcotemod on Linux and macOS, without any of the game's files. The launchers for these systems include it.
+name: Portable
+
+on:
+  push:
+    branches: [main]
+    paths: [src/**, tests/portable-cli.*, .github/workflows/portable.yml]
+  pull_request:
+    paths: [src/**, tests/portable-cli.*, .github/workflows/portable.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dcotemod:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-24.04, runtime: linux-x64 }
+          - { os: macos-26, runtime: osx-arm64 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 9.0.x
+      - name: Build
+        run: >-
+          dotnet publish src/DCoTEMod/DCoTEMod.csproj -c Release -r ${{ matrix.runtime }} --self-contained
+          -p:PublishSingleFile=true -p:InvariantGlobalization=true -p:DebugType=none -o "$RUNNER_TEMP/dcotemod"
+      - name: The modding workflow
+        run: bash tests/portable-cli.sh "$RUNNER_TEMP/dcotemod/dcotemod" "$RUNNER_TEMP/work"

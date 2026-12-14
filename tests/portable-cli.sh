@@ -86,6 +86,10 @@ step "import, apply and clear it"
 py=$(command -v python3 || command -v python)
 "$py" -c 'import shutil, sys; shutil.make_archive("port-test", "zip", sys.argv[1])' pack
 "$tool" mods import port-test.zip --game game
+[ -f game/mods/ModPacks/port-test/modpack.json ] || fail "import did not put the pack in mods/ModPacks: $(find game | head -30)"
+"$py" -c 'import zipfile; z = zipfile.ZipFile("outside.zip", "w"); z.writestr("modpack.json", "{\"format\": 2, \"id\": \"outside\", \"name\": \"Outside\"}"); z.writestr("..\\..\\..\\outside.txt", "x")'
+if "$tool" mods import outside.zip --game game; then fail "a pack with a file outside its folder was imported"; fi
+[ -z "$(find . -name '*outside.txt')" ] || fail "a pack wrote a file outside its folder"
 "$tool" mods enable port-test --game game
 "$tool" mods apply --game game
 "$tool" mods --game game
