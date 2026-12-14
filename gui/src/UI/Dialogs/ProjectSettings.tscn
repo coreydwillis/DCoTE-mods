@@ -72,7 +72,7 @@ icon = ExtResource("2")
 
 [node name="ToolLabel" type="Label" parent="Content/Grid"]
 layout_mode = 2
-text = "dcotemod.exe"
+text = "dcotemod"
 
 [node name="ToolEdit" type="LineEdit" parent="Content/Grid"]
 unique_name_in_owner = true

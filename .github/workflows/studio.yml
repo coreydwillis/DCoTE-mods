@@ -23,6 +23,7 @@ env:
 
 jobs:
   build:
+    name: studio (${{ matrix.system }})
     strategy:
       fail-fast: false
       matrix:
