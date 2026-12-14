@@ -23,7 +23,7 @@ env:
   # of Godot's release files for the version in .godot-version. Change them together
   TEMPLATES_SHA256: b8469c093e25fab3b78c8e3e12474cd962550116ba363eac7bb83adc9c730c78
   # of DCoTE Launcher, whose game hook comes with the Windows version
-  LAUNCHER_COMMIT: 720eba93408e72edf3afb2c917c8ba16646ef2bf
+  LAUNCHER_COMMIT: 22ec450a1a8ba5d4c44e685c481749d87be5b210
 
 jobs:
   build:
