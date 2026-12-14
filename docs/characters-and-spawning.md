@@ -113,7 +113,7 @@ a spawn when it starts, or on one of the game's characters once it is alive (`Is
 
 A character that fights looks for combat positions, such as cover. They are in the level's `Development\<LEVEL>.AI3` file.
 `01_HOUSE`, `02_STREETS_ONE` and its parts, `06_REFINERY_EXPLOSION`, `06_REFINERY_PT5`, and `09_REEF` have no such file. The
-game can crash there when a character starts to fight, unless the DCoTE Launcher or DCoTE Recomp has the fix for it. See
+game can crash there when a character starts to fight in Mod Studio 0.7.2, DCoTE Launcher 0.5.5, and earlier. See
 [Known issues](known-issues.md#levels).
 
 ## Placement
