@@ -132,6 +132,8 @@ func _open_world_explorer() -> void:
 		_explore_selected_game.call_deferred()
 	else:
 		Workflow.detect_game.call_deferred()
+	if Global.cmd_arg("screenshot") != "":   # the start test
+		_cmdline_actions()
 
 
 func _explore_selected_game() -> void:

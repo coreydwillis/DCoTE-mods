@@ -9,7 +9,7 @@ pictures=$(cd "$2" && pwd)
 work=$(mktemp -d)
 fail() { echo "FAIL: $*" >&2; exit 1; }
 
-start() { # <file name> <app name> <program> <tool>
+start() { # <file name> <app name> <program> <tool> [<more arguments>]
     local program tool
     if [ "$(uname)" = Darwin ]; then
         mkdir -p "$work/$1"
@@ -26,7 +26,7 @@ start() { # <file name> <app name> <program> <tool>
     fi
     "$tool" version || fail "$4 doesn't run"
     local log="$pictures/$1.log" picture="$pictures/$1.png"
-    local run=(env HOME="$work/home" "$program" -- "--screenshot=$picture" --wait=6 --project-list=1)
+    local run=(env HOME="$work/home" "$program" -- "--screenshot=$picture" --wait=6 ${5:-})
     mkdir -p "$work/home"
     [ "$(uname)" = Darwin ] || run=(xvfb-run -a -s "-screen 0 1600x1000x24" "${run[@]}")
     "${run[@]}" > "$log" 2>&1 &
@@ -39,6 +39,6 @@ start() { # <file name> <app name> <program> <tool>
     [ -s "$picture" ] || fail "$2 made no picture"
 }
 
-start DCoTE_Mod_Studio "DCoTE Mod Studio" dcote-mod-studio dcotemod
+start DCoTE_Mod_Studio "DCoTE Mod Studio" dcote-mod-studio dcotemod --project-list=1
 start DCoTE_World_Explorer "DCoTE World Explorer" dcote-world-explorer dcoteexplore
 echo PASS

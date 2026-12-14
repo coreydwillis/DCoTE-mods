@@ -104,7 +104,7 @@ static func kind_of(line: String, in_crash: bool) -> int:
 		return Kind.CRASH
 	if in_crash and line.begins_with("  "):
 		return Kind.CRASH
-	if line.begins_with("debug:"):
+	if line.begins_with("debug:") or line.begins_with("[debug] "):   # the second as DCoTE Recomp writes it
 		return Kind.SCRIPT
 	if line.begins_with("mods:") or line.begins_with("open:") or line.begins_with("picture:"):
 		return Kind.MODS
