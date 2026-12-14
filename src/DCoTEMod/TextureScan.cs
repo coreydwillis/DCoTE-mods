@@ -55,7 +55,7 @@ namespace DCoTEMods
                 if (Textures.IsBmp(rel) || (only != null && !only.Contains(rel)))
                     continue;
                 string eff = Textures.Effective(game, rel);
-                var fi = new FileInfo(eff);
+                var fi = new FileInfo(PortableIO.Fs.P(eff));
                 string bigger = Textures.BigDir(game, rel);
                 string stamp = $"{fi.Length}:{fi.LastWriteTimeUtc.Ticks}:{(Directory.Exists(bigger) ? Directory.GetLastWriteTimeUtc(bigger).Ticks : 0)}";
                 if (old.TryGetValue(rel, out var prev) && (string)prev["stamp"] == stamp)
