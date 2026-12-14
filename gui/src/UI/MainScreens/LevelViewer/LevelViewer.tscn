@@ -57,8 +57,9 @@ hide_root = true
 [node name="Right" type="VBoxContainer" parent="."]
 layout_mode = 2
 
-[node name="Toolbar" type="HBoxContainer" parent="Right"]
+[node name="Toolbar" type="HFlowContainer" parent="Right"]
 layout_mode = 2
+last_wrap_alignment = 3
 
 [node name="ViewMenu" type="MenuButton" parent="Right/Toolbar"]
 unique_name_in_owner = true

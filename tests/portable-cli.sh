@@ -112,6 +112,14 @@ EOS
     grep -q "couldn't be prepared: not the GOG release" <<< "$said" || fail "run did not say why preparing failed: $said"
     if said=$(env -u DCOTE_RECOMP HOME="$out/home" "$tool" run --game game 2>&1); then fail "run worked without DCoTE Recomp"; fi
     grep -q "comes with the DCoTE Launcher" <<< "$said" || fail "run did not say what to install: $said"
+    # the installed launcher is found, under the name it has
+    case "$(uname)" in
+        Darwin) installed="$out/home/Applications/Dark Corners of the Earth Launcher.app/Contents/Helpers/DCoTE Recomp.app/Contents/MacOS" ;;
+        *) installed="$out/home/.local/share/dcote-launcher/helpers/DCoTE_Recomp/bin" ;;
+    esac
+    mkdir -p "$installed"
+    cp -R recomp/. "$installed/"
+    said=$(env -u DCOTE_RECOMP -u XDG_DATA_HOME HOME="$out/home" RECOMP_CALLS="$out/calls" RECOMP_SECONDS=0 RECOMP_LOG="[k32] ExitProcess" "$tool" run --game game 2>&1) || fail "run did not find the installed launcher: $said"
     rm game/ENGINE/CoCMainWin32.exe
 fi
 

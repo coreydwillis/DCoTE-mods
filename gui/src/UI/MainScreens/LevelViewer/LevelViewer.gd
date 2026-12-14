@@ -2451,7 +2451,7 @@ func _setup_editing() -> void:
 ## (tools, Snap), history (Undo, Redo), the selection (Duplicate, Remove), the level's menus (Add, Props,
 ## Collision), what you see (View, Isolate, Map), then at the right the level as a whole (convert again, export).
 ## Everything is flat like Godot's: a button shows its frame on hover, a toggle while it is on.
-func _layout_toolbar(bar: HBoxContainer, menus: Array) -> void:
+func _layout_toolbar(bar: Container, menus: Array) -> void:
 	_menus = menus
 	var tools: Array = []
 	for mode in [Gizmo.Mode.SELECT, Gizmo.Mode.MOVE, Gizmo.Mode.ROTATE, Gizmo.Mode.SCALE]:
