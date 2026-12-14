@@ -157,15 +157,11 @@ See [Known issues](known-issues.md) for reported bugs and their GitHub tickets.
 | Status | Platform |
 |---|---|
 | ✅ | Windows 10 and 11 (64-bit): the Studio and `dcotemod` |
-| ⬜ | macOS (Apple silicon and Intel): `dcotemod` builds; the Studio exports from the same project |
-| ⬜ | Linux (x86-64): `dcotemod` builds; the Studio exports from the same project |
+| 🛠 | macOS on Apple silicon: the Studio and `dcotemod`. Not tried with the game yet |
+| 🛠 | Linux (x86-64): the Studio and `dcotemod`. Not tried with the game yet |
 
-The goal for macOS and Linux is a Studio that reads a copy of the game's files, lets you edit them, and exports mod
-packs. **Install**, **Run**, the live game log and crash reports may come later; players would still apply the packs
-on Windows with the DCoTE Launcher. `dcotemod` targets `net9.0` and finds files whatever the case of their names,
-`build.ps1 -Platform` builds for each system, and `tests/portable-cli.sh` runs the modding workflow without the game's
-files. Left to do: the test and the Studio exports in CI, and sound conversion from MP3, AAC and WMA, which uses
-Windows' decoders.
+All three use the same Godot project. See [macOS and Linux](macos-linux.md) for how to play from the Studio there and what
+differs from Windows. Progress is in [#68](https://github.com/coreydwillis/DCoTE-mods/issues/68).
 
 ## What to work on next
 

@@ -378,11 +378,12 @@ func _after_verify(code: int, _out: String) -> void:
 
 # ---- running the game ---------------------------------------------------------------------------
 
+## The game's program on macOS and Linux (DCoTE Recomp).
+const RECOMP := "DCoTERecomp"
+
+
 ## Like Run Project (F5) in Godot: save, build and install changed scripts, then start the game.
 func run_project(start_level := "") -> void:
-	if not Global.can_run_game():
-		Global.log_message("The Studio starts the game only on Windows. Select Install into Game, then start the game the way you usually do (Steam with Proton, Wine, CrossOver or Lutris): it reads the mods folder there too.")
-		return
 	if _exploring() or not _need_game():
 		return
 	if game_running:
@@ -454,20 +455,29 @@ func _after_launch(code: int, _out: String) -> void:
 
 ## Like Stop (F8) in Godot: closes the game.
 func stop_project() -> void:
-	if not game_running or not Global.can_run_game():
+	if not game_running:
 		return
 	if level_run_active:
 		# The CLI restores the previous settings after this exact process has exited.
-		if _level_game_pid > 0 and OS.kill(_level_game_pid) != OK:
+		if Global.uses_recomp():
+			OS.execute("pkill", ["-x", RECOMP])
+		elif _level_game_pid > 0 and OS.kill(_level_game_pid) != OK:
 			Global.log_error("Could not stop the game.")
 		return
-	OS.execute("taskkill", ["/IM", Global.GAME_EXE.get_file(), "/F"])
-	Global.log_message("> Stopped " + Global.GAME_EXE.get_file(), Global.LogKind.COMMAND)
+	if Global.uses_recomp():
+		OS.execute("pkill", ["-x", RECOMP])
+	else:
+		OS.execute("taskkill", ["/IM", Global.GAME_EXE.get_file(), "/F"])
+	Global.log_message("> Stopped " + (RECOMP if Global.uses_recomp() else Global.GAME_EXE.get_file()), Global.LogKind.COMMAND)
 	_set_running(false)
 
 
 func _poll_game() -> void:
-	if level_run_active or not Global.can_run_game():
+	if level_run_active:
+		return
+	if Global.uses_recomp():
+		if OS.execute("pgrep", ["-x", RECOMP]) != 0:
+			_set_running(false)
 		return
 	var out := []
 	OS.execute("tasklist", ["/FI", "IMAGENAME eq " + Global.GAME_EXE.get_file(), "/NH"], out)

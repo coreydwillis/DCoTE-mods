@@ -96,6 +96,91 @@ namespace DCoTEMods
             return $"{Path.GetFileName(input)} ({from}) -> {outputName ?? Path.GetFileName(output)} ({s.Target}, {seconds:0.00} s, quality {s.Quality:0.0#}{volume})";
         }
 
+        /// <summary>NAudio doesn't read "extensible" WAVs, which many programs write: they name their real encoding,
+        /// PCM or float, in the extra part of the format. This gives it the plain format of the same data.</summary>
+        private static ISampleProvider Samples(WaveFileReader r)
+        {
+            if (r.WaveFormat.Encoding != WaveFormatEncoding.Extensible)
+                return r.ToSampleProvider();
+            byte[] extra = (r.WaveFormat as WaveFormatExtraData)?.ExtraData;
+            int kind = extra != null && extra.Length >= 8 ? BitConverter.ToUInt16(extra, 6) : 0;
+            var f = r.WaveFormat;
+            if (kind != 1 && kind != 3)
+                throw new ToolException("this kind of WAV isn't supported. Save it as PCM first.");
+            return new PlainWave(r, kind == 3
+                ? WaveFormat.CreateIeeeFloatWaveFormat(f.SampleRate, f.Channels)
+                : new WaveFormat(f.SampleRate, f.BitsPerSample, f.Channels)).ToSampleProvider();
+        }
+
+        private sealed class PlainWave : IWaveProvider
+        {
+            private readonly IWaveProvider _from;
+            public PlainWave(IWaveProvider from, WaveFormat format) { _from = from; WaveFormat = format; }
+            public WaveFormat WaveFormat { get; }
+            public int Read(byte[] buffer, int offset, int count) => _from.Read(buffer, offset, count);
+        }
+
+        // ---- other formats on macOS and Linux ---------------------------------------------------------------------
+
+        /// <summary>A decoded copy, deleted once it has been read.</summary>
+        private sealed class DecodedWav : IDisposable
+        {
+            private readonly string path;
+            public readonly WaveFileReader Reader;
+
+            public DecodedWav(string wav)
+            {
+                path = wav;
+                try { Reader = new WaveFileReader(wav); }
+                catch { File.Delete(wav); throw; }
+            }
+
+            public void Dispose()
+            {
+                Reader.Dispose();
+                File.Delete(path);
+            }
+        }
+
+        /// <summary>MP3, AAC, FLAC and others: macOS decodes them with its own afconvert, Linux with FFmpeg when it is
+        /// installed. Returns a temporary WAV.</summary>
+        private static string DecodeToWav(string file)
+        {
+            string wav = Path.Combine(Path.GetTempPath(), "dcotemod-" + Guid.NewGuid().ToString("N") + ".wav");
+            string full = Path.GetFullPath(file);
+            string problem = null;
+            if (OperatingSystem.IsMacOS() && RunDecoder("/usr/bin/afconvert", ref problem, "-f", "WAVE", "-d", "LEI16", full, wav))
+                return wav;
+            // also on macOS, for what afconvert can't read (WMA)
+            if (RunDecoder("ffmpeg", ref problem, "-nostdin", "-v", "error", "-i", full, "-vn", "-c:a", "pcm_s16le", wav))
+                return wav;
+            File.Delete(wav);
+            throw new ToolException(problem ??
+                (OperatingSystem.IsMacOS() ? "macOS can't decode this file." : "this format needs FFmpeg. Install the ffmpeg package.") +
+                " Or convert it to OGG, AIFF or uncompressed WAV first.");
+        }
+
+        /// <summary>False with problem unchanged when the program isn't there.</summary>
+        private static bool RunDecoder(string program, ref string problem, params string[] arguments)
+        {
+            var start = new System.Diagnostics.ProcessStartInfo(program) { UseShellExecute = false, RedirectStandardError = true };
+            foreach (string a in arguments)
+                start.ArgumentList.Add(a);
+            try
+            {
+                using var process = System.Diagnostics.Process.Start(start);
+                string said = process.StandardError.ReadToEnd().Trim();
+                process.WaitForExit();
+                if (process.ExitCode == 0)
+                    return true;
+                problem = said.Split('\n')[^1];
+                if (string.IsNullOrWhiteSpace(problem))
+                    problem = Path.GetFileName(program) + " could not decode it.";
+                return false;
+            }
+            catch (System.ComponentModel.Win32Exception) { return false; }
+        }
+
         // ---- reading ------------------------------------------------------------------------------------------
 
         /// <summary>Opens an audio file as 32-bit float samples.</summary>
@@ -122,13 +207,15 @@ namespace DCoTEMods
                 }
                 else if (ext == ".wav" && TryWave(file, out var w))
                 {
-                    p = w.ToSampleProvider();
+                    p = Samples(w);
                     owner = w;
                 }
                 else if (!OperatingSystem.IsWindows())
                 {
-                    throw new ToolException($"cannot read {Path.GetFileName(file)} here: on macOS and Linux dcotemod reads " +
-                                            "OGG, AIFF and uncompressed WAV. Convert the file to one of those first.");
+                    string wav = DecodeToWav(file);
+                    var d = new DecodedWav(wav);
+                    p = Samples(d.Reader);
+                    owner = d;
                 }
                 else
                 {

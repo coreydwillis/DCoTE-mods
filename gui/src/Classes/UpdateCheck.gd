@@ -53,7 +53,7 @@ func _on_done(result: int, code: int, _headers: PackedStringArray, body: PackedB
 	var url := String(data.get("html_url", PAGE))
 	if not url.begins_with("https://github.com/coreydwillis/DCoTE-mods/"):
 		url = PAGE
-	if is_newer(latest, mine):
+	if is_newer(latest, mine) and has_file(data.get("assets", [])):
 		Global.log_message("%s %s is out (you have %s): %s" % [app, latest, mine, url], Global.LogKind.SUCCESS)
 		# say it once per version unless asked
 		if _manual or String(Global.get_kept("updates", "told", "")) != latest:
@@ -65,6 +65,19 @@ func _on_done(result: int, code: int, _headers: PackedStringArray, body: PackedB
 		Global.alert("You have the latest %s (%s)." % [app, mine], "Up to Date")
 	if Global.cmd_arg("update-check") != "":
 		print("update check: latest %s, mine %s, newer %s" % [latest, mine, is_newer(latest, mine)])
+
+
+## Whether a release has this app for this system. A release can be for Windows only.
+static func has_file(assets: Variant) -> bool:
+	if OS.has_feature("windows"):
+		return true
+	var app := "DCoTE_World_Explorer_" if Global.world_explorer else "DCoTE_Mod_Studio_"
+	var system := "_macOS." if OS.has_feature("macos") else "_Linux."
+	if assets is Array:
+		for asset in assets:
+			if asset is Dictionary and String(asset.get("name", "")).begins_with(app) and String(asset.get("name", "")).contains(system):
+				return true
+	return false
 
 
 ## Older releases and non-Windows builds can still offer other packages.
