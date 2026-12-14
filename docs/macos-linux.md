@@ -1,6 +1,6 @@
 # macOS and Linux
 
-> Use DCoTE Mod Studio on a Mac or a Linux PC. These versions are new, and nobody has tried them with the game yet.
+> Use DCoTE Mod Studio and World Explorer on a Mac or a Linux PC. These versions are new in 0.7.0.
 
 ## Requirements
 
@@ -11,27 +11,17 @@
 
 The Studio can read the Steam release, but **Run** can't start it, because its program is encrypted.
 
-## Build
-
-There is no release for macOS and Linux yet. The [Studio workflow](https://github.com/coreydwillis/DCoTE-mods/actions/workflows/studio.yml)
-builds both for every change. To build on your own computer, install the .NET 9 SDK, PowerShell 7, and Godot 4.8 with its
-export templates. Then run:
-
-```sh
-pwsh build.ps1 -Godot <path to the Godot program>
-packaging/package.sh
-```
-
-The packages are in `dist/macos/packages` or `dist/linux/packages`.
-
 ## Install on macOS
 
-1. Open the `.dmg` and drag **DCoTE Mod Studio** to **Applications**.
-2. The app isn't notarized. Open it once, then go to **System Settings > Privacy & Security** and click **Open Anyway**.
+1. Download `DCoTE_Mod_Studio_<version>_macOS.dmg` from the
+   [latest release](https://github.com/coreydwillis/DCoTE-mods/releases/latest).
+2. Open it and drag **DCoTE Mod Studio** to **Applications**.
+3. The app isn't notarized. Open it once, then go to **System Settings > Privacy & Security** and click **Open Anyway**.
 
 ## Install on Linux
 
-1. Extract the `.tar.xz`.
+1. Download `DCoTE_Mod_Studio_<version>_Linux.tar.xz` from the
+   [latest release](https://github.com/coreydwillis/DCoTE-mods/releases/latest), and extract it.
 2. Start `dcote-mod-studio`, or run `./install.sh` to add it to the applications menu. `./install.sh --uninstall` removes it.
 
 ## Play
@@ -50,3 +40,14 @@ itself, so there is no game hook to install.
 | Shaders | Compiling needs Windows. You can replace a shader with a compiled one |
 | Textures | The scan doesn't read the writing in pictures |
 | Logs | Shows DCoTE Recomp's log, with the script names. It writes a line that repeats only the first three times |
+
+## Build
+
+Install the .NET 9 SDK, PowerShell 7, and Godot 4.8 with its export templates. Then run:
+
+```sh
+pwsh build.ps1 -Godot <path to the Godot program>
+packaging/package.sh
+```
+
+The packages are in `dist/macos/packages` or `dist/linux/packages`.

@@ -1,0 +1,50 @@
+# Builds Mod Studio and World Explorer for Windows, macOS, and Linux from one commit, and puts the files in a draft release.
+# Start it on main after the version changed. Then write the notes in the draft and publish it.
+name: Release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  studio:
+    uses: ./.github/workflows/studio.yml
+  portable:
+    uses: ./.github/workflows/portable.yml
+
+  draft:
+    needs: [studio, portable]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: 'studio-{windows,macos,linux}'
+          path: files
+          merge-multiple: true
+      - name: Make the draft
+        run: |
+          set -eu
+          version=$(sed -n 's/^config\/version="\(.*\)".*/\1/p' gui/project.godot)
+          cd files
+          for system in macOS.dmg Linux.tar.xz; do
+            test -f "DCoTE_Mod_Studio_${version}_$system"
+            test -f "DCoTE_World_Explorer_${version}_$system"
+          done
+          test -f DCoTEModStudio_Setup.exe
+          test -f "DCoTEModStudio-$version-windows-x64-portable.zip"
+          test -f "DCoTEWorldExplorer-$version-windows-x64-portable.zip"
+          for sum in *.sha256; do sha256sum -c "$sum"; done
+          # a release that people have isn't changed
+          state=$(gh release view "v$version" --json isDraft --jq .isDraft 2> /dev/null || echo none)
+          if [ "$state" = false ]; then echo "::error::v$version is already published"; exit 1; fi
+          if [ "$state" = true ]; then gh release delete "v$version" --yes; fi
+          gh release create "v$version" --draft --target "$GITHUB_SHA" --title "v$version · DCoTE Mod Studio" \
+            --notes "Built by $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" ./*
