@@ -69,7 +69,8 @@ jobs:
           set -euo pipefail
           version=$(tr -d ' \r\n' < .godot-version)
           from=https://github.com/godotengine/godot/releases/download/$version-stable/Godot_v$version-stable_
-          get() { curl -fsSL --retry 3 -o "$2" "$from$1"; echo "$3 *$2" | shasum -a 256 -c; }
+          sum=$(command -v sha256sum || echo shasum -a 256)   # macOS has the second, Windows the first
+          get() { curl -fsSL --retry 3 -o "$2" "$from$1"; echo "$3 *$2" | $sum -c; }
           mkdir -p ~/godot/templates && cd "$RUNNER_TEMP"
           get ${{ matrix.editor }} editor.zip ${{ matrix.sha256 }}
           get export_templates.tpz templates.zip "$TEMPLATES_SHA256"
