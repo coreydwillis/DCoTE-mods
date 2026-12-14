@@ -314,6 +314,12 @@ static func native_path(path: String) -> String:
 	return path.replace("/", "\\") if OS.has_feature("windows") else path.replace("\\", "/")
 
 
+## A program of Windows by its full path: by name alone, one in the current folder would start instead.
+static func windows_program(path: String) -> String:
+	var root := OS.get_environment("SystemRoot")
+	return (root if root != "" else "C:/Windows").replace("\\", "/").path_join("System32").path_join(path)
+
+
 static func trash_name() -> String:
 	return "Recycle Bin" if OS.has_feature("windows") else "Trash"
 
@@ -322,6 +328,24 @@ static func trash_name() -> String:
 ## Linux. It reads the mods folder without the game hook (CoCHD.asi) that Windows needs.
 static func uses_recomp() -> bool:
 	return not OS.has_feature("windows")
+
+
+## Whether this is the Flatpak for SteamOS and Bazzite, which sees only some of the player's folders.
+static func in_flatpak() -> bool:
+	return OS.get_environment("FLATPAK_ID") != ""
+
+
+## The player's Documents folder. A Flatpak on a system without one only has a home folder that goes away when the app
+## closes, so there it is ~/Games, which the Flatpak can always use.
+static func documents_dir() -> String:
+	var dir := OS.get_system_dir(OS.SYSTEM_DIR_DOCUMENTS).trim_suffix("/")
+	var home := OS.get_environment("HOME").trim_suffix("/")
+	return home.path_join("Games") if in_flatpak() and (dir == "" or dir == home) else dir
+
+
+## Moves a file to the trash. From inside a Flatpak, only the desktop can: gio asks it.
+static func move_to_trash(path: String) -> bool:
+	return (OS.execute("gio", ["trash", path]) if in_flatpak() else OS.move_to_trash(path)) == OK
 
 
 ## Where DCoTE Recomp keeps its log and saved games. The launcher's Flatpak has a folder of its own.
@@ -347,7 +371,7 @@ var _game_override = null
 func work_dir() -> String:
 	if _work_override != "":
 		return _work_override
-	return get_setting("work", OS.get_system_dir(OS.SYSTEM_DIR_DOCUMENTS).path_join("DCoTE-mods/work"))
+	return get_setting("work", documents_dir().path_join("DCoTE-mods/work"))
 
 
 # ---- projects -----------------------------------------------------------------------------------
@@ -367,7 +391,7 @@ var _work_override := ""   # --project=<folder>: open a project for this run onl
 
 ## The folder new projects go in by default.
 func projects_root() -> String:
-	return OS.get_system_dir(OS.SYSTEM_DIR_DOCUMENTS).path_join("DCoTE-mods/projects")
+	return documents_dir().path_join("DCoTE-mods/projects")
 
 
 func project_name() -> String:
@@ -477,7 +501,7 @@ func _project_file(dir: String) -> ConfigFile:
 	var cfg := ConfigFile.new()
 	var file := dir.path_join(PROJECT_FILE)
 	if FileAccess.file_exists(file):
-		if cfg.load(file) != OK:
+		if not ProjectFile.read(file, cfg):
 			log_error("Could not read " + file)
 			return null
 		return cfg
@@ -684,7 +708,7 @@ func recent_projects() -> Array:
 		var file := String(d).path_join(PROJECT_FILE)
 		if FileAccess.file_exists(file):
 			var cfg := ConfigFile.new()
-			cfg.load(file)
+			ProjectFile.read(file, cfg)
 			out.append({"dir": d, "name": String(cfg.get_value("project", "name", String(d).get_file())),
 				"author": String(cfg.get_value("project", "author", "")),
 				"description": String(cfg.get_value("project", "description", "")),

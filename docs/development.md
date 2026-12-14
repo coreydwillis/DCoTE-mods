@@ -56,6 +56,7 @@ tests, not for releases.
 | World Explorer for Windows | `DCoTE_World_Explorer_<version>_Windows_Portable.zip` |
 | macOS | `DCoTE_Mod_Studio_<version>_macOS.dmg` and `DCoTE_World_Explorer_<version>_macOS.dmg` |
 | Linux | `DCoTE_Mod_Studio_<version>_Linux.tar.xz` and `DCoTE_World_Explorer_<version>_Linux.tar.xz` |
+| SteamOS and Bazzite | `DCoTE_Mod_Studio_<version>_SteamOS_Bazzite.flatpak`. Add the version to `packaging/flatpak/*.metainfo.xml`. `packaging/flatpak/recomp.json` names the DCoTE Recomp in it |
 
 Every file is named `<app>_<version>_<system>`, and has a `.sha256` file. Keep the names: **Check for Updates** looks for them. In the notes, link to [macOS and Linux](macos-linux.md).
 
@@ -77,7 +78,7 @@ Explorer build opens its viewers, rejects editing commands and leaves the game c
 | `data/` | Project data: the sound descriptions for the catalog, and the script functions sucklead's table lacks (`functiontable-extra.csv`, added to it at build time) |
 | `docs/` | This documentation |
 | `packaging/` | Puts the built apps into the files of a release, for each system |
-| `tests/` | Tests for the setup, `dcotemod`, and starting the apps |
+| `tests/` | Tests for the setup, `dcotemod`, project files, and starting the apps |
 | `third_party/sucklead/` | sucklead's MIT-licensed repositories, copied unchanged |
 
 > [!NOTE]

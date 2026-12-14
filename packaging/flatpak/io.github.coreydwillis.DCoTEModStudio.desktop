@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=DCoTE Mod Studio
+GenericName=Game Modding Tool
+Comment=Make mods for Call of Cthulhu: Dark Corners of the Earth
+Exec=dcote-mod-studio
+Icon=io.github.coreydwillis.DCoTEModStudio
+Terminal=false
+Categories=Development;
+Keywords=Call of Cthulhu;DCotE;mods;
+StartupNotify=true

@@ -6,7 +6,7 @@
 
 - A Mac with Apple silicon, or a 64-bit Linux PC
 - GOG's release of the game, version 1.0(A)
-- To play: the [DCoTE Launcher](https://github.com/coreydwillis/DCotE-Launcher/releases) for your system. It unpacks GOG's
+- To play, except with the Flatpak: the [DCoTE Launcher](https://github.com/coreydwillis/DCotE-Launcher/releases) for your system. It unpacks GOG's
   offline installer, and has DCoTE Recomp, the native version of the game
 
 The Studio can read the Steam release, but **Run** can't start it, because its program is encrypted.
@@ -24,9 +24,25 @@ The Studio can read the Steam release, but **Run** can't start it, because its p
    [latest release](https://github.com/coreydwillis/DCoTE-mods/releases/latest), and extract it.
 2. Start `dcote-mod-studio`, or run `./install.sh` to add it to the applications menu. `./install.sh --uninstall` removes it.
 
+## Install on SteamOS or Bazzite
+
+The Flatpak works on any Linux system with Flatpak.
+
+1. Download `DCoTE_Mod_Studio_<version>_SteamOS_Bazzite.flatpak` from the
+   [latest release](https://github.com/coreydwillis/DCoTE-mods/releases/latest).
+2. Double-click it and select **Install**. If nothing opens, run `flatpak install --user <the file>`.
+
+The Flatpak sees only some folders: `~/Games`, `Documents/DCoTE-mods` with your projects, and the games in Bottles and Wine.
+On a system without a Documents folder, projects are in `~/Games/DCoTE-mods`.
+Select a game or a project in another folder with **Browse**. That gives the Studio access to it.
+
+It has its own DCoTE Recomp, because one Flatpak can't start the program of another. So the first **Run** prepares the game
+again, and the saves and settings of these runs are separate from the launcher's, in
+`~/.var/app/io.github.coreydwillis.DCoTEModStudio/data/dcote-recomp`.
+
 ## Play
 
-**Run** and **Run From This Level** start the game with DCoTE Recomp from the installed launcher. The first start takes
+**Run** and **Run From This Level** start the game with DCoTE Recomp from the installed launcher, or from the Flatpak itself. The first start takes
 longer, because it prepares the game. If your launcher is somewhere else, set `DCOTE_RECOMP` to its `DCoTERecomp` program.
 
 Your changes go to the `mods` folder, as on Windows. The game's own files stay unchanged. DCoTE Recomp reads that folder by
@@ -36,7 +52,7 @@ itself, so there is no game hook to install.
 
 | Feature | macOS and Linux |
 |---|---|
-| Sounds | OGG, WAV, and AIFF work everywhere. macOS also reads MP3, AAC, and FLAC. Linux needs the `ffmpeg` package for those |
+| Sounds | OGG, WAV, and AIFF work everywhere. macOS also reads MP3, AAC, and FLAC. Linux needs the `ffmpeg` package for those. The Flatpak has it |
 | Shaders | Compiling needs Windows. You can replace a shader with a compiled one |
 | Textures | The scan doesn't read the writing in pictures |
 | Logs | Shows DCoTE Recomp's log, with the script names. It writes a line that repeats only the first three times |
@@ -50,4 +66,5 @@ pwsh build.ps1 -Godot <path to the Godot program>
 packaging/package.sh
 ```
 
-The packages are in `dist/macos/packages` or `dist/linux/packages`.
+The packages are in `dist/macos/packages` or `dist/linux/packages`. On Linux, `packaging/flatpak.sh dist/linux/packages` makes
+the Flatpak from them.
