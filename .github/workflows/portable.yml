@@ -8,6 +8,7 @@ on:
   pull_request:
     paths: [src/**, tests/portable-cli.*, .github/workflows/portable.yml]
   workflow_dispatch:
+  workflow_call:   # release.yml
 
 permissions:
   contents: read
