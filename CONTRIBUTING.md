@@ -41,6 +41,9 @@ conversations are resolved.
 > sounds, or long extracts from any of them. Writing about how the game works is fine, and so are short identifiers
 > such as function names, global names, file names and numbers. Examples should be your own code.
 
+- **Fix every system.** Check whether a fix also applies to Windows, macOS and Linux, and to the
+  [launcher](https://github.com/coreydwillis/DCotE-Launcher) when it shares the code. If a fix is for one system only,
+  say why in the pull request.
 - **Respect licenses.** Code from other projects comes in only under a license that allows it, with its notice kept
   and credited in [CREDITS.md](CREDITS.md). Projects without a license are linked and credited, not copied.
 - **Write clear documentation.** Short sentences, sentence-case headings, bold for buttons and menus. No em or en
