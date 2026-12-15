@@ -19,6 +19,7 @@ project owns an edit.
 | Area | Reported behavior | Issue |
 |---|---|---|
 | Spawns that fight | A spawn that hunts the player can crash the game in a level that has no combat positions: `01_HOUSE`, `02_STREETS_ONE` and its parts, `06_REFINERY_EXPLOSION`, `06_REFINERY_PT5`, and `09_REEF`. Fixed in Mod Studio 0.7.3 and DCoTE Launcher 0.5.6. It still needs a hands-on check. | [DCotE-Launcher#161](https://github.com/coreydwillis/DCotE-Launcher/issues/161) |
+| Large fights | More than 8 characters that attack one character at once can crash the game. Fixed in Mod Studio 0.7.4 and DCoTE Launcher 0.5.7. It still needs a hands-on check. | [DCotE-Recomp#26](https://github.com/coreydwillis/DCotE-Recomp/issues/26) |
 | Spawn editing | Creation fields such as **Behaves like** are unavailable after placement. | [#19](https://github.com/coreydwillis/DCoTE-mods/issues/19) |
 | Map shortcut | The M shortcut could select a level. The 0.6.12 release includes a fix, which still needs a hands-on check. | [#53](https://github.com/coreydwillis/DCoTE-mods/issues/53) |
 | Positional sounds | Looping works, but radius can appear inverted and the `1.0` volume cap may be too low. The game's supported gain range is unverified. | [#11](https://github.com/coreydwillis/DCoTE-mods/issues/11) |
