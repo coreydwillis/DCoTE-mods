@@ -11,6 +11,7 @@ Link the issue this addresses, if one exists.
 
 ## Checklist
 
+- [ ] A fix covers Windows, macOS and Linux, or this says why it is for one system only
 - [ ] No game files, decompiled game scripts or extracts from them
 - [ ] Code from other projects only under a compatible license, credited in CREDITS.md
 - [ ] Documentation in `docs\` updated if a command or screen changed
