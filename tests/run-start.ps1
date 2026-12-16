@@ -63,6 +63,13 @@ Check ($r.Log -match 'Fixes \(CoCHD\.asi\): running') 'the fixes ran'
 Check ($r.Log -notmatch 'Start 2') 'it started the game once'
 Check (-not (Test-Path "$engine\multiplayer-session.txt")) 'it deleted a multiplayer session left from Host or Join'
 
+"== with a compatibility layer passed down"
+$env:__COMPAT_LAYER = 'WinXPSP3'
+$r = Run-Game
+Remove-Item Env:__COMPAT_LAYER
+Check ($r.Log -match '__COMPAT_LAYER: WinXPSP3 \(cleared for the game\)') 'it logged the layer and cleared it'
+Check ($r.Log -match 'Fixes \(CoCHD\.asi\): running') 'the fixes ran'
+
 "== without the ASI loader"
 Remove-Item "$engine\dinput8.dll"
 $r = Run-Game
