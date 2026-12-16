@@ -192,6 +192,19 @@ static func lib_lines(s: Dictionary, level_dir: String, on := "Me") -> PackedStr
 		r.append("RunScript(\"%s\", 1F, 3);" % name if on == "Me" else "RunScriptEx(%s, \"%s\", 1F, 4);" % [on, name])
 	return r
 
+## The lines that turn a new spawn the way its settings say (face: degrees, 0 the level's +Y, 90 its +X), last in
+## its start script: PointAtLocation, as the game turns its own characters, at a point 1 m in front of where it
+## stands. None when face is unset (the game's default facing).
+static func face_lines(s: Dictionary, at: Vector3) -> PackedStringArray:
+	var face := String(s.get("face", "")).strip_edges()
+	if not face.is_valid_float():
+		return PackedStringArray()
+	var d := ScriptMarkers.deg_dir(float(face))
+	return PackedStringArray(["// Faces %s degrees (set in Levels)" % ScriptMarkers._num(fposmod(float(face), 360.0)),
+		"Point %s;" % ScriptMarkers.FACE_VAR, "%s = %s;" % [ScriptMarkers.FACE_VAR, point(at + Vector3(d.x, d.y, 0.0) * 100.0)],
+		"PointAtLocation(%s);" % ScriptMarkers.FACE_VAR])
+
+
 static func point(cm: Vector3) -> String:
 	return "MakePoint(%sF, %sF, %sF)" % [ScriptMarkers._num(cm.x), ScriptMarkers._num(cm.y), ScriptMarkers._num(cm.z)]
 
@@ -269,6 +282,7 @@ static func build(work: String, s: Dictionary, rels: Array, at: Vector3) -> Dict
 			start.append("ptStart = %s;" % point(at))
 			start.append("TeleportToPosition(ptStart);")
 			start.append_array(lib_lines(s, main_rel.get_base_dir().get_base_dir()))
+			start.append_array(face_lines(s, at))
 			# as the game does it: a model made under its own name (CreateModel, then AddCharacter), and a character
 			# name no other script uses. Spawns made before kept "reuse" (the level's model, no CreateModel): written
 			# again they get their own (unique_names)
