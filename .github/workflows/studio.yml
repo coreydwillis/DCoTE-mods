@@ -172,6 +172,8 @@ jobs:
           bash packaging/flatpak.sh "$RUNNER_TEMP/packages"
       - name: Install and start it
         timeout-minutes: 20
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: bash tests/studio-flatpak.sh "$RUNNER_TEMP"/packages/*.flatpak "$RUNNER_TEMP/pictures"
       - uses: actions/upload-artifact@v6
         if: always()
