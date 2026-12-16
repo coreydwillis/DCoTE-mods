@@ -1332,8 +1332,23 @@ func _added_section(node: Node3D, g: Dictionary) -> Dictionary:
 			var weapons := LevelMade.WEAPONS.map(func(w: String) -> String: return w if w != "" else "(none)")
 			rows.append(["Weapon", weapons[maxi(LevelMade.WEAPONS.find(String(s.get("weapon", ""))), 0)], "Given with AddWeapon and SelectWeapon", func(i: int) -> void:
 				set_s.call("weapon", LevelMade.WEAPONS[i]), weapons, maxi(LevelMade.WEAPONS.find(String(s.get("weapon", ""))), 0)])
-			if String(s.get("like", "")) != "":
-				rows.append(["Behaves like", String(s["like"]).get_file(), "Its setup lines are copied from this start script"])
+			# the one it behaves like: the level's characters, as Add lists them
+			var likes := [""]
+			var like_labels := ["(nobody: just stands there)"]
+			for c: Array in LevelMade.characters(work, level):
+				likes.append(String(c[1]))
+				like_labels.append("%s (%s)" % [c[0], String(c[1]).get_file().get_basename()])
+			var like_at := -1
+			for i in likes.size():
+				if String(likes[i]).to_lower() == String(s.get("like", "")).to_lower():
+					like_at = i
+			if like_at < 0:
+				likes.append(String(s.get("like", "")))
+				like_labels.append(String(s.get("like", "")).get_file())
+				like_at = likes.size() - 1
+			rows.append(["Behaves like", like_labels[like_at], "Its setup lines (name text, stats, weapons) are copied from this character's start script. With Scripts set to Its Own, a numbered one (Police1) is copied whole as the next free number", func(i: int) -> void:
+				if i < likes.size():
+					set_s.call("like", likes[i]), like_labels, like_at])
 			if String(s.get("clone", "")) != "1":
 				var face := String(s.get("face", ""))
 				rows.append(["Faces (degrees)", ScriptMarkers._num(float(face)) if face.is_valid_float() else "", "Which way it looks when it appears, shown by the arrow: 0 is the level's +Y (the green axis), 90 is +X (the red axis). Leave it empty for the game's default (no line written)", func(t: String) -> void:
@@ -1346,10 +1361,9 @@ func _added_section(node: Node3D, g: Dictionary) -> Dictionary:
 				set_s.call("hunt", "1" if on else "0")])
 			rows.append(["Can't be hurt", String(s.get("immune", "0")) == "1", "The player's attacks don't hurt it", func(on: bool) -> void:
 				set_s.call("immune", "1" if on else "0")])
-			if String(s.get("clone", "")) != "1":
-				var idle := String(s.get("idle", "0")) == "1"
-				rows.append(["Scripts", "Idle" if idle else "Its own", "Idle: no script of the game's moves or talks to it. Its own: it runs the behaviour scripts of the one it behaves like", func(i: int) -> void:
-					set_s.call("idle", "1" if i == 0 else "0"), ["Idle", "Its own"], 0 if idle else 1])
+			var idle := String(s.get("idle", "0")) == "1"
+			rows.append(["Scripts", "Idle" if idle else "Its own", "Idle: no script of the game's moves or talks to it. Its own: it runs the behaviour scripts of the one it behaves like", func(i: int) -> void:
+				set_s.call("idle", "1" if i == 0 else "0"), ["Idle", "Its own"], 0 if idle else 1])
 		"sound":
 			rows.append(["Sound", String(s.get("sound", "")).get_file(), String(s.get("sound", ""))])
 			rows.append(["Heard within (m)", String(s.get("range", "50")), "How far away it can be heard", func(t: String) -> void:
