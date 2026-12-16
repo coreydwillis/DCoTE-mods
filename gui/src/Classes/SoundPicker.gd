@@ -1,7 +1,8 @@
 ## A searchable list of the game's sounds to choose one from: used by the Scripts screen (the sound a call plays)
 ## and the Levels screen (a new positional sound). Type to filter by file name, description, speaker, the scripts
 ## that play it or its sound banks; the matching text is highlighted, and a match the short description leaves out
-## is shown after it. Double-click or press Choose. Play tries a sound first.
+## is shown after it. Click a row to see it under the list, double-click (or Enter) to hear it, and press Choose to
+## take it: a double-click never closes the dialog, so a sound is always heard before it is chosen.
 ## Made in code: SoundPicker.pick(parent, on_pick, start, level).
 ##
 ## A level plays only the sounds in its own XACT sound bank (Pc Sound\XACT\<level>\<level>.xap) and the common one:
@@ -11,6 +12,8 @@ extends ConfirmationDialog
 
 const SoundColumns := preload("res://src/Classes/SoundColumns.gd")
 const SOUND_ICON := preload("res://assets/graphics/icons/godot/AudioStreamOggVorbis.svg")
+const PLAY_ICON := preload("res://assets/graphics/icons/godot/Play.svg")
+const STOP_ICON := preload("res://assets/graphics/icons/godot/Stop.svg")
 const CATEGORIES := ["SFX", "Voice", "Music"]
 const NOT_HERE := "the game only plays the sounds of the level's own sound bank (%s) and the common bank, and this sound is in neither. Choose one the sound list shows for this level."
 const MAX_ROWS := 3000
@@ -22,6 +25,10 @@ var _category: OptionButton
 var _all_sounds: CheckBox
 var _list: Tree
 var _count: Label
+var _play: Button           # under the list: plays or stops the selected sound
+var _name: Label            # the selected sound's name
+var _about: Label           # and what is known of it
+var _length_of := ["", 0.0] # [rel, seconds]: the last length read
 var _all: PackedStringArray = []
 var _needle := ""
 
@@ -84,36 +91,57 @@ func _init() -> void:
 	_filter.placeholder_text = "Filter by name, description, speaker, script or sound bank"
 	_filter.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_filter.clear_button_enabled = true
-	_filter.text_changed.connect(func(_t: String) -> void: _fill())
+	_filter.text_changed.connect(func(_t: String) -> void: _fill(_selected()))
 	row.add_child(_filter)
 	_all_sounds = CheckBox.new()
 	_all_sounds.text = "All Sounds"
 	_all_sounds.visible = false
-	_all_sounds.toggled.connect(func(_on: bool) -> void: _fill())
+	_all_sounds.toggled.connect(func(_on: bool) -> void: _fill(_selected()))
 	row.add_child(_all_sounds)
-	var play := Button.new()
-	play.text = "Play"
-	play.icon = preload("res://assets/graphics/icons/godot/Play.svg")
-	play.pressed.connect(func() -> void:
-		var it := _list.get_selected()
-		if it:
-			Global.play_sound(it.get_metadata(0)))
-	row.add_child(play)
 	box.add_child(row)
 	_list = Tree.new()
 	_list.hide_root = true
 	_list.column_titles_visible = true
-	_list.custom_minimum_size.y = 360
+	_list.select_mode = Tree.SELECT_ROW   # a row is one sound: never a single cell
+	_list.custom_minimum_size.y = 320
 	_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_list.item_activated.connect(func() -> void: _choose())
+	_list.item_activated.connect(_toggle_play)   # double-click or Enter: hear it, the dialog stays open
+	_list.item_selected.connect(_show_selected)
 	box.add_child(_list)
 	_count = Label.new()
 	_count.theme_type_variation = &"DimLabel"
 	box.add_child(_count)
+	# the sound picked: its name, what is known of it, and Play
+	var panel := PanelContainer.new()
+	panel.theme_type_variation = &"FramedPanel"
+	var sel := HBoxContainer.new()
+	sel.add_theme_constant_override("separation", 12)
+	_play = Button.new()
+	_play.custom_minimum_size = Vector2(96, 0)
+	_play.tooltip_text = "Hear the selected sound (or double-click its row). Press again to stop"
+	_play.pressed.connect(_toggle_play)
+	sel.add_child(_play)
+	var words := VBoxContainer.new()
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.add_theme_constant_override("separation", 2)
+	_name = Label.new()
+	_name.add_theme_font_size_override("font_size", 16)
+	_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	words.add_child(_name)
+	_about = Label.new()
+	_about.theme_type_variation = &"DimLabel"
+	_about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_about.max_lines_visible = 3
+	_about.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	words.add_child(_about)
+	sel.add_child(words)
+	panel.add_child(sel)
+	box.add_child(panel)
 	add_child(box)
 	confirmed.connect(_choose)
 	# the descriptions and sound banks may still be being read when it opens: filled again once they are
 	Global.sound_info_changed.connect(_refill)
+	Global.playback_changed.connect(_on_playback)
 	canceled.connect(queue_free)
 	close_requested.connect(queue_free)
 
@@ -222,11 +250,82 @@ func _fill(select := "") -> void:
 	var of := " that %s can play" % level if only_here else ""
 	_count.text = "%d of %d sounds%s%s" % [mini(n, MAX_ROWS), here if only_here else _all.size(), of,
 		" (type to narrow it down)" if n > MAX_ROWS else ""]
+	_show_selected()
 
 
 func _refill() -> void:
+	_fill(_selected())
+
+
+## The selected sound's path under Pc Sound, or "".
+func _selected() -> String:
 	var it := _list.get_selected()
-	_fill(String(it.get_metadata(0)) if it else "")
+	return String(it.get_metadata(0)) if it else ""
+
+
+## Shows the selected sound under the list, and lets Choose take it only once there is one.
+func _show_selected() -> void:
+	var rel := _selected()
+	get_ok_button().disabled = rel == ""
+	get_ok_button().text = "Choose" if rel == "" else "Choose This Sound"
+	_play.disabled = rel == ""
+	_sync_play()
+	if rel == "":
+		_name.text = "No sound selected"
+		_about.text = "Click a sound to see it here. Double-click it, or press Play, to hear it. Choose takes the selected one."
+		return
+	_name.text = rel.get_file()
+	var bits := PackedStringArray()
+	var info: Dictionary = Global.sound_info.get(rel, {})
+	if String(info.get("speaker", "")) != "":
+		bits.append(String(info["speaker"]))
+	var note := SoundColumns.note(rel)
+	if note != "":
+		bits.append(note)
+	var length := _length(rel)
+	if length > 0.0:
+		bits.append("%.1f s" % length)
+	var played := SoundColumns.scripts(rel)
+	bits.append("played by %d script%s" % [played.size(), "" if played.size() == 1 else "s"] if not played.is_empty() else "no script plays it by name")
+	var lv := SoundColumns.levels(rel)
+	if not lv.is_empty():
+		bits.append("in " + ", ".join(lv.slice(0, 4)) + (" and %d more" % (lv.size() - 4) if lv.size() > 4 else ""))
+	var bank := level_bank(level) if level != "" else ""
+	if not _in_bank(rel, bank):
+		bits.append("silent in %s: its sound bank doesn't have it" % level)
+	_about.text = " · ".join(bits)
+	_about.tooltip_text = "Pc Sound/" + rel
+
+
+## How long a sound is, in seconds, or 0 when it can't be read. The last one is kept, as the list is filled again
+## at each letter typed.
+func _length(rel: String) -> float:
+	if rel == _length_of[0]:
+		return _length_of[1]
+	var path := Global.sound_dir().path_join(rel)
+	var stream := AudioStreamOggVorbis.load_from_file(path) if FileAccess.file_exists(path) else null
+	_length_of = [rel, stream.get_length() if stream else 0.0]
+	return _length_of[1]
+
+
+func _toggle_play() -> void:
+	var rel := _selected()
+	if rel == "":
+		return
+	if Global.playing_rel == rel:
+		Global.stop_sound()
+	else:
+		Global.play_sound(rel)
+
+
+func _on_playback(_rel: String, _playing: bool) -> void:
+	_sync_play()
+
+
+func _sync_play() -> void:
+	var on := Global.playing_rel != "" and Global.playing_rel == _selected()
+	_play.text = "Stop" if on else "Play"
+	_play.icon = STOP_ICON if on else PLAY_ICON
 
 
 func _choose() -> void:
