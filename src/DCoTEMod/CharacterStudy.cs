@@ -28,10 +28,15 @@ namespace DCoTEMods
                 case "study": return Study(opts);
                 case "compare": return Compare(opts);
                 case "donors": return Donors(opts);
+                case "copy": return CharacterCopies.RunCopy(opts);
+                case "copies": return CharacterCopies.RunList(opts);
+                case "uncopy": return CharacterCopies.RunRemove(opts);
                 default:
                     throw new ToolException("use 'dcotemod character bodies', 'character study <archive> <class>:<variant>', "
                         + "'character compare <archive> <class>:<variant> <archive> <class>:<variant>' or "
-                        + "'character donors <archive> <class>:<variant> [<level>...]'");
+                        + "'character donors <archive> <class>:<variant> [<level>...]', "
+                        + "'character copy <from level> <class>:<variant> <to level>|all --donor <class>:<variant>|auto', 'character copies' or "
+                        + "'character uncopy <to level> <class>:<variant>|all'");
             }
         }
 

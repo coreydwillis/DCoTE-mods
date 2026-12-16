@@ -48,6 +48,9 @@ namespace DCoTEMods.Formats
         public string Part = "";   // a character's mesh name, such as #LOD[0]{1} (level of detail 0, part 1) or eyeL
         // filled in by XbdLevel.MapBuffers
         public int Buffer = -1, Stride;
+        // characters: where this mesh is in the CHAR chunk, and where its normal map, colour texture and virtual
+        // buffer ids are (-1 where it has none), for dcotemod character copy
+        public int MeshStart = -1, MeshEnd = -1, NormalAt = -1, TextureAt = -1, BufferAt = -1;
 
         public IEnumerable<(int, int, int)> Triangles() =>
             new NafTriShape { Strip = Strip, Indices = Indices }.Triangles();
@@ -70,6 +73,7 @@ namespace DCoTEMods.Formats
         public int[] PhysicsHead = new int[2];      // the two u32 after the count of 24-byte records
         public int PhysicsCount;                    // how many 24-byte records (a node id and five floats)
         public byte[] Tail = new byte[0];           // the 11 bytes after the meshes
+        public int MeshesAt = -1, TailAt = -1;      // characters: where the meshes and those 11 bytes start in CHAR
         public readonly List<(uint A, uint B)> Pairs = new List<(uint, uint)>();   // the u32 pairs at the end
         public readonly List<string> BoneNames = new List<string>();
         public readonly List<XbdNode> Nodes = new List<XbdNode>();
@@ -294,9 +298,13 @@ namespace DCoTEMods.Formats
                 o.PhysicsHead[1] = r.I32();
                 r.Skip(records * 24);
                 var ids = new HashSet<int>(o.Nodes.Select(n => n.Id));
+                o.MeshesAt = r.Pos;
                 while (r.Pos + 6 <= r.Length && ids.Contains(r.PeekI32()))
                 {
+                    int meshStart = r.Pos;
                     var s = CharacterMesh(r);
+                    s.MeshStart = meshStart;
+                    s.MeshEnd = r.Pos;
                     if (s.Kind == "skinned")
                     {
                         // a character has no texture sets: give each texture one, so it draws like an object
@@ -326,6 +334,7 @@ namespace DCoTEMods.Formats
                     o.Shapes.Add(s);
                 }
                 int tail = r.Pos;
+                o.TailAt = tail;
                 r.Skip(11);
                 o.Tail = d.AsSpan(tail, 11).ToArray();
                 int pairs = r.I32();
@@ -362,6 +371,8 @@ namespace DCoTEMods.Formats
             {
                 // a rigid part (the eyes): an object shape, placed by its node
                 var rigid = Shape(r, "normal");
+                rigid.TextureAt = rigid.CenterAt + 18;
+                rigid.BufferAt = rigid.CenterAt + 28;
                 rigid.Mesh = node;
                 rigid.Part = part;
                 return rigid;
@@ -377,6 +388,9 @@ namespace DCoTEMods.Formats
             r.U16();
             r.U16();
             int faces = r.I32();
+            s.NormalAt = r.Pos;
+            s.TextureAt = r.Pos + 2;
+            s.BufferAt = r.Pos + 4;
             s.NormalMap = r.U16();         // texture ids (see Texture): the normal map, then the colour texture,
             s.TextureSet = r.U16();        // which ReadCharacters turns into a texture set
             s.VirtualBuffer = r.I32();

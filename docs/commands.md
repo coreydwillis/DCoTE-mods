@@ -252,6 +252,9 @@ point `U<n>`, a copy of a prop `C<n>-<k>` and a copy of an item `C<n>.<i>-<k>`. 
 | `dcotemod character study <level> <class>:<variant> [--json]` | What the level's archive holds for one body, with the fields not understood yet: for bringing bodies into other levels. See [Characters from other levels](cross-level-characters.md) |
 | `dcotemod character compare <level> <class>:<variant> <level> <class>:<variant> [--json]` | Two bodies' skeletons, unknown fields and animation pairs side by side |
 | `dcotemod character donors <level> <class>:<variant> [<level>...] [--json]` | The bodies of other levels that can lend this one their animations: which of its actions each has, and whether its bones match |
+| `dcotemod character copy <from level> <class>:<variant> <to level>\|all --donor <class>:<variant>\|auto [--as <class>:<variant>]` | Put a body into another level's `mods` copies (or every level's), with the animations of a body of that level (`auto`: the one with its bones and most of its actions) (see [Copying a body](cross-level-characters.md#copying-a-body)) |
+| `dcotemod character copies [--json]` | The bodies copied into other levels |
+| `dcotemod character uncopy <level> <class>:<variant>` or `all`, or `uncopy all [<class>:<variant>]` | Take copied bodies out again; the `mods` copies go when nothing is left in them |
 
 ### Moving
 

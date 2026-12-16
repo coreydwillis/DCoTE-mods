@@ -44,8 +44,18 @@ Checked on December 16, 2026 with the archives of `01_HOUSE`, `02_STREETS_ONE_PT
 - **Every other level has a full donor for Jack.** Jack has 91 actions. In each of the three other levels, several
   human bodies have all 91 (for example Nathan Birch, the stage 1 hybrids and the Innsmouth men), with 5 to 23
   more. In `01_HOUSE`, the police bodies lack 5 of Jack's actions (186 to 194) and have 10 he lacks.
-- **The animation data itself** is bit packed in `RESL`, after a header (5, then three counts, the last the pool's
-  size). It is not decoded, and with the donor approach it doesn't need to be.
+- **The animation data itself** is bit packed in `RESL`. It is not decoded, and with the donor approach it doesn't
+  need to be.
+- **`RESL` starts with four u32:** 5, the number of textures in the level's `.pc.xbd`, the number of vertex buffers
+  in it, and the size of the animation pool (`01_HOUSE`: 5, 64, 50, 897).
+- **`RESL` ends with the id table.** After some 0xAD padding come a u16 20000, a u32 count and that many i32: one
+  for each id from 20000 up. A texture id's entry is the texture's place among the `.pc.xbd`'s textures; a vertex
+  buffer id's entry is the buffer's place among its buffers. The eyes and other rigid parts use shared vertex pools
+  (entry 0). In `01_HOUSE`, Jack's normal map 20050 is texture 29, his colour texture 20076 is texture 56 and his
+  four skinned meshes' buffers 20077 to 20080 are buffers 11 to 14. Checked for all 136 skinned meshes of the four
+  levels: every buffer has the right stride and vertex count.
+- **A `.pc.xbd` holds all its textures, then all its buffers.** A texture's u16 is its place; so is a character
+  buffer's.
 
 `dcotemod character donors <level> <class>:<variant>` lists, for a body, the bodies of other levels that have its
 actions and its bones.
@@ -89,22 +99,56 @@ In `01_HOUSE` itself, Jack can borrow the police bodies' 10 extra actions the sa
 
 The stand in's startup script must still be one the level's bundle holds, as today.
 
-What is still open is the art: how the game numbers a level's textures and vertex buffers when it loads them, so
-that Jack's can be added to another level's `.pc.xbd` and his record can name them. The ids in a record (20000 up)
-follow one counter for textures and buffers, and the tools only match them to the file by their order. Reading the
-exe's loader, or one test in game, settles it.
+The art comes along with `dcotemod character copy`: see [Copying a body](#copying-a-body).
+
+## Copying a body
+
+```
+dcotemod character copy 01_HOUSE 50:1 02_STREETS_ONE_PT1 --donor 34:1
+```
+
+puts Jack into `02_STREETS_ONE_PT1`, with the animations of the Innsmouth man 34:1 (`--donor auto` picks one for
+you). The game's own files don't
+change: the copies are in `mods\Resources\Xbox\`, made from the game's files every time, and the list is
+`mods\.dcotemod-characters.json`. `dcotemod character copies` lists them and `dcotemod character uncopy <level>
+<class>:<variant>` (or `all`) takes them out again. In the level, the copy is:
+
+- the body's `CHAR` record, added after the level's own, with its class and variant (or other ones, with
+  `--as <class>:<variant>`, when the level already has that body);
+- its skinned meshes' textures after the level's last texture in the `.pc.xbd`, and their vertex buffers after its
+  last buffer, each once;
+- new ids for them at the end of `RESL`'s id table, written into the copied meshes, and `RESL`'s texture and buffer
+  counts raised to match;
+- the donor's eyes (rigid parts) in place of its own, hung from its own nodes: they are in the level's shared pool;
+- the donor's (action, animation) pairs in place of its own. It warns about actions of the body the donor lacks.
+
+Then spawn it like any body, from a script of that level: `CreateModel(name, 50, 0)` for Jack 50:1, because
+`CreateModel` counts variants from 0.
+
+`dcotemod character copy 01_HOUSE 50:1 all --donor auto` does it for every level at once: `auto` picks, in each
+level, the body with Jack's bones and the most of his actions, and a level with no such body (or no characters) is
+skipped. `dcotemod character uncopy all` takes every copy out again.
+
+In the Studio, the Levels screen's Add > Character Spawn Here... does it for you: tick Other Levels, pick a dimmed
+character, and OK copies its body into the level (donor `auto`) before it adds the spawn. A level whose textures are edited (its own `.pc.xbd`
+copy in `mods`) can't take copies yet.
+
+Checked on the game's files: Jack copied into `02_STREETS_ONE_PT1` reads back with his four meshes, his textures and
+buffers byte for byte at their new ids (20612 to 20617), the donor's eyes and its 103 pairs, and everything of the
+level's own stays as it was. Whether the game draws and animates him is the in game test.
 
 ## What to check next, in order
 
-Each step has a command that answers it from the player's own game files. None of them writes anything.
+Each step has a command that answers it from the player's own game files. Only `character copy` writes anything.
 
 1. **Which bodies each level holds:** `dcotemod character bodies`. Done: Jack 50:1 is in `01_HOUSE` only.
 2. **What Jack's record holds:** `dcotemod character study 01_HOUSE 50:1`. Done: see What the game files show.
 3. **Are the pairs per skeleton or per body:** done. They are (action, animation), per level.
 4. **Does Jack's skeleton fit a body in another level:** done. Every human has the same bones;
    `dcotemod character donors 01_HOUSE 50:1` lists the donors.
-5. **Work out how a level numbers its textures and buffers, and copy one body.** Then a `dcotemod character copy` command writes the `mods` copies, and
-   the first in game test is a body copied into a level that never had it, spawned by a script.
+5. **Work out how a level numbers its textures and buffers, and copy one body.** Done in the files: `RESL`'s id
+   table, and `dcotemod character copy`. Still to do: **the first in game test**, a body copied into a level that
+   never had it, spawned by a script.
 6. **Multiplayer uses it:** the launcher builds the copies for the session's levels and makes every other player
    Jack, with the same pool reserve as today.
 
