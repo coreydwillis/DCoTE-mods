@@ -885,7 +885,67 @@ func _marker(p: Dictionary, at: Vector3) -> MeshInstance3D:
 	l.position = Vector3(0, 1.25, 0) if person else Vector3(0, 0.4, 0)
 	l.visibility_range_end = 45.0 if person or kind in ["sound", "stored"] else 22.0
 	mi.add_child(l)
+	_set_face_arrow(mi)
 	return mi
+
+
+## The arrow on the ground at a marker that shows which way the one put there faces: bright when a script line turns
+## them, faint for the game's default facing or a facing not yet checked in the game. Made again when it changes.
+func _set_face_arrow(mi: MeshInstance3D) -> void:
+	for c in mi.get_children():
+		if c.has_meta("face_arrow"):
+			c.free()
+	var p: Dictionary = mi.get_meta("marker", {})
+	if p.is_empty():
+		return
+	var fd := ScriptMarkers.face_direction(p)
+	if fd.is_empty():
+		return
+	var d2: Vector2 = fd["dir"]
+	var d := PropEditor.to_godot(Vector3(d2.x, d2.y, 0.0))
+	var sure: bool = fd["sure"]
+	# flat on the ground, along -Z before it is turned: a shaft from the edge of the marker, then a head
+	var im := ImmediateMesh.new()
+	im.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	var w := 0.07
+	var z0 := -0.3
+	var z1 := -0.85 if sure else -0.75
+	var z2 := -1.3 if sure else -1.1
+	for v: Vector3 in [Vector3(-w, 0, z0), Vector3(w, 0, z0), Vector3(w, 0, z1),
+			Vector3(-w, 0, z0), Vector3(w, 0, z1), Vector3(-w, 0, z1),
+			Vector3(-0.28, 0, z1), Vector3(0.28, 0, z1), Vector3(0, 0, z2)]:
+		im.surface_add_vertex(v)
+	im.surface_end()
+	var col: Color = ScriptMarkers.KINDS[String(p["kind"])][1]
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_color = Color(col.lightened(0.2), 0.9 if sure else 0.35)
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.render_priority = 1
+	var arrow := MeshInstance3D.new()
+	arrow.name = "Faces"
+	arrow.set_meta("face_arrow", true)
+	arrow.mesh = im
+	arrow.material_override = mat
+	arrow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	arrow.position = -(mi.get_meta("offset", Vector3.ZERO) as Vector3) + Vector3(0, 0.04, 0)   # on the point, just above the floor
+	arrow.rotation.y = atan2(-d.x, -d.z)
+	mi.add_child(arrow)
+
+
+## A point a marker faces moved (cm): every marker turned toward it turns with it.
+func _face_target_moved(from_cm: Vector3, to_cm: Vector3) -> void:
+	var top := markers_node()
+	if top == null:
+		return
+	for k in top.get_children():
+		for mk in k.get_children():
+			var p: Dictionary = mk.get_meta("marker", {})
+			var f: Dictionary = p.get("face", {})
+			if String(f.get("how", "")) == "point" and (f["to"] as Vector3).distance_to(from_cm) < 1.0:
+				f["to"] = to_cm
+				_set_face_arrow(mk)
 
 
 ## Numbers the markers that would have the same name ("Shot fired from: alley_fight 1", "... 2"), in the order of
@@ -1061,8 +1121,8 @@ func _pick_marker(at: Vector2) -> bool:
 	var best_t := shape_t
 	for mi in top.find_children("*", "MeshInstance3D", true, false):
 		var m := mi as MeshInstance3D
-		if not m.is_visible_in_tree():
-			continue
+		if not m.is_visible_in_tree() or not m.has_meta("marker"):
+			continue   # a marker's facing arrow is picked as the marker
 		var c := m.global_position
 		var t := (c - from).dot(dir)
 		if t <= 0 or t >= best_t:
@@ -1117,6 +1177,9 @@ func _inspect_marker(node: Node3D) -> void:
 		["Y (m)", "%.2f" % (pos.y / 100), "The game's Y", set_axis.bind(1)],
 		["Z (m)", "%.2f" % (pos.z / 100), "Up", set_axis.bind(2)],
 		["In the script", "MakePoint(%sF, %sF, %sF)" % [ScriptMarkers._num(pos.x), ScriptMarkers._num(pos.y), ScriptMarkers._num(pos.z)], "Centimetres, as the script has it"]]
+	var mine: Dictionary = added_of(node).get("settings", {})
+	if ScriptMarkers.FACE_KINDS.has(kind) and (String(mine.get("kind", "")) != "spawn" or String(mine.get("clone", "")) == "1"):
+		rows.append(["Faces", ScriptMarkers.face_text(p), "Which way it looks: the arrow on the marker. Read from the script line after it that turns it (PointAtLocation, PointAtAngle, PointAtCharacter)"])
 	if p.has("orig"):
 		var o: Vector3 = p["orig"]
 		rows.append(["Moved from (m)", "%.2f, %.2f, %.2f" % [o.x / 100, o.y / 100, o.z / 100], "Where the game's own script has it"])
@@ -1210,6 +1273,13 @@ func added_of(node: Node3D) -> Dictionary:
 	return {}
 
 
+## The way from a point (game centimetres) to the camera, in degrees as Faces has them: 0 is +Y, 90 is +X.
+func camera_face_deg(from_cm: Vector3) -> float:
+	var cam := PropEditor.to_game(camera.global_position) * 100.0
+	var d := Vector2(cam.x - from_cm.x, cam.y - from_cm.y)
+	return 0.0 if d.length() < 1.0 else ScriptMarkers.dir_deg(d)
+
+
 ## The Inspector's section for a thing added: its settings (each change writes its scripts again), Duplicate, Remove.
 func _added_section(node: Node3D, g: Dictionary) -> Dictionary:
 	var s: Dictionary = g["settings"]
@@ -1217,6 +1287,12 @@ func _added_section(node: Node3D, g: Dictionary) -> Dictionary:
 	if s.is_empty():
 		return {"name": "Added by You", "text": "Made with Add (%s) before the Studio kept its settings: remove it and add it again to change them." % g["what"], "buttons": buttons}
 	buttons.push_front(["Duplicate  (Ctrl+D)", duplicate_marker.bind(node), "Another with the same settings, 1 m to the side"])
+	if String(s.get("kind", "")) == "spawn" and String(s.get("clone", "")) != "1":
+		var pos: Vector3 = (node.get_meta("marker") as Dictionary)["pos"]
+		buttons.push_front(["Face the Camera", func() -> void:
+			var ns: Dictionary = s.duplicate(true)
+			ns["face"] = ScriptMarkers._num(roundf(camera_face_deg(pos)))
+			_change_added(g, ns), "Turn it to look toward where the view is now"])
 	var work := Global.work_dir()
 	var folder := LevelMade.level_folder(work, level)
 	var set_s := func(key: String, value: Variant) -> void:
@@ -1258,6 +1334,14 @@ func _added_section(node: Node3D, g: Dictionary) -> Dictionary:
 				set_s.call("weapon", LevelMade.WEAPONS[i]), weapons, maxi(LevelMade.WEAPONS.find(String(s.get("weapon", ""))), 0)])
 			if String(s.get("like", "")) != "":
 				rows.append(["Behaves like", String(s["like"]).get_file(), "Its setup lines are copied from this start script"])
+			if String(s.get("clone", "")) != "1":
+				var face := String(s.get("face", ""))
+				rows.append(["Faces (degrees)", ScriptMarkers._num(float(face)) if face.is_valid_float() else "", "Which way it looks when it appears, shown by the arrow: 0 is the level's +Y (the green axis), 90 is +X (the red axis). Leave it empty for the game's default (no line written)", func(t: String) -> void:
+					var v := t.strip_edges()
+					if v == "":
+						set_s.call("face", "")
+					elif v.is_valid_float():
+						set_s.call("face", ScriptMarkers._num(fposmod(float(v), 360.0)))])
 			rows.append(["Hunts the player", String(s.get("hunt", "0")) == "1", "It turns on the player and attacks until one of them dies", func(on: bool) -> void:
 				set_s.call("hunt", "1" if on else "0")])
 			rows.append(["Can't be hurt", String(s.get("immune", "0")) == "1", "The player's attacks don't hurt it", func(on: bool) -> void:
@@ -2161,7 +2245,23 @@ func _on_marker_moved(node: Node3D, _from: Vector3, to: Vector3) -> void:
 		Global.log_error("Moving the point: " + "; ".join(errors))
 	if not p.get("yours", false) and not p.has("orig"):
 		p["orig"] = p["pos"]   # the game's own place, for Put Back
+	var was_cm: Vector3 = p["pos"]
 	p["pos"] = cm
+	if String(p["kind"]) == "look":
+		_face_target_moved(was_cm, cm)   # whoever faces this point turns with it
+	# a spawn of Add turned a set way: the point it faces moves with it, so it keeps facing that way
+	var g := added_of(node)
+	var face := String((g.get("settings", {}) as Dictionary).get("face", ""))
+	if face.is_valid_float():
+		for fresh: Dictionary in LevelMade.groups(Global.work_dir(), level):
+			if String(fresh["main"]) == String(g["main"]):
+				var fe := LevelMade.change(Global.work_dir(), level, fresh, (fresh["settings"] as Dictionary).duplicate(true))
+				if not fe.is_empty():
+					Global.log_error("Turning it again: " + "; ".join(fe))
+		var fd := ScriptMarkers.deg_dir(float(face))
+		if p.has("face"):
+			(p["face"] as Dictionary)["to"] = cm + Vector3(fd.x, fd.y, 0.0) * 100.0
+	_set_face_arrow(node)
 	if p.has("orig") and (p["orig"] as Vector3).distance_to(cm) < 0.5:
 		p.erase("orig")   # back where the game has it
 		p["yours"] = false
