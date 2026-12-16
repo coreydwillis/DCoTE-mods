@@ -23,7 +23,7 @@ script usually:
    [Difficulty](difficulty.md));
 2. adjusts single stats with `SetStatus` and `SetExperience`;
 3. gives weapons with `AddWeapon`;
-4. moves the character into place with `TeleportToPosition(MakePoint(x, y, z))`;
+4. moves the character into place with `TeleportToPosition(pt)`, after `pt = MakePoint(x, y, z)`;
 5. starts its behaviour scripts.
 
 **3. Activate it: `ActivateCharacter(c)`**
