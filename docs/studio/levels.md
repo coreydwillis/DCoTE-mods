@@ -37,6 +37,7 @@ other levels remain in place. Start a New Game to check the reset.
 | Perspective or orthographic | Numpad 5, or **View > Orthographic** |
 | Back to the normal view | **View > Normal View (Perspective)**, or the button at the top of the view |
 | Top, front and side views | Numpad 7, 1 and 3 (with Ctrl, from the other side), or the **View** menu |
+| Measure | Shift+M, or **View > Measure**: click two places on the level to see how far apart they are, in metres and the game's centimetres, across and up. Esc stops |
 
 Each level opens where you last looked from.
 
