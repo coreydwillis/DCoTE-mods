@@ -188,7 +188,7 @@ func _open() -> void:
 			_face.item_selected.connect(func(i: int) -> void: _face_deg.visible = i == 2)
 			face_row.add_child(_face)
 			face_row.add_child(_face_deg)
-			_row(grid, "Faces", face_row, "Which way it looks when it appears: a PointAtLocation line toward a point 1 m ahead. The arrow on its marker shows it, and the Inspector can change it later. Game's default writes no line. Not used for a full copy (Police7), which keeps the facing of the one it copies")
+			_row(grid, "Faces", face_row, "Which way it looks when it appears: a PointAtLocation(Me, point, 0.5F, 2) line toward a point 1 m ahead. The arrow on its marker shows it, and the Inspector can change it later. Game's default writes no line. Not used for a full copy (Police7), which keeps the facing of the one it copies")
 			viewer.editor._run(PackedStringArray(["model", "list", level]) + Global.game_args(), _on_models)
 		"sound":
 			var row := HBoxContainer.new()

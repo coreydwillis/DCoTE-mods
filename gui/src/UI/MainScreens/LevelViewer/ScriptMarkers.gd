@@ -346,7 +346,7 @@ static func facing(lines: PackedStringArray, at: int, fn: String, kind: String) 
 				var arg: String = args[0]
 				var on := "player"
 				if not for_player:
-					# PointAtLocation(point) turns Me; PointAtLocation(c, point) turns c
+					# the game's form is PointAtLocation(c, point, time, mode); the Studio's older lines left c out (Me)
 					on = ""
 					var first_is_who: bool = FACE_FUNCS[call] == "character" and args.size() >= 2 and not _rx_number.search(args[1]) \
 						or FACE_FUNCS[call] != "character" and args.size() >= 2 and not _is_point(lines, j, args[0]) and not _rx_number.search(args[0])
@@ -670,10 +670,15 @@ const TURN_NOTE := "// turned in Levels"
 
 
 ## How to turn the character or player that a script's lines put at a place (at: "<x> <y> <z>", whole centimetres)
-## to deg (0 is +Y, 90 is +X): {face (degrees it faces now), edit: {how: "replace" or "insert", file, line (1-based),
-## old, new}} or {error}. A line that turns them already is changed to turn them toward a point 1 m that way
-## (PointAtLocation, as the game turns its own characters); with none, a line is written after the one that puts
-## them there, unless that line is inside a condition. The player is turned only when a line turns them already.
+## to deg (0 is +Y, 90 is +X): {face (degrees it faces now), edit} or {error}. An edit is {how: "replace" or
+## "insert", file, line (1-based), old, new}.
+##
+## The game turns a character with PointAtLocation(character, point, time, mode), as its own scripts do (the
+## character is Me in its own script). Any other number of values stops the game with "Function arguments
+## incorrect" and crashes it: the one value 0.7.7 wrote, the two 0.7.8 wrote. So a line that turns them already
+## turns them toward a point 1 m the new way, in that form, and a line the Studio wrote before is written again.
+## With none, one goes after the line that puts them there, as Add writes for its spawns. Not inside a condition.
+## The player is turned only when a line turns them already.
 static func turn_edit(lines: PackedStringArray, rel: String, at: String, deg: float) -> Dictionary:
 	var p := {}
 	for q: Dictionary in points_of(lines, rel):
@@ -690,9 +695,14 @@ static func turn_edit(lines: PackedStringArray, rel: String, at: String, deg: fl
 		r["face"] = roundf(dir_deg(fd["dir"]))
 	var d := deg_dir(deg)
 	var to := _made_point_text(pos + Vector3(d.x, d.y, 0.0) * 100.0)
-	# the point goes in a variable of its own on the line that turns them, never straight into the call: the game
-	# loses a result passed straight into another call and reads garbage in its place (it crashed in 0.7.7)
-	var v := _face_var_for(lines)
+	var ui := int(p["use_line"]) - 1
+	var put: String = lines[ui]
+	var fn := String(p["func"])
+	var pargs := _args(put, fn)
+	# who turns: the character variable when the line puts it there by it (an Ex call), else Me
+	var who := "Me"
+	if p["kind"] == "character" and pargs.size() >= 2 and not _is_point(lines, ui, pargs[0]):
+		who = pargs[0].strip_edges()
 	var f: Dictionary = p.get("face", {})
 	if f.has("line"):
 		# a line turns them already: it turns them toward the new way instead
@@ -700,24 +710,30 @@ static func turn_edit(lines: PackedStringArray, rel: String, at: String, deg: fl
 		var text: String = lines[li]
 		var call := String(f["call"])
 		var args := _args(text, call)
+		if text.contains(TURN_NOTE) and not call.begins_with("D_P"):
+			# the Studio's own line: written again whole, in the game's form, with the same point name
+			var own := RegEx.create_from_string("\\b(" + FACE_VAR + "\\d+)\\s*=").search(text)
+			var ov := own.get_string(1) if own else _face_var_for(lines)
+			var first := args[0].strip_edges() if args.size() == 4 else who
+			r["edit"] = {"how": "replace", "file": rel, "line": li + 1, "old": text, "new": _indent(text) + turn_line(first, ov, to)}
+			return r
 		var span := call_span(text, call)
 		if span.is_empty() or args.is_empty():
 			return {"error": "line %d of %s turns them in a way the Studio can't change" % [li + 1, rel.get_file()]}
-		var own := RegEx.create_from_string("\\b(" + FACE_VAR + "\\d+)\\s*=\\s*MakePoint\\([^)]*\\)").search(text)
-		if own and args[args.size() - 1].strip_edges() == own.get_string(1):
-			# turned in Levels before: its point is changed, the rest of the line kept
-			var moved := text.substr(0, own.get_start()) + own.get_string(1) + " = " + to + text.substr(own.get_end())
-			r["edit"] = {"how": "replace", "file": rel, "line": li + 1, "old": text, "new": moved}
-			return r
 		var before := text.substr(0, span[0])
 		if before.strip_edges() != "" or _after_bare_condition(lines, li):
 			return {"error": "line %d of %s turns them inside a condition or another statement" % [li + 1, rel.get_file()]}
+		# the point goes in a variable of its own, never straight into the call: the game loses a result passed
+		# straight into another call and reads garbage in its place (it crashed in 0.7.7)
+		var v := _face_var_for(lines)
 		var made := ""
 		if call.begins_with("D_P"):   # the player: the same call, at the new point
 			args[0] = v
 			made = "%s(%s)" % [call, ", ".join(args)]
-		else:   # PointAtLocation, PointAtAngle or PointAtCharacter, for Me (one argument) or a character (two)
-			made = "PointAtLocation(%s%s)" % [args[0] + ", " if args.size() >= 2 else "", v]
+		else:   # the game's line: who it turns, and its time and mode when it turns toward a place, kept
+			var first := args[0].strip_edges() if args.size() == 4 else who
+			var tail := "%s, %s" % [args[2].strip_edges(), args[3].strip_edges()] if args.size() == 4 and call == "PointAtLocation" else TURN_TAIL
+			made = "PointAtLocation(%s, %s, %s)" % [first, v, tail]
 		var new_text: String = "%sPoint %s; %s = %s; %s%s" % [before, v, v, to, made, text.substr(span[1])]
 		if not new_text.contains(TURN_NOTE):
 			new_text += " " + TURN_NOTE
@@ -726,22 +742,35 @@ static func turn_edit(lines: PackedStringArray, rel: String, at: String, deg: fl
 	if p["kind"] == "player":
 		return {"error": "no line of %s turns the player there" % rel.get_file()}
 	# nothing turns them yet: a line after the one that puts them there, as Add writes for its spawns
-	var ui := int(p["use_line"]) - 1
-	var put: String = lines[ui]
-	var code := put.get_slice("//", 0).strip_edges()
-	if not code.ends_with(";") or RegEx.create_from_string("^(if|else|for|while)\\b").search(code):
-		return {"error": "line %d of %s puts them there inside a condition" % [ui + 1, rel.get_file()]}
-	if _after_bare_condition(lines, ui):
-		return {"error": "line %d of %s puts them there inside a condition with no braces" % [ui + 1, rel.get_file()]}
-	var fn := String(p["func"])
-	var pargs := _args(put, fn)
-	var who := ""
-	if pargs.size() >= 2 and not _is_point(lines, ui, pargs[0]) and pargs[0].strip_edges() != "Me":
-		who = pargs[0].strip_edges()
-	var indent := put.substr(0, put.length() - put.strip_edges(true, false).length())
-	r["edit"] = {"how": "insert", "file": rel, "line": ui + 2, "old": "",
-		"new": "%sPoint %s; %s = %s; PointAtLocation(%s%s); %s" % [indent, v, v, to, who + ", " if who != "" else "", v, TURN_NOTE]}
+	var e := _check_put_line(lines, rel, ui)
+	if e != "":
+		return {"error": e}
+	r["edit"] = {"how": "insert", "file": rel, "line": ui + 2, "old": "", "new": _indent(put) + turn_line(who, _face_var_for(lines), to)}
 	return r
+
+
+## The time and mode the Studio's turn lines give: half a second, and mode 2, which turns them at once, as the
+## game's own start scripts turn a character just put somewhere (01 House's police).
+const TURN_TAIL := "0.5F, 2"
+
+
+## One line that turns who toward to (a MakePoint): "Point v; v = MakePoint(...); PointAtLocation(who, v, 0.5F, 2);".
+static func turn_line(who: String, v: String, to: String) -> String:
+	return "Point %s; %s = %s; PointAtLocation(%s, %s, %s); %s" % [v, v, to, who, v, TURN_TAIL, TURN_NOTE]
+
+
+## "" when a line can go after line ui, which puts someone somewhere; else why not.
+static func _check_put_line(lines: PackedStringArray, rel: String, ui: int) -> String:
+	var code := lines[ui].get_slice("//", 0).strip_edges()
+	if not code.ends_with(";") or RegEx.create_from_string("^(if|else|for|while)\\b").search(code):
+		return "line %d of %s puts them there inside a condition" % [ui + 1, rel.get_file()]
+	if _after_bare_condition(lines, ui):
+		return "line %d of %s puts them there inside a condition with no braces" % [ui + 1, rel.get_file()]
+	return ""
+
+
+static func _indent(line: String) -> String:
+	return line.substr(0, line.length() - line.strip_edges(true, false).length())
 
 
 ## Whether the statement on line i is the body of an if, else or while with no braces: a second statement put
