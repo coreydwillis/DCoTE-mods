@@ -54,6 +54,9 @@ Each insert is one undo step. The numbers and names to change are selected, so y
 Select **Build** (Alt+B) to compile the changed scripts, or **Run** (F5) to build, install and start the game. A
 script that does not compile stops the build, and the compiler's message appears in **Output**.
 
+On Windows, **Run** starts the game the way the DCoTE Launcher's **Play** does. If the launcher's fixes don't load in it,
+Studio starts it once more, and says so in **Output** if they still don't. Details are in `Engine\launcher-start.log`.
+
 > [!IMPORTANT]
 > Script changes show only in a new game. A saved game keeps the scripts it was saved with.
 

@@ -21,9 +21,9 @@ namespace DCoTEMods
             return 0;
         }
 
-        /// <summary>Starts the game as the DCoTE Launcher does: from its Engine folder, through the shell, and
-        /// lets it take the foreground, which it needs at startup. Started through "cmd /c start", it closed after a
-        /// few seconds.</summary>
+        /// <summary>Starts the game as the DCoTE Launcher's Play does: from its Engine folder, through the shell, and
+        /// lets it take the foreground, which it needs at startup (started through "cmd /c start", it closed after a
+        /// few seconds). Then checks the launcher's fixes run in it (GameStart.cs).</summary>
         public static int Run(Options opts)
         {
             string game = DCoTEMods.Game.Locate(opts);
@@ -75,22 +75,13 @@ namespace DCoTEMods
                 : LevelRun.WithOverride(game, exe, level, () => Recomp.Start(recomp, game, true));
         }
 
+        /// <summary>Starts the game, or DCoTEHook (launcher), as the DCoTE Launcher's Play does (GameStart.cs). The game
+        /// itself, with the launcher's CoCHD.asi in place, is checked for the fixes and started once more without them.</summary>
         private static int StartGame(string exe, string engine, bool launcher, bool waitForExit)
         {
-            AllowSetForegroundWindow(-1);   // ASFW_ANY
-            using var p = Process.Start(new ProcessStartInfo(exe) { WorkingDirectory = engine, UseShellExecute = true });
-            // bring its window to the front once it has one
-            var until = DateTime.Now.AddSeconds(20);
-            while (p != null && !p.HasExited && DateTime.Now < until)
-            {
-                p.Refresh();
-                if (p.MainWindowHandle != IntPtr.Zero)
-                {
-                    SetForegroundWindow(p.MainWindowHandle);
-                    break;
-                }
-                System.Threading.Thread.Sleep(100);
-            }
+            GameStart.ClearSession(engine);
+            bool checkHook = !launcher && File.Exists(Path.Combine(engine, "scripts", "CoCHD.asi"));
+            using var p = GameStart.Start(exe, engine, checkHook, out _, out _);
             if ((p == null || p.HasExited) && !launcher)   // the hook starts the game and may then exit
             {
                 Console.Error.WriteLine("The game closed right after starting.");
@@ -104,11 +95,6 @@ namespace DCoTEMods
             }
             return 0;
         }
-
-        [System.Runtime.InteropServices.DllImport("user32.dll")]
-        private static extern bool AllowSetForegroundWindow(int processId);
-        [System.Runtime.InteropServices.DllImport("user32.dll")]
-        private static extern bool SetForegroundWindow(IntPtr hWnd);
 
         // ---- workflow ------------------------------------------------------------------------
 
