@@ -88,9 +88,6 @@ const DEFAULT_FACE_DEG := 0.0
 
 static var _rx_face := RegEx.create_from_string("\\b(PointAtLocation|PointAtAngle|PointAtCharacter|D_PsSetLookAtPosition|D_PlayerLookAtPoint)\\s*\\(")
 static var _rx_number := RegEx.create_from_string("^-?[\\d.]+F?$")
-## The line that turns a character another script put somewhere, written by Levels: it runs a small script of the
-## level's dcotelib folder on the character (1 the character, 2 the script, 3 the degrees it turns it to).
-static var _rx_face_run := RegEx.create_from_string("\\bRunScriptEx\\(\\s*(\\w+)\\s*,\\s*\"([^\"]*/dcotelib/face_[^\"]*\\.hfs)\"[^;]*\\)\\s*;\\s*// turned in Levels: faces (-?[\\d.]+) degrees")
 
 ## What the result of D_PointSubtract / D_PointAdd goes to -> the kind of the points it was made from
 const MATHS_USES := {
@@ -340,9 +337,6 @@ static func facing(lines: PackedStringArray, at: int, fn: String, kind: String) 
 		var t := lines[j]
 		if t.strip_edges().begins_with("//"):
 			continue
-		var run := _rx_face_run.search(t)
-		if run and kind != "player" and _who_key(run.get_string(1)) == subject:
-			return {"line": j + 1, "call": "RunScriptEx", "how": "deg", "deg": float(run.get_string(3)), "script": run.get_string(2)}
 		var m := _rx_face.search(t)
 		if m:
 			var call := m.get_string(1)
@@ -352,7 +346,7 @@ static func facing(lines: PackedStringArray, at: int, fn: String, kind: String) 
 				var arg: String = args[0]
 				var on := "player"
 				if not for_player:
-					# PointAtLocation(point) turns Me; PointAtLocation(c, point) turns c
+					# the game's form is PointAtLocation(c, point, time, mode); the Studio's older lines left c out (Me)
 					on = ""
 					var first_is_who: bool = FACE_FUNCS[call] == "character" and args.size() >= 2 and not _rx_number.search(args[1]) \
 						or FACE_FUNCS[call] != "character" and args.size() >= 2 and not _is_point(lines, j, args[0]) and not _rx_number.search(args[0])
@@ -506,8 +500,6 @@ static func face_direction(p: Dictionary) -> Dictionary:
 			return {} if d.length() < 1.0 else {"dir": d.normalized(), "sure": true}
 		"angle":
 			return {"dir": deg_dir(float(f["angle"])), "sure": false}
-		"deg":
-			return {"dir": deg_dir(float(f["deg"])), "sure": true}
 		"":
 			if p["kind"] in ["character", "new"]:
 				return {"dir": deg_dir(DEFAULT_FACE_DEG), "sure": false, "default": true}
@@ -538,8 +530,6 @@ static func face_text(p: Dictionary) -> String:
 			return "Angle %s (%s). The arrow reads it as degrees; this is not checked in the game yet%s" % [_num(float(f["angle"])), f["call"], at]
 		"character":
 			return "Toward %s (%s)%s" % [f.get("who", "a character"), f["call"], at]
-		"deg":
-			return "%s° (turned in Levels, by %s)%s" % [_num(fposmod(float(f["deg"]), 360.0)), String(f.get("script", "")).get_file(), at]
 		"unknown":
 			return "Turned by %s, toward a place the script works out in the game%s" % [f["call"], at]
 	if p["kind"] in ["character", "new"]:
@@ -680,16 +670,15 @@ const TURN_NOTE := "// turned in Levels"
 
 
 ## How to turn the character or player that a script's lines put at a place (at: "<x> <y> <z>", whole centimetres)
-## to deg (0 is +Y, 90 is +X): {face (degrees it faces now), edit} or {error}. An edit is {how: "replace", "insert" or
-## "write" (a whole script, new), file, line (1-based), old, new}, or {how: "multi", file, line, edits: [...]}.
+## to deg (0 is +Y, 90 is +X): {face (degrees it faces now), edit} or {error}. An edit is {how: "replace" or
+## "insert", file, line (1-based), old, new}.
 ##
-## PointAtLocation, as the game turns its own characters, turns only the one whose script runs it (Me): the game has
-## no form of it for another character, and one given a character crashed the game (0.7.8). So the one a script put
-## there itself is turned by a PointAtLocation line toward a point 1 m that way, which changes the line that turns it
-## already or goes after the line that puts it there. One that a script put there by its variable (an Ex call, as
-## TeleportToPositionEx(c, pt)) is turned by a small script of the level's dcotelib folder, run on it with RunScriptEx
-## as the game runs scripts on others, on a line after the one that puts it there. Not inside a condition. The player
-## is turned only when a line turns them already.
+## The game turns a character with PointAtLocation(character, point, time, mode), as its own scripts do (the
+## character is Me in its own script). Any other number of values stops the game with "Function arguments
+## incorrect" and crashes it: the one value 0.7.7 wrote, the two 0.7.8 wrote. So a line that turns them already
+## turns them toward a point 1 m the new way, in that form, and a line the Studio wrote before is written again.
+## With none, one goes after the line that puts them there, as Add writes for its spawns. Not inside a condition.
+## The player is turned only when a line turns them already.
 static func turn_edit(lines: PackedStringArray, rel: String, at: String, deg: float) -> Dictionary:
 	var p := {}
 	for q: Dictionary in points_of(lines, rel):
@@ -710,40 +699,41 @@ static func turn_edit(lines: PackedStringArray, rel: String, at: String, deg: fl
 	var put: String = lines[ui]
 	var fn := String(p["func"])
 	var pargs := _args(put, fn)
-	# the character variable when another script's line puts it there by it, "" when it is Me or the player
-	var who := ""
-	if p["kind"] == "character" and pargs.size() >= 2 and not _is_point(lines, ui, pargs[0]) and pargs[0].strip_edges() != "Me":
+	# who turns: the character variable when the line puts it there by it (an Ex call), else Me
+	var who := "Me"
+	if p["kind"] == "character" and pargs.size() >= 2 and not _is_point(lines, ui, pargs[0]):
 		who = pargs[0].strip_edges()
 	var f: Dictionary = p.get("face", {})
-	if who != "":
-		return _turn_by_script(lines, rel, r, f, who, ui, deg, to)
-	# the point goes in a variable of its own on the line that turns them, never straight into the call: the game
-	# loses a result passed straight into another call and reads garbage in its place (it crashed in 0.7.7)
-	var v := _face_var_for(lines)
 	if f.has("line"):
 		# a line turns them already: it turns them toward the new way instead
 		var li := int(f["line"]) - 1
 		var text: String = lines[li]
 		var call := String(f["call"])
 		var args := _args(text, call)
+		if text.contains(TURN_NOTE) and not call.begins_with("D_P"):
+			# the Studio's own line: written again whole, in the game's form, with the same point name
+			var own := RegEx.create_from_string("\\b(" + FACE_VAR + "\\d+)\\s*=").search(text)
+			var ov := own.get_string(1) if own else _face_var_for(lines)
+			var first := args[0].strip_edges() if args.size() == 4 else who
+			r["edit"] = {"how": "replace", "file": rel, "line": li + 1, "old": text, "new": _indent(text) + turn_line(first, ov, to)}
+			return r
 		var span := call_span(text, call)
 		if span.is_empty() or args.is_empty():
 			return {"error": "line %d of %s turns them in a way the Studio can't change" % [li + 1, rel.get_file()]}
-		var own := RegEx.create_from_string("\\b(" + FACE_VAR + "\\d+)\\s*=\\s*MakePoint\\([^)]*\\)").search(text)
-		if own and args[args.size() - 1].strip_edges() == own.get_string(1):
-			# turned in Levels before: its point is changed, the rest of the line kept
-			var moved := text.substr(0, own.get_start()) + own.get_string(1) + " = " + to + text.substr(own.get_end())
-			r["edit"] = {"how": "replace", "file": rel, "line": li + 1, "old": text, "new": moved}
-			return r
 		var before := text.substr(0, span[0])
 		if before.strip_edges() != "" or _after_bare_condition(lines, li):
 			return {"error": "line %d of %s turns them inside a condition or another statement" % [li + 1, rel.get_file()]}
+		# the point goes in a variable of its own, never straight into the call: the game loses a result passed
+		# straight into another call and reads garbage in its place (it crashed in 0.7.7)
+		var v := _face_var_for(lines)
 		var made := ""
 		if call.begins_with("D_P"):   # the player: the same call, at the new point
 			args[0] = v
 			made = "%s(%s)" % [call, ", ".join(args)]
-		else:   # PointAtLocation, PointAtAngle or PointAtCharacter: they turn Me
-			made = "PointAtLocation(%s)" % v
+		else:   # the game's line: who it turns, and its time and mode when it turns toward a place, kept
+			var first := args[0].strip_edges() if args.size() == 4 else who
+			var tail := "%s, %s" % [args[2].strip_edges(), args[3].strip_edges()] if args.size() == 4 and call == "PointAtLocation" else TURN_TAIL
+			made = "PointAtLocation(%s, %s, %s)" % [first, v, tail]
 		var new_text: String = "%sPoint %s; %s = %s; %s%s" % [before, v, v, to, made, text.substr(span[1])]
 		if not new_text.contains(TURN_NOTE):
 			new_text += " " + TURN_NOTE
@@ -755,71 +745,18 @@ static func turn_edit(lines: PackedStringArray, rel: String, at: String, deg: fl
 	var e := _check_put_line(lines, rel, ui)
 	if e != "":
 		return {"error": e}
-	r["edit"] = {"how": "insert", "file": rel, "line": ui + 2, "old": "",
-		"new": "%sPoint %s; %s = %s; PointAtLocation(%s); %s" % [_indent(put), v, v, to, v, TURN_NOTE]}
+	r["edit"] = {"how": "insert", "file": rel, "line": ui + 2, "old": "", "new": _indent(put) + turn_line(who, _face_var_for(lines), to)}
 	return r
 
 
-## turn_edit for a character another script's line puts somewhere by its variable (who): the script that turns it,
-## and the line that runs it on it. A line written before, the Studio's own or one 0.7.7 and 0.7.8 wrote (a
-## PointAtLocation given the character, which crashed the game), is changed; with none, one goes after line ui.
-static func _turn_by_script(lines: PackedStringArray, rel: String, r: Dictionary, f: Dictionary, who: String, ui: int,
-		deg: float, to: String) -> Dictionary:
-	var face_rel := face_script_rel(rel, who)
-	var face_deg := _num(fposmod(roundf(deg), 360.0))
-	var write := {"how": "write", "file": face_rel, "line": 1, "old": "", "new": "\n".join(face_script(who, face_deg, to))}
-	var run: String = "RunScriptEx(%s, \"%s\", 1F, 4); %s: faces %s degrees" % [who, game_script_name(face_rel), TURN_NOTE, face_deg]
-	var at := ui
-	var how := "insert"
-	var old := ""
-	if f.has("line"):
-		at = int(f["line"]) - 1
-		old = lines[at]
-		how = "replace"
-		if String(f["call"]) != "RunScriptEx" and not old.contains(TURN_NOTE):
-			# the game's own line: turned the same way, with its comment kept
-			var span := call_span(old, String(f["call"]))
-			if span.is_empty() or old.substr(0, span[0]).strip_edges() != "" or _after_bare_condition(lines, at):
-				return {"error": "line %d of %s turns them inside a condition or another statement" % [at + 1, rel.get_file()]}
-			var rest := old.substr(span[1]).strip_edges().trim_prefix(";").strip_edges()
-			if rest.begins_with("//"):
-				run += " " + rest
-	else:
-		var e := _check_put_line(lines, rel, ui)
-		if e != "":
-			return {"error": e}
-	var line := {"how": how, "file": rel, "line": at + (2 if how == "insert" else 1), "old": old, "new": _indent(lines[ui] if how == "insert" else old) + run}
-	r["edit"] = {"how": "multi", "file": rel, "line": line["line"], "edits": [write, line]}
-	return r
+## The time and mode the Studio's turn lines give: half a second, and mode 2, which turns them at once, as the
+## game's own start scripts turn a character just put somewhere (01 House's police).
+const TURN_TAIL := "0.5F, 2"
 
 
-## The level's script that turns who for the one rel puts somewhere: <level folder>/dcotelib/face_<script>_<who>.hfs.
-static func face_script_rel(rel: String, who: String) -> String:
-	var p := rel.replace("\\", "/")
-	var folder := p.get_base_dir()
-	for top in ["src/scripts/", "src/gamescripts/"]:
-		if p.begins_with(top):
-			folder = top + p.substr(top.length()).get_slice("/", 0)
-	var tag := (p.get_file().get_basename() + "_" + who).to_lower()
-	tag = RegEx.create_from_string("[^a-z0-9_]").sub(tag, "_", true)
-	return folder.path_join("dcotelib").path_join("face_%s.hfs" % tag)
-
-
-## How the game's scripts name a script: from the scripts folder, the level's folder in capitals (as LevelMade does).
-static func game_script_name(rel: String) -> String:
-	var p := rel.replace("\\", "/")
-	for top in ["src/scripts/", "src/gamescripts/"]:
-		if p.begins_with(top):
-			p = p.substr(top.length())
-	var parts := p.split("/")
-	parts[0] = parts[0].to_upper()
-	return "/".join(parts)
-
-
-## The lines of the script that turns who: run on it, PointAtLocation turns it toward the point 1 m that way.
-static func face_script(who: String, face_deg: String, to: String) -> PackedStringArray:
-	return PackedStringArray(["// Made by the DCoTE Mod Studio: run on %s, it turns it to face %s degrees (turned in Levels)" % [who, face_deg],
-		"Point %s1;" % FACE_VAR, "%s1 = %s;" % [FACE_VAR, to], "PointAtLocation(%s1);" % FACE_VAR])
+## One line that turns who toward to (a MakePoint): "Point v; v = MakePoint(...); PointAtLocation(who, v, 0.5F, 2);".
+static func turn_line(who: String, v: String, to: String) -> String:
+	return "Point %s; %s = %s; PointAtLocation(%s, %s, %s); %s" % [v, v, to, who, v, TURN_TAIL, TURN_NOTE]
 
 
 ## "" when a line can go after line ui, which puts someone somewhere; else why not.

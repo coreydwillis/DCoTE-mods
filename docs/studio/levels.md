@@ -148,10 +148,10 @@ Shift for 1 degree. Ctrl+Z undoes a turn.
 This works for the level's own spawns too. Studio changes the script line that turns the character so it faces the
 new way, or writes one after the line that puts the character there, marked `// turned in Levels`. The point it
 looks toward goes in a variable of its own on that line (`ptDcoteFace1`), because the game crashes on a point passed
-straight into the call. The game turns only the character whose own script runs `PointAtLocation`. So a character
-that the level's script puts somewhere by its name, as in `TeleportToPositionEx(c, pt)`, is turned by a small script
-in the level's `dcotelib` folder, run on it with `RunScriptEx` on the line after. Mod Studio 0.7.7 and 0.7.8 wrote
-lines the game crashes on: turn such a spawn again to rewrite its line. The player turns
+straight into the call. The line is `PointAtLocation(c, ptDcoteFace1, 0.5F, 2)`, the four values the game's own
+scripts give it: the character (`Me` in its own script), the point, a time and a mode that turns it at once. Mod
+Studio 0.7.7 and 0.7.8 wrote one or two values, for spawns from **Add** too, which the game crashes on. Build now stops on those
+lines: turn such a spawn again to rewrite its line. The player turns
 only where a line of the script already turns them. A spawn put there inside a condition with no braces, such as
 `if (n == 2)` on the line above, can't be turned here, because a new line after it would run every time: open its
 script to turn it there. A full copy of a numbered character (Police7) keeps the facing of the one it copies.
@@ -218,7 +218,7 @@ it. **Put Back** returns it.
 
 Player, character and walk-to markers have an arrow on the ground that shows which way the one put there faces. Studio
 reads it from the first line after the placement that turns the same character: `PointAtLocation`,
-`PointAtAngle` or `PointAtCharacter`, a `RunScriptEx` line that Studio wrote to turn it, or `D_PsSetLookAtPosition`
+`PointAtAngle` or `PointAtCharacter`, or `D_PsSetLookAtPosition`
 for the player.
 
 | Arrow | Meaning |
