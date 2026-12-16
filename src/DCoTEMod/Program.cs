@@ -263,6 +263,11 @@ keep them on your own PC):
                                              two bodies' skeletons and animation pairs side by side
   dcotemod character donors <level> <c:v> [<level>...] [--json]
                                              bodies in other levels that can lend this one animations
+  dcotemod character copy <from level> <c:v> <to level> --donor <c:v> [--as <c:v>]
+                                             put a body in another level, with a body of that level's animations
+  dcotemod character copies [--json]         the bodies copied into other levels
+  dcotemod character uncopy <to level> <c:v>|all
+                                             take copied bodies out again
 
 Textures (edited copies go to <game>\mods\<same path>; the game's own files are not changed):
   dcotemod texture list                      the files that hold textures (levels, objects, menus, fonts)
