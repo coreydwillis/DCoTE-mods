@@ -59,6 +59,8 @@ var _ruler: Ruler            # View > Measure: its two points and line, or null 
 var _measuring := false
 var _filling := false
 var _level_loading := false
+## A level picked while the Studio was busy or loading another: [name, reconvert], opened once it is free.
+var _queued_level := []
 var _load_thread: Thread
 var _pending_export := ""
 var _pending_pick := ""
@@ -172,6 +174,7 @@ func _ready() -> void:
 	run_from_level.pressed.connect(func() -> void: Workflow.run_project(level))
 	Global.explore_changed.connect(func(_on: bool) -> void: _update_level_run())
 	Global.busy_changed.connect(func(_busy: bool) -> void: _update_level_run())
+	Global.busy_changed.connect(_on_busy_for_queue)
 	Workflow.game_running_changed.connect(func(_running: bool) -> void: _update_level_run())
 	_update_level_run()
 	export_dialog.file_selected.connect(_on_export_file)
@@ -1385,13 +1388,38 @@ func _set_game_face(key: String, face: String) -> String:
 			Global.log_error("Turning it: " + String(r["error"]))
 			return ""
 		edit = r["edit"]
+	_fill_old(edit)
 	var e := _apply_script_edit(edit)
 	if e != "":
 		Global.log_error("Turning it: " + e)
 		return ""
-	var back := edit.duplicate()
+	var back := _undo_of(edit)
+	var rel := String(edit["file"])
+	Global.log_message("Turned the spawn in %s, line %d. Build to try it." % [rel.get_file(), int(edit["line"])], Global.LogKind.SCRIPT)
+	var parts := key.split("|")
+	var xyz := parts[2].split(" ")
+	_select_near = Vector3(float(xyz[0]), float(xyz[1]), float(xyz[2]))
+	_refresh_added([rel])
+	return JSON.stringify(back)
+
+
+## A change of _apply_script_edit with the text a script it writes has now as its old ("" when there is none), so that
+## its undo puts that back.
+func _fill_old(e: Dictionary) -> void:
+	match String(e["how"]):
+		"write":
+			var path := Global.work_dir().path_join(String(e["file"]))
+			e["old"] = "\n".join(_script_lines(String(e["file"]))).strip_edges(false, true) if FileAccess.file_exists(path) else ""
+		"multi":
+			for x: Dictionary in e["edits"]:
+				_fill_old(x)
+
+
+## The change that undoes a change of _apply_script_edit.
+func _undo_of(edit: Dictionary) -> Dictionary:
+	var back := edit.duplicate(true)
 	match String(edit["how"]):
-		"replace":
+		"replace", "write":
 			back["old"] = edit["new"]
 			back["new"] = edit["old"]
 		"insert":
@@ -1402,17 +1430,17 @@ func _set_game_face(key: String, face: String) -> String:
 			back["how"] = "insert"
 			back["new"] = edit["old"]
 			back["old"] = ""
-	var rel := String(edit["file"])
-	Global.log_message("Turned the spawn in %s, line %d. Build to try it." % [rel.get_file(), int(edit["line"])], Global.LogKind.SCRIPT)
-	var parts := key.split("|")
-	var xyz := parts[2].split(" ")
-	_select_near = Vector3(float(xyz[0]), float(xyz[1]), float(xyz[2]))
-	_refresh_added([rel])
-	return JSON.stringify(back)
+		"multi":
+			var all := []
+			for x: Dictionary in edit["edits"]:
+				all.push_front(_undo_of(x))
+			back["edits"] = all
+	return back
 
 
 ## One change to one line of a script ({how: replace, insert or remove, file, line (1-based), old, new}): in its
-## editor when it is open there, else the file. Returns "" or what went wrong.
+## editor when it is open there, else the file. {how: write} writes a whole script (new; "" deletes it), and {how:
+## multi, edits} makes each change of edits in turn. Returns "" or what went wrong.
 func _apply_script_edit(e: Dictionary) -> String:
 	var rel := String(e["file"])
 	var line := int(e["line"])
@@ -1425,6 +1453,19 @@ func _apply_script_edit(e: Dictionary) -> String:
 			return se.insert_line(rel, line - 1, e["new"]) if se else LevelMade.insert_line_in_file(path, line - 1, e["new"])
 		"remove":
 			return se.remove_line(rel, line, e["old"]) if se else LevelMade.remove_line_in_file(path, line, e["old"])
+		"write":
+			if String(e["new"]) == "":
+				if FileAccess.file_exists(path) and DirAccess.remove_absolute(path) != OK:
+					return "could not delete " + rel.get_file()
+				return ""
+			DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+			return LevelMade.write(Global.work_dir(), rel, String(e["new"]).split("\n"))
+		"multi":
+			for x: Dictionary in e["edits"]:
+				var err := _apply_script_edit(x)
+				if err != "":
+					return err
+			return ""
 	return "an unknown change"
 
 
@@ -3748,11 +3789,12 @@ func _clear_filters() -> void:
 
 
 func open_level(name: String, reconvert := false) -> void:
-	if _level_loading:
+	if _level_loading or Global.is_busy():
+		# opened once the Studio is free, so the level picked in the list is the one that loads
+		_queued_level = [name, reconvert]
+		status_label.text = "Opens %s when the Studio is done with what it is doing." % name
 		return
-	if Global.is_busy():
-		status_label.text = "Busy; try again in a moment."
-		return
+	_queued_level = []
 	level = name
 	for i in level_list.item_count:
 		if String(level_list.get_item_metadata(i)).nocasecmp_to(name) == 0:
@@ -3960,6 +4002,28 @@ func _set_level_loading(loading: bool) -> void:
 		level_list.set_item_disabled(i, loading)
 	reconvert_button.disabled = loading or level == ""
 	_update_level_run()
+	if not loading:
+		_open_queued.call_deferred()
+
+
+func _on_busy_for_queue(busy: bool) -> void:
+	if not busy:
+		_open_queued.call_deferred()
+
+
+## Opens the level picked while the Studio was busy, once it is free. The level already open is only picked again.
+func _open_queued() -> void:
+	if _queued_level.is_empty() or _level_loading or Global.is_busy():
+		return
+	var q: Array = _queued_level
+	_queued_level = []
+	if String(q[0]) == level and _scene and not bool(q[1]):
+		for i in level_list.item_count:
+			if String(level_list.get_item_metadata(i)).nocasecmp_to(level) == 0:
+				level_list.select(i)
+		status_label.text = ""
+		return
+	open_level(String(q[0]), bool(q[1]))
 
 
 func _set_loaded(loaded: bool) -> void:

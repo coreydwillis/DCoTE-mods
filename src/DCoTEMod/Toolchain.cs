@@ -148,10 +148,14 @@ namespace DCoTEMods
             return null;
         }
 
+        /// <summary>The calls that turn the character whose script runs them, and no other: the game has no form of them
+        /// for another character (Mod Studio 0.7.8 wrote PointAtLocation(c, pt), and the game crashed on it).</summary>
+        private static readonly string[] TurnsMe = { "PointAtLocation", "PointAtAngle", "PointAtCharacter" };
+
         /// <summary>A call written inside another call's arguments, as in PointAtLocation(MakePoint(1F, 2F, 3F)): the
         /// compiler takes it, but it builds a script that throws the inner call's result away before the outer call
         /// reads it, and the game reads garbage in its place and can crash. The game's own scripts put each result in a
-        /// variable first. Returns null, or one line for each such call.</summary>
+        /// variable first. Also stops on a call of TurnsMe not given the four values the game reads. Returns null, or one line for each such call.</summary>
         internal static string NestedCalls(string path)
         {
             if (!File.Exists(path))
@@ -162,6 +166,16 @@ namespace DCoTEMods
             var sb = new StringBuilder();
             foreach (var call in tree.GetRoot().DescendantNodes().OfType<Microsoft.CodeAnalysis.CSharp.Syntax.InvocationExpressionSyntax>())
             {
+                string called = call.Expression.ToString();
+                if (call.ArgumentList.Arguments.Count != 4 && Array.IndexOf(TurnsMe, called) >= 0)
+                {
+                    int at = call.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
+                    sb.AppendLine($"ERROR: {Path.GetFileName(path)} line {at}: {called} is given {call.ArgumentList.Arguments.Count} values. " +
+                        $"It takes four, and the game stops with \"Function arguments incorrect\" and crashes on any other count: " +
+                        $"the character to turn (Me for the character whose script this is), what to face, a time (0.5F) and a mode (2 turns at once), " +
+                        $"as in {called}(Me, pt, 0.5F, 2); (for a spawn turned in Levels, turn it again there).");
+                    continue;
+                }
                 if (call.Parent is not Microsoft.CodeAnalysis.CSharp.Syntax.ArgumentSyntax arg
                     || arg.Parent?.Parent is not Microsoft.CodeAnalysis.CSharp.Syntax.InvocationExpressionSyntax outer)
                     continue;

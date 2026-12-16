@@ -45,7 +45,8 @@ while (nCount > 0)
 | Built-in characters | `Me` is the character the script runs on; `Player` is the player |
 | Statements | Assignment, function calls, `if` and `else`, `while`, and `Exit()` to stop the script. No `for`, `switch`, `break`, user functions, arrays or `#include` |
 | Operators | `+ - * /`, the comparisons, `&& || !` and unary `-`. `+` also joins strings |
-| Calls inside calls | Don't pass one call's result straight into another, as in `PointAtLocation(MakePoint(1F, 2F, 3F))`. The script built loses the inner result, and the game can crash. Put it in a variable first: `Point pt; pt = MakePoint(1F, 2F, 3F); PointAtLocation(pt);`. Build stops on such a line and names it |
+| Calls inside calls | Don't pass one call's result straight into another, as in `PointAtLocation(MakePoint(1F, 2F, 3F))`. The script built loses the inner result, and the game can crash. Put it in a variable first: `Point pt; pt = MakePoint(1F, 2F, 3F); PointAtLocation(Me, pt, 0.5F, 2);`. Build stops on such a line and names it |
+| Turning a character | `PointAtLocation`, `PointAtAngle` and `PointAtCharacter` take four values: the character to turn (`Me` in its own script), what to face, a time in seconds and a mode, as in `PointAtLocation(Me, pt, 0.5F, 2);`. Mode 2 turns it at once. The game crashes with "Function arguments incorrect" on any other number of values. Build stops on such a line and names it |
 | Functions | Only functions from the function table. The engine calls them by number, so any other name fails with "Missing function" |
 | Script paths | Relative to the script roots, such as `"04_JAIL_BREAK/Police/x.hfs"` or `"GENERAL/DefaultStatusSettings/x.hfs"`. Either slash and any letter case appear to work |
 
