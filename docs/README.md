@@ -34,6 +34,8 @@ New here? Start with [Getting started](getting-started.md). To play mods rather 
 - [Making scripts safe to change](safety.md): guard scripts against killed characters and removed objects.
 - [Difficulty](difficulty.md): where difficulty is decided and how to tune it.
 - [Characters and spawning](characters-and-spawning.md): how levels create enemies, and how to add more.
+- [Script logic and multiplayer](multiplayer-script-logic.md): what starts a level's scripts, and what of it reaches
+  every player in a multiplayer session.
 - [Sounds](sounds.md): find, replace and convert sounds.
 - [Mod packs](mod-packs.md): share your mod, and the pack format the launcher reads.
 - [Share your mod](sharing.md): GitHub and mod sites, with templates for the repository and the release pages.

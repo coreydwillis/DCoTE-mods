@@ -11,7 +11,10 @@ inside() { dbus-run-session flatpak run --user --command=sh "$id" -c "$1"; }
 lib=/app/share/dcote-mod-studio
 
 # the newest release first: the same command updates it, and what the player saved stays
-latest=$(curl -fsSL --retry 3 https://api.github.com/repos/coreydwillis/DCoTE-mods/releases/latest | grep -o 'https://[^"]*_SteamOS_Bazzite\.flatpak' | head -1)
+# with the workflow's token when it has one: the API refuses runners that share an address once they ask too often
+auth=()
+if [ -n "${GH_TOKEN:-}" ]; then auth=(-H "Authorization: Bearer $GH_TOKEN"); fi
+latest=$(curl -fsSL --retry 3 "${auth[@]}" https://api.github.com/repos/coreydwillis/DCoTE-mods/releases/latest | grep -o 'https://[^"]*_SteamOS_Bazzite\.flatpak' | head -1)
 curl -fsSL --retry 3 -o "$pictures/../latest.flatpak" "$latest"
 dbus-run-session flatpak install --user --noninteractive "$pictures/../latest.flatpak"
 rm "$pictures/../latest.flatpak"

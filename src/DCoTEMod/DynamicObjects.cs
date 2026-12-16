@@ -103,7 +103,7 @@ namespace DCoTEMods
             return found;
         }
 
-        private static byte[] Chunk(byte[] d, string sig)
+        internal static byte[] Chunk(byte[] d, string sig)
         {
             if (d.Length < 12 || Encoding.ASCII.GetString(d, 0, 4) != "KNHC") return null;
             int n = BitConverter.ToInt32(d, 8), p = 12;
