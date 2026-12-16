@@ -199,7 +199,7 @@ The open issues and where each one stands in the latest release. Closed issues a
 | Settings | Released, needs a hands-on check | Block the reported City of Dreams direct-start crash [#42](https://github.com/coreydwillis/DCoTE-mods/issues/42) |
 | Settings | Released, needs a hands-on check | Reset Value for Bodies After Death [#55](https://github.com/coreydwillis/DCoTE-mods/issues/55) |
 | Sounds and recording | Needs in-game test | Positional sound radius and gain [#11](https://github.com/coreydwillis/DCoTE-mods/issues/11) |
-| Sounds and recording | Planned | Choose a Sound layout [#45](https://github.com/coreydwillis/DCoTE-mods/issues/45) |
+| Sounds and recording | Merged, needs a hands-on check | Choose a Sound layout [#45](https://github.com/coreydwillis/DCoTE-mods/issues/45) |
 | Sounds and recording | Planned | Subtitles for directional sounds [#46](https://github.com/coreydwillis/DCoTE-mods/issues/46) |
 | Scripts and text | Planned | Decompile the remaining scripts [#65](https://github.com/coreydwillis/DCoTE-mods/issues/65) |
 | Scripts and text | Planned | Switch the game's text language in the Studio [#62](https://github.com/coreydwillis/DCoTE-mods/issues/62) |
