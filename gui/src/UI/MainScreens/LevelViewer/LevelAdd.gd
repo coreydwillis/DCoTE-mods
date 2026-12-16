@@ -58,6 +58,7 @@ var _preview: ModelPreview
 var _models := []             # [label, class, variant, id ("c3"), made by the level's scripts]
 var _others := []             # characters only other levels have: [label, class, variant, [archives], id in the first]
 var _shown := []              # per row of _model: an index into _models, -2 - an index into _others, or -1 (a note)
+var _other := -1              # the other level's character picked (an index into _others): OK copies it in first
 var _pick_note: Label         # under the list: why another level's character can't be added
 static var _all_out := ""     # model list --all, read once (it reads every level's archive: slow) when first asked
 static var _all_reading := false
@@ -125,7 +126,7 @@ func _open() -> void:
 			filter_row.add_child(_model_filter)
 			_other_levels = CheckBox.new()
 			_other_levels.text = "Other Levels"
-			_other_levels.tooltip_text = "Also list the characters of the other levels. Their bodies are packed only in those levels' archives, and the game loads a level's own archive and the common one, so they can't be spawned here yet"
+			_other_levels.tooltip_text = "Also list the characters of the other levels. Picking one copies its body into this level's mods copies first (dcotemod character copy), with the animations of a character of this level that has its skeleton"
 			_other_levels.toggled.connect(func(on: bool) -> void:
 				if on:
 					_read_all_models()
@@ -495,17 +496,21 @@ func _fill_models() -> void:
 			var text := "%s  (class %d, only in %s)" % [o[0], o[1], levels]
 			if not fits.call(text + " " + " ".join(o[3])):
 				continue
-			# dimmed, but it can be clicked: it shows its body and why it can't be added
+			# dimmed: picking one copies its body into this level first
 			_model.add_item(text)
 			_model.set_item_custom_fg_color(_model.item_count - 1, Color(1, 1, 1, 0.45))
-			_model.set_item_tooltip(_model.item_count - 1, "Only in %s: see the note under the list" % ", ".join(o[3]))
+			_model.set_item_tooltip(_model.item_count - 1, "Only in %s: OK copies its body into this level first" % ", ".join(o[3]))
+			if oi == _other:
+				_model.select(_model.item_count - 1)
 			_shown.append(-2 - oi)
 			others_shown += 1
 	if _model.item_count == 0:
 		_model.add_item("(no character fits the filter)", null, false)
 		_shown.append(-1)
 	# the character chosen is always one the list shows: the first that fits when the filter hid it
-	if not chosen_shown and first >= 0:
+	if _other >= 0:
+		pass   # an other level's character stays picked
+	elif not chosen_shown and first >= 0:
 		_chosen = first
 		_model.select(_shown.find(first))
 		_match_like()
@@ -514,22 +519,24 @@ func _fill_models() -> void:
 		_chosen = -1
 		if _preview:
 			_preview.show_text("None of this level's characters fits the filter" if others_shown == 0 else "Pick a character to see it")
-	_set_pick_note("" if first >= 0 or others_shown == 0 else "Only other levels have these characters (dimmed). The game loads the level's own archive and the common one, so their bodies aren't in %s to spawn. Copying a body between archives isn't possible yet." % level)
-	get_ok_button().disabled = _chosen < 0
+	if _other < 0:
+		_set_pick_note("" if first >= 0 or others_shown == 0 else "Only other levels have the dimmed characters. Picking one copies its body into %s first." % level)
+	get_ok_button().disabled = _chosen < 0 and _other < 0
 
 
 func _on_model_picked(row: int) -> void:
 	if row < 0 or row >= _shown.size() or int(_shown[row]) == -1:
 		return
 	var k := int(_shown[row])
-	if k <= -2:   # another level's: its body from that level's archive, and why it can't be added here
+	if k <= -2:   # another level's: its body from that level's archive, copied into this level on OK
 		var o: Array = _others[-2 - k]
-		_chosen = -1
-		get_ok_button().disabled = true
+		_other = -2 - k
+		get_ok_button().disabled = false
 		if _preview:
 			_preview.show_model(String(o[3][0]), String(o[4]), viewer.editor._run)
-		_set_pick_note("%s is only in %s. The game loads the level's own archive and the common one, so this body isn't in %s to spawn. Copying a body between archives isn't possible yet: pick a character of this level (not dimmed)." % [o[0], ", ".join(o[3]), level])
+		_set_pick_note("%s is only in %s. OK copies its body into %s's mods copies first, with the animations of a character here that has its skeleton (dcotemod character copy), then adds the spawn. Not tested in the game for every character yet." % [o[0], ", ".join(o[3]), level])
 		return
+	_other = -1
 	_chosen = k
 	get_ok_button().disabled = false
 	_set_pick_note("")
@@ -568,7 +575,7 @@ func settings() -> Dictionary:
 	var s := {"kind": kind}
 	match kind:
 		"spawn":
-			var c: Array = _models[_chosen]
+			var c: Array = _models[_chosen] if _other < 0 else _others[_other]
 			var shown := _name.text.strip_edges().replace("\"", "")
 			s["name"] = shown if shown != "" else "Visitor"
 			s["model"] = [c[0], str(c[1]), str(c[2])]
@@ -609,6 +616,9 @@ func settings() -> Dictionary:
 
 
 func _write() -> void:
+	if kind == "spawn" and _other >= 0 and _other < _others.size():
+		_copy_then_add()
+		return
 	if kind == "spawn" and (_chosen < 0 or _chosen >= _models.size()):
 		return
 	if kind == "sound" and _sound == "":
@@ -639,3 +649,23 @@ static func add_now(v: Node, s: Dictionary, at: Vector3) -> Array:
 ## Puts a line into a script file before line index at (0: the top).
 static func insert_line_in_file(path: String, at: int, text: String) -> String:
 	return LevelMade.insert_line_in_file(path, at, text)
+
+
+## An other level's character: copy its body into this level (dcotemod character copy, the donor of its animations
+## picked by the tool), then add the spawn. The dialog is hidden meanwhile and goes when it is done.
+func _copy_then_add() -> void:
+	var o: Array = _others[_other]
+	var s := settings()
+	var at := at_cm
+	var v := viewer
+	var from := String(o[3][0])
+	var body := "%d:%d" % [o[1], o[2]]
+	Global.log_message("Copying %s (%s) from %s into %s..." % [o[0], body, from, level])
+	v.editor._run(PackedStringArray(["character", "copy", from, body, level, "--donor", "auto"]), func(code: int, out: String) -> void:
+		if code != 0:
+			Global.log_error("Could not copy %s into %s: %s" % [o[0], level, out.strip_edges()])
+		else:
+			Global.log_message(out.strip_edges(), Global.LogKind.SUCCESS)
+			_all_out = ""   # the level now holds the body
+			add_now(v, s, at)
+		queue_free())
