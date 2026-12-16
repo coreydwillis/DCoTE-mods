@@ -1280,18 +1280,36 @@ func added_of(node: Node3D) -> Dictionary:
 	return {}
 
 
-## The main script of the spawn made with Add that a marker stands for, when it can be turned in the view (with the
-## Turn tool's green ring or [ and ]): "" for anything else, a full copy included (its facing is the game's).
+## What a marker's spawn is turned by in the view (with the Turn tool's green ring or [ and ]), or "" when it can't
+## be turned: the main script of a spawn made with Add, or "game|<script>|<x> <y> <z>" for a character the game's own
+## scripts put somewhere (the player too, when a line already turns them). A full copy made with Add (Police7) is
+## not turned here: its scripts are the game's, written again from its settings.
 func turnable_spawn(node: Node3D) -> String:
 	if not is_instance_valid(node) or not node.has_meta("marker"):
 		return ""
-	if not String((node.get_meta("marker") as Dictionary).get("kind", "")) in ["character", "new"]:
+	var p: Dictionary = node.get_meta("marker")
+	var kind := String(p.get("kind", ""))
+	if not kind in ["character", "new", "player"]:
 		return ""
 	var g := added_of(node)
-	var s: Dictionary = g.get("settings", {})
-	if String(s.get("kind", "")) != "spawn" or String(s.get("clone", "")) == "1":
+	if not g.is_empty():
+		var s: Dictionary = g.get("settings", {})
+		if kind == "player" or String(s.get("kind", "")) != "spawn" or String(s.get("clone", "")) == "1":
+			return ""
+		return String(g["main"])
+	var file := String((p.get("face", {}) as Dictionary).get("file", ""))
+	if file == "":
+		for src: Array in p.get("sources", []):
+			if src.size() >= 3 and int(src[2]) > 0:
+				file = src[0]
+				break
+	if file == "":
 		return ""
-	return String(g["main"])
+	var pos: Vector3 = p["pos"]
+	var key := "game|%s|%d %d %d" % [file, roundi(pos.x), roundi(pos.y), roundi(pos.z)]
+	if not node.has_meta("turn_key"):   # read from the script once per marker: the gizmo asks often
+		node.set_meta("turn_key", key if not _game_turn(key, 0.0).has("error") else "")
+	return String(node.get_meta("turn_key"))
 
 
 ## A thing made with Add as its scripts have it now (not as the markers last read them), by its main script; {} if gone.
@@ -1304,15 +1322,22 @@ func _added_now(main: String) -> Dictionary:
 	return {}
 
 
-## Which way a spawn made with Add faces now, in degrees: its Faces setting, or the game's default when it has none.
+## Which way a spawn faces now, in degrees (key: from turnable_spawn): a spawn of Add by its Faces setting, a spawn
+## of the game's scripts by the line that turns it; the game's default when nothing turns it.
 func added_face(main: String) -> float:
+	if main.begins_with("game|"):
+		return float(_game_turn(main, 0.0).get("face", ScriptMarkers.DEFAULT_FACE_DEG))
 	var face := String((_added_now(main).get("settings", {}) as Dictionary).get("face", ""))
 	return fposmod(float(face), 360.0) if face.is_valid_float() else ScriptMarkers.DEFAULT_FACE_DEG
 
 
-## Turns a spawn made with Add: face is degrees as Faces has them ("" for the game's default, no line written). Its
-## scripts are written again. Returns the setting it had, for undo.
+## Turns a spawn (key: from turnable_spawn). face is degrees as Faces has them ("" for the game's default, no line
+## written). A spawn of Add has its scripts written again; a spawn of the game's scripts has the line that turns it
+## changed, or one written after the line that puts it there. Returns what to give back to undo it: the setting it
+## had, or for a spawn of the game's scripts the change that puts the line back.
 func set_added_face(main: String, face: String) -> String:
+	if main.begins_with("game|"):
+		return _set_game_face(main, face)
 	var g := _added_now(main)
 	if g.is_empty():
 		return face
@@ -1323,6 +1348,84 @@ func set_added_face(main: String, face: String) -> String:
 	s["face"] = face
 	_change_added(g, s)
 	return was
+
+
+## The text of a script as it is now: in its editor when it is open there, else the file. Lines without their \r.
+func _script_lines(rel: String) -> PackedStringArray:
+	var se := get_tree().get_first_node_in_group("script_editor")
+	var text: String = se.open_text(rel) if se and se.has_method("open_text") else ""
+	if text == "":
+		text = TextCodec.read_file(Global.work_dir().path_join(rel))
+	return text.replace("\r\n", "\n").split("\n")
+
+
+## How to turn a spawn of the game's scripts (key: "game|<script>|<x> <y> <z>") to deg, read from the script as it
+## is now: see ScriptMarkers.turn_edit.
+func _game_turn(key: String, deg: float) -> Dictionary:
+	var parts := key.split("|")
+	if parts.size() != 3:
+		return {"error": "not a spawn of the game's scripts"}
+	var rel := parts[1]
+	if not Global.has_project or not FileAccess.file_exists(Global.work_dir().path_join(rel)):
+		return {"error": "%s is missing" % rel.get_file()}
+	return ScriptMarkers.turn_edit(_script_lines(rel), rel, parts[2], deg)
+
+
+## Turns a spawn of the game's scripts: face is degrees, or a change to put back (JSON, from an undo). Returns the
+## change that undoes this one (JSON), or "" when nothing changed.
+func _set_game_face(key: String, face: String) -> String:
+	var edit := {}
+	if face.begins_with("{"):
+		edit = JSON.parse_string(face)
+	else:
+		if not face.is_valid_float():
+			return ""
+		var r := _game_turn(key, fposmod(float(face), 360.0))
+		if r.has("error"):
+			Global.log_error("Turning it: " + String(r["error"]))
+			return ""
+		edit = r["edit"]
+	var e := _apply_script_edit(edit)
+	if e != "":
+		Global.log_error("Turning it: " + e)
+		return ""
+	var back := edit.duplicate()
+	match String(edit["how"]):
+		"replace":
+			back["old"] = edit["new"]
+			back["new"] = edit["old"]
+		"insert":
+			back["how"] = "remove"
+			back["old"] = edit["new"]
+			back["new"] = ""
+		"remove":
+			back["how"] = "insert"
+			back["new"] = edit["old"]
+			back["old"] = ""
+	var rel := String(edit["file"])
+	Global.log_message("Turned the spawn in %s, line %d. Build to try it." % [rel.get_file(), int(edit["line"])], Global.LogKind.SCRIPT)
+	var parts := key.split("|")
+	var xyz := parts[2].split(" ")
+	_select_near = Vector3(float(xyz[0]), float(xyz[1]), float(xyz[2]))
+	_refresh_added([rel])
+	return JSON.stringify(back)
+
+
+## One change to one line of a script ({how: replace, insert or remove, file, line (1-based), old, new}): in its
+## editor when it is open there, else the file. Returns "" or what went wrong.
+func _apply_script_edit(e: Dictionary) -> String:
+	var rel := String(e["file"])
+	var line := int(e["line"])
+	var se := get_tree().get_first_node_in_group("script_editor")
+	var path := Global.work_dir().path_join(rel)
+	match String(e["how"]):
+		"replace":
+			return se.replace_line(rel, line, e["old"], e["new"]) if se else ScriptRefs.replace_line_in_file(path, line, e["old"], e["new"])
+		"insert":
+			return se.insert_line(rel, line - 1, e["new"]) if se else LevelMade.insert_line_in_file(path, line - 1, e["new"])
+		"remove":
+			return se.remove_line(rel, line, e["old"]) if se else LevelMade.remove_line_in_file(path, line, e["old"])
+	return "an unknown change"
 
 
 ## Shows a marker's arrow turned to deg while its ring is dragged, before anything is written.

@@ -899,7 +899,8 @@ func record_marker(node: Node3D, from: Vector3) -> void:
 	_redo.clear()
 
 
-## Records a turn of a spawn made with Add (by its main script), for undo: face is the Faces setting it had.
+## Records a turn of a spawn (by its key from turnable_spawn), for undo: face is the Faces setting it had, or for a
+## spawn of the game's scripts the change that puts its line back.
 func record_face(main: String, face: String) -> void:
 	_undo.append(["@face", main, face])
 	_redo.clear()
@@ -912,8 +913,7 @@ func _face_back(entry: Array, other: Array) -> void:
 	other.append(["@face", entry[1], now])
 
 
-## Turns the selected marker's spawn by step degrees ([ and ]), when it is one made with Add. Returns false for any
-## other marker, which can't be turned here.
+## Turns the selected marker's spawn by step degrees ([ and ]). Returns false for a marker that can't be turned.
 func turn_marker(step: float) -> bool:
 	if marker == null or not is_instance_valid(marker):
 		return false
@@ -1167,7 +1167,7 @@ func handle_input(event: InputEvent) -> bool:
 			var right := k.keycode in [KEY_BRACKETRIGHT, KEY_BRACERIGHT] or k.physical_keycode == KEY_BRACKETRIGHT
 			var step := 1.0 if k.shift_pressed else _snap_turn()
 			if not turn_marker(step if right else -step):
-				Global.log_message("Only a character spawn you added with Add can be turned here ([ and ]). A spawn of the game's own scripts: Duplicate it (Ctrl+D) to add one you can turn.")
+				Global.log_message("Only a spawn can be turned here ([ and ]): a character or the player put somewhere by a script. A spawn whose script line is inside a condition with no braces, or a full copy made with Add, can't be: open its script to turn it there.")
 			return true
 		if k.ctrl_pressed or k.alt_pressed or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
 			return false   # W A S D Q E fly while the right button is held

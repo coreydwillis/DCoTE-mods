@@ -659,3 +659,96 @@ static func _num(v: float) -> String:
 	var s := "%.2f" % v
 	s = s.rstrip("0").rstrip(".")
 	return "0" if s == "-0" or s == "" else s
+
+
+## The comment on a line the Studio writes to turn a character of the game's scripts.
+const TURN_NOTE := "// turned in Levels"
+
+
+## How to turn the character or player that a script's lines put at a place (at: "<x> <y> <z>", whole centimetres)
+## to deg (0 is +Y, 90 is +X): {face (degrees it faces now), edit: {how: "replace" or "insert", file, line (1-based),
+## old, new}} or {error}. A line that turns them already is changed to turn them toward a point 1 m that way
+## (PointAtLocation, as the game turns its own characters); with none, a line is written after the one that puts
+## them there, unless that line is inside a condition. The player is turned only when a line turns them already.
+static func turn_edit(lines: PackedStringArray, rel: String, at: String, deg: float) -> Dictionary:
+	var p := {}
+	for q: Dictionary in points_of(lines, rel):
+		var pq: Vector3 = q["pos"]
+		if q["kind"] in ["character", "player"] and "%d %d %d" % [roundi(pq.x), roundi(pq.y), roundi(pq.z)] == at:
+			p = q
+			break
+	if p.is_empty() or int(p["use_line"]) < 1:
+		return {"error": "the spawn is no longer in %s" % rel.get_file()}
+	var pos: Vector3 = p["pos"]
+	var r := {"face": DEFAULT_FACE_DEG}
+	var fd := face_direction(p)
+	if fd.has("dir"):
+		r["face"] = roundf(dir_deg(fd["dir"]))
+	var d := deg_dir(deg)
+	var to := _made_point_text(pos + Vector3(d.x, d.y, 0.0) * 100.0)
+	var f: Dictionary = p.get("face", {})
+	if f.has("line"):
+		# a line turns them already: it turns them toward the new way instead
+		var li := int(f["line"]) - 1
+		var text: String = lines[li]
+		var call := String(f["call"])
+		var args := _args(text, call)
+		var span := call_span(text, call)
+		if span.is_empty() or args.is_empty():
+			return {"error": "line %d of %s turns them in a way the Studio can't change" % [li + 1, rel.get_file()]}
+		var made := ""
+		if call.begins_with("D_P"):   # the player: the same call, at the new point
+			args[0] = to
+			made = "%s(%s)" % [call, ", ".join(args)]
+		else:   # PointAtLocation, PointAtAngle or PointAtCharacter, for Me (one argument) or a character (two)
+			made = "PointAtLocation(%s%s)" % [args[0] + ", " if args.size() >= 2 else "", to]
+		var new_text: String = text.substr(0, span[0]) + made + text.substr(span[1])
+		if not new_text.contains(TURN_NOTE):
+			new_text += " " + TURN_NOTE
+		r["edit"] = {"how": "replace", "file": rel, "line": li + 1, "old": text, "new": new_text}
+		return r
+	if p["kind"] == "player":
+		return {"error": "no line of %s turns the player there" % rel.get_file()}
+	# nothing turns them yet: a line after the one that puts them there, as Add writes for its spawns
+	var ui := int(p["use_line"]) - 1
+	var put: String = lines[ui]
+	var code := put.get_slice("//", 0).strip_edges()
+	if not code.ends_with(";") or RegEx.create_from_string("^(if|else|for|while)\\b").search(code):
+		return {"error": "line %d of %s puts them there inside a condition" % [ui + 1, rel.get_file()]}
+	for k in range(ui - 1, -1, -1):
+		var before := lines[k].get_slice("//", 0).strip_edges()
+		if before == "":
+			continue
+		if RegEx.create_from_string("^(}\\s*)?(if|else|for|while)\\b").search(before) and not before.ends_with("{") and not before.ends_with(";"):
+			return {"error": "line %d of %s puts them there inside a condition with no braces" % [ui + 1, rel.get_file()]}
+		break
+	var fn := String(p["func"])
+	var pargs := _args(put, fn)
+	var who := ""
+	if pargs.size() >= 2 and not _is_point(lines, ui, pargs[0]) and pargs[0].strip_edges() != "Me":
+		who = pargs[0].strip_edges()
+	var indent := put.substr(0, put.length() - put.strip_edges(true, false).length())
+	r["edit"] = {"how": "insert", "file": rel, "line": ui + 2, "old": "",
+		"new": "%sPointAtLocation(%s%s); %s" % [indent, who + ", " if who != "" else "", to, TURN_NOTE]}
+	return r
+
+
+## Where a call starts and ends on a line ([start, end after its closing bracket]), or [] when it doesn't close there.
+static func call_span(text: String, call: String) -> Array:
+	var m := RegEx.create_from_string("\\b" + call + "\\s*\\(").search(text)
+	if m == null:
+		return []
+	var depth := 0
+	for k in range(m.get_end() - 1, text.length()):
+		if text[k] == "(":
+			depth += 1
+		elif text[k] == ")":
+			depth -= 1
+			if depth == 0:
+				return [m.get_start(), k + 1]
+	return []
+
+
+## MakePoint(x, y, z) for a place in centimetres, as the game's scripts write it.
+static func _made_point_text(cm: Vector3) -> String:
+	return "MakePoint(%sF, %sF, %sF)" % [_num(cm.x), _num(cm.y), _num(cm.z)]
