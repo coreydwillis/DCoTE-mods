@@ -138,7 +138,13 @@ character it copies, which find theirs by name, never reach it.
 Select a spawn to change its settings in the Inspector: **Behaves like**, **Scripts**, **Weapon**, both checkboxes,
 **Faces (degrees)** and a **Face the Camera** button. Each change writes its scripts again where it stands. Only
 **Character** can't change: add another spawn for another body. Leave **Faces (degrees)** empty for the game's default. When you drag the spawn, the point it faces moves
-with it, so it keeps facing the same way. A full copy of a numbered character (Police7) keeps the facing of the one
+with it, so it keeps facing the same way.
+
+To turn a spawn in the view, select it and pick the **Turn** tool (E). Drag the green ring: the arrow turns with
+the mouse, and the view shows the angle. Let go to write it. Hold Ctrl to turn in steps (the **Turn** step in
+Editor Settings). With any tool, **[** turns the selected spawn left and **]** turns it right by that step. Hold
+Shift for 1 degree. Ctrl+Z undoes a turn. This works for spawns you added. A spawn of the game's own scripts only
+moves: duplicate it (Ctrl+D) to add one you can turn. A full copy of a numbered character (Police7) keeps the facing of the one
 it copies.
 
 A spawn goes on the floor under the middle of the view, never in the air or on a wall: a character that starts

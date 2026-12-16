@@ -24,7 +24,7 @@ const CHANGED_COLOR := Color("ffd07b")
 const TOOLS := [
 	[Gizmo.Mode.SELECT, "res://assets/graphics/icons/ToolSelect.svg", "Select (Q): click a prop to pick it"],
 	[Gizmo.Mode.MOVE, "res://assets/graphics/icons/ToolMove.svg", "Move (W): drag an arrow to move along it, the square to slide over the floor. Hold Ctrl to snap (the steps are in Editor Settings)"],
-	[Gizmo.Mode.ROTATE, "res://assets/graphics/icons/ToolRotate.svg", "Turn (E): the green ring turns about the vertical, the red one tilts about X, the blue one rolls about Y. Hold Ctrl to snap (the steps are in Editor Settings)"],
+	[Gizmo.Mode.ROTATE, "res://assets/graphics/icons/ToolRotate.svg", "Turn (E): the green ring turns about the vertical, the red one tilts about X, the blue one rolls about Y. A character spawn you added turns with the green ring too ([ and ] also turn it). Hold Ctrl to snap (the steps are in Editor Settings)"],
 	[Gizmo.Mode.SCALE, "res://assets/graphics/icons/ToolScale.svg", "Scale (R): drag a cube, away from the middle to grow. Hold Ctrl to snap (the steps are in Editor Settings)"],
 ]
 
@@ -1278,6 +1278,70 @@ func added_of(node: Node3D) -> Dictionary:
 	return {}
 
 
+## The main script of the spawn made with Add that a marker stands for, when it can be turned in the view (with the
+## Turn tool's green ring or [ and ]): "" for anything else, a full copy included (its facing is the game's).
+func turnable_spawn(node: Node3D) -> String:
+	if not is_instance_valid(node) or not node.has_meta("marker"):
+		return ""
+	if not String((node.get_meta("marker") as Dictionary).get("kind", "")) in ["character", "new"]:
+		return ""
+	var g := added_of(node)
+	var s: Dictionary = g.get("settings", {})
+	if String(s.get("kind", "")) != "spawn" or String(s.get("clone", "")) == "1":
+		return ""
+	return String(g["main"])
+
+
+## A thing made with Add as its scripts have it now (not as the markers last read them), by its main script; {} if gone.
+func _added_now(main: String) -> Dictionary:
+	if not Global.has_project or main == "":
+		return {}
+	for g: Dictionary in LevelMade.groups(Global.work_dir(), level):
+		if String(g["main"]) == main:
+			return g
+	return {}
+
+
+## Which way a spawn made with Add faces now, in degrees: its Faces setting, or the game's default when it has none.
+func added_face(main: String) -> float:
+	var face := String((_added_now(main).get("settings", {}) as Dictionary).get("face", ""))
+	return fposmod(float(face), 360.0) if face.is_valid_float() else ScriptMarkers.DEFAULT_FACE_DEG
+
+
+## Turns a spawn made with Add: face is degrees as Faces has them ("" for the game's default, no line written). Its
+## scripts are written again. Returns the setting it had, for undo.
+func set_added_face(main: String, face: String) -> String:
+	var g := _added_now(main)
+	if g.is_empty():
+		return face
+	var s: Dictionary = (g["settings"] as Dictionary).duplicate(true)
+	var was := String(s.get("face", ""))
+	if was == face:
+		return was
+	s["face"] = face
+	_change_added(g, s)
+	return was
+
+
+## Shows a marker's arrow turned to deg while its ring is dragged, before anything is written.
+func preview_face(node: Node3D, deg: float) -> void:
+	if not is_instance_valid(node):
+		return
+	for c in node.get_children():
+		if c.has_meta("face_arrow"):
+			(c as Node3D).rotation.y = -deg_to_rad(deg)   # deg_dir in the view: (sin, 0, -cos)
+	overlay.text = "Faces %s degrees (0 is +Y, 90 is +X)" % ScriptMarkers._num(roundf(fposmod(deg, 360.0)))
+	overlay.visible = true
+
+
+## The ring was let go: the help comes back. redraw (the turn called off): the arrow is drawn again as written.
+func end_face_preview(node: Node3D, redraw: bool) -> void:
+	if redraw and is_instance_valid(node) and node is MeshInstance3D:
+		_set_face_arrow(node as MeshInstance3D)
+	overlay.visible = _measuring or ViewControls.shown()
+	_update_overlay()
+
+
 ## The way from a point (game centimetres) to the camera, in degrees as Faces has them: 0 is +Y, 90 is +X.
 func camera_face_deg(from_cm: Vector3) -> float:
 	var cam := PropEditor.to_game(camera.global_position) * 100.0
@@ -1297,6 +1361,7 @@ func _added_section(node: Node3D, g: Dictionary) -> Dictionary:
 		buttons.push_front(["Face the Camera", func() -> void:
 			var ns: Dictionary = s.duplicate(true)
 			ns["face"] = ScriptMarkers._num(roundf(camera_face_deg(pos)))
+			editor.record_face(String(g["main"]), String(s.get("face", "")))
 			_change_added(g, ns), "Turn it to look toward where the view is now"])
 	var work := Global.work_dir()
 	var folder := LevelMade.level_folder(work, level)
@@ -1356,12 +1421,12 @@ func _added_section(node: Node3D, g: Dictionary) -> Dictionary:
 					set_s.call("like", likes[i]), like_labels, like_at])
 			if String(s.get("clone", "")) != "1":
 				var face := String(s.get("face", ""))
-				rows.append(["Faces (degrees)", ScriptMarkers._num(float(face)) if face.is_valid_float() else "", "Which way it looks when it appears, shown by the arrow: 0 is the level's +Y (the green axis), 90 is +X (the red axis). Leave it empty for the game's default (no line written)", func(t: String) -> void:
+				rows.append(["Faces (degrees)", ScriptMarkers._num(float(face)) if face.is_valid_float() else "", "Which way it looks when it appears, shown by the arrow: 0 is the level's +Y (the green axis), 90 is +X (the red axis). Leave it empty for the game's default (no line written). Or turn it in the view: the Turn tool's green ring (E), or [ and ] (Shift for 1 degree)", func(t: String) -> void:
 					var v := t.strip_edges()
-					if v == "":
-						set_s.call("face", "")
-					elif v.is_valid_float():
-						set_s.call("face", ScriptMarkers._num(fposmod(float(v), 360.0)))])
+					var nf := "" if v == "" else ScriptMarkers._num(fposmod(float(v), 360.0)) if v.is_valid_float() else face
+					if nf != face:
+						editor.record_face(String(g["main"]), face)
+						set_s.call("face", nf)])
 			rows.append(["Hunts the player", String(s.get("hunt", "0")) == "1", "It turns on the player and attacks until one of them dies", func(on: bool) -> void:
 				set_s.call("hunt", "1" if on else "0")])
 			rows.append(["Can't be hurt", String(s.get("immune", "0")) == "1", "The player's attacks don't hurt it", func(on: bool) -> void:

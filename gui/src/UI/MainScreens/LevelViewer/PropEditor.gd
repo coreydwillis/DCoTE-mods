@@ -20,6 +20,7 @@ signal built
 
 const Gizmo := preload("res://src/UI/MainScreens/LevelViewer/Gizmo.gd")
 const TextureInfo := preload("res://src/Classes/TextureInfo.gd")
+const ScriptMarkers := preload("res://src/UI/MainScreens/LevelViewer/ScriptMarkers.gd")
 const NO_MOVE := [0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0]
 # snap steps: Editor Settings > Levels
 static func _snap_move() -> float: return maxf(Global.get_number("snap_move", 0.1), 0.001)
@@ -836,6 +837,9 @@ func undo() -> void:
 	if String(u[0]) == "@marker":
 		_marker_back(u, _redo)
 		return
+	if String(u[0]) == "@face":
+		_face_back(u, _redo)
+		return
 	if String(u[0]) == "@copy":
 		_copy_back(u, _redo)
 		return
@@ -853,6 +857,9 @@ func redo() -> void:
 		return
 	if String(r[0]) == "@marker":
 		_marker_back(r, _undo)
+		return
+	if String(r[0]) == "@face":
+		_face_back(r, _undo)
 		return
 	if String(r[0]) == "@copy":
 		_copy_back(r, _undo)
@@ -879,6 +886,8 @@ func _entry_text(list: Array) -> String:
 		return "the move of %d props" % (e[1] as Array).size()
 	if String(e[0]) == "@marker":
 		return "the script marker's move"
+	if String(e[0]) == "@face":
+		return "the spawn's turn"
 	if String(e[0]) == "@copy":
 		return ("making " if e[3] else "deleting ") + label(String(e[1]))
 	return "the move of %s" % label(String(e[0]))
@@ -888,6 +897,33 @@ func _entry_text(list: Array) -> String:
 func record_marker(node: Node3D, from: Vector3) -> void:
 	_undo.append(["@marker", node, from])
 	_redo.clear()
+
+
+## Records a turn of a spawn made with Add (by its main script), for undo: face is the Faces setting it had.
+func record_face(main: String, face: String) -> void:
+	_undo.append(["@face", main, face])
+	_redo.clear()
+
+
+## Undo or redo of a spawn's turn: its Faces setting goes back (its scripts are written again), and the way back is
+## recorded on the other list.
+func _face_back(entry: Array, other: Array) -> void:
+	var now: String = viewer.call("set_added_face", entry[1], entry[2])
+	other.append(["@face", entry[1], now])
+
+
+## Turns the selected marker's spawn by step degrees ([ and ]), when it is one made with Add. Returns false for any
+## other marker, which can't be turned here.
+func turn_marker(step: float) -> bool:
+	if marker == null or not is_instance_valid(marker):
+		return false
+	var main: String = viewer.call("turnable_spawn", marker)
+	if main == "":
+		return false
+	var deg := fposmod(roundf(float(viewer.call("added_face", main)) + step), 360.0)
+	var was: String = viewer.call("set_added_face", main, ScriptMarkers._num(deg))
+	record_face(main, was)
+	return true
 
 
 ## Undo or redo of a marker move: puts it back where it was (rewriting the scripts again), and records the way
@@ -973,9 +1009,12 @@ func _update_gizmo() -> void:
 		and not (node == marker and (marker.get_meta("marker", {}) as Dictionary).get("fixed", false))   # a use point stays put
 	var shape := marker != null and is_instance_valid(marker) and marker.has_meta("shape")
 	var piece := marker != null and is_instance_valid(marker) and marker.has_meta("piece")   # a loose collision piece: moves and turns
-	gizmo.move_only = marker != null and not shape and not (piece and gizmo.mode != Gizmo.Mode.SCALE)
+	# a spawn made with Add: the Turn tool's green ring turns it (its Faces setting)
+	var turn: bool = marker != null and is_instance_valid(marker) and not shape and not piece and gizmo.mode == Gizmo.Mode.ROTATE \
+		and viewer.has_method("turnable_spawn") and String(viewer.call("turnable_spawn", marker)) != ""
+	gizmo.move_only = marker != null and not shape and not (piece and gizmo.mode != Gizmo.Mode.SCALE) and not turn
 	gizmo.axis_scale = shape
-	gizmo.turn_only = shape or piece
+	gizmo.turn_only = shape or piece or turn
 	if not gizmo.visible:
 		return
 	gizmo.global_position = node.global_position
@@ -1081,7 +1120,9 @@ func handle_input(event: InputEvent) -> bool:
 		return false   # Explore mode: no edit keys (W A S D Q E fly)
 	if k and k.pressed and not k.echo:
 		if k.keycode == KEY_ESCAPE and not _drag.is_empty():
-			if _drag.has("marker"):
+			if _drag.has("turn"):
+				viewer.call("end_face_preview", _drag["marker"], true)
+			elif _drag.has("marker"):
 				(_drag["marker"] as Node3D).global_position = _drag["o"]
 			else:
 				_place(_drag["id"], _drag["m0"])
@@ -1120,6 +1161,14 @@ func handle_input(event: InputEvent) -> bool:
 		if k.keycode == KEY_DELETE and selected != "" and marker == null:
 			remove_selection()   # copies are deleted; the game's own things are removed (Ctrl+Z brings them back)
 			return true
+		if (k.keycode in [KEY_BRACKETLEFT, KEY_BRACKETRIGHT, KEY_BRACELEFT, KEY_BRACERIGHT] or k.physical_keycode in [KEY_BRACKETLEFT, KEY_BRACKETRIGHT]) \
+				and marker != null and is_instance_valid(marker) and not k.ctrl_pressed and _drag.is_empty():
+			# [ turns the selected spawn left, ] right: the Turn snap step, or 1 degree with Shift
+			var right := k.keycode in [KEY_BRACKETRIGHT, KEY_BRACERIGHT] or k.physical_keycode == KEY_BRACKETRIGHT
+			var step := 1.0 if k.shift_pressed else _snap_turn()
+			if not turn_marker(step if right else -step):
+				Global.log_message("Only a character spawn you added with Add can be turned here ([ and ]). A spawn of the game's own scripts: Duplicate it (Ctrl+D) to add one you can turn.")
+			return true
 		if k.ctrl_pressed or k.alt_pressed or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
 			return false   # W A S D Q E fly while the right button is held
 		var modes := {KEY_Q: Gizmo.Mode.SELECT, KEY_W: Gizmo.Mode.MOVE, KEY_E: Gizmo.Mode.ROTATE, KEY_R: Gizmo.Mode.SCALE}
@@ -1134,6 +1183,11 @@ func _start_drag(h: int, at: Vector2) -> void:
 	if marker != null:
 		_drag = {"marker": marker, "id": "", "handle": h, "o": node.global_position, "at": at,
 			"mode": gizmo.mode if marker.has_meta("shape") or (marker.has_meta("piece") and gizmo.mode == Gizmo.Mode.ROTATE) else Gizmo.Mode.MOVE, "rot0": node.rotation.y, "scale0": node.scale}
+		var main: String = viewer.call("turnable_spawn", marker) if viewer.has_method("turnable_spawn") else ""
+		if h == Gizmo.Handle.RING and gizmo.mode == Gizmo.Mode.ROTATE and main != "":
+			_drag["mode"] = Gizmo.Mode.ROTATE
+			_drag["turn"] = main
+			_drag["face0"] = float(viewer.call("added_face", main))
 	else:
 		_drag = {"id": selected, "handle": h, "m0": move_of(selected), "o": node.global_position, "at": at,
 			"parent": (node.get_parent() as Node3D).global_transform.basis.inverse(), "others": {}}
@@ -1226,8 +1280,15 @@ func _drag_to(at: Vector2, snapping: bool) -> void:
 					var hit = Plane(Vector3.UP, o.y).intersects_ray(from, dir)
 					if hit != null:
 						var d := rad_to_deg(((_drag["hit0"] as Vector3) - o).signed_angle_to((hit as Vector3) - o, Vector3.UP))
-						mk.rotation.y = float(_drag["rot0"]) + deg_to_rad(snappedf(d, _snap_turn()) if snapping else d)
-						_drag["shaped"] = true
+						if _drag.has("turn"):
+							# a spawn's facing: a turn to the left (counterclockwise from above) is fewer degrees, as
+							# 0 is +Y and 90 is +X; whole degrees, or the Turn snap step with Ctrl
+							var deg := fposmod(float(_drag["face0"]) - (snappedf(d, _snap_turn()) if snapping else roundf(d)), 360.0)
+							_drag["deg"] = deg
+							viewer.call("preview_face", mk, deg)
+						else:
+							mk.rotation.y = float(_drag["rot0"]) + deg_to_rad(snappedf(d, _snap_turn()) if snapping else d)
+							_drag["shaped"] = true
 			_:
 				mk.global_position = o + world
 				_drag["to"] = o + world
@@ -1287,8 +1348,18 @@ func _end_drag() -> void:
 		var from: Vector3 = _drag["o"]
 		var to: Vector3 = _drag.get("to", from)
 		var shaped: bool = _drag.get("shaped", false)
+		var turn: String = _drag.get("turn", "")
+		var face0: float = _drag.get("face0", 0.0)
+		var deg: float = _drag.get("deg", face0)
 		_drag.clear()
 		gizmo.active = Gizmo.Handle.NONE
+		if turn != "":
+			var changed := absf(angle_difference(deg_to_rad(deg), deg_to_rad(face0))) > deg_to_rad(0.5)
+			viewer.call("end_face_preview", node, not changed)
+			if changed:
+				record_face(turn, viewer.call("set_added_face", turn, ScriptMarkers._num(deg)))
+			_update_gizmo()
+			return
 		if shaped:
 			if marker_shaped.is_valid():
 				marker_shaped.call(node)
