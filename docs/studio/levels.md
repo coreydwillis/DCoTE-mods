@@ -238,6 +238,23 @@ The Elder Signs the player saves at are listed as **Save Point** items. Moving o
 copy of an Elder Sign becomes a new save point, named after the original with `_C<k>` added. Not yet checked in the
 game.
 
+## Level logic
+
+**View > Level Logic** (Shift+L) shows how the level's scripts fit together, and what of it reaches every player in
+a multiplayer session. It reads the project's scripts of the level, so it shows your saved changes.
+
+- **Gaps** come first: globals and calls that only one player's game runs, which the other players never see.
+- **Scripts** lists each script with what starts it (an object of the level, another script, a timer, an event or a
+  character) and which games run it: every game, one player's game, or not known.
+- **Globals** lists each global with where it is set and read.
+- **What the scripts do** groups the calls by kind (doors, pickups, characters, cutscenes, triggers and more), each
+  marked shared or not shared.
+- **Level changes** and **The level's objects that start scripts** come last.
+
+Pick **Gaps only** or **One player's game** to narrow the list, or type in the filter box. Double-click a row to open
+its script at that line. [Script logic and multiplayer](../multiplayer-script-logic.md) explains what each part
+means. The same report is `dcotemod level logic <level>`.
+
 ## Export
 
 **Export glTF** saves the level as a `.glb` for Blender. The file holds the game's art: keep it on your own computer.
