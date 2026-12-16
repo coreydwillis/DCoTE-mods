@@ -261,6 +261,8 @@ keep them on your own PC):
                                              what a level's archive holds for one body (for issue #38)
   dcotemod character compare <level> <c:v> <level> <c:v> [--json]
                                              two bodies' skeletons and animation pairs side by side
+  dcotemod character donors <level> <c:v> [<level>...] [--json]
+                                             bodies in other levels that can lend this one animations
 
 Textures (edited copies go to <game>\mods\<same path>; the game's own files are not changed):
   dcotemod texture list                      the files that hold textures (levels, objects, menus, fonts)

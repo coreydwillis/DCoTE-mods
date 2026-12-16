@@ -26,7 +26,7 @@ The rooms, walls and floors are in `Backgrounds\<LEVEL>\NifExport.naf` and `.pc.
 
 | Feature | Feasibility | Next step |
 |---|---|---|
-| Animations | Hard: the keys are not found yet | Follow the pairs at the end of each `CHAR` character into `RESL` |
+| Animations | Hard: the keys are not found yet. Which animation each body uses is known | Find the pool's table of contents in `RESL` |
 | Rebuilding baked lighting | Possible in stages; stage 1 is built | Point lights at the lamps' glows, fitted to the bake |
 | Copying room parts | Needs new shapes written into `NifExport.naf` | Write a copied shape and its vertex bank |
 | Cameras | Possible with scripts today | A camera marker and path editor in Levels that writes script calls |
@@ -45,6 +45,9 @@ Characters show in their rest pose. What is known:
   bone that look like hit capsules.
 - **Skinning** is right for every character and animated prop. A skinned shape is drawn in ranges, each with a
   palette of bone ids, and a vertex's bone byte is a slot in its range's palette.
+- **The pairs at the end of each `CHAR` character** are (action, animation): an action number the whole game
+  shares (0 to about 330) and an index into the level's animation pool, whose size is `RESL`'s fourth u32. Every
+  human body has the same 70 bones in the same order. See [Characters from other levels](cross-level-characters.md#what-the-game-files-show).
 - **`RESL`** starts with u32 5, 64, 50 and 897 and is mostly unnamed data. Its few names are effects (`RS_STEAM`,
   `RS_BLOOD`) and rare animation names, so animations are reached by number, most likely through the pairs of u32 at
   the end of each character.

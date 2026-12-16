@@ -4,6 +4,8 @@
 //   dcotemod character bodies [--json]                      every body (class and variant) and the levels that hold it
 //   dcotemod character study <archive> <class>:<variant> [--json]
 //   dcotemod character compare <archive> <class>:<variant> <archive> <class>:<variant> [--json]
+//   dcotemod character donors <archive> <class>:<variant> [<level>...] [--json]
+//                                                          the bodies in other levels that can lend it their animations
 //
 // See docs/cross-level-characters.md.
 using System;
@@ -25,9 +27,11 @@ namespace DCoTEMods
                 case "bodies": return Bodies(opts);
                 case "study": return Study(opts);
                 case "compare": return Compare(opts);
+                case "donors": return Donors(opts);
                 default:
-                    throw new ToolException("use 'dcotemod character bodies', 'character study <archive> <class>:<variant>' or "
-                        + "'character compare <archive> <class>:<variant> <archive> <class>:<variant>'");
+                    throw new ToolException("use 'dcotemod character bodies', 'character study <archive> <class>:<variant>', "
+                        + "'character compare <archive> <class>:<variant> <archive> <class>:<variant>' or "
+                        + "'character donors <archive> <class>:<variant> [<level>...]'");
             }
         }
 
@@ -65,6 +69,87 @@ namespace DCoTEMods
             Console.WriteLine($"{where.Count} bodies (class:variant, the name in the archive, the levels that hold it)");
             foreach (var kv in where)
                 Console.WriteLine($"{kv.Key.Class,3}:{kv.Key.Variant,-3} {kv.Value.Name,-32} {string.Join(" ", kv.Value.Levels)}");
+            foreach (var n in notes) Console.WriteLine("Note: " + n);
+            return 0;
+        }
+
+        // ---- who can lend a body its animations ----
+        //
+        // The pairs at the end of a CHAR body are (action, animation): the action is a number the whole game shares
+        // (0 to about 330: the same move has the same number in every level), the animation an index into the
+        // level's own pool of animations, which RESL's fourth u32 counts (897 in 01_HOUSE). Every human body has the
+        // same 70 bones in the same order. So a body brought into another level can take the animation index for
+        // each of its actions from a body of that level that has the action: a donor.
+
+        private static int Donors(Options opts)
+        {
+            if (opts.Positional.Count < 3)
+                throw new ToolException("use 'dcotemod character donors <archive> <class>:<variant> [<level>...]'");
+            string game = Game.Locate(opts);
+            var from = Find(game, opts.Positional[1], opts.Positional[2]);
+            var actions = from.Body.Pairs.Select(p => p.A).Distinct().OrderBy(a => a).ToList();
+            var bones = from.Body.BoneNames.Where(b => b.Length > 0).ToList();
+            var wanted = opts.Positional.Skip(3).ToList();
+            var levels = XbdLevel.List(game)
+                .Where(l => !string.Equals(l, from.Level.Name, StringComparison.OrdinalIgnoreCase))
+                .Where(l => wanted.Count == 0 || wanted.Any(w => string.Equals(w, l, StringComparison.OrdinalIgnoreCase)))
+                .ToList();
+            foreach (var w in wanted)
+                if (!XbdLevel.List(game).Any(l => string.Equals(l, w, StringComparison.OrdinalIgnoreCase)))
+                    throw new ToolException($"no level archive '{w}'. Run 'dcotemod model list'.");
+            var result = new List<object>();
+            var notes = new List<string>();
+            foreach (string level in levels)
+            {
+                XbdLevel x;
+                try { x = XbdLevel.Load(game, level, true); }
+                catch (ToolException e) { notes.Add($"{level}: {e.Message}"); continue; }
+                if (x.Characters.Count == 0) continue;
+                x.Chunks.TryGetValue("RESL", out var resl);
+                int pool = resl != null && resl.Length >= 16 ? BitConverter.ToInt32(resl, 12) : -1;
+                var rows = new List<object>();
+                foreach (var c in x.Characters)
+                {
+                    var has = new HashSet<uint>(c.Pairs.Select(p => p.A));
+                    var missing = actions.Where(a => !has.Contains(a)).ToList();
+                    bool sameBones = c.BoneNames.Where(b => b.Length > 0).SequenceEqual(bones);
+                    rows.Add(new Dictionary<string, object>
+                    {
+                        ["class"] = c.Class, ["variant"] = c.Variant, ["name"] = c.Name.Trim(),
+                        ["same_bones"] = sameBones,
+                        ["covers"] = actions.Count - missing.Count,
+                        ["missing"] = missing.Select(a => (object)(long)a).ToList(),
+                        ["extra"] = has.Count(a => !actions.Contains(a)),
+                        ["animations_inside_pool"] = pool < 0 || c.Pairs.All(p => p.B < (uint)pool),
+                    });
+                }
+                rows = rows.Cast<Dictionary<string, object>>()
+                    .OrderByDescending(r => (bool)r["same_bones"]).ThenByDescending(r => (int)r["covers"]).ThenBy(r => (int)r["class"])
+                    .Cast<object>().ToList();
+                result.Add(new Dictionary<string, object> { ["level"] = level, ["animation_pool"] = pool, ["bodies"] = rows });
+            }
+            if (opts.Flag("json"))
+            {
+                Console.WriteLine(MiniJson.Write(new Dictionary<string, object>
+                {
+                    ["level"] = from.Level.Name, ["class"] = from.Body.Class, ["variant"] = from.Body.Variant, ["name"] = from.Body.Name.Trim(),
+                    ["actions"] = actions.Select(a => (object)(long)a).ToList(), ["levels"] = result, ["notes"] = notes.Cast<object>().ToList(),
+                }));
+                return 0;
+            }
+            Console.WriteLine($"{from.Level.Name} {from.Body.Class}:{from.Body.Variant} {from.Body.Name.Trim()}: {actions.Count} actions, {bones.Count} bones");
+            Console.WriteLine("A donor lends its animation for each action; 'same bones' means its skeleton matches, so the animations fit.");
+            foreach (Dictionary<string, object> l in result)
+            {
+                Console.WriteLine($"{l["level"]} (animation pool {l["animation_pool"]})");
+                foreach (Dictionary<string, object> r in (List<object>)l["bodies"])
+                {
+                    var missing = (List<object>)r["missing"];
+                    string gap = missing.Count == 0 ? "all" : $"{r["covers"]}, not {string.Join(" ", missing)}";
+                    string bonesText = (bool)r["same_bones"] ? "same bones" : "other bones";
+                    Console.WriteLine($"  {r["class"],3}:{r["variant"],-3} {r["name"],-32} {bonesText}, actions: {gap}, {r["extra"]} more");
+                }
+            }
             foreach (var n in notes) Console.WriteLine("Note: " + n);
             return 0;
         }

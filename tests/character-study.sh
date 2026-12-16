@@ -66,4 +66,13 @@ grep -q 'same pairs: 1' compare.txt || fail "compare: pairs"
 
 if "$tool" character study LEVEL_B 50:1 --game game 2> missing.txt; then fail "study found a body LEVEL_B doesn't hold"; fi
 grep -q 'LEVEL_B holds no body 50:1. It holds 5:0' missing.txt || fail "study did not say which bodies LEVEL_B holds"
+"$tool" character donors LEVEL_A 50:1 --game game | tee donors.txt
+grep -q 'LEVEL_B (animation pool 897)' donors.txt || fail "donors: the level's animation pool"
+grep -q '  5:0   Hybrid Variant #0 .*same bones, actions: 1, not 200, 1 more' donors.txt || fail "donors: what the hybrid lends"
+grep -q 'LEVEL_A (' donors.txt && fail "donors listed the body's own level"
+"$tool" character donors LEVEL_A 50:1 LEVEL_B --game game --json > donors.json
+python3 -c "import json,sys; j=json.load(open('donors.json')); b=j['levels'][0]['bodies'][0]; assert j['actions']==[100,200] and b['covers']==1 and b['missing']==[200] and b['same_bones'] and b['animations_inside_pool'], j" \
+  || fail "donors --json"
+if "$tool" character donors LEVEL_A 50:1 NO_SUCH --game game 2> nolevel.txt; then fail "donors took a level that isn't there"; fi
+grep -q "no level archive 'NO_SUCH'" nolevel.txt || fail "donors: unknown level message"
 echo "character study: all checks passed"

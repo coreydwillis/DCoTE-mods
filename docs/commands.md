@@ -251,6 +251,7 @@ point `U<n>`, a copy of a prop `C<n>-<k>` and a copy of an item `C<n>.<i>-<k>`. 
 | `dcotemod character bodies [--json]` | Every character body (class and variant) and the levels whose archive holds it. A script's `CreateModel` works only for a body its level holds |
 | `dcotemod character study <level> <class>:<variant> [--json]` | What the level's archive holds for one body, with the fields not understood yet: for bringing bodies into other levels. See [Characters from other levels](cross-level-characters.md) |
 | `dcotemod character compare <level> <class>:<variant> <level> <class>:<variant> [--json]` | Two bodies' skeletons, unknown fields and animation pairs side by side |
+| `dcotemod character donors <level> <class>:<variant> [<level>...] [--json]` | The bodies of other levels that can lend this one their animations: which of its actions each has, and whether its bones match |
 
 ### Moving
 
