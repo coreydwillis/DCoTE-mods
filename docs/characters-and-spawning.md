@@ -97,7 +97,8 @@ dcotemod character copy 01_HOUSE 50:1 02_STREETS_ONE_PT1 --donor 34:1
 
 The copy goes into that level's `mods` copies, with the animations of a body the level already has (the donor:
 `dcotemod character donors 01_HOUSE 50:1` lists good ones). After that, `dcotemod model list` and the Levels screen
-list it among the level's own characters, and it is spawned like them. Whether the game draws and animates a copy
+list it among the level's own characters, and it is spawned like them. The Levels screen can do both: in Add >
+Character Spawn Here..., tick Other Levels and pick a dimmed character. Whether the game draws and animates a copy
 has not been tested in game yet. [Characters from other levels](cross-level-characters.md) has how it works.
 
 ## Hunting the Player

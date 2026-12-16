@@ -142,4 +142,14 @@ if "$tool" character copy LEVEL_A 50:1 LEVEL_B --donor 5:1 --game game 2> theirs
 grep -q 'has its own copy of LEVEL_B.pc.xbd' theirs.txt || fail "copy did not say why it refused"
 cmp -s one-copy.pc.xbd game/mods/Resources/Xbox/LEVEL_B.pc.xbd || fail "the other .pc.xbd copy changed"
 
+rm game/mods/Resources/Xbox/LEVEL_B.pc.xbd
+
+# --donor auto, into every level at once (LEVEL_A is the source and is left out)
+"$tool" character copy LEVEL_A 50:1 all --donor auto --game game | tee auto.txt
+grep -q 'Copied LEVEL_A 50:1 into LEVEL_B as 50:1, with the animations of LEVEL_B.s 5:1' auto.txt || fail "auto did not pick the hybrid"
+grep -q 'LEVEL_A' <("$tool" character copies --game game | cut -d' ' -f1) && fail "all copied a body into its own level"
+"$tool" character copy LEVEL_A 50:1 all --donor auto --game game | grep -q 'LEVEL_B: already has the copy 50:1' || fail "all did not skip a level that has the copy"
+"$tool" character uncopy all --game game | grep -q 'Removed 1 copied body' || fail "uncopy all"
+[ ! -e game/mods/Resources/Xbox/LEVEL_B.xbd ] || fail "uncopy all left a mods copy"
+
 echo "character copy: all checks passed"

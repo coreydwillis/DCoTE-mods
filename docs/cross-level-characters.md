@@ -107,7 +107,8 @@ The art comes along with `dcotemod character copy`: see [Copying a body](#copyin
 dcotemod character copy 01_HOUSE 50:1 02_STREETS_ONE_PT1 --donor 34:1
 ```
 
-puts Jack into `02_STREETS_ONE_PT1`, with the animations of the Innsmouth man 34:1. The game's own files don't
+puts Jack into `02_STREETS_ONE_PT1`, with the animations of the Innsmouth man 34:1 (`--donor auto` picks one for
+you). The game's own files don't
 change: the copies are in `mods\Resources\Xbox\`, made from the game's files every time, and the list is
 `mods\.dcotemod-characters.json`. `dcotemod character copies` lists them and `dcotemod character uncopy <level>
 <class>:<variant>` (or `all`) takes them out again. In the level, the copy is:
@@ -121,8 +122,15 @@ change: the copies are in `mods\Resources\Xbox\`, made from the game's files eve
 - the donor's eyes (rigid parts) in place of its own, hung from its own nodes: they are in the level's shared pool;
 - the donor's (action, animation) pairs in place of its own. It warns about actions of the body the donor lacks.
 
-Then spawn it like any body, `CreateModel(name, 50, 1)` and the rest, from a script of that level (the Studio's
-Levels screen writes one with Add > Character Spawn Here...). A level whose textures are edited (its own `.pc.xbd`
+Then spawn it like any body, from a script of that level: `CreateModel(name, 50, 0)` for Jack 50:1, because
+`CreateModel` counts variants from 0.
+
+`dcotemod character copy 01_HOUSE 50:1 all --donor auto` does it for every level at once: `auto` picks, in each
+level, the body with Jack's bones and the most of his actions, and a level with no such body (or no characters) is
+skipped. `dcotemod character uncopy all` takes every copy out again.
+
+In the Studio, the Levels screen's Add > Character Spawn Here... does it for you: tick Other Levels, pick a dimmed
+character, and OK copies its body into the level (donor `auto`) before it adds the spawn. A level whose textures are edited (its own `.pc.xbd`
 copy in `mods`) can't take copies yet.
 
 Checked on the game's files: Jack copied into `02_STREETS_ONE_PT1` reads back with his four meshes, his textures and

@@ -35,7 +35,7 @@ namespace DCoTEMods
                     throw new ToolException("use 'dcotemod character bodies', 'character study <archive> <class>:<variant>', "
                         + "'character compare <archive> <class>:<variant> <archive> <class>:<variant>' or "
                         + "'character donors <archive> <class>:<variant> [<level>...]', "
-                        + "'character copy <from level> <class>:<variant> <to level> --donor <class>:<variant>', 'character copies' or "
+                        + "'character copy <from level> <class>:<variant> <to level>|all --donor <class>:<variant>|auto', 'character copies' or "
                         + "'character uncopy <to level> <class>:<variant>|all'");
             }
         }

@@ -49,30 +49,96 @@ namespace DCoTEMods
         public static int RunCopy(Options opts)
         {
             if (opts.Positional.Count < 4 || opts.Get("donor") == null)
-                throw new ToolException("use 'dcotemod character copy <from level> <class>:<variant> <to level> --donor <class>:<variant> [--as <class>:<variant>]'");
+                throw new ToolException("use 'dcotemod character copy <from level> <class>:<variant> <to level>|all --donor <class>:<variant>|auto [--as <class>:<variant>]'");
             string game = Game.Locate(opts);
-            string from = Level(game, opts.Positional[1]), to = Level(game, opts.Positional[3]);
-            if (string.Equals(from, to, StringComparison.OrdinalIgnoreCase))
+            string from = Level(game, opts.Positional[1]);
+            string body = Text(Key(opts.Positional[2]));
+            string donorArg = opts.Get("donor");
+            bool auto = donorArg.Equals("auto", StringComparison.OrdinalIgnoreCase);
+            string asKey = Text(Key(opts.Get("as") ?? opts.Positional[2]));
+            bool every = opts.Positional[3].Equals("all", StringComparison.OrdinalIgnoreCase);
+            var source = XbdLevel.Load(game, from, true);
+            var sbody = source.Characters.FirstOrDefault(c => Text((c.Class, c.Variant)) == body)
+                ?? throw new ToolException($"{from} holds no body {body} (see 'dcotemod character bodies')");
+            var targets = every
+                ? XbdLevel.List(game).Where(l => !string.Equals(l, from, StringComparison.OrdinalIgnoreCase)).ToList()
+                : new List<string> { Level(game, opts.Positional[3]) };
+            if (!every && string.Equals(targets[0], from, StringComparison.OrdinalIgnoreCase))
                 throw new ToolException($"{from} already holds its own bodies");
-            var c = new Copy
-            {
-                From = from,
-                Body = Text(Key(opts.Positional[2])),
-                Donor = Text(Key(opts.Get("donor"))),
-                As = Text(Key(opts.Get("as") ?? opts.Positional[2])),
-            };
             var all = Load(game);
-            if (!all.TryGetValue(to, out var list)) all[to] = list = new List<Copy>();
-            if (list.Any(x => x.As == c.As))
-                throw new ToolException($"{to} already has a copied body {c.As}. Remove it first: dcotemod character uncopy {to} {c.As}");
-            list.Add(c);
-            var plan = MakePlan(game, to, list);   // checks everything before anything is written
-            Save(game, all);
-            Write(game, to, plan);
-            Console.WriteLine($"Copied {from} {c.Body} into {to} as {c.As}, with the animations of {to}'s {c.Donor}.");
-            foreach (var n in plan.Notes) Console.WriteLine("Note: " + n);
-            Console.WriteLine($"Spawn it with CreateModel(name, {c.As.Replace(":", ", ")}) in {to}'s scripts. It is in the mods folder's copies of {to}.xbd and {to}.pc.xbd.");
+            int done = 0;
+            foreach (string to in targets)
+            {
+                try
+                {
+                    if (!all.TryGetValue(to, out var list)) all[to] = list = new List<Copy>();
+                    if (list.Any(x => x.As == asKey))
+                    {
+                        if (every) { Console.WriteLine($"{to}: already has the copy {asKey}"); continue; }
+                        throw new ToolException($"{to} already has a copied body {asKey}. Remove it first: dcotemod character uncopy {to} {asKey}");
+                    }
+                    var level = XbdLevel.Load(game, to, true);
+                    if (level.Characters.Count == 0)
+                    {
+                        if (every) { Console.WriteLine($"{to}: skipped, it has no characters (no donor for animations)"); if (list.Count == 0) all.Remove(to); continue; }
+                        throw new ToolException($"{to} has no characters, so no body to lend animations");
+                    }
+                    if (every && level.Characters.Any(c => Text((c.Class, c.Variant)) == asKey))
+                    {
+                        Console.WriteLine($"{to}: skipped, it already holds a body {asKey}");
+                        if (list.Count == 0) all.Remove(to);
+                        continue;
+                    }
+                    string donor = auto ? BestDonor(sbody, level) : Text(Key(donorArg));
+                    if (donor == null)
+                    {
+                        if (every) { Console.WriteLine($"{to}: skipped, no body there has {body}'s bones"); if (list.Count == 0) all.Remove(to); continue; }
+                        throw new ToolException($"no body in {to} has {body}'s bones, so none can lend it animations");
+                    }
+                    var c = new Copy { From = from, Body = body, Donor = donor, As = asKey };
+                    list.Add(c);
+                    Plan plan;
+                    try
+                    {
+                        plan = MakePlan(game, to, list);   // checks everything before anything is written
+                        CheckResources(game, to);
+                    }
+                    catch (ToolException) { list.Remove(c); if (list.Count == 0) all.Remove(to); throw; }
+                    Save(game, all);
+                    Write(game, to, plan);
+                    done++;
+                    Console.WriteLine($"Copied {from} {body} into {to} as {asKey}, with the animations of {to}'s {donor}.");
+                    foreach (var n in plan.Notes) Console.WriteLine("  Note: " + n);
+                }
+                catch (ToolException e) when (every)
+                {
+                    Console.WriteLine($"{to}: skipped, {e.Message}");
+                }
+            }
+            if (done > 0)
+            {
+                var (ac, av) = Key(asKey);
+                Console.WriteLine($"Spawn it with CreateModel(name, {ac}, {Math.Max(av - 1, 0)}) in the level's scripts (CreateModel counts variants from 0). It is in the mods folder's copies of the level's .xbd and .pc.xbd.");
+            }
+            else if (every)
+                Console.WriteLine("No level was changed.");
             return 0;
+        }
+
+        /// <summary>The body of a level that can best lend animations to another: the same bones, then the most of its
+        /// actions, then the fewest it lacks; null when no body there has the same bones.</summary>
+        internal static string BestDonor(XbdObject body, XbdLevel level)
+        {
+            var bones = body.BoneNames.Where(b => b.Length > 0).ToList();
+            var actions = new HashSet<uint>(body.Pairs.Select(p => p.A));
+            return level.Characters
+                .Where(c => c.BoneNames.Where(b => b.Length > 0).SequenceEqual(bones))
+                .Select(c => (c, covers: c.Pairs.Select(p => p.A).Distinct().Count(actions.Contains)))
+                .OrderByDescending(x => x.covers)
+                .ThenBy(x => x.c.Pairs.Count)
+                .ThenBy(x => x.c.Class).ThenBy(x => x.c.Variant)
+                .Select(x => Text((x.c.Class, x.c.Variant)))
+                .FirstOrDefault();
         }
 
         public static int RunList(Options opts)
@@ -96,11 +162,29 @@ namespace DCoTEMods
 
         public static int RunRemove(Options opts)
         {
-            if (opts.Positional.Count < 3)
-                throw new ToolException("use 'dcotemod character uncopy <to level> <class>:<variant>' or 'dcotemod character uncopy <to level> all'");
+            if (opts.Positional.Count < 2 || (opts.Positional.Count < 3 && !opts.Positional[1].Equals("all", StringComparison.OrdinalIgnoreCase)))
+                throw new ToolException("use 'dcotemod character uncopy <to level> <class>:<variant>', 'dcotemod character uncopy <to level> all' or 'dcotemod character uncopy all'");
             string game = Game.Locate(opts);
-            string to = Level(game, opts.Positional[1]);
             var all = Load(game);
+            if (opts.Positional[1].Equals("all", StringComparison.OrdinalIgnoreCase))
+            {
+                // every level, or the given body (uncopy all 50:1) in every level
+                string only = opts.Positional.Count > 2 ? Text(Key(opts.Positional[2])) : null;
+                int n = 0;
+                foreach (string lv in all.Keys.ToList())
+                {
+                    var l = all[lv];
+                    int k = l.RemoveAll(c => only == null || c.As == only);
+                    if (k == 0) continue;
+                    n += k;
+                    if (l.Count == 0) all.Remove(lv);
+                    Save(game, all);
+                    Write(game, Level(game, lv), l.Count > 0 ? MakePlan(game, lv, l) : null);
+                }
+                Console.WriteLine(n == 0 ? "No bodies were copied." : $"Removed {n} copied {(n == 1 ? "body" : "bodies")}.");
+                return 0;
+            }
+            string to = Level(game, opts.Positional[1]);
             if (!all.TryGetValue(to, out var list) || list.Count == 0)
                 throw new ToolException($"no bodies are copied into {to}");
             string which = opts.Positional[2];
@@ -197,9 +281,7 @@ namespace DCoTEMods
             string dir = XbdLevel.Dir(game);
             string res = Path.Combine(dir, level + ".pc.xbd");
             string mod = Path.Combine(Game.ModsDir(game), Path.GetRelativePath(game, res));
-            var written = Written(game);
-            if (File.Exists(mod) && (!written.TryGetValue(level, out var sha) || Sha(File.ReadAllBytes(mod)) != sha))
-                throw new ToolException($"the mods folder has its own copy of {level}.pc.xbd (edited textures?). Copying bodies into a level whose textures are edited isn't supported yet");
+            CheckResources(game, level);
             if (plan == null)
             {
                 if (File.Exists(mod)) File.Delete(mod);
@@ -213,6 +295,15 @@ namespace DCoTEMods
                 SetWritten(game, level, Sha(d));
             }
             PropMoves.Write(game, Path.Combine(dir, level + ".xbd"));
+        }
+
+        // a .pc.xbd copy that this didn't write (edited textures) is never overwritten
+        private static void CheckResources(string game, string level)
+        {
+            string mod = Path.Combine(Game.ModsDir(game), Path.GetRelativePath(game, Path.Combine(XbdLevel.Dir(game), level + ".pc.xbd")));
+            var written = Written(game);
+            if (File.Exists(mod) && (!written.TryGetValue(level, out var sha) || Sha(File.ReadAllBytes(mod)) != sha))
+                throw new ToolException($"the mods folder has its own copy of {level}.pc.xbd (edited textures?). Copying bodies into a level whose textures are edited isn't supported yet");
         }
 
         /// <summary>The level's archive with its copied bodies in it, or null when it has none (PropMoves.Write).</summary>
