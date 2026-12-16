@@ -72,7 +72,8 @@ Check ($r.Log -match 'Fixes \(CoCHD\.asi\): running') 'the fixes ran'
 
 # How a program that starts the Mod Studio can change the DLL search of the game it runs (launcher #184): Corey's
 # 0.7.8 Run loaded System32's dinput8.dll. Each start below comes from a parent with one such change. A parent that
-# prefers System32's DLLs passed that on and the fixes never loaded, so dcotemod creates the game with it off.
+# prefers System32's DLLs passed that on and the fixes never loaded. Windows keeps it even for a game created with it
+# off, so dcotemod then has Explorer start the game.
 $parent = Join-Path $obj 'run-start-parent.exe'
 Add-Type -TypeDefinition (Get-Content (Join-Path $PSScriptRoot 'run-start-parent.cs') -Raw) -OutputAssembly $parent -OutputType ConsoleApplication
 function Run-From($how) {

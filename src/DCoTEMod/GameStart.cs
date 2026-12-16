@@ -80,34 +80,43 @@ namespace DCoTEMods
         }
 
         /// <summary>Starts the game. A program that prefers Windows' own DLLs (the image load policy PreferSystem32Images)
-        /// passes that on to what it starts, and then the game loads System32's dinput8.dll and never its own, which loads
-        /// the fixes (launcher #184; tests/run-start.ps1 shows it). So the game is created with that policy off. With
-        /// fromExplorer, or when that can't be done, Explorer or the Windows shell starts it. how: the way it was started.</summary>
+        /// passes that on to all it starts, and then the game loads System32's dinput8.dll and never its own, which loads
+        /// the fixes (launcher #184). Windows keeps that policy even when the game is created with it off
+        /// (tests/run-start.ps1 shows both), so then Explorer, which doesn't have it, starts the game. Otherwise dcotemod
+        /// creates it, with the policy off. With fromExplorer (a second start), Explorer starts it too. When neither
+        /// works, the Windows shell does. how: the way it was started.</summary>
         private static Process Launch(string exe, string engine, bool fromExplorer, out string how)
         {
             AllowSetForegroundWindow(-1);   // ASFW_ANY: the game needs the foreground at startup
-            if (fromExplorer)
+            if (fromExplorer || PrefersSystem32(Environment.ProcessId))
             {
                 var started = FromExplorer(exe);
                 if (started != null)
                 {
-                    how = "through Explorer";
+                    how = fromExplorer ? "through Explorer" : "through Explorer, as dcotemod prefers Windows' own DLLs";
                     return started;
                 }
-            }
-            else
-            {
-                var created = WithOwnDlls(exe, engine, out int error);
-                if (created != null)
-                {
-                    how = "by dcotemod, with Windows' own DLLs not preferred";
-                    return created;
-                }
-                how = "through the Windows shell (dcotemod could not start it itself: error " + error + ")";
+                how = "through the Windows shell (Explorer started no game in 15 seconds)";
                 return Process.Start(new ProcessStartInfo(exe) { WorkingDirectory = engine, UseShellExecute = true });
             }
-            how = "through the Windows shell (Explorer started no game in 15 seconds)";
+            var created = WithOwnDlls(exe, engine, out int error);
+            if (created != null)
+            {
+                how = "by dcotemod, with Windows' own DLLs not preferred";
+                return created;
+            }
+            how = "through the Windows shell (dcotemod could not start it itself: error " + error + ")";
             return Process.Start(new ProcessStartInfo(exe) { WorkingDirectory = engine, UseShellExecute = true });
+        }
+
+        /// <summary>Whether a process has the image load policy that prefers System32's DLLs.</summary>
+        private static bool PrefersSystem32(int pid)
+        {
+            IntPtr handle = OpenProcess(0x1000 /* PROCESS_QUERY_LIMITED_INFORMATION */, false, pid);
+            if (handle == IntPtr.Zero)
+                return false;
+            try { return GetProcessMitigationPolicy(handle, 10, out int flags, new UIntPtr(4)) && (flags & 4) != 0; }
+            finally { CloseHandle(handle); }
         }
 
         /// <summary>Creates the game with the image load policy that prefers System32's DLLs turned off
