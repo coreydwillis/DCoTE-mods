@@ -25,6 +25,9 @@ namespace SucDecompiler
 
         SyntaxToken semi = SyntaxFactory.Token(SyntaxFactory.TriviaList(), SyntaxKind.SemicolonToken, SyntaxFactory.TriviaList(SyntaxFactory.EndOfLine("\n")));
 
+        /// <summary>dcotemod: the script's base address, which says which function table its calls use.</summary>
+        public short BaseAddress { get; set; } = 760;
+
         public OpCodeProcessor()
         {
             stack = new Stack<object>();
@@ -432,7 +435,7 @@ namespace SucDecompiler
         private void ProcessFunction()
         {
             DataIndex function = (DataIndex)stack.Pop();
-            string functionName = FunctionTable.Functions[function.Value];
+            string functionName = FunctionTable.NameFor(function.Value, BaseAddress);
             ExpressionSyntax expressionSyntax = SyntaxFactory.IdentifierName(functionName);
             ArgumentListSyntax argumentList = SyntaxFactory.ArgumentList();
             List<ArgumentSyntax> arguments = new List<ArgumentSyntax>();

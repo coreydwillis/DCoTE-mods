@@ -188,6 +188,19 @@ namespace DCoTEMods
             return sb.Length == 0 ? null : sb.ToString().TrimEnd();
         }
 
+        /// <summary>The base address in a compiled script's header (offset 0x10C): 760 for today's function table, 605 for
+        /// the older one (see data/functiontable-605.csv). -1 if the file is too short.</summary>
+        internal static int BaseAddress(string bin)
+        {
+            using var fs = File.OpenRead(PortableIO.Fs.P(bin));
+            if (fs.Length < 0x110)
+                return -1;
+            var b = new byte[4];
+            fs.Seek(0x10C, SeekOrigin.Begin);
+            fs.ReadExactly(b, 0, 4);
+            return BitConverter.ToInt32(b, 0);
+        }
+
         private static string Tail(string log)
         {
             log = log.Trim();

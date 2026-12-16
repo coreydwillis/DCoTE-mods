@@ -197,8 +197,38 @@ switch keeps the handlers in id order, so a handler between two known ids gives 
 | 570 | `D_PlayerHealthSet(Float percent)` | Sets the player's health. It takes the scale `D_PlayerHealthGet` returns (0 to 100) and stores it with no limit, so keep it in that range. It sets the health value only: broken bones and bleeding stay |
 
 The ids 565 to 567 and 572 are still unnamed. `dcotemod` adds its finds to the table from `data/functiontable-extra.csv`,
-so sucklead's copy stays unchanged. The developer debug scripts (`RestoreHealth.hfs` and the others) were compiled
-against an older function table, so their calls decompile to the wrong names.
+so sucklead's copy stays unchanged. A call to a function with no name decompiles as `Function<id>`, as in `Function232()`,
+and compiles back to that id.
+
+## The older function table
+
+The 122 scripts in `06_refinery_explosion.bat` were compiled before functions were added to the game. That includes the
+developer debug scripts (`RestoreHealth.hfs` and the others) and the level `06_REFINERY_EXPLOSION`. Today's refinery
+has its own explosion scripts in `06_refinery.bat`. Their headers give base address 605, where today's scripts give 760.
+Values come after the function numbers, so the base address grew as functions were added. Their function numbers are
+the older ones, so where today's game runs one of them, its calls reach other functions.
+
+`data/functiontable-605.csv` gives today's number for each older one. `dcotemod decompile` gives each call today's name,
+and the script's first line says it came from the older table. Compiled again, it uses today's numbers and runs in
+today's game. `dcotemod disasm` shows both numbers.
+
+How the table was found:
+
+- 25 scripts are in both `06_refinery_explosion.bat` and `06_refinery.bat`. Lined up, the same calls give pairs of
+  older and today's numbers. The numbers only move up, so functions were only added. Where two pairs moved by the same
+  amount, nothing was added between them.
+- For the rest, only one function in the possible range takes the same values and gives the same result, or the values
+  passed name it. `"Death"` sent to every character is `D_GenerateAiEvent`, and `"07_ESOTERIC_ORDER"` is `D_LoadLevel`.
+
+Two older numbers have no match yet: 296 (takes nothing, called after a locked door's line in
+`GenericActionLockedDoor.hfs` and two other door scripts) and 428 (takes an Int, 1 when Hoover's debrief starts and 0
+after it fades out; today's 482 or 484). They decompile as `OldFunction296` and `OldFunction428`, which do not compile,
+so those 4 scripts keep their compiled code. Old 399 (`"Hoover", 70F`) is today's 453, next to `D_RestrictViewAngle`
+(452), so 453 is probably `D_RestrictViewAngleToCharacterDirection`, which sucklead's table puts at 399. No script of
+today's game calls 399 or 453 in the bundles checked, so the table is unchanged until the exe confirms it.
+
+Older extractions, made before this, have these scripts with the wrong names and no first-line note. They still
+compile to the older form, as before.
 
 ## The developer debug menu
 

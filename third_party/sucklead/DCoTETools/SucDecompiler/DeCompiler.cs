@@ -175,6 +175,13 @@ namespace SucDecompiler
 
             SyntaxNode formatted = Formatter.Format(BlockHelper.Root, workspace); //, options);
             this.SourceCode = formatted.GetText().ToString();
+            if (ParsedContent.BaseAddress == FunctionTable.OlderBase)
+            {
+                // dcotemod: say so in the script, so a reader knows the names were mapped from the older table.
+                this.SourceCode = "// Compiled for the game's older function table (base address 605). Each call has today's name, so this\r\n" +
+                    "// script recompiles for today's game. A call written OldFunction<number> has no match today and does not compile.\r\n" +
+                    this.SourceCode;
+            }
             //this.SourceCode = BlockHelper.Root.GetText().ToString(); //.GetFullText().ToString();
         }
 
@@ -193,6 +200,7 @@ namespace SucDecompiler
             OpCodeProcessor opCodeProcessor = new OpCodeProcessor();
             opCodeProcessor.OpCodes = ParsedContent.OpCodeList;
             opCodeProcessor.VariableSet = this.variableSet;
+            opCodeProcessor.BaseAddress = ParsedContent.BaseAddress;
 
             opCodeProcessor.ProcessOpCodes();
         }
