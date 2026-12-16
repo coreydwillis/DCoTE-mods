@@ -4,9 +4,9 @@ name: Portable
 on:
   push:
     branches: [main]
-    paths: [src/**, tests/portable-cli.*, tests/level-logic.sh, .github/workflows/portable.yml]
+    paths: [src/**, tests/portable-cli.*, tests/level-logic.sh, tests/character-study.sh, .github/workflows/portable.yml]
   pull_request:
-    paths: [src/**, tests/portable-cli.*, tests/level-logic.sh, .github/workflows/portable.yml]
+    paths: [src/**, tests/portable-cli.*, tests/level-logic.sh, tests/character-study.sh, .github/workflows/portable.yml]
   workflow_dispatch:
   workflow_call:   # release.yml
 
@@ -39,3 +39,5 @@ jobs:
         run: bash tests/portable-cli.sh "$RUNNER_TEMP/dcotemod/dcotemod" "$RUNNER_TEMP/work"
       - name: Level logic
         run: bash tests/level-logic.sh "$RUNNER_TEMP/dcotemod/dcotemod" "$RUNNER_TEMP/logic"
+      - name: Character bodies (dcotemod character)
+        run: bash tests/character-study.sh "$RUNNER_TEMP/dcotemod/dcotemod" "$RUNNER_TEMP/character-study"

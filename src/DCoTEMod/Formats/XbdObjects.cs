@@ -64,7 +64,13 @@ namespace DCoTEMods.Formats
         public int Index;
         public string Name = "";   // characters only, such as "Cultist Variant #1"
         public int Class, Variant; // characters only
-        public int StartAt, EndAt; // DYNL only: where its record starts and ends in the chunk (PropMoves copies it)
+        public int StartAt, EndAt; // DYNL and CHAR: where its record starts and ends in the chunk (PropMoves copies props)
+        // CHAR only, for `dcotemod character study`: the fields not understood yet, kept as read
+        public int[] Unknown = new int[5];          // the five u32 after class and variant
+        public int[] PhysicsHead = new int[2];      // the two u32 after the count of 24-byte records
+        public int PhysicsCount;                    // how many 24-byte records (a node id and five floats)
+        public byte[] Tail = new byte[0];           // the 11 bytes after the meshes
+        public readonly List<(uint A, uint B)> Pairs = new List<(uint, uint)>();   // the u32 pairs at the end
         public readonly List<string> BoneNames = new List<string>();
         public readonly List<XbdNode> Nodes = new List<XbdNode>();
         public readonly List<NafTextureSet> TextureSets = new List<NafTextureSet>();
@@ -272,18 +278,21 @@ namespace DCoTEMods.Formats
             int count = r.I32();
             for (int i = 0; i < count; i++)
             {
-                var o = new XbdObject { Index = i };
+                var o = new XbdObject { Index = i, StartAt = r.Pos };
                 o.Name = r.Text(r.I32()).Trim();
                 o.Class = r.I32();
                 o.Variant = r.I32();
-                r.Skip(5 * 4);
+                for (int k = 0; k < 5; k++) o.Unknown[k] = r.I32();
                 ReadNodes(r, o, r.U16());
                 // a character's world matrices are not filled in (identity): build them from the local ones
                 foreach (var n in o.Nodes)
                     n.World = WorldOf(o, n, 0);
                 o.BoneNames.AddRange(r.Text(r.I32()).Split('\0'));
                 int records = r.I32();
-                r.Skip(8 + records * 24);
+                o.PhysicsCount = records;
+                o.PhysicsHead[0] = r.I32();
+                o.PhysicsHead[1] = r.I32();
+                r.Skip(records * 24);
                 var ids = new HashSet<int>(o.Nodes.Select(n => n.Id));
                 while (r.Pos + 6 <= r.Length && ids.Contains(r.PeekI32()))
                 {
@@ -316,8 +325,12 @@ namespace DCoTEMods.Formats
                     }
                     o.Shapes.Add(s);
                 }
+                int tail = r.Pos;
                 r.Skip(11);
-                r.Skip(r.I32() * 8);
+                o.Tail = d.AsSpan(tail, 11).ToArray();
+                int pairs = r.I32();
+                for (int k = 0; k < pairs; k++) o.Pairs.Add((r.U32(), r.U32()));
+                o.EndAt = r.Pos;
                 Characters.Add(o);
             }
             if (r.Pos != r.Length)
