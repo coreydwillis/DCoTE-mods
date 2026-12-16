@@ -1,0 +1,89 @@
+extends SceneTree
+## Run with Godot --headless --path gui --script ../tests/spawn-turn-game.gd.
+## Checks how a character or the player that the game's own scripts put somewhere is turned (ScriptMarkers.turn_edit):
+## a line is written after the one that puts them there when nothing turns them, a line that turns them already is
+## changed instead, and each change reads back as the way asked for. Made-up script lines stand in for the game's.
+
+var Markers: GDScript
+
+
+func _initialize() -> void:
+	_test.call_deferred()
+
+
+func _test() -> void:
+	Markers = load("res://src/UI/MainScreens/LevelViewer/ScriptMarkers.gd")
+	var rel := "src/scripts/99_test/guard.hfs"
+
+	# a character that nothing turns: a line goes after the one that puts it there
+	var a := PackedStringArray(["Point ptA;", "Character c;", "ptA = MakePoint(100F, 200F, 0F);",
+		"c = AddCharacter(\"Guard\", \"Guard01\", \"guard_start.hfs\");", "    TeleportToPositionEx(c, ptA);", "Wait(1F);"])
+	var r: Dictionary = Markers.turn_edit(a, rel, "100 200 0", 90.0)
+	if r.has("error"):
+		return _fail("A character nothing turns should get a line: " + String(r["error"]))
+	var e: Dictionary = r["edit"]
+	if e["how"] != "insert" or int(e["line"]) != 6 or e["new"] != "    PointAtLocation(c, MakePoint(200F, 200F, 0F)); " + Markers.TURN_NOTE:
+		return _fail("The new line should come after line 5 and turn c toward 1 m east, not %s." % [e])
+	a.insert(int(e["line"]) - 1, e["new"])
+	if absf(_faces(a, rel, "100 200 0") - 90.0) > 0.5:
+		return _fail("After the new line it should read as facing 90, not %s." % _faces(a, rel, "100 200 0"))
+	# turned again: the Studio's line is changed, not a second one written
+	r = Markers.turn_edit(a, rel, "100 200 0", 180.0)
+	e = r["edit"]
+	if e["how"] != "replace" or int(e["line"]) != 6 or e["new"] != "    PointAtLocation(c, MakePoint(100F, 100F, 0F)); " + Markers.TURN_NOTE:
+		return _fail("Turning it again should change line 6, not %s." % [e])
+	a[5] = e["new"]
+	if absf(_faces(a, rel, "100 200 0") - 180.0) > 0.5:
+		return _fail("It should read as facing 180, not %s." % _faces(a, rel, "100 200 0"))
+	if absf(float(Markers.turn_edit(a, rel, "100 200 0", 0.0)["face"]) - 180.0) > 0.5:
+		return _fail("The way it faces now should be 180.")
+
+	# a character's own start script that turns it by an angle: that line becomes PointAtLocation
+	var b := PackedStringArray(["ptB = MakePoint(0F, 0F, 50F);", "TeleportToPosition(ptB);", "\tPointAtAngle(45F); // looks at the door"])
+	r = Markers.turn_edit(b, rel, "0 0 50", 270.0)
+	e = r["edit"]
+	if e["how"] != "replace" or int(e["line"]) != 3 or e["new"] != "\tPointAtLocation(MakePoint(-100F, 0F, 50F)); // looks at the door " + Markers.TURN_NOTE:
+		return _fail("PointAtAngle on line 3 should become PointAtLocation toward 1 m west, not %s." % [e])
+	b[2] = e["new"]
+	if absf(_faces(b, rel, "0 0 50") - 270.0) > 0.5:
+		return _fail("It should read as facing 270, not %s." % _faces(b, rel, "0 0 50"))
+
+	# facing another character: PointAtCharacter(c, d) becomes PointAtLocation(c, ...)
+	var c := PackedStringArray(["ptC = MakePoint(10F, 10F, 0F);", "TeleportToPositionEx(cop, ptC);", "PointAtCharacter(cop, Player);"])
+	e = Markers.turn_edit(c, rel, "10 10 0", 0.0)["edit"]
+	if e["new"] != "PointAtLocation(cop, MakePoint(10F, 110F, 0F)); " + Markers.TURN_NOTE:
+		return _fail("PointAtCharacter should become PointAtLocation for the same character, not %s." % [e])
+
+	# put there inside a condition with no braces: a line after it would run every time, so it isn't turned
+	var d := PackedStringArray(["ptD = MakePoint(5F, 5F, 0F);", "if (nState == 2)", "    TeleportToPosition(ptD);"])
+	if not Markers.turn_edit(d, rel, "5 5 0", 90.0).has("error"):
+		return _fail("A spawn inside a condition with no braces should not be turned.")
+	d = PackedStringArray(["ptD = MakePoint(5F, 5F, 0F);", "if (nState == 2) {", "    TeleportToPosition(ptD);", "}"])
+	if Markers.turn_edit(d, rel, "5 5 0", 90.0).has("error"):
+		return _fail("A spawn inside a condition with braces should be turned.")
+
+	# the player: turned only by a line that turns them already, which keeps its own call
+	var p := PackedStringArray(["ptS = MakePoint(0F, 0F, 0F);", "D_PsSetStartPosition(ptS);"])
+	if not Markers.turn_edit(p, rel, "0 0 0", 90.0).has("error"):
+		return _fail("The player with no line that turns them should not be turned.")
+	p = PackedStringArray(["ptS = MakePoint(0F, 0F, 0F);", "ptL = MakePoint(0F, 500F, 0F);", "D_PsSetStartPosition(ptS);", "D_PsSetLookAtPosition(ptL);"])
+	e = Markers.turn_edit(p, rel, "0 0 0", 90.0)["edit"]
+	if e["new"] != "D_PsSetLookAtPosition(MakePoint(100F, 0F, 0F)); " + Markers.TURN_NOTE:
+		return _fail("The player's look line should keep its call and look 1 m east, not %s." % [e])
+	print("PASS A spawn of the game's scripts turns: a line is written or changed, and reads back as the way asked for")
+	quit()
+
+
+## The way the one put at a place faces, in degrees, as the markers read it; -1 when no arrow can be drawn.
+func _faces(lines: PackedStringArray, rel: String, at: String) -> float:
+	for q: Dictionary in Markers.points_of(lines, rel):
+		var pq: Vector3 = q["pos"]
+		if "%d %d %d" % [roundi(pq.x), roundi(pq.y), roundi(pq.z)] == at and q["kind"] in ["character", "player"]:
+			var fd: Dictionary = Markers.face_direction(q)
+			return Markers.dir_deg(fd["dir"]) if fd.has("dir") and fd.get("sure", false) else -1.0
+	return -1.0
+
+
+func _fail(reason: String) -> void:
+	printerr(reason)
+	quit(1)
