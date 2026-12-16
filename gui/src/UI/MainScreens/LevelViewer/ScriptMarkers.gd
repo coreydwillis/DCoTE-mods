@@ -768,7 +768,7 @@ static func _turn_by_script(lines: PackedStringArray, rel: String, r: Dictionary
 	var face_rel := face_script_rel(rel, who)
 	var face_deg := _num(fposmod(roundf(deg), 360.0))
 	var write := {"how": "write", "file": face_rel, "line": 1, "old": "", "new": "\n".join(face_script(who, face_deg, to))}
-	var run := "RunScriptEx(%s, \"%s\", 1F, 4); %s: faces %s degrees" % [who, game_script_name(face_rel), TURN_NOTE, face_deg]
+	var run: String = "RunScriptEx(%s, \"%s\", 1F, 4); %s: faces %s degrees" % [who, game_script_name(face_rel), TURN_NOTE, face_deg]
 	var at := ui
 	var how := "insert"
 	var old := ""

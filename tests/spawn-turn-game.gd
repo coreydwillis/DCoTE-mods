@@ -23,7 +23,7 @@ func _test() -> void:
 		return _fail("A character nothing turns should get a line: " + String(r["error"]))
 	# the game turns only the character whose script runs PointAtLocation, so c is turned by a script run on it
 	var face_rel := "src/scripts/99_test/dcotelib/face_guard_c.hfs"
-	var run := "    RunScriptEx(c, \"99_TEST/dcotelib/face_guard_c.hfs\", 1F, 4); " + Markers.TURN_NOTE + ": faces %s degrees"
+	var run: String = "    RunScriptEx(c, \"99_TEST/dcotelib/face_guard_c.hfs\", 1F, 4); " + Markers.TURN_NOTE + ": faces %s degrees"
 	var e: Dictionary = r["edit"]
 	if e["how"] != "multi" or e["edits"].size() != 2:
 		return _fail("Another character should be turned by a script and a line that runs it, not %s." % [e])
