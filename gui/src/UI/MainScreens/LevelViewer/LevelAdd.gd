@@ -37,6 +37,8 @@ var _idle: OptionButton
 var _hunt: CheckBox
 var _immune: CheckBox
 var _weapon: OptionButton
+var _face: OptionButton       # Game's default, Toward the camera, An angle
+var _face_deg: SpinBox
 var _who: OptionButton
 var _run: OptionButton
 var _trigger: OptionButton
@@ -170,6 +172,22 @@ func _open() -> void:
 			_weapon = _row(grid, "Weapon", OptionButton.new(), "Given with AddWeapon and SelectWeapon") as OptionButton
 			for w: String in WEAPONS:
 				_weapon.add_item(w if w != "" else "(none, or the one it behaves like has)")
+			var face_row := HBoxContainer.new()
+			_face = OptionButton.new()
+			for t: String in ["Game's default", "Toward the camera", "An angle"]:
+				_face.add_item(t)
+			_face_deg = SpinBox.new()
+			_face_deg.min_value = 0
+			_face_deg.max_value = 359
+			_face_deg.step = 1
+			_face_deg.suffix = "°"
+			_face_deg.tooltip_text = "0 is the level's +Y (the green axis), 90 is +X (the red axis)"
+			_face_deg.value = viewer.camera_face_deg(at_cm)
+			_face_deg.visible = false
+			_face.item_selected.connect(func(i: int) -> void: _face_deg.visible = i == 2)
+			face_row.add_child(_face)
+			face_row.add_child(_face_deg)
+			_row(grid, "Faces", face_row, "Which way it looks when it appears: a PointAtLocation line toward a point 1 m ahead. The arrow on its marker shows it, and the Inspector can change it later. Game's default writes no line. Not used for a full copy (Police7), which keeps the facing of the one it copies")
 			viewer.editor._run(PackedStringArray(["model", "list", level]) + Global.game_args(), _on_models)
 		"sound":
 			var row := HBoxContainer.new()
@@ -308,6 +326,10 @@ func _apply_prefill() -> void:
 		_immune.button_pressed = String(s.get("immune", "0")) == "1"
 	if _weapon and s.has("weapon"):
 		_weapon.select(maxi(WEAPONS.find(String(s["weapon"])), 0))
+	if _face and String(s.get("face", "")).is_valid_float():
+		_face.select(2)
+		_face_deg.value = fposmod(float(s["face"]), 360.0)
+		_face_deg.visible = true
 	if String(s.get("sound", "")) != "" and _sound_button:
 		_set_sound(String(s["sound"]))
 	if _range and s.has("range"):
@@ -555,6 +577,11 @@ func settings() -> Dictionary:
 			s["hunt"] = "1" if _hunt.button_pressed else "0"
 			s["immune"] = "1" if _immune.button_pressed else "0"
 			s["weapon"] = WEAPONS[_weapon.selected]
+			match _face.selected:
+				1:
+					s["face"] = ScriptMarkers._num(roundf(viewer.camera_face_deg(at_cm)))
+				2:
+					s["face"] = ScriptMarkers._num(fposmod(_face_deg.value, 360.0))
 		"sound":
 			s["sound"] = _sound
 			s["range"] = ScriptMarkers._num(_range.value)

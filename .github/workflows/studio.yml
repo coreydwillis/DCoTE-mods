@@ -6,9 +6,9 @@ name: Studio
 on:
   push:
     branches: [main]
-    paths: [src/**, data/**, gui/**, packaging/**, tests/studio-start.sh, tests/studio-flatpak.sh, tests/project-file.gd, build.ps1, .godot-version, .github/workflows/studio.yml]
+    paths: [src/**, data/**, gui/**, packaging/**, tests/studio-start.sh, tests/studio-flatpak.sh, tests/project-file.gd, tests/spawn-facing.gd, build.ps1, .godot-version, .github/workflows/studio.yml]
   pull_request:
-    paths: [src/**, data/**, gui/**, packaging/**, tests/studio-start.sh, tests/studio-flatpak.sh, tests/project-file.gd, build.ps1, .godot-version, .github/workflows/studio.yml]
+    paths: [src/**, data/**, gui/**, packaging/**, tests/studio-start.sh, tests/studio-flatpak.sh, tests/project-file.gd, tests/spawn-facing.gd, build.ps1, .godot-version, .github/workflows/studio.yml]
   workflow_dispatch:
   workflow_call:   # release.yml
 
@@ -108,6 +108,7 @@ jobs:
           # the first import of a new checkout makes the list of classes, and complains until it has it
           "$godot" --headless --path gui --import > "$RUNNER_TEMP/import.log" 2>&1 || { cat "$RUNNER_TEMP/import.log"; exit 1; }
           "$godot" --headless --path gui -s ../tests/project-file.gd
+          "$godot" --headless --path gui -s ../tests/spawn-facing.gd
           if [ "$RUNNER_OS" = Windows ]; then
             powershell -NoProfile -ExecutionPolicy Bypass -File build.ps1 -Godot "$(cygpath -w "$godot")" -Hook "$(cygpath -w "$RUNNER_TEMP/launcher")" || {
               cat "$(cygpath "$TEMP")"/dcotemod-godot*.log; exit 1; }

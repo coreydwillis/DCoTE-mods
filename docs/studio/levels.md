@@ -128,12 +128,16 @@ the level's bundle and go into mod packs.
 | **Behaves like** | One of the level's characters to take the name text, stats and weapons from. Choosing a character sets it to the level's own character made with that body, such as Rebecca for Rebecca Lawrence |
 | **Scripts** | **Idle** (the default) gives a character the selected setup without running its original behaviour scripts. **Its Own** can copy a numbered character such as Police1 when Studio confirms the model and variant match and finds where the level creates and activates that character. Copied scripts can still depend on the level's story, so test the spawn in a New Game |
 | **Weapon** | Given with `AddWeapon` and `SelectWeapon` |
+| **Faces** | Which way it looks when it appears. **Game's Default** writes no line. **Toward the Camera** turns it to look at where the view is. **An Angle** takes degrees: 0 is the level's +Y (the green axis) and 90 is +X (the red axis). Studio writes a `PointAtLocation` line toward a point 1 m ahead |
 | **Changes** | **Hunts the Player**: the character goes after the player on sight and keeps chasing and attacking. **Can't Be Hurt**: the player's attacks don't land on it |
 
 A spawn always gets a name no script of the game's uses (Visitor, Visitor2), so the level's scripts for the
 character it copies, which find theirs by name, never reach it.
 
-Both checkboxes are also in the Inspector when you select a spawn.
+Both checkboxes are also in the Inspector when you select a spawn, with **Faces (degrees)** and a **Face the Camera**
+button. Leave **Faces (degrees)** empty for the game's default. When you drag the spawn, the point it faces moves
+with it, so it keeps facing the same way. A full copy of a numbered character (Police7) keeps the facing of the one
+it copies.
 
 A spawn goes on the floor under the middle of the view, never in the air or on a wall: a character that starts
 where the game's AI can't walk crashes the game as soon as it moves. Every spawn also gets the name id
@@ -192,6 +196,20 @@ the script does with it.
 Select a marker to see its point and the script lines that use it, each a button that opens the script there. Drag a
 marker, or type new numbers in the Inspector, to move the point: the `MakePoint` numbers in the script change with
 it. **Put Back** returns it.
+
+### Facing arrows
+
+Player, character and walk-to markers have an arrow on the ground that shows which way the one put there faces. Studio
+reads it from the first line after the placement that turns the same character: `PointAtLocation`,
+`PointAtAngle` or `PointAtCharacter`, or `D_PsSetLookAtPosition` for the player.
+
+| Arrow | Meaning |
+|---|---|
+| Bright and long | A script line turns it toward a point. Moving that point turns the arrow too |
+| Faint and short | A `PointAtAngle` line, drawn as degrees, or a character with no line, drawn as the game's default. Neither has been checked in the game yet |
+| None | It faces another character, or the script works the way out some other way |
+
+The Inspector's **Faces** row says where the facing comes from.
 
 Each marker has its own name, such as "Walks here: Guard 1". About 730 of the 4,860 points in the game's scripts are
 unused: moving them changes nothing.
