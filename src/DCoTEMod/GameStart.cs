@@ -164,6 +164,10 @@ namespace DCoTEMods
             string layer = Environment.GetEnvironmentVariable("__COMPAT_LAYER");
             if (!string.IsNullOrEmpty(layer))
                 log.Append("__COMPAT_LAYER: ").Append(layer).Append(" (cleared for the game)\r\n");
+            log.Append("dcotemod started by: ").Append(Parents(Environment.ProcessId)).Append("\r\n");
+            string folder = DllDirectory();
+            log.Append("dcotemod's DLL folder (SetDllDirectory): ").Append(folder.Length > 0 ? folder : "none").Append("\r\n");
+            log.Append("dcotemod's DLL policy: ").Append(ImageLoadPolicy(Environment.ProcessId)).Append("\r\n");
             log.Append("Started through the Windows shell\r\n");
             foreach (string rel in new[] { "dinput8.dll", @"scripts\CoCHD.asi", @"scripts\CoCHD.ini", "multiplayer-session.txt" })
                 log.Append(rel).Append(": ").Append(Describe(Path.Combine(engine, rel))).Append("\r\n");
@@ -188,6 +192,18 @@ namespace DCoTEMods
                 hook == Hook.NotLoaded ? "NOT loaded" : "could not be checked").Append("\r\n");
             if (game.HasExited)
                 log.Append("Exit code: ").Append(game.ExitCode).Append("\r\n");
+            else
+                log.Append("Game's DLL policy: ").Append(ImageLoadPolicy(game.Id)).Append("\r\n");
+            // the game's own dinput8.dll loads the fixes, and d3dx9_28.dll is the game's too: from System32, the game
+            // looked in Windows' folder before its own (launcher #184)
+            if (modules.Length > 0)
+                foreach (string dll in new[] { @"\dinput8.dll", @"\d3dx9_28.dll" })
+                {
+                    var found = modules.Where(m => m.EndsWith(dll, StringComparison.OrdinalIgnoreCase)).ToArray();
+                    log.Append(dll.Substring(1)).Append(": ").Append(found.Length == 0 ? "not loaded" : string.Join(", ", found))
+                       .Append(found.Any(m => IsOwn(m, game)) ? " (the game's own)" : found.Length > 0 ? " (NOT the game's own)" : "")
+                       .Append("\r\n");
+                }
             log.Append("Game modules:\r\n");
             if (modules.Length == 0)
                 log.Append("  none could be read\r\n");
@@ -195,7 +211,100 @@ namespace DCoTEMods
                 log.Append("  ").Append(module).Append("\r\n");
         }
 
+        /// <summary>Whether a DLL of the game is in the game's own folder.</summary>
+        private static bool IsOwn(string module, Process game)
+        {
+            try
+            {
+                string folder = Path.GetDirectoryName(game.MainModule?.FileName ?? "") ?? "";
+                return folder.Length > 0 && string.Equals(Path.GetDirectoryName(module), folder, StringComparison.OrdinalIgnoreCase);
+            }
+            catch (Exception) { return !module.StartsWith(Environment.GetFolderPath(Environment.SpecialFolder.Windows), StringComparison.OrdinalIgnoreCase); }
+        }
+
         // ---- Windows ----------------------------------------------------------------------------------------------
+
+        /// <summary>The programs that started this one, nearest first, as "name (id) < name (id)", up to four.</summary>
+        private static string Parents(int pid)
+        {
+            var parent = new System.Collections.Generic.Dictionary<int, int>();
+            var name = new System.Collections.Generic.Dictionary<int, string>();
+            IntPtr snapshot = CreateToolhelp32Snapshot(2 /* TH32CS_SNAPPROCESS */, 0);
+            if (snapshot == IntPtr.Zero || snapshot == new IntPtr(-1))
+                return "unknown";
+            try
+            {
+                var e = new PROCESSENTRY32W { dwSize = Marshal.SizeOf<PROCESSENTRY32W>() };
+                for (bool ok = Process32FirstW(snapshot, ref e); ok; ok = Process32NextW(snapshot, ref e))
+                {
+                    parent[e.th32ProcessID] = e.th32ParentProcessID;
+                    name[e.th32ProcessID] = e.szExeFile;
+                }
+            }
+            finally { CloseHandle(snapshot); }
+            var chain = new System.Collections.Generic.List<string>();
+            for (int id = pid; chain.Count < 4 && parent.TryGetValue(id, out int up) && up != 0 && up != id; id = up)
+            {
+                if (!name.TryGetValue(up, out string exe))
+                {
+                    chain.Add("a program that has exited (" + up + ")");
+                    break;
+                }
+                chain.Add(exe + " (" + up + ")");
+            }
+            return chain.Count == 0 ? "unknown" : string.Join(" < ", chain);
+        }
+
+        /// <summary>The DLL folder this process set (SetDllDirectory), "" for none.</summary>
+        private static string DllDirectory()
+        {
+            var buffer = new StringBuilder(1024);
+            return GetDllDirectoryW(buffer.Capacity, buffer) > 0 ? buffer.ToString() : "";
+        }
+
+        /// <summary>How Windows picks the DLLs of a process (its image load policy). "prefers Windows' own DLLs" makes the
+        /// game load System32's dinput8.dll instead of its own, and then the fixes don't load (launcher #184).</summary>
+        public static string ImageLoadPolicy(int pid)
+        {
+            IntPtr handle = OpenProcess(0x1000 /* PROCESS_QUERY_LIMITED_INFORMATION */, false, pid);
+            if (handle == IntPtr.Zero)
+                return "could not be read (error " + Marshal.GetLastWin32Error() + ")";
+            try
+            {
+                if (!GetProcessMitigationPolicy(handle, 10 /* ProcessImageLoadPolicy */, out int flags, new UIntPtr(4)))
+                    return "could not be read (error " + Marshal.GetLastWin32Error() + ")";
+                if (flags == 0)
+                    return "normal";
+                var parts = new System.Collections.Generic.List<string>();
+                if ((flags & 1) != 0) parts.Add("no DLLs from other computers");
+                if ((flags & 2) != 0) parts.Add("no low-integrity DLLs");
+                if ((flags & 4) != 0) parts.Add("prefers Windows' own DLLs");
+                return string.Join(", ", parts) + " (0x" + flags.ToString("X", CultureInfo.InvariantCulture) + ")";
+            }
+            finally { CloseHandle(handle); }
+        }
+
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        private struct PROCESSENTRY32W
+        {
+            public int dwSize, cntUsage, th32ProcessID;
+            public IntPtr th32DefaultHeapID;
+            public int th32ModuleID, cntThreads, th32ParentProcessID, pcPriClassBase, dwFlags;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 260)] public string szExeFile;
+        }
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern IntPtr CreateToolhelp32Snapshot(int flags, int pid);
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
+        private static extern bool Process32FirstW(IntPtr snapshot, ref PROCESSENTRY32W entry);
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
+        private static extern bool Process32NextW(IntPtr snapshot, ref PROCESSENTRY32W entry);
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
+        private static extern int GetDllDirectoryW(int length, StringBuilder buffer);
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern IntPtr OpenProcess(int access, bool inherit, int pid);
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern bool GetProcessMitigationPolicy(IntPtr process, int policy, out int flags, UIntPtr size);
 
         /// <summary>Whether the hook made its event Local\CoCHD.&lt;what&gt;.&lt;pid&gt; (access denied: it exists).</summary>
         private static bool Marked(int pid, string what)

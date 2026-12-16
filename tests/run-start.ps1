@@ -70,6 +70,28 @@ Remove-Item Env:__COMPAT_LAYER
 Check ($r.Log -match '__COMPAT_LAYER: WinXPSP3 \(cleared for the game\)') 'it logged the layer and cleared it'
 Check ($r.Log -match 'Fixes \(CoCHD\.asi\): running') 'the fixes ran'
 
+# How a program that starts the Mod Studio can change the DLL search of the game it runs (launcher #184): Corey's
+# 0.7.8 Run loaded System32's dinput8.dll. Each start below comes from a parent with one such change.
+$parent = Join-Path $obj 'run-start-parent.exe'
+Add-Type -TypeDefinition (Get-Content (Join-Path $PSScriptRoot 'run-start-parent.cs') -Raw) -OutputAssembly $parent -OutputType ConsoleApplication
+function Run-From($how) {
+    Remove-Item $log -ErrorAction SilentlyContinue
+    $ErrorActionPreference = 'Continue'
+    $out = & $parent $how $cli run --game $game 2>&1 | ForEach-Object { "$_" } | Out-String
+    $ErrorActionPreference = 'Stop'
+    Get-Process CoCMainWin32 -ErrorAction SilentlyContinue | Stop-Process -Force
+    Start-Sleep -Milliseconds 500
+    $text = if (Test-Path $log) { Get-Content $log -Raw } else { '' }
+    "      dcotemod run said: $($out.Trim())"
+    $text.Split("`n") | Where-Object { $_ -match "^(Start|Fixes|dinput8|d3dx9|dcotemod's|dcotemod started|Game's)" } | ForEach-Object { "      $($_.Trim())" }
+    [pscustomobject]@{ Out = $out; Log = $text }
+}
+foreach ($how in 'none', 'prefer-system32', 'self-prefer-system32', 'dll-folder', 'default-folders') {
+    "== started by a program with: $how"
+    $r = Run-From $how
+    Check ($r.Log -match 'Fixes \(CoCHD\.asi\): running') "the fixes ran ($how)"
+}
+
 "== without the ASI loader"
 Remove-Item "$engine\dinput8.dll"
 $r = Run-Game
