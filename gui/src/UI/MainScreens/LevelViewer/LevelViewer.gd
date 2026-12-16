@@ -59,6 +59,8 @@ var _ruler: Ruler            # View > Measure: its two points and line, or null 
 var _measuring := false
 var _filling := false
 var _level_loading := false
+## A level picked while the Studio was busy or loading another: [name, reconvert], opened once it is free.
+var _queued_level := []
 var _load_thread: Thread
 var _pending_export := ""
 var _pending_pick := ""
@@ -172,6 +174,7 @@ func _ready() -> void:
 	run_from_level.pressed.connect(func() -> void: Workflow.run_project(level))
 	Global.explore_changed.connect(func(_on: bool) -> void: _update_level_run())
 	Global.busy_changed.connect(func(_busy: bool) -> void: _update_level_run())
+	Global.busy_changed.connect(_on_busy_for_queue)
 	Workflow.game_running_changed.connect(func(_running: bool) -> void: _update_level_run())
 	_update_level_run()
 	export_dialog.file_selected.connect(_on_export_file)
@@ -3786,11 +3789,12 @@ func _clear_filters() -> void:
 
 
 func open_level(name: String, reconvert := false) -> void:
-	if _level_loading:
+	if _level_loading or Global.is_busy():
+		# opened once the Studio is free, so the level picked in the list is the one that loads
+		_queued_level = [name, reconvert]
+		status_label.text = "Opens %s when the Studio is done with what it is doing." % name
 		return
-	if Global.is_busy():
-		status_label.text = "Busy; try again in a moment."
-		return
+	_queued_level = []
 	level = name
 	for i in level_list.item_count:
 		if String(level_list.get_item_metadata(i)).nocasecmp_to(name) == 0:
@@ -3998,6 +4002,28 @@ func _set_level_loading(loading: bool) -> void:
 		level_list.set_item_disabled(i, loading)
 	reconvert_button.disabled = loading or level == ""
 	_update_level_run()
+	if not loading:
+		_open_queued.call_deferred()
+
+
+func _on_busy_for_queue(busy: bool) -> void:
+	if not busy:
+		_open_queued.call_deferred()
+
+
+## Opens the level picked while the Studio was busy, once it is free. The level already open is only picked again.
+func _open_queued() -> void:
+	if _queued_level.is_empty() or _level_loading or Global.is_busy():
+		return
+	var q: Array = _queued_level
+	_queued_level = []
+	if String(q[0]) == level and _scene and not bool(q[1]):
+		for i in level_list.item_count:
+			if String(level_list.get_item_metadata(i)).nocasecmp_to(level) == 0:
+				level_list.select(i)
+		status_label.text = ""
+		return
+	open_level(String(q[0]), bool(q[1]))
 
 
 func _set_loaded(loaded: bool) -> void:
