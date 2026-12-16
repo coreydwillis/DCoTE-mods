@@ -127,6 +127,8 @@ jobs:
         run: |
           .\packaging\package.ps1 -Out "$env:RUNNER_TEMP\packages"
           .\tests\windows-setup.ps1 -Build .\dist
+          .\tests\run-start.ps1 -Build .\dist -Launcher "$env:RUNNER_TEMP\launcher"
+          if ($LASTEXITCODE) { exit 1 }
       - name: Package
         if: runner.os != 'Windows'
         run: bash packaging/package.sh dist/${{ inputs.system }} "$RUNNER_TEMP/packages"

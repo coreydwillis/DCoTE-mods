@@ -6,9 +6,9 @@ name: Studio
 on:
   push:
     branches: [main]
-    paths: [src/**, data/**, gui/**, packaging/**, tests/studio-start.sh, tests/studio-flatpak.sh, tests/project-file.gd, tests/spawn-facing.gd, tests/spawn-turn.gd, tests/spawn-turn-game.gd, tests/level-logic-panel.gd, build.ps1, .godot-version, .github/workflows/studio.yml, .github/workflows/studio-build.yml]
+    paths: [src/**, data/**, gui/**, packaging/**, tests/studio-start.sh, tests/studio-flatpak.sh, tests/project-file.gd, tests/spawn-facing.gd, tests/spawn-turn.gd, tests/spawn-turn-game.gd, tests/level-logic-panel.gd, tests/run-start.ps1, tests/run-start-stub.c, build.ps1, .godot-version, .github/workflows/studio.yml, .github/workflows/studio-build.yml]
   pull_request:
-    paths: [src/**, data/**, gui/**, packaging/**, tests/studio-start.sh, tests/studio-flatpak.sh, tests/project-file.gd, tests/spawn-facing.gd, tests/spawn-turn.gd, tests/spawn-turn-game.gd, tests/level-logic-panel.gd, build.ps1, .godot-version, .github/workflows/studio.yml, .github/workflows/studio-build.yml]
+    paths: [src/**, data/**, gui/**, packaging/**, tests/studio-start.sh, tests/studio-flatpak.sh, tests/project-file.gd, tests/spawn-facing.gd, tests/spawn-turn.gd, tests/spawn-turn-game.gd, tests/level-logic-panel.gd, tests/run-start.ps1, tests/run-start-stub.c, build.ps1, .godot-version, .github/workflows/studio.yml, .github/workflows/studio-build.yml]
   workflow_dispatch:
     inputs:
       systems:
@@ -59,7 +59,7 @@ jobs:
       sha256: df6cc1aa1dab73ae61bfe9607a4cbcd8e9d8312f1c2792bc7234c2c3bb3b8893
       templates: .local/share/godot/export_templates
       templates-sha256: b8469c093e25fab3b78c8e3e12474cd962550116ba363eac7bb83adc9c730c78
-      launcher-commit: e75a784ab56e3944f4d00bf159db0d3f8dc99eed
+      launcher-commit: 9acdb9bfeb89b80ed247764dabc1813f3fddba09
 
   macos:
     needs: plan
@@ -72,7 +72,7 @@ jobs:
       sha256: dfeed8673bc0795672fd895cec7ec0b0a7fe11185b1bff75cfe9883af6f1868a
       templates: Library/Application Support/Godot/export_templates
       templates-sha256: b8469c093e25fab3b78c8e3e12474cd962550116ba363eac7bb83adc9c730c78
-      launcher-commit: e75a784ab56e3944f4d00bf159db0d3f8dc99eed
+      launcher-commit: 9acdb9bfeb89b80ed247764dabc1813f3fddba09
 
   windows:
     needs: plan
@@ -85,7 +85,7 @@ jobs:
       sha256: a7e86c1dcbf8a1846f5f26c3d35a2bdd222459b5fc74c52f13f4422941e38001
       templates: AppData/Roaming/Godot/export_templates
       templates-sha256: b8469c093e25fab3b78c8e3e12474cd962550116ba363eac7bb83adc9c730c78
-      launcher-commit: e75a784ab56e3944f4d00bf159db0d3f8dc99eed
+      launcher-commit: 9acdb9bfeb89b80ed247764dabc1813f3fddba09
 
   # The same Mod Studio as a Flatpak, for SteamOS and Bazzite. It is installed and started here as a player does.
   # It needs only the Linux packages, so it starts as soon as they are built
