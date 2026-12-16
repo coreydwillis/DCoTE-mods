@@ -44,7 +44,8 @@ package() { # <from> <exported app> <tool> <file name> <menu name> <installed na
         cp "$root/gui/assets/graphics/icon.svg" "$work/$4/icon.svg"
         sed -e "s/@NAME@/$5/g" -e "s/@PROGRAM@/$6/g" "$root/packaging/install.sh.in" > "$work/$4/install.sh"
         chmod 755 "$work/$4/install.sh" "$work/$4/$6" "$work/$4/$3"
-        tar -C "$work" --owner=0 --group=0 -cJf "$out/$4_${version}_Linux.tar.xz" "$4"
+        # xz with every core: tar's -J uses one, which took over a minute here
+        tar -C "$work" --owner=0 --group=0 -cf - "$4" | xz -T0 -6 > "$out/$4_${version}_Linux.tar.xz"
     fi
 }
 
