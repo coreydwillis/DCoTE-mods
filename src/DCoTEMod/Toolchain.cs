@@ -3,6 +3,7 @@
 // this keeps their output quiet unless asked, and runs them from the tool folder.
 using System;
 using System.IO;
+using System.Linq;
 using System.Text;
 
 namespace DCoTEMods
@@ -113,7 +114,9 @@ namespace DCoTEMods
             string scratchBin = Path.Combine(scratchDir, binRel);
             if (File.Exists(scratchBin))
                 File.Delete(scratchBin);
-            string error = null;
+            string error = NestedCalls(Path.Combine(srcDir, rel));
+            if (error != null)
+                return error;
             string log = Run(() =>
             {
                 if (!compilerTableLoaded)
@@ -143,6 +146,32 @@ namespace DCoTEMods
             Directory.CreateDirectory(Path.GetDirectoryName(target));
             File.Copy(scratchBin, target, true);
             return null;
+        }
+
+        /// <summary>A call written inside another call's arguments, as in PointAtLocation(MakePoint(1F, 2F, 3F)): the
+        /// compiler takes it, but it builds a script that throws the inner call's result away before the outer call
+        /// reads it, and the game reads garbage in its place and can crash. The game's own scripts put each result in a
+        /// variable first. Returns null, or one line for each such call.</summary>
+        internal static string NestedCalls(string path)
+        {
+            if (!File.Exists(path))
+                return null;
+            var options = new Microsoft.CodeAnalysis.CSharp.CSharpParseOptions(Microsoft.CodeAnalysis.CSharp.LanguageVersion.CSharp1,
+                Microsoft.CodeAnalysis.DocumentationMode.Parse, Microsoft.CodeAnalysis.SourceCodeKind.Script);
+            var tree = Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree.ParseText(File.ReadAllText(path, Encoding.Latin1), options);
+            var sb = new StringBuilder();
+            foreach (var call in tree.GetRoot().DescendantNodes().OfType<Microsoft.CodeAnalysis.CSharp.Syntax.InvocationExpressionSyntax>())
+            {
+                if (call.Parent is not Microsoft.CodeAnalysis.CSharp.Syntax.ArgumentSyntax arg
+                    || arg.Parent?.Parent is not Microsoft.CodeAnalysis.CSharp.Syntax.InvocationExpressionSyntax outer)
+                    continue;
+                int line = call.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
+                string inner = call.Expression.ToString(), name = outer.Expression.ToString();
+                sb.AppendLine($"ERROR: {Path.GetFileName(path)} line {line}: {inner}(...) is passed straight into {name}. " +
+                    $"The game loses a result passed that way and can crash. Put it in a variable first, as the game's scripts do: " +
+                    $"Point pt; pt = {inner}(...); {name}(pt);");
+            }
+            return sb.Length == 0 ? null : sb.ToString().TrimEnd();
         }
 
         private static string Tail(string log)

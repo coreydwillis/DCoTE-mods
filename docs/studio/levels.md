@@ -146,7 +146,9 @@ Editor Settings). With any tool, **[** turns the selected spawn left and **]** t
 Shift for 1 degree. Ctrl+Z undoes a turn.
 
 This works for the level's own spawns too. Studio changes the script line that turns the character so it faces the
-new way, or writes one after the line that puts the character there, marked `// turned in Levels`. The player turns
+new way, or writes one after the line that puts the character there, marked `// turned in Levels`. The point it
+looks toward goes in a variable of its own on that line (`ptDcoteFace1`), because the game crashes on a point passed
+straight into the call. Mod Studio 0.7.7 wrote it that way: turn such a spawn again to rewrite its line. The player turns
 only where a line of the script already turns them. A spawn put there inside a condition with no braces, such as
 `if (n == 2)` on the line above, can't be turned here, because a new line after it would run every time: open its
 script to turn it there. A full copy of a numbered character (Police7) keeps the facing of the one it copies.

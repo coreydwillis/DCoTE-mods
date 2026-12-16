@@ -39,6 +39,7 @@ signal textures_changed(rel: String)
 enum LogKind { NORMAL, COMMAND, ERROR, SUCCESS, SCRIPT }   # SCRIPT: the Studio changed a script for you
 
 const SETTINGS_PATH := "user://settings.cfg"
+const ToolPick := preload("res://src/Classes/ToolPick.gd")
 const GAME_STATE := "game-state"   # in a project folder: its changes to the game, while another project is open
 const SOUND_BACKUP := "_dcotemod_original"
 const SCRIPT_BACKUP := "Scripts/_dcotemod_original"
@@ -121,7 +122,7 @@ func _ready() -> void:
 	runner = DcoteRunner.new()
 	runner.name = "DcoteRunner"
 	add_child(runner)
-	runner.exe_path = default_dcotemod() if world_explorer else get_setting("dcotemod", default_dcotemod())
+	runner.exe_path = default_dcotemod() if world_explorer else _choose_dcotemod()
 	if not world_explorer and cmd_arg("tool") != "":
 		runner.exe_path = cmd_arg("tool")   # for testing another build; not saved
 	runner.line.connect(_on_runner_line)
@@ -292,6 +293,22 @@ func set_setting(key: String, value: String) -> void:
 	settings_changed.emit(key)
 
 
+## The dcotemod to run at startup (ToolPick): the one chosen in Project Settings while it is current, else the one
+## that came with the Studio. Says in the Output panel when it doesn't use the chosen one.
+func _choose_dcotemod() -> String:
+	var bundled := default_dcotemod()
+	var mine := String(ProjectSettings.get_setting("application/config/version"))
+	var pick := ToolPick.pick(get_setting("dcotemod"), bundled, mine,
+		func(p: String) -> String: return ToolPick.version_of(p), func(p: String) -> bool: return FileAccess.file_exists(p))
+	if pick["forget"]:
+		config.set_value("paths", "dcotemod", "")
+		config.save(SETTINGS_PATH)
+	if pick["note"] != "":
+		print(pick["note"])
+		log_message.call_deferred(pick["note"], LogKind.ERROR if pick["path"] != bundled else LogKind.NORMAL)
+	return pick["path"]
+
+
 func default_dcotemod() -> String:
 	var exe_dir := OS.get_executable_path().get_base_dir()
 	var candidates := [
@@ -300,9 +317,10 @@ func default_dcotemod() -> String:
 		ProjectSettings.globalize_path("res://").path_join("../dist").path_join(TOOL_NAME).simplify_path(),
 	]
 	if OS.has_feature("macos"):
-		# DCoTEModStudio.app/Contents/MacOS: dcotemod sits beside the app, or inside it
-		candidates.insert(1, exe_dir.path_join("../../..").path_join(TOOL_NAME).simplify_path())
-		candidates.insert(2, exe_dir.path_join("../Resources").path_join(TOOL_NAME).simplify_path())
+		# DCoTEModStudio.app/Contents/MacOS: dcotemod sits inside the app, or beside it. Inside first: one left beside
+		# the app by an older version would otherwise win after every update
+		candidates.insert(1, exe_dir.path_join("../Resources").path_join(TOOL_NAME).simplify_path())
+		candidates.insert(2, exe_dir.path_join("../../..").path_join(TOOL_NAME).simplify_path())
 	for c in candidates:
 		if FileAccess.file_exists(c):
 			return c
@@ -993,6 +1011,8 @@ func log_error(text: String) -> void:
 func _on_runner_line(text: String, is_error: bool) -> void:
 	if is_error:
 		log_message(text, LogKind.ERROR)
+		if text.begins_with("Unknown command '"):   # a dcotemod older than the Studio
+			log_error("The dcotemod Mod Studio runs (%s) is older than Mod Studio %s. Use the one that came with this Mod Studio: clear the dcotemod path in Project > Project Settings." % [native_path(runner.exe_path), ProjectSettings.get_setting("application/config/version")])
 	elif text.begins_with("> "):
 		log_message(text, LogKind.COMMAND)
 	else:

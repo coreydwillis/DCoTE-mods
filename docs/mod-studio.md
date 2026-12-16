@@ -3,7 +3,9 @@
 > DCoTE Mod Studio is an app for the whole modding workflow on Windows, macOS, and Linux, laid out like the Godot editor.
 
 The Studio does no conversion work itself. Every action runs `dcotemod`, and the tool's output appears in the
-**Output** panel. On Windows, keep `DCoTEModStudio.exe` and `dcotemod.exe` in the same folder.
+**Output** panel. On Windows, keep `DCoTEModStudio.exe` and `dcotemod.exe` in the same folder. A dcotemod chosen in
+**Project > Project Settings** is used only while it is no older than the Studio: after an update, the Studio goes back
+to the dcotemod that came with it and says so in **Output**.
 
 ## Getting started
 
