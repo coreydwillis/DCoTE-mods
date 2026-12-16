@@ -14,8 +14,8 @@ lib=/app/share/dcote-mod-studio
 # with the workflow's token when it has one: the API refuses runners that share an address once they ask too often
 auth=()
 if [ -n "${GH_TOKEN:-}" ]; then auth=(-H "Authorization: Bearer $GH_TOKEN"); fi
-latest=$(curl -fsSL --retry 3 "${auth[@]}" https://api.github.com/repos/coreydwillis/DCoTE-mods/releases/latest | grep -o 'https://[^"]*_SteamOS_Bazzite\.flatpak' | head -1)
-curl -fsSL --retry 3 -o "$pictures/../latest.flatpak" "$latest"
+latest=$(curl -fsSL --retry 4 --retry-all-errors --retry-delay 10 "${auth[@]}" https://api.github.com/repos/coreydwillis/DCoTE-mods/releases/latest | grep -o 'https://[^"]*_SteamOS_Bazzite\.flatpak' | head -1)
+curl -fsSL --retry 4 --retry-all-errors --retry-delay 10 -o "$pictures/../latest.flatpak" "$latest"
 dbus-run-session flatpak install --user --noninteractive "$pictures/../latest.flatpak"
 rm "$pictures/../latest.flatpak"
 mkdir -p ~/.var/app/$id/data && echo kept > ~/.var/app/$id/data/update-test

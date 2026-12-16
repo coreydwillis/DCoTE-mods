@@ -1,9 +1,17 @@
 # Builds Mod Studio and World Explorer for Windows, macOS, and Linux from one commit, and puts the files in a draft release.
 # Start it on main after the version changed. Then write the notes in the draft and publish it.
+# With one system chosen, only that one is built, for a quick test: the draft is a pre-release with its own tag
+# (v<version>-<system>.<run>), which the Studio's update check doesn't offer, and a full release of the version still works.
 name: Release
 
 on:
   workflow_dispatch:
+    inputs:
+      system:
+        description: Which systems to build
+        type: choice
+        options: [all, windows, macos, linux]
+        default: all
 
 permissions:
   contents: read
@@ -11,17 +19,23 @@ permissions:
 jobs:
   studio:
     uses: ./.github/workflows/studio.yml
+    with:
+      systems: ${{ inputs.system }}
   portable:
+    if: inputs.system == 'all' || inputs.system == 'macos' || inputs.system == 'linux'
     uses: ./.github/workflows/portable.yml
 
   draft:
     needs: [studio, portable]
+    # a system that wasn't chosen is skipped, which isn't a failure
+    if: ${{ !cancelled() && !failure() }}
     runs-on: ubuntu-24.04
     permissions:
       contents: write
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
+      SYSTEM: ${{ inputs.system }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
@@ -34,20 +48,39 @@ jobs:
           set -eu
           version=$(sed -n 's/^config\/version="\(.*\)".*/\1/p' gui/project.godot)
           cd files
-          for system in macOS.dmg Linux.tar.xz; do
-            test -f "DCoTE_Mod_Studio_${version}_$system"
-            test -f "DCoTE_World_Explorer_${version}_$system"
-          done
-          test -f "DCoTE_Mod_Studio_${version}_SteamOS_Bazzite.flatpak"
-          test -f "DCoTE_Mod_Studio_${version}_Windows_Setup.exe"
-          test -f "DCoTE_Mod_Studio_${version}_Windows_Portable.zip"
-          test -f "DCoTE_World_Explorer_${version}_Windows_Portable.zip"
+          case "$SYSTEM" in all|macos) for app in Mod_Studio World_Explorer; do test -f "DCoTE_${app}_${version}_macOS.dmg"; done ;; esac
+          case "$SYSTEM" in all|linux)
+            for app in Mod_Studio World_Explorer; do test -f "DCoTE_${app}_${version}_Linux.tar.xz"; done
+            test -f "DCoTE_Mod_Studio_${version}_SteamOS_Bazzite.flatpak" ;;
+          esac
+          case "$SYSTEM" in all|windows)
+            test -f "DCoTE_Mod_Studio_${version}_Windows_Setup.exe"
+            test -f "DCoTE_Mod_Studio_${version}_Windows_Portable.zip"
+            test -f "DCoTE_World_Explorer_${version}_Windows_Portable.zip" ;;
+          esac
           # every file has the same kind of name
           for file in *; do case "$file" in DCoTE_*_"${version}"_Windows_*|DCoTE_*_"${version}"_macOS.*|DCoTE_*_"${version}"_Linux.*|DCoTE_*_"${version}"_SteamOS_Bazzite.*) ;; *) echo "::error::$file"; exit 1 ;; esac; done
           for sum in *.sha256; do sha256sum -c "$sum"; done
+          built="Built by $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          # GitHub sometimes refuses a request for a moment: try again, without the half-made draft
+          create_draft() {
+            for try in 1 2 3; do
+              gh release create "$@" && return 0
+              [ $try = 3 ] && return 1
+              echo "::warning::GitHub didn't make $1 (try $try), trying again"
+              if [ "$(gh release view "$1" --json isDraft --jq .isDraft 2> /dev/null)" = true ]; then gh release delete "$1" --yes; fi
+              sleep $((try * 20))
+            done
+          }
+          if [ "$SYSTEM" != all ]; then
+            name=$(case "$SYSTEM" in windows) echo Windows ;; macos) echo macOS ;; *) echo "Linux and SteamOS" ;; esac)
+            create_draft "v$version-$SYSTEM.$GITHUB_RUN_NUMBER" --draft --prerelease --target "$GITHUB_SHA" \
+              --title "v$version · DCoTE Mod Studio · $name test build" --notes "A test build for $name only, not a release. $built" ./*
+            exit 0
+          fi
           # a release that people have isn't changed
           state=$(gh release view "v$version" --json isDraft --jq .isDraft 2> /dev/null || echo none)
           if [ "$state" = false ]; then echo "::error::v$version is already published"; exit 1; fi
           if [ "$state" = true ]; then gh release delete "v$version" --yes; fi
-          gh release create "v$version" --draft --target "$GITHUB_SHA" --title "v$version · DCoTE Mod Studio" \
-            --notes "Built by $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" ./*
+          create_draft "v$version" --draft --target "$GITHUB_SHA" --title "v$version · DCoTE Mod Studio" \
+            --notes "$built" ./*

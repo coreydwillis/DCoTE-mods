@@ -10,7 +10,18 @@ on:
   pull_request:
     paths: [src/**, data/**, gui/**, packaging/**, tests/studio-start.sh, tests/studio-flatpak.sh, tests/project-file.gd, tests/spawn-facing.gd, tests/spawn-turn.gd, tests/level-logic-panel.gd, build.ps1, .godot-version, .github/workflows/studio.yml]
   workflow_dispatch:
+    inputs:
+      systems:
+        description: Which systems to build
+        type: choice
+        options: [all, windows, macos, linux]
+        default: all
   workflow_call:   # release.yml
+    inputs:
+      systems:
+        description: all, windows, macos or linux
+        type: string
+        default: all
 
 permissions:
   contents: read
@@ -19,137 +30,68 @@ concurrency:
   group: studio-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  # of Godot's release files for the version in .godot-version. Change them together
-  TEMPLATES_SHA256: b8469c093e25fab3b78c8e3e12474cd962550116ba363eac7bb83adc9c730c78
-  # of DCoTE Launcher, whose game hook comes with the Windows version
-  LAUNCHER_COMMIT: e75a784ab56e3944f4d00bf159db0d3f8dc99eed
-
+# The SHA-256 values are of Godot's release files for the version in .godot-version: change them together.
+# launcher-commit is the commit of DCoTE Launcher whose game hook comes with the Windows version.
 jobs:
-  build:
-    name: studio (${{ matrix.system }})
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: ubuntu-24.04
-            system: linux
-            editor: linux.x86_64.zip
-            sha256: df6cc1aa1dab73ae61bfe9607a4cbcd8e9d8312f1c2792bc7234c2c3bb3b8893
-            templates: .local/share/godot/export_templates
-          - os: macos-26
-            system: macos
-            editor: macos.arm64.zip
-            sha256: dfeed8673bc0795672fd895cec7ec0b0a7fe11185b1bff75cfe9883af6f1868a
-            templates: Library/Application Support/Godot/export_templates
-          - os: windows-2025
-            system: windows
-            editor: win64.exe.zip
-            sha256: a7e86c1dcbf8a1846f5f26c3d35a2bdd222459b5fc74c52f13f4422941e38001
-            templates: AppData/Roaming/Godot/export_templates
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 40
-    defaults:
-      run:
-        shell: bash
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      windows: ${{ steps.plan.outputs.windows }}
+      macos: ${{ steps.plan.outputs.macos }}
+      linux: ${{ steps.plan.outputs.linux }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: 9.0.x
-      - name: Keep Godot between runs
-        id: godot
-        uses: actions/cache@v5
-        with:
-          path: ~/godot
-          key: godot-${{ matrix.system }}-${{ matrix.sha256 }}-1
-      - name: Get Godot
-        if: steps.godot.outputs.cache-hit != 'true'
+      - id: plan
+        env:
+          SYSTEMS: ${{ inputs.systems }}
         run: |
-          set -euo pipefail
-          version=$(tr -d ' \r\n' < .godot-version)
-          from=https://github.com/godotengine/godot/releases/download/$version-stable/Godot_v$version-stable_
-          sum=$(command -v sha256sum || echo shasum -a 256)   # macOS has the second, Windows the first
-          get() { curl -fsSL --retry 3 -o "$2" "$from$1"; echo "$3 *$2" | $sum -c; }
-          mkdir -p ~/godot/templates && cd "$RUNNER_TEMP"
-          get ${{ matrix.editor }} editor.zip ${{ matrix.sha256 }}
-          get export_templates.tpz templates.zip "$TEMPLATES_SHA256"
-          template=${{ matrix.system == 'macos' && 'macos.zip' || matrix.system == 'windows' && 'windows_release_x86_64.exe' || 'linux_release.x86_64' }}
-          # only this system's template: all of them are over 1 GB
-          if [ "$RUNNER_OS" = Windows ]; then   # no unzip there, but Windows' own tar reads zips
-            mkdir -p ~/godot/editor
-            /c/Windows/System32/tar.exe -xf editor.zip -C ~/godot/editor
-            /c/Windows/System32/tar.exe -xf templates.zip -C ~/godot/templates --strip-components 1 templates/version.txt "templates/$template"
-          else
-            unzip -q editor.zip -d ~/godot/editor
-            unzip -q -j templates.zip templates/version.txt "templates/$template" -d ~/godot/templates
-          fi
-          rm editor.zip templates.zip
-      - name: The game hook
-        if: runner.os == 'Windows'
-        shell: powershell
-        run: |
-          git clone -q https://github.com/coreydwillis/DCotE-Launcher "$env:RUNNER_TEMP\launcher"
-          if ($LASTEXITCODE) { exit 1 }
-          git -C "$env:RUNNER_TEMP\launcher" checkout -q $env:LAUNCHER_COMMIT
-          if ($LASTEXITCODE) { exit 1 }
-          & "$env:RUNNER_TEMP\launcher\build.ps1" -HookOnly
-      - name: Build
-        run: |
-          set -euo pipefail
-          case "$RUNNER_OS" in
-            macOS) godot="$HOME/godot/editor/Godot.app/Contents/MacOS/Godot" ;;
-            Windows) godot=$(ls ~/godot/editor/Godot_v*_win64.exe) ;;
-            *) godot=$(ls ~/godot/editor/Godot_v*.x86_64) ;;
-          esac
-          chmod +x "$godot"
-          folder="$HOME/${{ matrix.templates }}/$(cat ~/godot/templates/version.txt)"
-          mkdir -p "$folder" && cp ~/godot/templates/* "$folder/"
-          # the first import of a new checkout makes the list of classes, and complains until it has it
-          "$godot" --headless --path gui --import > "$RUNNER_TEMP/import.log" 2>&1 || { cat "$RUNNER_TEMP/import.log"; exit 1; }
-          "$godot" --headless --path gui -s ../tests/project-file.gd
-          "$godot" --headless --path gui -s ../tests/spawn-facing.gd
-          "$godot" --headless --path gui -s ../tests/spawn-turn.gd
-          "$godot" --headless --path gui -s ../tests/level-logic-panel.gd
-          if [ "$RUNNER_OS" = Windows ]; then
-            powershell -NoProfile -ExecutionPolicy Bypass -File build.ps1 -Godot "$(cygpath -w "$godot")" -Hook "$(cygpath -w "$RUNNER_TEMP/launcher")" || {
-              cat "$(cygpath "$TEMP")"/dcotemod-godot*.log; exit 1; }
-            test -f dist/hook/CoCHD.asi
-            exit
-          fi
-          pwsh -NoProfile -File build.ps1 -Platform ${{ matrix.system }} -Godot "$godot" || {
-            cat "${TMPDIR:-/tmp}"/dcotemod-godot*.log; exit 1; }
-      - name: Package and test the Windows version
-        if: runner.os == 'Windows'
-        shell: powershell
-        run: |
-          .\packaging\package.ps1 -Out "$env:RUNNER_TEMP\packages"
-          .\tests\windows-setup.ps1 -Build .\dist
-      - name: Package
-        if: runner.os != 'Windows'
-        run: bash packaging/package.sh dist/${{ matrix.system }} "$RUNNER_TEMP/packages"
-      - name: A screen for the apps
-        if: runner.os == 'Linux'
-        run: sudo apt-get update -qq && sudo apt-get install -qq -y xvfb libgl1-mesa-dri libgl1 > /dev/null
-      - name: Start the packed apps
-        if: runner.os != 'Windows'   # its runners have no OpenGL 3.3
-        run: bash tests/studio-start.sh "$RUNNER_TEMP/packages" "$RUNNER_TEMP/pictures"
-      - uses: actions/upload-artifact@v6
-        if: always()
-        with:
-          name: studio-${{ matrix.system }}-pictures
-          path: ${{ runner.temp }}/pictures
-          if-no-files-found: ignore
-      - uses: actions/upload-artifact@v6
-        with:
-          name: studio-${{ matrix.system }}
-          path: ${{ runner.temp }}/packages
-          compression-level: 0
+          for system in windows macos linux; do
+            case "${SYSTEMS:-all}" in all|"$system") echo "$system=true" ;; *) echo "$system=false" ;; esac
+          done | tee -a "$GITHUB_OUTPUT"
 
-  # The same Mod Studio as a Flatpak, for SteamOS and Bazzite. It is installed and started here as a player does
+  linux:
+    needs: plan
+    if: needs.plan.outputs.linux == 'true'
+    uses: ./.github/workflows/studio-build.yml
+    with:
+      system: linux
+      os: ubuntu-24.04
+      editor: linux.x86_64.zip
+      sha256: df6cc1aa1dab73ae61bfe9607a4cbcd8e9d8312f1c2792bc7234c2c3bb3b8893
+      templates: .local/share/godot/export_templates
+      templates-sha256: b8469c093e25fab3b78c8e3e12474cd962550116ba363eac7bb83adc9c730c78
+      launcher-commit: e75a784ab56e3944f4d00bf159db0d3f8dc99eed
+
+  macos:
+    needs: plan
+    if: needs.plan.outputs.macos == 'true'
+    uses: ./.github/workflows/studio-build.yml
+    with:
+      system: macos
+      os: macos-26
+      editor: macos.arm64.zip
+      sha256: dfeed8673bc0795672fd895cec7ec0b0a7fe11185b1bff75cfe9883af6f1868a
+      templates: Library/Application Support/Godot/export_templates
+      templates-sha256: b8469c093e25fab3b78c8e3e12474cd962550116ba363eac7bb83adc9c730c78
+      launcher-commit: e75a784ab56e3944f4d00bf159db0d3f8dc99eed
+
+  windows:
+    needs: plan
+    if: needs.plan.outputs.windows == 'true'
+    uses: ./.github/workflows/studio-build.yml
+    with:
+      system: windows
+      os: windows-2025
+      editor: win64.exe.zip
+      sha256: a7e86c1dcbf8a1846f5f26c3d35a2bdd222459b5fc74c52f13f4422941e38001
+      templates: AppData/Roaming/Godot/export_templates
+      templates-sha256: b8469c093e25fab3b78c8e3e12474cd962550116ba363eac7bb83adc9c730c78
+      launcher-commit: e75a784ab56e3944f4d00bf159db0d3f8dc99eed
+
+  # The same Mod Studio as a Flatpak, for SteamOS and Bazzite. It is installed and started here as a player does.
+  # It needs only the Linux packages, so it starts as soon as they are built
   flatpak:
     runs-on: ubuntu-24.04
-    needs: build
+    needs: linux
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
@@ -157,15 +99,26 @@ jobs:
         with:
           name: studio-linux
           path: ${{ runner.temp }}/packages
+      # the runners' package mirror is sometimes very slow, so keep the packages between runs (a new set each month)
+      - id: month
+        run: echo "month=$(date +%Y-%m)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v5
+        with:
+          path: ~/apt-archives
+          key: apt-flatpak-${{ steps.month.outputs.month }}
+          restore-keys: apt-flatpak-
       - name: Install Flatpak
-        timeout-minutes: 8
+        timeout-minutes: 15
         run: |
-          apt() { sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=20 "$@"; }
+          mkdir -p ~/apt-archives/partial
+          apt() { sudo apt-get -o Acquire::Retries=5 -o Acquire::http::Timeout=30 -o Dir::Cache::archives="$HOME/apt-archives" "$@"; }
           sudo rm -f /etc/apt/sources.list.d/microsoft*
           apt update
           apt install -y --no-install-recommends flatpak zstd appstream appstream-compose librsvg2-bin librsvg2-common \
             xvfb xauth weston dbus desktop-file-utils libgl1-mesa-dri libegl1
           sudo sysctl -q kernel.apparmor_restrict_unprivileged_userns=0
+          sudo rm -rf ~/apt-archives/partial ~/apt-archives/lock
+          sudo chown -R "$USER" ~/apt-archives
       - name: Build the Flatpak
         run: |
           desktop-file-validate packaging/flatpak/*.desktop

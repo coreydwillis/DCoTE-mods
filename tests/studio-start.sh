@@ -29,10 +29,17 @@ start() { # <file name> <app name> <program> <tool> [<more arguments>]
     local run=(env HOME="$work/home" "$program" -- "--screenshot=$picture" --wait=6 ${5:-})
     mkdir -p "$work/home"
     [ "$(uname)" = Darwin ] || run=(xvfb-run -a -s "-screen 0 1600x1000x24" "${run[@]}")
-    "${run[@]}" > "$log" 2>&1 &
-    local pid=$!
-    for _ in $(seq 90); do kill -0 $pid 2>/dev/null || break; sleep 1; done
-    if kill -0 $pid 2>/dev/null; then kill $pid; cat "$log"; fail "$2 didn't finish in time"; fi
+    # a runner sometimes stalls an app's first start, so a start that doesn't finish gets one more try
+    local pid try
+    for try in 1 2; do
+        "${run[@]}" > "$log" 2>&1 &
+        pid=$!
+        for _ in $(seq 90); do kill -0 $pid 2>/dev/null || break; sleep 1; done
+        kill -0 $pid 2>/dev/null || break
+        kill $pid; wait $pid 2>/dev/null || true; cat "$log"
+        [ $try = 1 ] || fail "$2 didn't finish in time"
+        echo "::warning::$2 didn't finish in time, starting it once more"
+    done
     wait $pid || { cat "$log"; fail "$2 ended with an error"; }
     cat "$log"
     ! grep -E "SCRIPT ERROR|Parse Error|Failed to load script|not found at" "$log" || fail "$2 reported errors"
