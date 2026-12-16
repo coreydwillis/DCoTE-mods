@@ -317,9 +317,10 @@ func default_dcotemod() -> String:
 		ProjectSettings.globalize_path("res://").path_join("../dist").path_join(TOOL_NAME).simplify_path(),
 	]
 	if OS.has_feature("macos"):
-		# DCoTEModStudio.app/Contents/MacOS: dcotemod sits beside the app, or inside it
-		candidates.insert(1, exe_dir.path_join("../../..").path_join(TOOL_NAME).simplify_path())
-		candidates.insert(2, exe_dir.path_join("../Resources").path_join(TOOL_NAME).simplify_path())
+		# DCoTEModStudio.app/Contents/MacOS: dcotemod sits inside the app, or beside it. Inside first: one left beside
+		# the app by an older version would otherwise win after every update
+		candidates.insert(1, exe_dir.path_join("../Resources").path_join(TOOL_NAME).simplify_path())
+		candidates.insert(2, exe_dir.path_join("../../..").path_join(TOOL_NAME).simplify_path())
 	for c in candidates:
 		if FileAccess.file_exists(c):
 			return c
