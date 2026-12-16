@@ -1,7 +1,8 @@
 ## View > Level Logic: how the level's scripts fit together, and what of it reaches every player in multiplayer
 ## (dcotemod level logic LEVEL --json). A tree of the gaps (what only one player's game does), the scripts with what
 ## starts each and which games run it, the globals with where they are set and read, what the scripts do by kind, the
-## level changes and the level's objects that start scripts. Double-click a row to open its script at that line.
+## level changes and sub-levels, the level's objects that start scripts, the events with who raises and answers each,
+## and the characters and models the scripts add. Double-click a row to open its script at that line.
 class_name LevelLogicPanel
 extends AcceptDialog
 
@@ -17,7 +18,8 @@ const MUTED := Color(0.7, 0.7, 0.7)
 const CATEGORIES := {
 	"door": "Doors", "pickup": "Pickups", "inventory": "Inventory", "character": "Characters", "death": "Deaths",
 	"player": "The player", "cutscene": "Cutscenes", "trigger": "Triggers", "event": "Events", "level": "Level changes",
-	"save": "Saves", "journal": "Journal", "scenery": "Scenery and physics",
+	"save": "Saves", "journal": "Journal", "scenery": "Scenery and physics", "world": "World state",
+	"oneshot": "One-time world actions", "sound": "Sounds",
 }
 
 var level := ""
@@ -113,15 +115,16 @@ func set_data(d: Dictionary) -> void:
 	refill()
 
 
-## Whether a call is a gap: done in one player's game and not shared.
+## Whether a call is a gap: done in one player's game, not shared, and not only that player's own business.
 static func is_gap(e: Dictionary) -> bool:
-	return String(e.get("runs", "")) == "player" and String(e.get("sync", "")) != "shared"
+	return String(e.get("runs", "")) == "player" and not (String(e.get("sync", "")) in ["shared", "local"])
 
 
 static func runs_text(runs: String) -> String:
 	match runs:
 		"all": return "Every game"
 		"player": return "One player's game"
+		"engine": return "Each game where its event happens"
 	return "Not known"
 
 
@@ -129,7 +132,16 @@ static func sync_text(sync: String) -> String:
 	match sync:
 		"shared": return "Shared"
 		"partly": return "Partly shared"
+		"local": return "That player's own"
 	return "Not shared"
+
+
+static func event_text(runs: String) -> String:
+	match runs:
+		"player": return "Answered in one player's game"
+		"all": return "Answered in every game"
+		"engine": return "Raised by the game in each game"
+	return "Not known"
 
 
 static func _where(script: String, line: int) -> String:
@@ -173,6 +185,8 @@ func _section(text: String) -> TreeItem:
 static func _color(sync: String, runs: String) -> Color:
 	if sync == "shared":
 		return SHARED
+	if sync == "local":
+		return MUTED
 	if runs == "player":
 		return ONE if sync != "partly" else PARTLY
 	return MUTED
@@ -241,7 +255,8 @@ func refill() -> void:
 			continue
 		if not _matches([g["name"]]):
 			continue
-		var kind := String(g["type"]) + (" array" if g.get("array", false) else "") + (", kept between levels" if g.get("persistent", false) else "")
+		var kind := String(g["type"]) + (" array" if g.get("array", false) else "") + (", kept between levels" if g.get("persistent", false) else "") \
+			+ (", how far the player got" if g.get("progress", false) else "")
 		var it := _row(sec, "%s (%s)" % [g["name"], kind], "Differs between players" if g.get("oneplayer", false) else "Same in every game",
 			"", ONE if g.get("oneplayer", false) else MUTED)
 		it.collapsed = true
@@ -265,6 +280,9 @@ func refill() -> void:
 			_color(e["sync"], e["runs"]), {"script": e["script"], "line": e["line"]})
 
 	sec = _section("Level changes")
+	for sub: Variant in data.get("sublevels", []):
+		if _matches([sub]):
+			_row(sec, "Sub-level %s" % sub, "", "")
 	for e: Dictionary in effects:
 		if e["category"] != "level" or (mode == 2 and e["runs"] != "player"):
 			continue
@@ -278,11 +296,47 @@ func refill() -> void:
 	for h: Dictionary in hooks:
 		if not _matches([h["object"], h["script"]]):
 			continue
-		var player := int(h["event"]) in [1, 3, 6]
+		var player := String(h.get("runs", "player")) == "player"
 		if mode == 2 and not player:
 			continue
 		_row(sec, "%s, %s: %s" % [h["object"], h["when"], h["script"]], "One player's game" if player else "Not known", "",
 			ONE if player else MUTED, {"script": "src/" + String(h["script"]).replace("\\", "/"), "line": 0})
+
+	sec = _section("Events: who raises each, and the scripts that answer it")
+	for ev: Dictionary in data.get("events", []):
+		var eruns := String(ev.get("runs", ""))
+		if mode == 2 and eruns != "player":
+			continue
+		var raisers: Array = ev.get("raisers", [])
+		var answers: Array = ev.get("answers", [])
+		var words := [ev["name"]]
+		for a: Dictionary in answers:
+			words.append(a["answer"])
+		if not _matches(words):
+			continue
+		var it := _row(sec, String(ev["name"]), event_text(eruns), "", _color("", eruns))
+		it.collapsed = true
+		for x: Dictionary in raisers:
+			_row(it, "Raised", "", _where(x["script"], int(x["line"])), Color(0, 0, 0, 0), x)
+		if raisers.is_empty():
+			_row(it, "No script here raises it: the game does", "", "")
+		for a: Dictionary in answers:
+			_row(it, "Answered by %s" % a["answer"], "", _where(a["script"], int(a["line"])), Color(0, 0, 0, 0),
+				{"script": a["script"], "line": a["line"]})
+	if sec.get_child_count() == 0:
+		_row(sec, "None in these scripts", "", "")
+
+	sec = _section("Characters and models the scripts add")
+	for sp: Dictionary in data.get("spawns", []):
+		if mode == 2 and sp["runs"] != "player":
+			continue
+		if not _matches([sp["name"], sp["model"], sp["start"], sp["script"]]):
+			continue
+		var what := "%s %s (%s%s)" % [sp["function"], sp["name"], sp["model"], (", starts " + String(sp["start"])) if String(sp["start"]) != "" else ""]
+		_row(sec, what, runs_text(sp["runs"]), _where(sp["script"], int(sp["line"])), _color("", sp["runs"]),
+			{"script": sp["script"], "line": sp["line"]})
+	if sec.get_child_count() == 0:
+		_row(sec, "None in these scripts", "", "")
 
 
 func _on_activated() -> void:
