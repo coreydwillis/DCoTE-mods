@@ -210,7 +210,8 @@ namespace SucDecompiler
             ExpressionSyntax assignment;
             //if (lhsVariableExpression is IdentifierNameSyntax)
            // {
-                assignment = SyntaxFactory.BinaryExpression(syntaxKind, lhsVariableExpression, rhsVariableExpression);
+                assignment = SyntaxFactory.BinaryExpression(syntaxKind, Bracket(lhsVariableExpression, syntaxKind, false),
+                    Bracket(rhsVariableExpression, syntaxKind, true));
             //}
             //else
             //{
@@ -218,6 +219,45 @@ namespace SucDecompiler
             //}
 
             stack.Push(assignment);
+        }
+
+        // DCoTE-mods: how tightly each operator binds, as the compiler reads it (C# order): higher binds tighter
+        private static int Precedence(SyntaxKind kind)
+        {
+            switch (kind)
+            {
+                case SyntaxKind.MultiplyExpression:
+                case SyntaxKind.DivideExpression:
+                    return 6;
+                case SyntaxKind.AddExpression:
+                case SyntaxKind.SubtractExpression:
+                    return 5;
+                case SyntaxKind.LessThanExpression:
+                case SyntaxKind.LessThanOrEqualExpression:
+                case SyntaxKind.GreaterThanExpression:
+                case SyntaxKind.GreaterThanOrEqualExpression:
+                    return 4;
+                case SyntaxKind.EqualsExpression:
+                case SyntaxKind.NotEqualsExpression:
+                    return 3;
+                case SyntaxKind.LogicalAndExpression:
+                    return 2;
+                case SyntaxKind.LogicalOrExpression:
+                    return 1;
+                default:
+                    return 9;
+            }
+        }
+
+        /// <summary>DCoTE-mods: the operand of a binary operator, in brackets where the text would otherwise read
+        /// differently from the compiled order: a left side that binds more loosely, or a right side that binds the same
+        /// or more loosely (a - (b - c), a / (b * c), (a + b) * c).</summary>
+        private static ExpressionSyntax Bracket(ExpressionSyntax operand, SyntaxKind parent, bool right)
+        {
+            if (!(operand is BinaryExpressionSyntax inner))
+                return operand;
+            int p = Precedence(parent), q = Precedence(inner.Kind());
+            return q < p || (right && q == p) ? SyntaxFactory.ParenthesizedExpression(operand) : operand;
         }
 
         private void ProcessComparison(OpCodeType opCode)
@@ -256,7 +296,8 @@ namespace SucDecompiler
             var rhsVariableExpression = PopVariable();
             var lhsVariableExpression = PopVariable();
 
-            var binaryExpression = SyntaxFactory.BinaryExpression(syntaxKind, lhsVariableExpression, rhsVariableExpression);
+            var binaryExpression = SyntaxFactory.BinaryExpression(syntaxKind, Bracket(lhsVariableExpression, syntaxKind, false),
+                Bracket(rhsVariableExpression, syntaxKind, true));
 
             //check for an OP_EQUAL followed by OP_DISCARD where == is used instead of =
             if (syntaxKind == SyntaxKind.EqualsExpression
@@ -297,7 +338,8 @@ namespace SucDecompiler
         {
             ExpressionSyntax variableExpression = PopVariable();
 
-            var notExpression = SyntaxFactory.PrefixUnaryExpression(SyntaxKind.LogicalNotExpression, variableExpression);
+            var notExpression = SyntaxFactory.PrefixUnaryExpression(SyntaxKind.LogicalNotExpression,
+                variableExpression is BinaryExpressionSyntax ? SyntaxFactory.ParenthesizedExpression(variableExpression) : variableExpression);
 
             stack.Push(notExpression);
         }

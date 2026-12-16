@@ -288,7 +288,7 @@ Inspection:
   dcotemod disasm <file.bin>                 header, values and opcodes of one compiled script
   dcotemod functions [filter]                the script function table (name, number)
   dcotemod functions --signatures [--work W] how the extracted scripts call each function, as JSON
-  dcotemod verify [--game G]                 round-trip test of the tool chain on the game's scripts
+  dcotemod verify [--game G] [--bundles B]   round-trip test of the tool chain on the game's scripts (or bundles B)
 
 Any command: --verbose shows the sucklead tools' own output. dcotemod version prints the version.
 Documentation: https://github.com/coreydwillis/DCoTE-mods/tree/main/docs

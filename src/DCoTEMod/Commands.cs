@@ -681,17 +681,19 @@ namespace DCoTEMods
         }
 
         /// <summary>Round trip on the game's own scripts: unbatch+batch must give identical bundles,
-        /// and decompile+compile is counted per script (identical, same size, failed).</summary>
+        /// and decompile+compile is counted per script (identical, same size, failed). Each script that isn't
+        /// identical is listed with what happened. --bundles FILE_OR_DIR checks those bundles instead of the game's.</summary>
         public static int Verify(Options opts)
         {
-            string game = DCoTEMods.Game.Locate(opts);
-            string scripts = DCoTEMods.Game.OriginalScriptsDir(game);
+            string only = opts.Get("bundles");
+            string scripts = only != null ? null : DCoTEMods.Game.OriginalScriptsDir(DCoTEMods.Game.Locate(opts));
+            if (only != null && !File.Exists(only) && !Directory.Exists(only)) throw new ToolException($"no file or folder '{only}'");
             string tmp = Path.Combine(Path.GetTempPath(), "dcotemod-verify-" + Guid.NewGuid().ToString("N").Substring(0, 8));
             try
             {
                 var w = new Workspace(tmp);
                 int same = 0, diff = 0, bundlesDone = 0;
-                var bats = DCoTEMods.Game.Bundles(scripts).ToList();
+                var bats = (only == null ? DCoTEMods.Game.Bundles(scripts) : File.Exists(only) ? new[] { only } : DCoTEMods.Game.Bundles(only)).ToList();
                 foreach (string bat in bats)
                 {
                     Progress.Report(bundlesDone++, bats.Count, "Checking script bundles");
@@ -709,8 +711,20 @@ namespace DCoTEMods
                 string rebin = Path.Combine(tmp, "rebin");
                 // several worker processes at once
                 var items = bins.Select(rel => new[] { w.Bin, w.Src, rebin, rel }).ToList();
-                var counts = Workers.Run(Workers.RoundTrip, items, Path.Combine(tmp, "workers"), "Decompiling and recompiling scripts")
-                    .GroupBy(r => r.Status).ToDictionary(g => g.Key, g => g.Count());
+                var results = Workers.Run(Workers.RoundTrip, items, Path.Combine(tmp, "workers"), "Decompiling and recompiling scripts");
+                var counts = results.GroupBy(r => r.Status).ToDictionary(g => g.Key, g => g.Count());
+                foreach (var r in results.Where(r => r.Status != "identical").OrderBy(r => bins[r.Index], StringComparer.OrdinalIgnoreCase))
+                {
+                    string what = r.Status switch
+                    {
+                        "size" => "recompiles to the same size, different bytes",
+                        "different" => "recompiles to a different size",
+                        "decompile" => "does not decompile: " + r.Error,
+                        "compile" => "does not recompile: " + r.Error,
+                        _ => r.Status,
+                    };
+                    Console.WriteLine($"  {bins[r.Index].Replace('\\', '/')}: {what}");
+                }
                 int Count(string status) => counts.TryGetValue(status, out int n) ? n : 0;
                 int ident = Count("identical"), size = Count("size"), other = Count("different"),
                     decFail = Count("decompile"), compFail = Count("compile");
