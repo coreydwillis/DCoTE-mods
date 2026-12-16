@@ -1,0 +1,150 @@
+# Builds DCoTE Mod Studio and DCoTE World Explorer for one system, packs them, and starts the packed apps.
+# studio.yml calls it once for each system, so that each one, and the Flatpak after Linux, goes on without waiting for the others.
+name: Studio for one system
+
+on:
+  workflow_call:
+    inputs:
+      system:   # linux, macos or windows
+        type: string
+        required: true
+      os:   # the runner
+        type: string
+        required: true
+      editor:   # Godot's editor file for this system
+        type: string
+        required: true
+      sha256:   # of that file
+        type: string
+        required: true
+      templates:   # where Godot looks for export templates, in the home folder
+        type: string
+        required: true
+      templates-sha256:
+        type: string
+        required: true
+      launcher-commit:
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  TEMPLATES_SHA256: ${{ inputs.templates-sha256 }}
+  LAUNCHER_COMMIT: ${{ inputs.launcher-commit }}
+
+jobs:
+  build:
+    name: studio (${{ inputs.system }})
+    runs-on: ${{ inputs.os }}
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 9.0.x
+      # the packages that dotnet restores: half a minute on Windows
+      - uses: actions/cache@v5
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ inputs.system }}-${{ hashFiles('src/**/*.csproj', 'third_party/**/*.csproj') }}
+          restore-keys: nuget-${{ inputs.system }}-
+      - name: Keep Godot between runs
+        id: godot
+        uses: actions/cache@v5
+        with:
+          path: ~/godot
+          key: godot-${{ inputs.system }}-${{ inputs.sha256 }}-1
+      - name: Get Godot
+        if: steps.godot.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          version=$(tr -d ' \r\n' < .godot-version)
+          from=https://github.com/godotengine/godot/releases/download/$version-stable/Godot_v$version-stable_
+          sum=$(command -v sha256sum || echo shasum -a 256)   # macOS has the second, Windows the first
+          get() { curl -fsSL --retry 3 -o "$2" "$from$1"; echo "$3 *$2" | $sum -c; }
+          mkdir -p ~/godot/templates && cd "$RUNNER_TEMP"
+          get ${{ inputs.editor }} editor.zip ${{ inputs.sha256 }}
+          get export_templates.tpz templates.zip "$TEMPLATES_SHA256"
+          template=${{ inputs.system == 'macos' && 'macos.zip' || inputs.system == 'windows' && 'windows_release_x86_64.exe' || 'linux_release.x86_64' }}
+          # only this system's template: all of them are over 1 GB
+          if [ "$RUNNER_OS" = Windows ]; then   # no unzip there, but Windows' own tar reads zips
+            mkdir -p ~/godot/editor
+            /c/Windows/System32/tar.exe -xf editor.zip -C ~/godot/editor
+            /c/Windows/System32/tar.exe -xf templates.zip -C ~/godot/templates --strip-components 1 templates/version.txt "templates/$template"
+          else
+            unzip -q editor.zip -d ~/godot/editor
+            unzip -q -j templates.zip templates/version.txt "templates/$template" -d ~/godot/templates
+          fi
+          rm editor.zip templates.zip
+      - name: The game hook
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          foreach ($try in 1..3) {
+            git clone -q https://github.com/coreydwillis/DCotE-Launcher "$env:RUNNER_TEMP\launcher"
+            if (-not $LASTEXITCODE) { break }
+            if ($try -eq 3) { exit 1 }
+            Remove-Item -Recurse -Force "$env:RUNNER_TEMP\launcher" -ErrorAction SilentlyContinue
+            Start-Sleep -Seconds (15 * $try)
+          }
+          git -C "$env:RUNNER_TEMP\launcher" checkout -q $env:LAUNCHER_COMMIT
+          if ($LASTEXITCODE) { exit 1 }
+          & "$env:RUNNER_TEMP\launcher\build.ps1" -HookOnly
+      - name: Build
+        run: |
+          set -euo pipefail
+          case "$RUNNER_OS" in
+            macOS) godot="$HOME/godot/editor/Godot.app/Contents/MacOS/Godot" ;;
+            Windows) godot=$(ls ~/godot/editor/Godot_v*_win64.exe) ;;
+            *) godot=$(ls ~/godot/editor/Godot_v*.x86_64) ;;
+          esac
+          chmod +x "$godot"
+          folder="$HOME/${{ inputs.templates }}/$(cat ~/godot/templates/version.txt)"
+          mkdir -p "$folder" && cp ~/godot/templates/* "$folder/"
+          # the first import of a new checkout makes the list of classes, and complains until it has it
+          "$godot" --headless --path gui --import > "$RUNNER_TEMP/import.log" 2>&1 || { cat "$RUNNER_TEMP/import.log"; exit 1; }
+          "$godot" --headless --path gui -s ../tests/project-file.gd
+          "$godot" --headless --path gui -s ../tests/spawn-facing.gd
+          "$godot" --headless --path gui -s ../tests/spawn-turn.gd
+          "$godot" --headless --path gui -s ../tests/spawn-turn-game.gd
+          "$godot" --headless --path gui -s ../tests/level-logic-panel.gd
+          if [ "$RUNNER_OS" = Windows ]; then
+            powershell -NoProfile -ExecutionPolicy Bypass -File build.ps1 -Godot "$(cygpath -w "$godot")" -Hook "$(cygpath -w "$RUNNER_TEMP/launcher")" || {
+              cat "$(cygpath "$TEMP")"/dcotemod-godot*.log; exit 1; }
+            test -f dist/hook/CoCHD.asi
+            exit
+          fi
+          pwsh -NoProfile -File build.ps1 -Platform ${{ inputs.system }} -Godot "$godot" || {
+            cat "${TMPDIR:-/tmp}"/dcotemod-godot*.log; exit 1; }
+      - name: Package and test the Windows version
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          .\packaging\package.ps1 -Out "$env:RUNNER_TEMP\packages"
+          .\tests\windows-setup.ps1 -Build .\dist
+      - name: Package
+        if: runner.os != 'Windows'
+        run: bash packaging/package.sh dist/${{ inputs.system }} "$RUNNER_TEMP/packages"
+      - name: A screen for the apps
+        if: runner.os == 'Linux'
+        run: sudo apt-get -o Acquire::Retries=5 update -qq && sudo apt-get -o Acquire::Retries=5 install -qq -y xvfb libgl1-mesa-dri libgl1 > /dev/null
+      - name: Start the packed apps
+        if: runner.os != 'Windows'   # its runners have no OpenGL 3.3
+        run: bash tests/studio-start.sh "$RUNNER_TEMP/packages" "$RUNNER_TEMP/pictures"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: studio-${{ inputs.system }}-pictures
+          path: ${{ runner.temp }}/pictures
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v6
+        with:
+          name: studio-${{ inputs.system }}
+          path: ${{ runner.temp }}/packages
+          compression-level: 0
+
