@@ -29,7 +29,7 @@ const TOOLS := [
 ]
 
 enum ViewMenu { TEXTURES, LIGHTING, LIGHTMAPS, ROOMS, OBJECTS, WIREFRAME, FRAME, ISOLATE, HELPERS, ANIMATED, MARKERS, COLLISION, FPS, PATHS,
-	OVERDRAW, ORTHO, VIEW_TOP, VIEW_FRONT, VIEW_SIDE, NORMAL, MEASURE }
+	OVERDRAW, ORTHO, VIEW_TOP, VIEW_FRONT, VIEW_SIDE, NORMAL, MEASURE, LOGIC }
 const PATHS_KIND := 1000   # Script Item Types: the walk-to paths, after the kinds
 
 ## View > Quality: [name, tip, 3D render scale, MSAA, draw distance in m (0: as far as the level goes)]. Lower ones
@@ -206,6 +206,8 @@ func _ready() -> void:
 	popup.add_submenu_node_item("Script Item Types", _marker_kinds_menu)
 	popup.set_item_tooltip(popup.item_count - 1, "Show or hide each kind of script item: spawns, walk-to points, sounds and the others, and the walk-to paths")
 	_fill_marker_kinds_menu()
+	popup.add_item("Level Logic...", ViewMenu.LOGIC, KEY_MASK_SHIFT | KEY_L)
+	popup.set_item_tooltip(popup.get_item_index(ViewMenu.LOGIC), "How the level's scripts fit together: what starts each one, the globals that tie them, what they do, and which of it reaches every player in multiplayer. Double-click a row to open its script. Shift+L")
 	popup.add_separator("Display")
 	popup.add_check_item("Wireframe", ViewMenu.WIREFRAME)
 	popup.add_check_item("Overdraw", ViewMenu.OVERDRAW)
@@ -4077,8 +4079,30 @@ func _on_view_menu(id: int) -> void:
 		ViewMenu.MEASURE:
 			set_measuring(not _measuring)
 			return
+		ViewMenu.LOGIC:
+			show_logic()
+			return
 	_sync_view_menu()
 	_apply_view()
+
+
+var _logic: LevelLogicPanel
+
+
+## View > Level Logic: the level's script logic and what multiplayer shares of it, in a window of its own.
+func show_logic() -> void:
+	if level == "":
+		Global.log_message("Open a level first: Level Logic shows the logic of the level in the view.")
+		return
+	if Global.explore:
+		Global.log_message("Level Logic reads the project's scripts, which are not part of Explore mode: turn off Explore (the title bar) to see it.")
+		return
+	if _logic == null:
+		_logic = LevelLogicPanel.new()
+		_logic.runner = editor._run
+		add_child(_logic)
+	_logic.popup_centered()
+	_logic.show_level(level)
 
 
 func _sync_view_menu() -> void:
