@@ -135,8 +135,9 @@ the level's bundle and go into mod packs.
 A spawn always gets a name no script of the game's uses (Visitor, Visitor2), so the level's scripts for the
 character it copies, which find theirs by name, never reach it.
 
-Both checkboxes are also in the Inspector when you select a spawn, with **Faces (degrees)** and a **Face the Camera**
-button. Leave **Faces (degrees)** empty for the game's default. When you drag the spawn, the point it faces moves
+Select a spawn to change its settings in the Inspector: **Behaves like**, **Scripts**, **Weapon**, both checkboxes,
+**Faces (degrees)** and a **Face the Camera** button. Each change writes its scripts again where it stands. Only
+**Character** can't change: add another spawn for another body. Leave **Faces (degrees)** empty for the game's default. When you drag the spawn, the point it faces moves
 with it, so it keeps facing the same way. A full copy of a numbered character (Police7) keeps the facing of the one
 it copies.
 
