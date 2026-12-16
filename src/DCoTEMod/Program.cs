@@ -51,6 +51,7 @@ namespace DCoTEMods
                     case "xml": return ModCommands.Xml(opts);
                     case "level": return Levels.Run(opts);
                     case "model": return Levels.Models(opts);
+                    case "character": return CharacterStudy.Run(opts);
                     case "texture": return Textures.Run(opts);
                     case "text": return GameText.Run(opts);
                     case "tune": return Tuning.Run(opts);
@@ -255,6 +256,11 @@ keep them on your own PC):
                                              move a prop (n), item (n.k), room part (R..), use point (U<n>),
                                              or a copy (C<n>-<k>); --remove, --restore, --reset, --all
   dcotemod model moves [--json]              what is moved so far
+  dcotemod character bodies [--json]         every character body (class:variant) and the levels that hold it
+  dcotemod character study <level> <c:v> [--json]
+                                             what a level's archive holds for one body (for issue #38)
+  dcotemod character compare <level> <c:v> <level> <c:v> [--json]
+                                             two bodies' skeletons and animation pairs side by side
 
 Textures (edited copies go to <game>\mods\<same path>; the game's own files are not changed):
   dcotemod texture list                      the files that hold textures (levels, objects, menus, fonts)
