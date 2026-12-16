@@ -143,9 +143,13 @@ with it, so it keeps facing the same way.
 To turn a spawn in the view, select it and pick the **Turn** tool (E). Drag the green ring: the arrow turns with
 the mouse, and the view shows the angle. Let go to write it. Hold Ctrl to turn in steps (the **Turn** step in
 Editor Settings). With any tool, **[** turns the selected spawn left and **]** turns it right by that step. Hold
-Shift for 1 degree. Ctrl+Z undoes a turn. This works for spawns you added. A spawn of the game's own scripts only
-moves: duplicate it (Ctrl+D) to add one you can turn. A full copy of a numbered character (Police7) keeps the facing of the one
-it copies.
+Shift for 1 degree. Ctrl+Z undoes a turn.
+
+This works for the level's own spawns too. Studio changes the script line that turns the character so it faces the
+new way, or writes one after the line that puts the character there, marked `// turned in Levels`. The player turns
+only where a line of the script already turns them. A spawn put there inside a condition with no braces, such as
+`if (n == 2)` on the line above, can't be turned here, because a new line after it would run every time: open its
+script to turn it there. A full copy of a numbered character (Police7) keeps the facing of the one it copies.
 
 A spawn goes on the floor under the middle of the view, never in the air or on a wall: a character that starts
 where the game's AI can't walk crashes the game as soon as it moves. Every spawn also gets the name id
