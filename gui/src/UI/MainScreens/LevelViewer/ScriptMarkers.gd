@@ -291,8 +291,8 @@ static func points_of(lines: PackedStringArray, rel: String) -> Array:
 		if m == null:
 			continue
 		var v := m.get_string(1)
-		if v == FACE_VAR:
-			continue   # the way a spawn of Add faces: its arrow, not a marker of its own
+		if v.begins_with(FACE_VAR):
+			continue   # the way a spawn faces (Add's, or one turned in Levels): its arrow, not a marker of its own
 		var pos := Vector3(float(m.get_string(2)), float(m.get_string(3)), float(m.get_string(4)))
 		var use := _first_use(lines, i, v)
 		var fn: String = use[0]
@@ -454,6 +454,10 @@ static func _point_value(lines: PackedStringArray, at: int, a: String) -> Varian
 	if not t.is_valid_identifier():
 		return null
 	var rx := RegEx.create_from_string("^\\s*" + t + "\\s*=\\s*(.+?)\\s*;")
+	# a spawn turned in Levels sets its point on the line that turns it: "Point v; v = MakePoint(...); PointAtLocation(v);"
+	var same := RegEx.create_from_string("(?:^|;)\\s*" + t + "\\s*=\\s*(MakePoint\\([^)]*\\))\\s*;").search(lines[at])
+	if same:
+		return _point_expr(lines, at, same.get_string(1))
 	for k in range(at - 1, -1, -1):
 		var m := rx.search(lines[k])
 		if m:
@@ -686,6 +690,9 @@ static func turn_edit(lines: PackedStringArray, rel: String, at: String, deg: fl
 		r["face"] = roundf(dir_deg(fd["dir"]))
 	var d := deg_dir(deg)
 	var to := _made_point_text(pos + Vector3(d.x, d.y, 0.0) * 100.0)
+	# the point goes in a variable of its own on the line that turns them, never straight into the call: the game
+	# loses a result passed straight into another call and reads garbage in its place (it crashed in 0.7.7)
+	var v := _face_var_for(lines)
 	var f: Dictionary = p.get("face", {})
 	if f.has("line"):
 		# a line turns them already: it turns them toward the new way instead
@@ -696,13 +703,22 @@ static func turn_edit(lines: PackedStringArray, rel: String, at: String, deg: fl
 		var span := call_span(text, call)
 		if span.is_empty() or args.is_empty():
 			return {"error": "line %d of %s turns them in a way the Studio can't change" % [li + 1, rel.get_file()]}
+		var own := RegEx.create_from_string("\\b(" + FACE_VAR + "\\d+)\\s*=\\s*MakePoint\\([^)]*\\)").search(text)
+		if own and args[args.size() - 1].strip_edges() == own.get_string(1):
+			# turned in Levels before: its point is changed, the rest of the line kept
+			var moved := text.substr(0, own.get_start()) + own.get_string(1) + " = " + to + text.substr(own.get_end())
+			r["edit"] = {"how": "replace", "file": rel, "line": li + 1, "old": text, "new": moved}
+			return r
+		var before := text.substr(0, span[0])
+		if before.strip_edges() != "" or _after_bare_condition(lines, li):
+			return {"error": "line %d of %s turns them inside a condition or another statement" % [li + 1, rel.get_file()]}
 		var made := ""
 		if call.begins_with("D_P"):   # the player: the same call, at the new point
-			args[0] = to
+			args[0] = v
 			made = "%s(%s)" % [call, ", ".join(args)]
 		else:   # PointAtLocation, PointAtAngle or PointAtCharacter, for Me (one argument) or a character (two)
-			made = "PointAtLocation(%s%s)" % [args[0] + ", " if args.size() >= 2 else "", to]
-		var new_text: String = text.substr(0, span[0]) + made + text.substr(span[1])
+			made = "PointAtLocation(%s%s)" % [args[0] + ", " if args.size() >= 2 else "", v]
+		var new_text: String = "%sPoint %s; %s = %s; %s%s" % [before, v, v, to, made, text.substr(span[1])]
 		if not new_text.contains(TURN_NOTE):
 			new_text += " " + TURN_NOTE
 		r["edit"] = {"how": "replace", "file": rel, "line": li + 1, "old": text, "new": new_text}
@@ -715,13 +731,8 @@ static func turn_edit(lines: PackedStringArray, rel: String, at: String, deg: fl
 	var code := put.get_slice("//", 0).strip_edges()
 	if not code.ends_with(";") or RegEx.create_from_string("^(if|else|for|while)\\b").search(code):
 		return {"error": "line %d of %s puts them there inside a condition" % [ui + 1, rel.get_file()]}
-	for k in range(ui - 1, -1, -1):
-		var before := lines[k].get_slice("//", 0).strip_edges()
-		if before == "":
-			continue
-		if RegEx.create_from_string("^(}\\s*)?(if|else|for|while)\\b").search(before) and not before.ends_with("{") and not before.ends_with(";"):
-			return {"error": "line %d of %s puts them there inside a condition with no braces" % [ui + 1, rel.get_file()]}
-		break
+	if _after_bare_condition(lines, ui):
+		return {"error": "line %d of %s puts them there inside a condition with no braces" % [ui + 1, rel.get_file()]}
 	var fn := String(p["func"])
 	var pargs := _args(put, fn)
 	var who := ""
@@ -729,8 +740,29 @@ static func turn_edit(lines: PackedStringArray, rel: String, at: String, deg: fl
 		who = pargs[0].strip_edges()
 	var indent := put.substr(0, put.length() - put.strip_edges(true, false).length())
 	r["edit"] = {"how": "insert", "file": rel, "line": ui + 2, "old": "",
-		"new": "%sPointAtLocation(%s%s); %s" % [indent, who + ", " if who != "" else "", to, TURN_NOTE]}
+		"new": "%sPoint %s; %s = %s; PointAtLocation(%s%s); %s" % [indent, v, v, to, who + ", " if who != "" else "", v, TURN_NOTE]}
 	return r
+
+
+## Whether the statement on line i is the body of an if, else or while with no braces: a second statement put
+## beside it would run whether or not the condition holds.
+static func _after_bare_condition(lines: PackedStringArray, i: int) -> bool:
+	for k in range(i - 1, -1, -1):
+		var before := lines[k].get_slice("//", 0).strip_edges()
+		if before == "":
+			continue
+		return RegEx.create_from_string("^(}\\s*)?(if|else|for|while)\\b").search(before) != null \
+			and not before.ends_with("{") and not before.ends_with(";")
+	return false
+
+
+## A name for the point a turned spawn looks toward that the script doesn't use yet: ptDcoteFace1, 2 and so on.
+static func _face_var_for(lines: PackedStringArray) -> String:
+	var text := "\n".join(lines)
+	var n := 1
+	while RegEx.create_from_string("\\b" + FACE_VAR + str(n) + "\\b").search(text):
+		n += 1
+	return FACE_VAR + str(n)
 
 
 ## Where a call starts and ends on a line ([start, end after its closing bracket]), or [] when it doesn't close there.

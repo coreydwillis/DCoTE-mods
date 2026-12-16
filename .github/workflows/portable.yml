@@ -4,9 +4,9 @@ name: Portable
 on:
   push:
     branches: [main]
-    paths: [src/**, tests/portable-cli.*, tests/level-logic.sh, tests/character-study.sh, tests/character-copy.sh, .github/workflows/portable.yml]
+    paths: [src/**, tests/portable-cli.*, tests/level-logic.sh, tests/character-study.sh, tests/character-copy.sh, tests/nested-call.sh, .github/workflows/portable.yml]
   pull_request:
-    paths: [src/**, tests/portable-cli.*, tests/level-logic.sh, tests/character-study.sh, tests/character-copy.sh, .github/workflows/portable.yml]
+    paths: [src/**, tests/portable-cli.*, tests/level-logic.sh, tests/character-study.sh, tests/character-copy.sh, tests/nested-call.sh, .github/workflows/portable.yml]
   workflow_dispatch:
   workflow_call:   # release.yml
 
@@ -43,3 +43,5 @@ jobs:
         run: bash tests/character-study.sh "$RUNNER_TEMP/dcotemod/dcotemod" "$RUNNER_TEMP/character-study"
       - name: Copying a body into another level (dcotemod character copy)
         run: bash tests/character-copy.sh "$RUNNER_TEMP/dcotemod/dcotemod" "$RUNNER_TEMP/character-copy"
+      - name: A call passed straight into another stops the build
+        run: bash tests/nested-call.sh "$RUNNER_TEMP/dcotemod/dcotemod" "$RUNNER_TEMP/nested-call"

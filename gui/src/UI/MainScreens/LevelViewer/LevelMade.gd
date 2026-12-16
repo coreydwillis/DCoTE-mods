@@ -371,7 +371,9 @@ static func bank_loops(s: Dictionary) -> bool:
 ## The line that stops a looping sound added, for a script of your own.
 static func stop_line(s: Dictionary) -> String:
 	if bank_loops(s):
-		return "D_StopSound(D_GetGlobalInt(\"%s\"), 1F);" % loop_handle(s)
+		# the handle in a variable first: a call passed straight into another loses its result in the game
+		var h := loop_handle(s)
+		return "int n%s; n%s = D_GetGlobalInt(\"%s\"); D_StopSound(n%s, 1F);" % [h, h, h, h]
 	return "D_SetGlobalInt(\"%s\", 1);" % loop_stop(s)
 
 
