@@ -11,6 +11,7 @@ const ScriptMarkers := preload("res://src/UI/MainScreens/LevelViewer/ScriptMarke
 const PropEditor := preload("res://src/UI/MainScreens/LevelViewer/PropEditor.gd")
 const LevelMap := preload("res://src/UI/MainScreens/LevelViewer/LevelMap.gd")
 const LevelAdd := preload("res://src/UI/MainScreens/LevelViewer/LevelAdd.gd")
+const Ruler := preload("res://src/UI/MainScreens/LevelViewer/Ruler.gd")
 const LevelMade := preload("res://src/UI/MainScreens/LevelViewer/LevelMade.gd")
 const LevelObjectPicker := preload("res://src/UI/MainScreens/LevelViewer/LevelObjectPicker.gd")
 const Gizmo := preload("res://src/UI/MainScreens/LevelViewer/Gizmo.gd")
@@ -28,7 +29,7 @@ const TOOLS := [
 ]
 
 enum ViewMenu { TEXTURES, LIGHTING, LIGHTMAPS, ROOMS, OBJECTS, WIREFRAME, FRAME, ISOLATE, HELPERS, ANIMATED, MARKERS, COLLISION, FPS, PATHS,
-	OVERDRAW, ORTHO, VIEW_TOP, VIEW_FRONT, VIEW_SIDE, NORMAL }
+	OVERDRAW, ORTHO, VIEW_TOP, VIEW_FRONT, VIEW_SIDE, NORMAL, MEASURE }
 const PATHS_KIND := 1000   # Script Item Types: the walk-to paths, after the kinds
 
 ## View > Quality: [name, tip, 3D render scale, MSAA, draw distance in m (0: as far as the level goes)]. Lower ones
@@ -54,6 +55,8 @@ var _lightmaps := {}  # material -> Texture2D
 var _show := {"textures": true, "lighting": false, "lightmaps": false, "rooms": true, "objects": true, "helpers": false,
 	"wireframe": false, "overdraw": false, "animated": false, "markers": true, "collision": false, "fps": false, "paths": true}
 var _isolated: Node3D
+var _ruler: Ruler            # View > Measure: its two points and line, or null before the first use
+var _measuring := false
 var _filling := false
 var _level_loading := false
 var _load_thread: Thread
@@ -222,6 +225,8 @@ func _ready() -> void:
 	popup.add_item("Normal View (Perspective)", ViewMenu.NORMAL)
 	popup.set_item_tooltip(popup.get_item_index(ViewMenu.NORMAL), "Back to the usual 3D view after Orthographic or the Top, Front and Side views, looking from where you are")
 	popup.add_item("Frame Selection", ViewMenu.FRAME, KEY_F)
+	popup.add_check_item("Measure", ViewMenu.MEASURE, KEY_MASK_SHIFT | KEY_M)
+	popup.set_item_tooltip(popup.get_item_index(ViewMenu.MEASURE), "Click two places on the level to see how far apart they are, in metres and the game's centimetres, across and up. Esc stops measuring. Shift+M")
 	# as in Godot's 3D view: perspective or orthographic, and views along the axes (orthographic until you orbit)
 	popup.add_check_item("Orthographic", ViewMenu.ORTHO, KEY_KP_5)
 	popup.set_item_tooltip(popup.get_item_index(ViewMenu.ORTHO), "No perspective: sizes and distances read true, for lining things up. The wheel zooms. Numpad 5")
@@ -3633,6 +3638,8 @@ func _on_loaded(scene: Node3D, state: GLTFState, err: int) -> void:
 	_scene = scene
 	_state = state
 	world_root.add_child(scene)
+	if _ruler:
+		_ruler.clear()   # its points were in the last level
 	_prepare_materials()
 	_apply_view()
 	_fill_tree()
@@ -3988,6 +3995,9 @@ func _on_view_menu(id: int) -> void:
 		ViewMenu.FRAME:
 			frame_selected()
 			return
+		ViewMenu.MEASURE:
+			set_measuring(not _measuring)
+			return
 	_sync_view_menu()
 	_apply_view()
 
@@ -4000,6 +4010,7 @@ func _sync_view_menu() -> void:
 		if p.get_item_index(id) >= 0:
 			p.set_item_checked(p.get_item_index(id), _show[keys[id]])
 	p.set_item_checked(p.get_item_index(ViewMenu.ORTHO), camera.is_orthographic())
+	p.set_item_checked(p.get_item_index(ViewMenu.MEASURE), _measuring)
 	_sync_marker_kinds_menu()
 	_update_normal_button()
 
@@ -4506,6 +4517,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 func _on_viewport_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
 		viewport_container.grab_focus()
+	if _measuring and _measure_input(event):
+		viewport_container.accept_event()
+		return
 	if not Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and editor.handle_input(event):
 		viewport_container.accept_event()
 		return
@@ -4537,6 +4551,49 @@ func _on_viewport_input(event: InputEvent) -> void:
 			else:
 				go_to_bookmark(k.keycode - KEY_0)
 			viewport_container.accept_event()
+
+
+# ---- View > Measure ------------------------------------------------------------------------------
+
+## Turns measuring on or off: while on, a left click in the view puts an end of the ruler on the level.
+func set_measuring(on: bool) -> void:
+	if on and _scene == null:
+		return
+	_measuring = on
+	if on and _ruler == null:
+		_ruler = Ruler.new()
+		world_root.add_child(_ruler)
+	if _ruler:
+		_ruler.visible = on
+		if not on:
+			_ruler.clear()
+	overlay.visible = on or ViewControls.shown()   # the ruler's words show even with the help hidden
+	_sync_view_menu()
+	_update_overlay()
+
+
+## A click or key while measuring: true when it was the ruler's.
+func _measure_input(event: InputEvent) -> bool:
+	var key := event as InputEventKey
+	if key and key.pressed and key.keycode == KEY_ESCAPE:
+		set_measuring(false)
+		return true
+	var mb := event as InputEventMouseButton
+	if _scene == null or mb == null or mb.button_index != MOUSE_BUTTON_LEFT or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
+		return false
+	if not mb.pressed:
+		return true   # the release of a click the ruler took
+	var from := camera.project_ray_origin(mb.position)
+	var dir := camera.project_ray_normal(mb.position)
+	var t := _ray_level(from, dir)
+	if t >= 20000.0:
+		overlay.text = "Measure: nothing of the level under the mouse there. Click on a floor, wall or object."
+		return true
+	_ruler.pick(from + dir * t)
+	if _ruler.points.size() == 2:
+		Global.log_message("Measured in %s: %s" % [level, _ruler.text()])
+	_update_overlay()
+	return true
 
 
 # ---- camera bookmarks -------------------------------------------------------------------------------
@@ -4625,6 +4682,11 @@ func _on_bookmarks_menu(id: int) -> void:
 func _update_overlay() -> void:
 	if _scene == null:
 		overlay.text = "Pick a level on the left.\nThe first time, it is converted from the game's files (a few seconds)."
+		return
+	if _measuring:
+		overlay.text = _ruler.text()
+		if ViewControls.shown():
+			overlay.text += "\nRight mouse: look, W A S D Q E: fly (Shift faster), wheel: speed %.1f m/s" % camera.fly_speed
 		return
 	if not ViewControls.shown():
 		overlay.text = ""
