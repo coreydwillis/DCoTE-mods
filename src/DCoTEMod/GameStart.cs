@@ -29,14 +29,14 @@ namespace DCoTEMods
             // an update) can make Windows load System32's dinput8.dll before Engine's, so the fixes never load
             // (launcher #184). The game is started without it, as the launcher does from 0.6.10.
             Environment.SetEnvironmentVariable("__COMPAT_LAYER", null);
-            var game = Launch(exe, engine);
+            var game = Launch(exe, engine, false, out string how);
             var clock = Stopwatch.StartNew();
             var modules = Array.Empty<string>();
             shown = WaitForWindow(game, ref modules);
             hook = shown && checkHook ? CheckHook(game, engine, ref modules) : Hook.Unknown;
             if (!checkHook)
                 return game;
-            Attempt(log, 1, game, clock, shown, hook, modules);
+            Attempt(log, 1, how, game, clock, shown, hook, modules);
             // a game whose window opened without the fixes is still at its intro: close it and start it once more
             if (shown && Missing(hook))
             {
@@ -49,12 +49,13 @@ namespace DCoTEMods
                 catch (InvalidOperationException) { }
                 catch (System.ComponentModel.Win32Exception) { }
                 game.Dispose();
-                game = Launch(exe, engine);
+                // the second start goes through Explorer, which passes on nothing of the program that started dcotemod
+                game = Launch(exe, engine, true, out how);
                 clock = Stopwatch.StartNew();
                 modules = Array.Empty<string>();
                 shown = WaitForWindow(game, ref modules);
                 hook = shown ? CheckHook(game, engine, ref modules) : Hook.Unknown;
-                Attempt(log, 2, game, clock, shown, hook, modules);
+                Attempt(log, 2, how, game, clock, shown, hook, modules);
             }
             string file = Path.Combine(engine, "launcher-start.log");
             try { System.IO.File.WriteAllText(file, log.ToString(), new UTF8Encoding(false)); }
@@ -78,11 +79,145 @@ namespace DCoTEMods
             }
         }
 
-        private static Process Launch(string exe, string engine)
+        /// <summary>Starts the game. A program that prefers Windows' own DLLs (the image load policy PreferSystem32Images)
+        /// passes that on to what it starts, and then the game loads System32's dinput8.dll and never its own, which loads
+        /// the fixes (launcher #184; tests/run-start.ps1 shows it). So the game is created with that policy off. With
+        /// fromExplorer, or when that can't be done, Explorer or the Windows shell starts it. how: the way it was started.</summary>
+        private static Process Launch(string exe, string engine, bool fromExplorer, out string how)
         {
             AllowSetForegroundWindow(-1);   // ASFW_ANY: the game needs the foreground at startup
+            if (fromExplorer)
+            {
+                var started = FromExplorer(exe);
+                if (started != null)
+                {
+                    how = "through Explorer";
+                    return started;
+                }
+            }
+            else
+            {
+                var created = WithOwnDlls(exe, engine, out int error);
+                if (created != null)
+                {
+                    how = "by dcotemod, with Windows' own DLLs not preferred";
+                    return created;
+                }
+                how = "through the Windows shell (dcotemod could not start it itself: error " + error + ")";
+                return Process.Start(new ProcessStartInfo(exe) { WorkingDirectory = engine, UseShellExecute = true });
+            }
+            how = "through the Windows shell (Explorer started no game in 15 seconds)";
             return Process.Start(new ProcessStartInfo(exe) { WorkingDirectory = engine, UseShellExecute = true });
         }
+
+        /// <summary>Creates the game with the image load policy that prefers System32's DLLs turned off
+        /// (PROCESS_CREATION_MITIGATION_POLICY_IMAGE_LOAD_PREFER_SYSTEM32_ALWAYS_OFF). Null, with Windows' error, when it
+        /// can't: a game that asks to run as administrator, say.</summary>
+        private static Process WithOwnDlls(string exe, string engine, out int error)
+        {
+            error = 0;
+            IntPtr list = IntPtr.Zero, value = IntPtr.Zero;
+            try
+            {
+                IntPtr size = IntPtr.Zero;
+                InitializeProcThreadAttributeList(IntPtr.Zero, 1, 0, ref size);
+                list = Marshal.AllocHGlobal(size);
+                if (!InitializeProcThreadAttributeList(list, 1, 0, ref size))
+                {
+                    error = Marshal.GetLastWin32Error();
+                    Marshal.FreeHGlobal(list);
+                    list = IntPtr.Zero;
+                    return null;
+                }
+                value = Marshal.AllocHGlobal(8);
+                Marshal.WriteInt64(value, 2L << 60);
+                if (!UpdateProcThreadAttribute(list, 0, new IntPtr(0x20007) /* PROC_THREAD_ATTRIBUTE_MITIGATION_POLICY */,
+                        value, new IntPtr(8), IntPtr.Zero, IntPtr.Zero))
+                {
+                    error = Marshal.GetLastWin32Error();
+                    return null;
+                }
+                var si = new STARTUPINFOEX { cb = Marshal.SizeOf<STARTUPINFOEX>(), lpAttributeList = list };
+                if (!CreateProcessW(exe, new StringBuilder("\"" + exe + "\""), IntPtr.Zero, IntPtr.Zero, false,
+                        0x80000 /* EXTENDED_STARTUPINFO_PRESENT */, IntPtr.Zero, engine, ref si, out PROCESS_INFORMATION pi))
+                {
+                    error = Marshal.GetLastWin32Error();
+                    return null;
+                }
+                CloseHandle(pi.hThread);
+                try
+                {
+                    var game = Process.GetProcessById(pi.dwProcessId);
+                    _ = game.Handle;   // held, so its exit code can be read once it has exited
+                    return game;
+                }
+                catch (Exception e) when (e is ArgumentException || e is InvalidOperationException || e is System.ComponentModel.Win32Exception)
+                {
+                    return null;   // it has exited already
+                }
+                finally { CloseHandle(pi.hProcess); }
+            }
+            finally
+            {
+                if (list != IntPtr.Zero)
+                {
+                    DeleteProcThreadAttributeList(list);
+                    Marshal.FreeHGlobal(list);
+                }
+                if (value != IntPtr.Zero)
+                    Marshal.FreeHGlobal(value);
+            }
+        }
+
+        /// <summary>Has Explorer start the game, as a double-click there does, and finds it: a game process that wasn't
+        /// running before, within 15 seconds. Null when none comes.</summary>
+        private static Process FromExplorer(string exe)
+        {
+            string name = Path.GetFileNameWithoutExtension(exe);
+            var before = new System.Collections.Generic.HashSet<int>(Process.GetProcessesByName(name).Select(p => p.Id));
+            try
+            {
+                using var explorer = Process.Start(new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"))
+                    { Arguments = "\"" + exe + "\"", UseShellExecute = false });
+            }
+            catch (System.ComponentModel.Win32Exception) { return null; }
+            var until = DateTime.Now.AddSeconds(15);
+            while (DateTime.Now < until)
+            {
+                foreach (var p in Process.GetProcessesByName(name))
+                {
+                    if (!before.Contains(p.Id))
+                        return p;
+                    p.Dispose();
+                }
+                System.Threading.Thread.Sleep(200);
+            }
+            return null;
+        }
+
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        private struct STARTUPINFOEX
+        {
+            public int cb;
+            public string lpReserved, lpDesktop, lpTitle;
+            public int dwX, dwY, dwXSize, dwYSize, dwXCountChars, dwYCountChars, dwFillAttribute, dwFlags;
+            public short wShowWindow, cbReserved2;
+            public IntPtr lpReserved2, hStdInput, hStdOutput, hStdError, lpAttributeList;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct PROCESS_INFORMATION { public IntPtr hProcess, hThread; public int dwProcessId, dwThreadId; }
+
+        [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+        private static extern bool CreateProcessW(string app, StringBuilder cmd, IntPtr pa, IntPtr ta, bool inherit, int flags,
+            IntPtr env, string dir, ref STARTUPINFOEX si, out PROCESS_INFORMATION pi);
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern bool InitializeProcThreadAttributeList(IntPtr list, int count, int flags, ref IntPtr size);
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern bool UpdateProcThreadAttribute(IntPtr list, int flags, IntPtr attribute, IntPtr value, IntPtr size,
+            IntPtr previous, IntPtr returned);
+        [DllImport("kernel32.dll")]
+        private static extern void DeleteProcThreadAttributeList(IntPtr list);
 
         /// <summary>Waits up to 20 seconds for the game's window and brings it to the front. Notes the game's DLLs on the way.</summary>
         private static bool WaitForWindow(Process game, ref string[] modules)
@@ -168,14 +303,13 @@ namespace DCoTEMods
             string folder = DllDirectory();
             log.Append("dcotemod's DLL folder (SetDllDirectory): ").Append(folder.Length > 0 ? folder : "none").Append("\r\n");
             log.Append("dcotemod's DLL policy: ").Append(ImageLoadPolicy(Environment.ProcessId)).Append("\r\n");
-            log.Append("Started through the Windows shell\r\n");
             foreach (string rel in new[] { "dinput8.dll", @"scripts\CoCHD.asi", @"scripts\CoCHD.ini", "multiplayer-session.txt" })
                 log.Append(rel).Append(": ").Append(Describe(Path.Combine(engine, rel))).Append("\r\n");
         }
 
-        private static void Attempt(StringBuilder log, int attempt, Process game, Stopwatch clock, bool shown, Hook hook, string[] modules)
+        private static void Attempt(StringBuilder log, int attempt, string how, Process game, Stopwatch clock, bool shown, Hook hook, string[] modules)
         {
-            log.Append("\r\nStart ").Append(attempt).Append(": ");
+            log.Append("\r\nStart ").Append(attempt).Append(", ").Append(how).Append(": ");
             if (game == null)
             {
                 log.Append("Windows started no game process\r\n");
@@ -191,7 +325,10 @@ namespace DCoTEMods
                 hook == Hook.LoadedNotStarted ? "loaded, but they did not start" :
                 hook == Hook.NotLoaded ? "NOT loaded" : "could not be checked").Append("\r\n");
             if (game.HasExited)
-                log.Append("Exit code: ").Append(game.ExitCode).Append("\r\n");
+            {
+                try { log.Append("Exit code: ").Append(game.ExitCode).Append("\r\n"); }
+                catch (InvalidOperationException) { log.Append("Exit code: unknown\r\n"); }
+            }
             else
                 log.Append("Game's DLL policy: ").Append(ImageLoadPolicy(game.Id)).Append("\r\n");
             // the game's own dinput8.dll loads the fixes, and d3dx9_28.dll is the game's too: from System32, the game

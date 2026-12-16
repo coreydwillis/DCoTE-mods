@@ -135,7 +135,9 @@ the level's stored global points (`D_GetGlobalPoint("...")`).
 
 A character placed with `TeleportToPosition` faces the game's default way until a script turns it. To turn it,
 follow the placement with `PointAtLocation(point)`, which turns it toward a point, or `PointAtCharacter`, which
-turns it toward a character. The Levels screen draws an arrow for each, and spawns from **Add** have a **Faces**
+turns it toward a character. These turn only the character whose own script runs them: they take no character,
+and the game can crash when one is given one. To turn another character, run a script on it with
+`RunScriptEx(c, "<LEVEL>/x.hfs", 1F, 4)` that turns it. The Levels screen draws an arrow for each, and spawns from **Add** have a **Faces**
 setting that writes the `PointAtLocation` line for you. See [Levels](studio/levels.md#facing-arrows). Check the
 facing in the game: these lines are not fully tested yet.
 

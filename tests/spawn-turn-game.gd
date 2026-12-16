@@ -21,22 +21,39 @@ func _test() -> void:
 	var r: Dictionary = Markers.turn_edit(a, rel, "100 200 0", 90.0)
 	if r.has("error"):
 		return _fail("A character nothing turns should get a line: " + String(r["error"]))
+	# the game turns only the character whose script runs PointAtLocation, so c is turned by a script run on it
+	var face_rel := "src/scripts/99_test/dcotelib/face_guard_c.hfs"
+	var run := "    RunScriptEx(c, \"99_TEST/dcotelib/face_guard_c.hfs\", 1F, 4); " + Markers.TURN_NOTE + ": faces %s degrees"
 	var e: Dictionary = r["edit"]
-	if e["how"] != "insert" or int(e["line"]) != 6 or e["new"] != "    Point ptDcoteFace1; ptDcoteFace1 = MakePoint(200F, 200F, 0F); PointAtLocation(c, ptDcoteFace1); " + Markers.TURN_NOTE:
-		return _fail("The new line should come after line 5 and turn c toward 1 m east, not %s." % [e])
-	a.insert(int(e["line"]) - 1, e["new"])
+	if e["how"] != "multi" or e["edits"].size() != 2:
+		return _fail("Another character should be turned by a script and a line that runs it, not %s." % [e])
+	var w0: Dictionary = e["edits"][0]
+	var l0: Dictionary = e["edits"][1]
+	if w0["how"] != "write" or w0["file"] != face_rel or not String(w0["new"]).contains("ptDcoteFace1 = MakePoint(200F, 200F, 0F);") \
+			or not String(w0["new"]).contains("PointAtLocation(ptDcoteFace1);") or String(w0["new"]).contains("PointAtLocation(c"):
+		return _fail("The script should turn whoever runs it toward 1 m east, not %s." % [w0])
+	if l0["how"] != "insert" or int(l0["line"]) != 6 or l0["new"] != run % "90":
+		return _fail("The line that runs it should come after line 5, not %s." % [l0])
+	a.insert(int(l0["line"]) - 1, l0["new"])
 	if absf(_faces(a, rel, "100 200 0") - 90.0) > 0.5:
 		return _fail("After the new line it should read as facing 90, not %s." % _faces(a, rel, "100 200 0"))
-	# turned again: the Studio's line is changed, not a second one written
-	r = Markers.turn_edit(a, rel, "100 200 0", 180.0)
-	e = r["edit"]
-	if e["how"] != "replace" or int(e["line"]) != 6 or e["new"] != "    Point ptDcoteFace1; ptDcoteFace1 = MakePoint(100F, 100F, 0F); PointAtLocation(c, ptDcoteFace1); " + Markers.TURN_NOTE:
-		return _fail("Turning it again should change line 6, not %s." % [e])
-	a[5] = e["new"]
+	# turned again: the script and its line are changed, not a second line written
+	e = Markers.turn_edit(a, rel, "100 200 0", 180.0)["edit"]
+	l0 = e["edits"][1]
+	if l0["how"] != "replace" or int(l0["line"]) != 6 or l0["new"] != run % "180" \
+			or not String(e["edits"][0]["new"]).contains("MakePoint(100F, 100F, 0F)"):
+		return _fail("Turning it again should change line 6 and its script, not %s." % [e])
+	a[5] = l0["new"]
 	if absf(_faces(a, rel, "100 200 0") - 180.0) > 0.5:
 		return _fail("It should read as facing 180, not %s." % _faces(a, rel, "100 200 0"))
 	if absf(float(Markers.turn_edit(a, rel, "100 200 0", 0.0)["face"]) - 180.0) > 0.5:
 		return _fail("The way it faces now should be 180.")
+	# the line Mod Studio 0.7.8 wrote (PointAtLocation given the character, which crashed the game) is put right
+	a[5] = "    Point ptDcoteFace1; ptDcoteFace1 = MakePoint(200F, 200F, 0F); PointAtLocation(c, ptDcoteFace1); " + Markers.TURN_NOTE
+	e = Markers.turn_edit(a, rel, "100 200 0", 270.0)["edit"]
+	l0 = e["edits"][1]
+	if l0["how"] != "replace" or int(l0["line"]) != 6 or l0["new"] != run % "270":
+		return _fail("A 0.7.8 turn should become a line that runs the script, not %s." % [e])
 
 	# a character's own start script that turns it by an angle: that line becomes PointAtLocation
 	var b := PackedStringArray(["ptB = MakePoint(0F, 0F, 50F);", "TeleportToPosition(ptB);", "\tPointAtAngle(45F); // looks at the door"])
@@ -48,11 +65,12 @@ func _test() -> void:
 	if absf(_faces(b, rel, "0 0 50") - 270.0) > 0.5:
 		return _fail("It should read as facing 270, not %s." % _faces(b, rel, "0 0 50"))
 
-	# facing another character: PointAtCharacter(c, d) becomes PointAtLocation(c, ...)
-	var c := PackedStringArray(["ptC = MakePoint(10F, 10F, 0F);", "TeleportToPositionEx(cop, ptC);", "PointAtCharacter(cop, Player);"])
+	# facing another character: the game's PointAtCharacter(cop, Player) line runs the script instead, comment kept
+	var c := PackedStringArray(["ptC = MakePoint(10F, 10F, 0F);", "TeleportToPositionEx(cop, ptC);", "PointAtCharacter(cop, Player); // the cop looks at you"])
 	e = Markers.turn_edit(c, rel, "10 10 0", 0.0)["edit"]
-	if e["new"] != "Point ptDcoteFace1; ptDcoteFace1 = MakePoint(10F, 110F, 0F); PointAtLocation(cop, ptDcoteFace1); " + Markers.TURN_NOTE:
-		return _fail("PointAtCharacter should become PointAtLocation for the same character, not %s." % [e])
+	l0 = e["edits"][1]
+	if l0["how"] != "replace" or l0["new"] != "RunScriptEx(cop, \"99_TEST/dcotelib/face_guard_cop.hfs\", 1F, 4); " + Markers.TURN_NOTE + ": faces 0 degrees // the cop looks at you":
+		return _fail("PointAtCharacter for another character should become a line that runs a script, not %s." % [e])
 
 	# put there inside a condition with no braces: a line after it would run every time, so it isn't turned
 	var d := PackedStringArray(["ptD = MakePoint(5F, 5F, 0F);", "if (nState == 2)", "    TeleportToPosition(ptD);"])

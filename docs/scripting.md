@@ -46,6 +46,7 @@ while (nCount > 0)
 | Statements | Assignment, function calls, `if` and `else`, `while`, and `Exit()` to stop the script. No `for`, `switch`, `break`, user functions, arrays or `#include` |
 | Operators | `+ - * /`, the comparisons, `&& || !` and unary `-`. `+` also joins strings |
 | Calls inside calls | Don't pass one call's result straight into another, as in `PointAtLocation(MakePoint(1F, 2F, 3F))`. The script built loses the inner result, and the game can crash. Put it in a variable first: `Point pt; pt = MakePoint(1F, 2F, 3F); PointAtLocation(pt);`. Build stops on such a line and names it |
+| Turning another character | `PointAtLocation`, `PointAtAngle` and `PointAtCharacter` take one value and turn only the character whose script runs them. The game can crash when one is given a character too. To turn another character, run a script on it that turns it: `RunScriptEx(c, "<LEVEL>/x.hfs", 1F, 4);`. Build stops on such a line and names it |
 | Functions | Only functions from the function table. The engine calls them by number, so any other name fails with "Missing function" |
 | Script paths | Relative to the script roots, such as `"04_JAIL_BREAK/Police/x.hfs"` or `"GENERAL/DefaultStatusSettings/x.hfs"`. Either slash and any letter case appear to work |
 
