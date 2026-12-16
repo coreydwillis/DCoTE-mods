@@ -72,6 +72,23 @@ const TAGS := {
 const KIND_TAGS := {"use": "Use", "character": "Spawn", "new": "New spawn", "path": "Walks here", "sound": "Sound", "look": "Looks here",
 	"stored": "Named point", "script": "Script point", "shot": "Gunfire", "distance": "Distance check", "push": "Push",
 	"maths": "Point maths", "unused": "Unused", "other": "Point"}
+## What turns someone after they are put somewhere: call -> what its argument is. A character's PointAt calls are
+## orders like MoveToPosition, so the character turns and keeps facing that way until its AI moves it.
+const FACE_FUNCS := {
+	"PointAtLocation": "point", "PointAtAngle": "angle", "PointAtCharacter": "character",
+	"D_PsSetLookAtPosition": "point", "D_PlayerLookAtPoint": "point",
+}
+## The kinds of points that put someone somewhere, and so can have a facing.
+const FACE_KINDS := ["player", "character", "path"]
+## The point variable Add writes for the way a new spawn faces: shown as the spawn's arrow, not as a marker of its own.
+const FACE_VAR := "ptDcoteFace"
+## The facing a character has when no script turns it: an actor's facing starts at 0, and the game makes the
+## direction (sin, cos) from it, so 0 is the level's +Y. Not yet checked in the game.
+const DEFAULT_FACE_DEG := 0.0
+
+static var _rx_face := RegEx.create_from_string("\\b(PointAtLocation|PointAtAngle|PointAtCharacter|D_PsSetLookAtPosition|D_PlayerLookAtPoint)\\s*\\(")
+static var _rx_number := RegEx.create_from_string("^-?[\\d.]+F?$")
+
 ## What the result of D_PointSubtract / D_PointAdd goes to -> the kind of the points it was made from
 const MATHS_USES := {
 	"D_FireTracerBullet": "shot", "D_FireTracerBulletNoNPC": "shot", "D_FireBullet": "shot", "D_FireBulletNoNPC": "shot",
@@ -239,6 +256,10 @@ static func _scan_dir(work: String, rel: String, merged: Dictionary, changed: Di
 					merged[key] = {"pos": p["pos"], "kind": p["kind"], "func": p["func"], "tag": p["tag"], "who": p["who"],
 						"yours": false, "sources": []}
 				merged[key]["sources"].append([file, p["line"], p["use_line"]])
+				if p.has("face") and not merged[key].has("face"):
+					var face: Dictionary = (p["face"] as Dictionary).duplicate()
+					face["file"] = file
+					merged[key]["face"] = face
 				if yours:
 					merged[key]["yours"] = true
 					# the game's own place of a moved point: the point in the same place in the game's script
@@ -270,6 +291,8 @@ static func points_of(lines: PackedStringArray, rel: String) -> Array:
 		if m == null:
 			continue
 		var v := m.get_string(1)
+		if v == FACE_VAR:
+			continue   # the way a spawn of Add faces: its arrow, not a marker of its own
 		var pos := Vector3(float(m.get_string(2)), float(m.get_string(3)), float(m.get_string(4)))
 		var use := _first_use(lines, i, v)
 		var fn: String = use[0]
@@ -296,8 +319,222 @@ static func points_of(lines: PackedStringArray, rel: String) -> Array:
 				who = s.get_string(1) if s else ""
 			_:   # gunfire, distance checks, pushes and the rest: named for the script, so each is told apart
 				who = rel.get_file().get_basename()
-		r.append({"pos": pos, "kind": kind, "func": fn, "tag": tag, "who": who, "line": i + 1, "use_line": int(use[2]) + 1})
+		var p := {"pos": pos, "kind": kind, "func": fn, "tag": tag, "who": who, "line": i + 1, "use_line": int(use[2]) + 1}
+		if kind in FACE_KINDS and int(use[2]) >= 0:
+			var face := facing(lines, int(use[2]), fn, kind)
+			if not face.is_empty():
+				p["face"] = face
+		r.append(p)
 	return r
+
+
+## How someone put somewhere by a call on line index at (fn: the call) faces afterwards: the first line after it that
+## turns the same someone, before another line puts them elsewhere. {how: "point" (to: cm), "angle" (angle: the
+## script's number), "character" (who), or "unknown"; line (1-based); call} or {} when no line turns them.
+static func facing(lines: PackedStringArray, at: int, fn: String, kind: String) -> Dictionary:
+	var subject := "player" if kind == "player" else _subject(lines, at, _args(lines[at], fn))
+	for j in range(at + 1, mini(at + 60, lines.size())):
+		var t := lines[j]
+		if t.strip_edges().begins_with("//"):
+			continue
+		var m := _rx_face.search(t)
+		if m:
+			var call := m.get_string(1)
+			var for_player := call.begins_with("D_P")
+			var args := _args(t, call)
+			if for_player == (kind == "player") and not args.is_empty():
+				var arg: String = args[0]
+				var on := "player"
+				if not for_player:
+					# PointAtLocation(point) turns Me; PointAtLocation(c, point) turns c
+					on = ""
+					var first_is_who: bool = FACE_FUNCS[call] == "character" and args.size() >= 2 and not _rx_number.search(args[1]) \
+						or FACE_FUNCS[call] != "character" and args.size() >= 2 and not _is_point(lines, j, args[0]) and not _rx_number.search(args[0])
+					if first_is_who:
+						on = _who_key(args[0])
+						arg = args[1]
+				if on == subject:
+					var r := {"line": j + 1, "call": call, "how": "unknown"}
+					match String(FACE_FUNCS[call]):
+						"angle":
+							if _rx_number.search(arg):
+								r["how"] = "angle"
+								r["angle"] = float(arg.trim_suffix("F"))
+						"character":
+							r["how"] = "character"
+							r["who"] = _name_of(lines, j, arg)
+						_:
+							var v: Variant = _point_value(lines, j, arg)
+							if v is Vector3:
+								r["how"] = "point"
+								r["to"] = v
+							elif v is String:
+								r["how"] = "character"
+								r["who"] = v
+					return r
+		# put somewhere else first: a facing after that is for the new place
+		for c in _rx_call.search_all(t):
+			var name := c.get_string(1)
+			var k: String = FUNCS.get(name, "")
+			if k in FACE_KINDS and ("player" if k == "player" else _subject(lines, j, _args(t, name))) == subject \
+					and (k == "player") == (kind == "player"):
+				return {}
+	return {}
+
+
+## The arguments of a call on a line, split at its own commas: TeleportToPositionEx(c, MakePoint(1F, 2F, 3F)) ->
+## ["c", "MakePoint(1F, 2F, 3F)"].
+static func _args(line: String, call: String) -> PackedStringArray:
+	var r := PackedStringArray()
+	var a := line.find(call + "(")
+	if a < 0:
+		var m := RegEx.create_from_string("\\b" + call + "\\s*\\(").search(line)
+		if m == null:
+			return r
+		a = m.get_end() - 1
+	else:
+		a += call.length()
+	var depth := 0
+	var cur := ""
+	for k in range(a, line.length()):
+		var ch := line[k]
+		if ch == "(":
+			depth += 1
+			if depth == 1:
+				continue
+		elif ch == ")":
+			depth -= 1
+			if depth == 0:
+				if cur.strip_edges() != "":
+					r.append(cur.strip_edges())
+				return r
+		elif ch == "," and depth == 1:
+			r.append(cur.strip_edges())
+			cur = ""
+			continue
+		cur += ch
+	return r
+
+
+## Who a placing call acts on, as a key: "" for Me (TeleportToPosition(point)), else its first argument when that is
+## a character (TeleportToPositionEx(c, point), MoveToPositionEx(c, point, 0)).
+static func _subject(lines: PackedStringArray, at: int, args: PackedStringArray) -> String:
+	if args.size() >= 2 and not _is_point(lines, at, args[0]) and not _rx_number.search(args[0]):
+		return _who_key(args[0])
+	return ""
+
+
+static func _who_key(a: String) -> String:
+	var t := a.strip_edges()
+	return "" if t == "Me" else t.to_lower()
+
+
+## Whether an argument is a point: MakePoint(...), a point variable (ptStart, ptVar12) or one declared as Point.
+static func _is_point(lines: PackedStringArray, at: int, a: String) -> bool:
+	var t := a.strip_edges()
+	if t.begins_with("MakePoint") or t.begins_with("pt") or t.begins_with("GetPosition") or t.begins_with("D_GetGlobalPoint") \
+			or t.begins_with("D_Point"):
+		return true
+	if not t.is_valid_identifier():
+		return false
+	var rx := RegEx.create_from_string("^\\s*Point\\s+" + t + "\\s*;")
+	for k in range(at, -1, -1):
+		if rx.search(lines[k]):
+			return true
+	return false
+
+
+## What a point argument is, read back from the lines before line at: a place (Vector3, cm), the name of a
+## character whose position it is (String), or null when the script works it out some other way.
+static func _point_value(lines: PackedStringArray, at: int, a: String) -> Variant:
+	var t := a.strip_edges()
+	var direct: Variant = _point_expr(lines, at, t)
+	if direct != null:
+		return direct
+	if not t.is_valid_identifier():
+		return null
+	var rx := RegEx.create_from_string("^\\s*" + t + "\\s*=\\s*(.+?)\\s*;")
+	for k in range(at - 1, -1, -1):
+		var m := rx.search(lines[k])
+		if m:
+			return _point_expr(lines, k, m.get_string(1))
+	return null
+
+
+static func _point_expr(lines: PackedStringArray, at: int, e: String) -> Variant:
+	if e.begins_with("MakePoint"):
+		var m := _rx_make.search(e)
+		return Vector3(float(m.get_string(1)), float(m.get_string(2)), float(m.get_string(3))) if m else null
+	var g := RegEx.create_from_string("^GetPositionOfCharacter(?:Head)?\\(\\s*(\\w+)\\s*\\)").search(e)
+	if g:
+		return _name_of(lines, at, g.get_string(1))
+	return null
+
+
+## The name of a character argument: Player, Me, or the name GetCharacterByName gave a variable before line at.
+static func _name_of(lines: PackedStringArray, at: int, a: String) -> String:
+	var t := a.strip_edges()
+	if t == "Player" or t == "Me" or not t.is_valid_identifier():
+		return t
+	var rx := RegEx.create_from_string("\\b" + t + "\\s*=\\s*(?:GetCharacterByName|AddCharacter)\\(\\s*\"([^\"]*)\"")
+	for k in range(at, -1, -1):
+		var m := rx.search(lines[k])
+		if m:
+			return m.get_string(1)
+	return t
+
+
+## The way a point faces, as a direction in the game's X and Y (a unit vector), and whether it is read from a script
+## line (sure) or the game's default. {} when it can't be drawn (it faces a character, or a point worked out in-game).
+## p: a marker point; from: where the one facing stands (cm).
+static func face_direction(p: Dictionary) -> Dictionary:
+	var f: Dictionary = p.get("face", {})
+	var from: Vector3 = p["pos"]
+	match String(f.get("how", "")):
+		"point":
+			var d := Vector2((f["to"] as Vector3).x - from.x, (f["to"] as Vector3).y - from.y)
+			return {} if d.length() < 1.0 else {"dir": d.normalized(), "sure": true}
+		"angle":
+			return {"dir": deg_dir(float(f["angle"])), "sure": false}
+		"":
+			if p["kind"] in ["character", "new"]:
+				return {"dir": deg_dir(DEFAULT_FACE_DEG), "sure": false, "default": true}
+	return {}
+
+
+## A facing in degrees as a direction in the game's X and Y: 0 is +Y, 90 is +X (the game's (sin, cos)).
+static func deg_dir(deg: float) -> Vector2:
+	return Vector2(sin(deg_to_rad(deg)), cos(deg_to_rad(deg)))
+
+
+## A direction in the game's X and Y as degrees, 0 to 359: the inverse of deg_dir.
+static func dir_deg(d: Vector2) -> float:
+	return fposmod(rad_to_deg(atan2(d.x, d.y)), 360.0)
+
+
+## A line for the Inspector: which way it faces and why.
+static func face_text(p: Dictionary) -> String:
+	var f: Dictionary = p.get("face", {})
+	var at := " (%s, line %d)" % [String(f.get("file", "")).get_file(), int(f.get("line", 0))] if f.has("line") and String(f.get("file", "")) != "" else ""
+	match String(f.get("how", "")):
+		"point":
+			var d := face_direction(p)
+			if d.is_empty():
+				return "Toward the point it stands on" + at
+			return "%d° toward %s m (%s)%s" % [roundi(dir_deg(d["dir"])), _m3(f["to"]), f["call"], at]
+		"angle":
+			return "Angle %s (%s). The arrow reads it as degrees; this is not checked in the game yet%s" % [_num(float(f["angle"])), f["call"], at]
+		"character":
+			return "Toward %s (%s)%s" % [f.get("who", "a character"), f["call"], at]
+		"unknown":
+			return "Turned by %s, toward a place the script works out in the game%s" % [f["call"], at]
+	if p["kind"] in ["character", "new"]:
+		return "Not set by its script: the game's default, which the arrow shows as the level's +Y (not checked in the game yet)"
+	return "Not set by its script"
+
+
+static func _m3(cm: Vector3) -> String:
+	return "%.2f, %.2f, %.2f" % [cm.x / 100.0, cm.y / 100.0, cm.z / 100.0]
 
 
 ## The kind and tag of a point passed to point maths (use: [call, line, index] from _first_use, v: its variable),
