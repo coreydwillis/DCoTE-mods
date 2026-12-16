@@ -1,0 +1,240 @@
+// DCoTE-mods - starts the game on Windows the way the DCoTE Launcher's Play does (0.6.9, launcher #184): through the
+// shell from its Engine folder, then checks that the launcher's fixes (CoCHD.asi) run in it, starts it once more when
+// they don't, and writes what it saw to Engine\launcher-start.log, the file the launcher writes for its own starts.
+using System;
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Text;
+
+namespace DCoTEMods
+{
+    internal static class GameStart
+    {
+        public enum Hook { Started, LoadedNotStarted, NotLoaded, Unknown }
+
+        public static bool Missing(Hook hook) => hook == Hook.NotLoaded || hook == Hook.LoadedNotStarted;
+
+        /// <summary>Starts exe from engine. With checkHook (the game itself, with CoCHD.asi in Engine\scripts), checks the
+        /// fixes run once its window opens and starts it again once if they don't. Returns the running game, or null.</summary>
+        public static Process Start(string exe, string engine, bool checkHook, out Hook hook, out bool shown)
+        {
+            var log = new StringBuilder();
+            if (checkHook)
+                Report(log, engine);
+            var game = Launch(exe, engine);
+            var clock = Stopwatch.StartNew();
+            var modules = Array.Empty<string>();
+            shown = WaitForWindow(game, ref modules);
+            hook = shown && checkHook ? CheckHook(game, engine, ref modules) : Hook.Unknown;
+            if (!checkHook)
+                return game;
+            Attempt(log, 1, game, clock, shown, hook, modules);
+            // a game whose window opened without the fixes is still at its intro: close it and start it once more
+            if (shown && Missing(hook))
+            {
+                Console.WriteLine("The game started without the DCoTE Launcher's fixes (CoCHD.asi), so it is starting again.");
+                try
+                {
+                    game.Kill();
+                    game.WaitForExit(10000);
+                }
+                catch (InvalidOperationException) { }
+                catch (System.ComponentModel.Win32Exception) { }
+                game.Dispose();
+                game = Launch(exe, engine);
+                clock = Stopwatch.StartNew();
+                modules = Array.Empty<string>();
+                shown = WaitForWindow(game, ref modules);
+                hook = shown ? CheckHook(game, engine, ref modules) : Hook.Unknown;
+                Attempt(log, 2, game, clock, shown, hook, modules);
+            }
+            string file = Path.Combine(engine, "launcher-start.log");
+            try { System.IO.File.WriteAllText(file, log.ToString(), new UTF8Encoding(false)); }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { }
+            if (shown && Missing(hook))
+                Console.Error.WriteLine("WARNING: the game is running without the DCoTE Launcher's fixes (CoCHD.asi). " +
+                                        "Close it and try again. Startup details are in " + file);
+            return game;
+        }
+
+        /// <summary>Deletes a multiplayer session left from a Host or Join, as the launcher's Play does, so this start is a
+        /// game on its own. Not while the game runs: it may be that session's game.</summary>
+        public static void ClearSession(string engine)
+        {
+            if (Process.GetProcessesByName("CoCMainWin32").Length != 0)
+                return;
+            foreach (string name in new[] { "multiplayer-status.txt", "multiplayer-session.txt" })
+            {
+                try { System.IO.File.Delete(Path.Combine(engine, name)); }
+                catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { }
+            }
+        }
+
+        private static Process Launch(string exe, string engine)
+        {
+            AllowSetForegroundWindow(-1);   // ASFW_ANY: the game needs the foreground at startup
+            return Process.Start(new ProcessStartInfo(exe) { WorkingDirectory = engine, UseShellExecute = true });
+        }
+
+        /// <summary>Waits up to 20 seconds for the game's window and brings it to the front. Notes the game's DLLs on the way.</summary>
+        private static bool WaitForWindow(Process game, ref string[] modules)
+        {
+            var until = DateTime.Now.AddSeconds(20);
+            while (game != null && !game.HasExited && DateTime.Now < until)
+            {
+                if (modules.Length == 0)
+                    modules = ModulesOf(game);
+                game.Refresh();
+                if (game.MainWindowHandle != IntPtr.Zero)
+                {
+                    SetForegroundWindow(game.MainWindowHandle);
+                    return true;
+                }
+                System.Threading.Thread.Sleep(100);
+            }
+            return false;
+        }
+
+        /// <summary>Whether CoCHD.asi runs in the game, whose window has opened. From the launcher's 0.6.9 the hook makes
+        /// the events Local\CoCHD.loaded.&lt;pid&gt; and Local\CoCHD.started.&lt;pid&gt;; an older one makes none, and then the game's
+        /// DLL list, read for 3 seconds, has to hold it.</summary>
+        private static Hook CheckHook(Process game, string engine, ref string[] modules)
+        {
+            bool listed = false, read = false;
+            var until = DateTime.Now.AddSeconds(3);
+            while (!game.HasExited)
+            {
+                if (Marked(game.Id, "started"))
+                    return Hook.Started;
+                var now = ModulesOf(game);
+                if (now.Length > 0)
+                {
+                    modules = now;
+                    read = true;
+                    listed |= now.Any(IsHook);
+                }
+                if (DateTime.Now >= until)
+                    break;
+                System.Threading.Thread.Sleep(200);
+            }
+            if (game.HasExited)
+                return Hook.Unknown;
+            if (Marked(game.Id, "loaded"))   // Steam's copy starts the fixes later
+                return System.IO.File.Exists(Path.Combine(engine, "steam_api.dll")) ? Hook.Unknown : Hook.LoadedNotStarted;
+            if (listed)
+                return Hook.Started;
+            return read ? Hook.NotLoaded : Hook.Unknown;
+        }
+
+        private static bool IsHook(string module) => module.EndsWith(@"\CoCHD.asi", StringComparison.OrdinalIgnoreCase);
+
+        // ---- Engine\launcher-start.log, in the launcher's words --------------------------------------------------
+
+        private static string Stamp(DateTime t) => t.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+
+        private static string Describe(string path)
+        {
+            if (!System.IO.File.Exists(path))
+                return "missing";
+            string text = new FileInfo(path).Length + " bytes, " + Stamp(System.IO.File.GetLastWriteTime(path));
+            try
+            {
+                string version = FileVersionInfo.GetVersionInfo(path).FileVersion;
+                if (!string.IsNullOrEmpty(version))
+                    text += ", version " + version;
+            }
+            catch (Exception) { }
+            return text;
+        }
+
+        private static void Report(StringBuilder log, string engine)
+        {
+            log.Append("Game start from Mod Studio (dcotemod run), ").Append(Stamp(DateTime.Now)).Append("\r\n");
+            log.Append("dcotemod ").Append(Assembly.GetExecutingAssembly().GetName().Version?.ToString(3))
+               .Append(", game ").Append(Path.Combine(engine, "CoCMainWin32.exe")).Append("\r\n");
+            log.Append("dcotemod command line: ").Append(Environment.CommandLine).Append("\r\n");
+            string layer = Environment.GetEnvironmentVariable("__COMPAT_LAYER");
+            if (!string.IsNullOrEmpty(layer))
+                log.Append("__COMPAT_LAYER: ").Append(layer).Append("\r\n");
+            log.Append("Started through the Windows shell\r\n");
+            foreach (string rel in new[] { "dinput8.dll", @"scripts\CoCHD.asi", @"scripts\CoCHD.ini", "multiplayer-session.txt" })
+                log.Append(rel).Append(": ").Append(Describe(Path.Combine(engine, rel))).Append("\r\n");
+        }
+
+        private static void Attempt(StringBuilder log, int attempt, Process game, Stopwatch clock, bool shown, Hook hook, string[] modules)
+        {
+            log.Append("\r\nStart ").Append(attempt).Append(": ");
+            if (game == null)
+            {
+                log.Append("Windows started no game process\r\n");
+                return;
+            }
+            log.Append("game process ").Append(game.Id).Append(", ");
+            if (!shown)
+                log.Append(game.HasExited ? "exited before its window opened" : "its window didn't open in 20 seconds");
+            else
+                log.Append("window open after ").Append(clock.Elapsed.TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture)).Append(" seconds");
+            log.Append("\r\nFixes (CoCHD.asi): ").Append(
+                hook == Hook.Started ? "running" :
+                hook == Hook.LoadedNotStarted ? "loaded, but they did not start" :
+                hook == Hook.NotLoaded ? "NOT loaded" : "could not be checked").Append("\r\n");
+            if (game.HasExited)
+                log.Append("Exit code: ").Append(game.ExitCode).Append("\r\n");
+            log.Append("Game modules:\r\n");
+            if (modules.Length == 0)
+                log.Append("  none could be read\r\n");
+            foreach (string module in modules)
+                log.Append("  ").Append(module).Append("\r\n");
+        }
+
+        // ---- Windows ----------------------------------------------------------------------------------------------
+
+        /// <summary>Whether the hook made its event Local\CoCHD.&lt;what&gt;.&lt;pid&gt; (access denied: it exists).</summary>
+        private static bool Marked(int pid, string what)
+        {
+            IntPtr handle = OpenEventW(0x00100000 /* SYNCHRONIZE */, false, @"Local\CoCHD." + what + "." + pid);
+            if (handle != IntPtr.Zero)
+            {
+                CloseHandle(handle);
+                return true;
+            }
+            return Marshal.GetLastWin32Error() == 5;      // ERROR_ACCESS_DENIED
+        }
+
+        /// <summary>The game's DLLs, 32-bit ones included (LIST_MODULES_ALL), or none when they can't be read.</summary>
+        private static string[] ModulesOf(Process process)
+        {
+            var names = new System.Collections.Generic.List<string>();
+            try
+            {
+                var modules = new IntPtr[1024];
+                if (EnumProcessModulesEx(process.Handle, modules, modules.Length * IntPtr.Size, out int needed, 3))
+                {
+                    var name = new StringBuilder(1024);
+                    for (int i = 0; i < Math.Min(needed / IntPtr.Size, modules.Length); i++)
+                        if (GetModuleFileNameExW(process.Handle, modules[i], name, name.Capacity) > 0)
+                            names.Add(name.ToString());
+                }
+            }
+            catch (Exception) { }
+            return names.ToArray();
+        }
+
+        [DllImport("user32.dll")]
+        private static extern bool AllowSetForegroundWindow(int processId);
+        [DllImport("user32.dll")]
+        private static extern bool SetForegroundWindow(IntPtr hWnd);
+        [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+        private static extern IntPtr OpenEventW(int access, bool inherit, string name);
+        [DllImport("kernel32.dll")]
+        private static extern bool CloseHandle(IntPtr handle);
+        [DllImport("psapi.dll", SetLastError = true)]
+        private static extern bool EnumProcessModulesEx(IntPtr process, [Out] IntPtr[] modules, int size, out int needed, int filter);
+        [DllImport("psapi.dll", CharSet = CharSet.Unicode)]
+        private static extern int GetModuleFileNameExW(IntPtr process, IntPtr module, StringBuilder name, int size);
+    }
+}
