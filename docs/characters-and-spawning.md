@@ -90,7 +90,8 @@ Waites is in `02_STREETS_ONE_PT2` only, while Rebecca Lawrence is in all three.
 
 `dcotemod model list --all` lists the bodies in every archive with their class and variant. A body in another
 level's archive can't be spawned yet. Copying one means moving its `CHAR` record, its textures and vertex buffers in
-the `.pc.xbd`, and its animations, which are not decoded yet (see [Research notes](research.md#animations)).
+the `.pc.xbd`, and its animations, which are not decoded yet (see [Research notes](research.md#animations)). [Characters from other levels](cross-level-characters.md) has what is known, the plan and the steps to
+check next.
 
 ## Hunting the Player
 

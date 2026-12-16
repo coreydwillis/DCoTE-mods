@@ -36,6 +36,7 @@ New here? Start with [Getting started](getting-started.md). To play mods rather 
 - [Characters and spawning](characters-and-spawning.md): how levels create enemies, and how to add more.
 - [Script logic and multiplayer](multiplayer-script-logic.md): what starts a level's scripts, and what of it reaches
   every player in a multiplayer session.
+- [Characters from other levels](cross-level-characters.md): what it takes to use a body from one level in another, such as Jack for every player.
 - [Sounds](sounds.md): find, replace and convert sounds.
 - [Mod packs](mod-packs.md): share your mod, and the pack format the launcher reads.
 - [Share your mod](sharing.md): GitHub and mod sites, with templates for the repository and the release pages.
