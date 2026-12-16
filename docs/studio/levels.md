@@ -255,11 +255,18 @@ a multiplayer session. It reads the project's scripts of the level, so it shows 
 
 - **Gaps** come first: globals and calls that only one player's game runs, which the other players never see.
 - **Scripts** lists each script with what starts it (an object of the level, another script, a timer, an event or a
-  character) and which games run it: every game, one player's game, or not known.
-- **Globals** lists each global with where it is set and read.
-- **What the scripts do** groups the calls by kind (doors, pickups, characters, cutscenes, triggers and more), each
-  marked shared or not shared.
-- **Level changes** and **The level's objects that start scripts** come last.
+  character) and which games run it: every game, one player's game, each game where its event happens, or not known.
+- **Globals** lists each global with where it is set and read. It marks the globals kept between levels and the one
+  that records how far the player got.
+- **What the scripts do** groups every command of the game that changes something (world state, one-time actions,
+  doors, pickups, characters, the player, sounds and more), each marked shared, not shared, or that player's own.
+- **Level changes** lists the sub-levels the scripts name and what each level change loads.
+- **The level's objects that start scripts** names each hook by what sets it off for that kind of object: used,
+  walked into, opened, picked up, solved and so on.
+- **Events** matches each event a script raises to the scripts that answer it. An event no script raises comes from
+  the game itself.
+- **Characters and models the scripts add** lists every `AddCharacter` and `CreateModel`, with the model and the
+  start script.
 
 Pick **Gaps only** or **One player's game** to narrow the list, or type in the filter box. Double-click a row to open
 its script at that line. [Script logic and multiplayer](../multiplayer-script-logic.md) explains what each part

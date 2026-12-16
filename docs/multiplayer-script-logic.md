@@ -21,14 +21,43 @@ So the question for any event in a level is two questions:
 | Start | Where it comes from | Which games run it |
 |---|---|---|
 | The level's start | The level's setup scripts, which nothing names | Every game |
-| An object of the level is **used** | A script hook on the object in the level file (`DOBS`, event 1). Use points, buttons, notes, pictures | Only the game of the player who used it |
-| A player **walks into** or **out of** a volume | A script hook on a trigger object (`DOBS`, events 3 and 6) | Only the game of that player |
+| An object of the level | A script hook on the object in the level file (`DOBS`). A player uses it, walks into or out of it, sees it, opens a door, picks something up. See [Object hooks](#object-hooks) | Only the game of the player who set it off |
 | Another script | `RunScript`, `RunScriptEx`, `RunGameScript`, `RunGameScriptEx`, `D_RunGameScript` | Wherever that script runs |
 | A timer | `D_SetScriptTimer(name, script, seconds, repeat)` | Wherever the script that set it runs |
 | A character | `AddCharacter(name, model, script)`, the character's own start script | Wherever `AddCharacter` runs |
-| An event | `SetEventResponse(event, script, delay)` and `SetEventResponseEx` | The game where the event happens. Not known in general |
+| An event | `SetEventResponse(event, script, delay)` and `SetEventResponseEx(character, event, script, delay)` | The game that raised the event. See [Events](#events) |
 
-The level file's other hook events (2, 4, 5, 7 and up) are not known yet. The report shows them as "event N".
+### Object hooks
+
+An object's hook has a number that says when it runs the script. The number means different things for different
+kinds of object:
+
+| Object kind | When the script runs |
+|---|---|
+| A trigger, use point or action node | 1 used, 2 comes into view, 3 walked into, 5 goes out of view, 6 walked out of, 9 the player is in its room, 10 the player left its room |
+| `DOOR` | 5 tried, 7 opened, 9 closed |
+| `FAKEDOOR` | 5 tried |
+| `KFANIMDOOR` | 7 opened |
+| `MAXPICKUP` | 1 picked up |
+| `ANIMATEDREACHTARGET` | 2 reached |
+| `ANIMATEDREACHTARGETMULTI` | 4 reached |
+| `PLAYERARMSANDCAMERA` | 3 starts, 13 ends |
+| `SAFEVIEW` (a safe's dial) | 3 solved, 7 disabled, 8 given a wrong combination, 12 used |
+
+The report shows any other number as "event N". Every one of them is set off by a player, so the script runs only in
+that player's game. Door hooks need care: once door opens are shared, a door's opened hook may run in the other games
+too.
+
+### Events
+
+`D_GenerateEvent(event, ...)`, `D_GenerateAiEvent`, `D_GenerateAiEventInRange` and `SendEvent(character, event)` raise
+an event. `SetEventResponse` and `SetEventResponseEx` name the script that answers it. The names match whatever their
+case. The answer runs in the game that raised the event:
+
+- A script only one player's game runs raises it: the answer runs only there.
+- Scripts every game runs raise it: the answer runs in every game.
+- No script raises it: the game itself does, such as when a character sees the player. Each game raises it on its own,
+  when it happens there. The report shows these as raised by the game.
 
 A chain carries the answer down. A button a player presses runs a script in that player's game. Every script it
 starts, and every timer it sets, runs only there too.
@@ -44,7 +73,8 @@ The DCoTE Launcher's shared world (protocol 7, from launcher 0.6.5) holds these 
 | A pickup someone takes | Partly. It is gone for everyone, but only the player who took it gets the item | `D_DobPickUpShow`, `D_DobPickUpEnable`, `D_EnableBonusPickup` show pickups in each game. A taken one stays hidden |
 | Script globals | Not yet. The table has room for them | `D_SetGlobalInt`, `D_SetGlobalFloat` and the rest |
 
-Everything else a script does stays in the game that runs it:
+Everything else a script does stays in the game that runs it. The report sorts every command of the game by kind,
+from a survey of every level's scripts. The table below names the main ones:
 
 | Kind | Functions |
 |---|---|
@@ -58,6 +88,12 @@ Everything else a script does stays in the game that runs it:
 | Level changes | `D_LoadLevel`, `D_LoadSubLevel`, `D_SetLevelName` |
 | Saves and the journal | `D_AutoSave`, `D_SaveMenu`, `D_JournalAddEntry` |
 | Scenery and physics | `D_SceneryMorphEnable`, `D_AnimatedPhysicsPlay`, `D_AnimatedPhysicsEnableScript`, `D_EnablePhysics`, `D_LockRigidBody` |
+| World state | `D_EnableActionNode`, `D_SetLadderEnable`, `D_CullGeometry`, `D_TaggedGeomCull`, `D_DOBCoronaEnable`, particles and the rest. Each sets the state of a named thing, so the last value is what counts |
+| One-time world actions | Explosions, saves, events and the like. Each happens once |
+| Sounds | `D_PlaySoundPositional`, `D_PlaySoundAmbient`, `D_StopSound` and the rest |
+
+The player's own business, such as the camera, the input mode, the player's moves and locks, screen effects and what
+the player says, is marked as that player's own. The other players don't need to see it, so it is never a gap.
 
 A script that runs in every game and does one of these does the same in every game, so nothing needs sharing. The
 gaps are the ones in a script that only one game runs.
@@ -115,14 +151,20 @@ dcotemod level logic 01_HOUSE --scripts DIR --dobs FILE   # other scripts, or a 
 It reads the project's scripts of the level, so a change you make shows in the next report. It reads the level file
 from the game folder for the object hooks. Without the game folder, the hooks are left out and the report says so.
 
-The report has five parts:
+The report has seven parts:
 
-1. **What starts each script, and who runs it in multiplayer.** Each script with every game, one player's game, or
-   not known, and why.
-2. **Globals.** Each global with its type, whether it is kept between levels, and where it is set and read.
-3. **What the scripts do, by kind.** Each call with its file and line, whether it is shared, and who runs it.
-4. **Level changes.** Where the level ends and what it loads.
-5. **Gaps.** The globals and the effects only one player's game has.
+1. **What starts each script, and who runs it in multiplayer.** Each script with every game, one player's game, each
+   game where its event happens, or not known, and why.
+2. **Globals.** Each global with its type, where it is set and read, and whether it is kept between levels: the
+   `...Persistent` forms and names that start `P02_` to `P10_` or `PERSIS_`. `nGamePart` is marked as how far the
+   player got.
+3. **Events.** Each event with the scripts that raise it, the scripts that answer it, and where the answers run.
+4. **Characters and models the scripts add.** Each `AddCharacter` and `CreateModel`, with the model, the start
+   script and who runs it.
+5. **What the scripts do, by kind.** Each call with its file and line, whether it is shared, and who runs it.
+6. **Level changes.** The sub-levels the scripts name (`D_SetLevelName`, `D_LoadSubLevel`), where the level ends and
+   what it loads.
+7. **Gaps.** The globals and the effects only one player's game has.
 
 The report is read from the script text. A script name or object name made at run time, such as one joined from two
 strings, can't be followed, and the report says "not known" where that matters.
