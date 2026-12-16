@@ -8,6 +8,8 @@
 //   dcotemod level collision <LEVEL> [--points|--obj F|--import F|--reset]   the collision (see Collision.cs)
 //   dcotemod level names <LEVEL> [--all]                       the names of its doors, pickups and other dynamic objects
 //   dcotemod level uses <LEVEL>                                the spots the player can use (look at, press) and their scripts
+//   dcotemod level logic <LEVEL> [--json]                      what starts its scripts, its globals and events, and what
+//                                                              multiplayer shares of them (see LevelLogic.cs)
 //   dcotemod model list [<LEVEL>]                              archives, or the objects and characters in one
 //   dcotemod model export <LEVEL> <n,cN|all> [--out F.glb] [--no-textures] [--scale S] [--pose NAME]   (cN: character N;
 //                            --pose attention, clasped, behind or akimbo: characters posed for a picture)
@@ -30,7 +32,7 @@ namespace DCoTEMods
     {
         public static int Run(Options opts)
         {
-            string sub = opts.Arg(0, "level command (list, info, export, textures, collision, names, uses)");
+            string sub = opts.Arg(0, "level command (list, info, export, textures, collision, names, uses, logic)");
             switch (sub)
             {
                 case "list": return List(opts);
@@ -40,7 +42,8 @@ namespace DCoTEMods
                 case "collision": return Collision.Run(opts);
                 case "names": return DynamicObjects.Run(opts);
                 case "uses": return DynamicObjects.RunUses(opts);
-                default: throw new ToolException($"unknown level command '{sub}' (list, info, export, textures, collision, names, uses)");
+                case "logic": return LevelLogic.Run(opts);
+                default: throw new ToolException($"unknown level command '{sub}' (list, info, export, textures, collision, names, uses, logic)");
             }
         }
 

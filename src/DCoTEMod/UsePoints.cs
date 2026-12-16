@@ -98,6 +98,95 @@ namespace DCoTEMods
             return r;
         }
 
+        /// <summary>A script hook of an object in DOBS: the object's name and kind, the event (the property's key: 1
+        /// used, 3 and 6 entering and leaving a trigger volume, others not known) and the script's path.</summary>
+        public sealed class Hook
+        {
+            public string Name = "", Kind = "", Script = "";
+            public int Event;
+            public bool HasPlace;
+            public Vector3 Place;
+        }
+
+        /// <summary>Every script hook of a level's objects, with or without a place: what the level file itself
+        /// starts (Read keeps only the use points). Same layout as Read.</summary>
+        public static List<Hook> Hooks(byte[] dobs)
+        {
+            var r = new List<Hook>();
+            if (dobs == null || dobs.Length < 8) return r;
+            int names = BitConverter.ToInt32(dobs, 4);
+            if (names < 0 || 8L + names * 260L + 6 > dobs.Length) return r;
+            var nameOf = new Dictionary<int, string>();
+            for (int k = 0; k < names; k++)
+            {
+                int o = 8 + k * 260, z = Array.IndexOf(dobs, (byte)0, o, 256);
+                nameOf[BitConverter.ToInt32(dobs, o + 256)] = Encoding.Latin1.GetString(dobs, o, z >= 0 ? z - o : 256);
+            }
+            int q = 8 + names * 260 + 4;
+            int count = BitConverter.ToUInt16(dobs, q);
+            q += 2;
+            var seen = new HashSet<string>();
+            for (int rec = 0; rec < count && q + 14 <= dobs.Length; rec++)
+            {
+                int id = BitConverter.ToInt32(dobs, q + 4), size = BitConverter.ToInt32(dobs, q + 8);
+                int end = q + 12 + size;
+                if (size < 2 || end > dobs.Length) break;
+                string kind = "", name = nameOf.TryGetValue(id, out var nm) ? nm : "";
+                var found = new List<Hook>();
+                WalkHooks(dobs, q + 12, end, 0, ref kind, ref name, found);
+                foreach (var h in found)
+                {
+                    h.Name = name;
+                    h.Kind = kind;
+                    if (seen.Add($"{h.Name}\t{h.Event}\t{h.Script.ToLowerInvariant()}\t{h.Place}")) r.Add(h);
+                }
+                q = end;
+            }
+            return r;
+        }
+
+        private static bool WalkHooks(byte[] dobs, int p, int end, int depth, ref string kind, ref string name, List<Hook> hooks)
+        {
+            if (p + 2 > end) return false;
+            int props = BitConverter.ToUInt16(dobs, p);
+            p += 2;
+            int lastPlace = -1;
+            for (int i = 0; i < props; i++)
+            {
+                if (p + 12 > end) return false;
+                int ps = BitConverter.ToInt32(dobs, p), key = BitConverter.ToInt32(dobs, p + 4), type = BitConverter.ToInt32(dobs, p + 8);
+                if (ps < 8 || p + 4 + ps > end) return false;
+                int place = -1, v = p + 12, vend = p + 4 + ps;
+                if (type == 5 && ps == 20) place = v;
+                else if (type == 0 && ps >= 10 && BitConverter.ToUInt16(dobs, v) == ps - 10)
+                {
+                    string t = Encoding.Latin1.GetString(dobs, v + 2, ps - 10);
+                    var dm = Dob.Match(t);
+                    var sm = ScriptPath.Match(t);
+                    if (depth == 0 && key == 100 && dm.Success) { kind = dm.Groups[1].Value; if (name == "") name = dm.Groups[2].Value; }
+                    else if (key > 0 && key < 100 && sm.Success)
+                    {
+                        var h = new Hook { Event = key, Script = sm.Value };
+                        if (lastPlace >= 0)
+                        {
+                            h.Place = new Vector3(BitConverter.ToSingle(dobs, lastPlace), BitConverter.ToSingle(dobs, lastPlace + 4), BitConverter.ToSingle(dobs, lastPlace + 8));
+                            h.HasPlace = float.IsFinite(h.Place.X) && float.IsFinite(h.Place.Y) && float.IsFinite(h.Place.Z);
+                        }
+                        hooks.Add(h);
+                    }
+                }
+                else if (depth < 4 && ps >= 10)
+                {
+                    var inner = new List<Hook>();
+                    string k2 = kind, n2 = name;
+                    if (WalkHooks(dobs, v, vend, depth + 1, ref k2, ref n2, inner)) hooks.AddRange(inner);
+                }
+                lastPlace = place;
+                p = vend;
+            }
+            return p == end;
+        }
+
         /// <summary>The properties of one list (a u16 count, then the properties) from p to end. A property whose value
         /// is itself such a list, filling it exactly (the sounds, scripts and other groups of an object), is read too.
         /// Returns whether the list filled p to end.</summary>
