@@ -88,10 +88,17 @@ Waites is in `02_STREETS_ONE_PT2` only, while Rebecca Lawrence is in all three.
 
 ## Characters from other levels
 
-`dcotemod model list --all` lists the bodies in every archive with their class and variant. A body in another
-level's archive can't be spawned yet. Copying one means moving its `CHAR` record, its textures and vertex buffers in
-the `.pc.xbd`, and its animations, which are not decoded yet (see [Research notes](research.md#animations)). [Characters from other levels](cross-level-characters.md) has what is known, the plan and the steps to
-check next.
+`dcotemod model list --all` lists the bodies in every archive with their class and variant. A body that only
+another level's archive holds can be copied into a level first:
+
+```
+dcotemod character copy 01_HOUSE 50:1 02_STREETS_ONE_PT1 --donor 34:1
+```
+
+The copy goes into that level's `mods` copies, with the animations of a body the level already has (the donor:
+`dcotemod character donors 01_HOUSE 50:1` lists good ones). After that, `dcotemod model list` and the Levels screen
+list it among the level's own characters, and it is spawned like them. Whether the game draws and animates a copy
+has not been tested in game yet. [Characters from other levels](cross-level-characters.md) has how it works.
 
 ## Hunting the Player
 
