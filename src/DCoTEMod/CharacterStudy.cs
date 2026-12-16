@@ -104,6 +104,7 @@ namespace DCoTEMods
                     throw new ToolException($"no level archive '{w}'. Run 'dcotemod model list'.");
             var result = new List<object>();
             var notes = new List<string>();
+            var kinds = CharacterKinds.Load(game);
             foreach (string level in levels)
             {
                 XbdLevel x;
@@ -118,10 +119,13 @@ namespace DCoTEMods
                     var has = new HashSet<uint>(c.Pairs.Select(p => p.A));
                     var missing = actions.Where(a => !has.Contains(a)).ToList();
                     bool sameBones = c.BoneNames.Where(b => b.Length > 0).SequenceEqual(bones);
+                    bool sameKind = CharacterKinds.MoveAlike(kinds, from.Body.Class, c.Class);
                     rows.Add(new Dictionary<string, object>
                     {
                         ["class"] = c.Class, ["variant"] = c.Variant, ["name"] = c.Name.Trim(),
                         ["same_bones"] = sameBones,
+                        ["same_kind"] = sameKind,
+                        ["kind"] = CharacterKinds.Name(CharacterKinds.Type(kinds, c.Class)),
                         ["covers"] = actions.Count - missing.Count,
                         ["missing"] = missing.Select(a => (object)(long)a).ToList(),
                         ["extra"] = has.Count(a => !actions.Contains(a)),
@@ -129,7 +133,7 @@ namespace DCoTEMods
                     });
                 }
                 rows = rows.Cast<Dictionary<string, object>>()
-                    .OrderByDescending(r => (bool)r["same_bones"]).ThenByDescending(r => (int)r["covers"]).ThenBy(r => (int)r["class"])
+                    .OrderByDescending(r => (bool)r["same_bones"] && (bool)r["same_kind"]).ThenByDescending(r => (int)r["covers"]).ThenBy(r => (int)r["class"])
                     .Cast<object>().ToList();
                 result.Add(new Dictionary<string, object> { ["level"] = level, ["animation_pool"] = pool, ["bodies"] = rows });
             }
@@ -142,8 +146,8 @@ namespace DCoTEMods
                 }));
                 return 0;
             }
-            Console.WriteLine($"{from.Level.Name} {from.Body.Class}:{from.Body.Variant} {from.Body.Name.Trim()}: {actions.Count} actions, {bones.Count} bones");
-            Console.WriteLine("A donor lends its animation for each action; 'same bones' means its skeleton matches, so the animations fit.");
+            Console.WriteLine($"{from.Level.Name} {from.Body.Class}:{from.Body.Variant} {from.Body.Name.Trim()} ({CharacterKinds.Name(CharacterKinds.Type(kinds, from.Body.Class))}): {actions.Count} actions, {bones.Count} bones");
+            Console.WriteLine("A donor lends its animation for each action; 'fits' means the same bones and the same kind (humans and hybrids lend to each other, Deep Ones only to Deep Ones), so the animations fit.");
             foreach (Dictionary<string, object> l in result)
             {
                 Console.WriteLine($"{l["level"]} (animation pool {l["animation_pool"]})");
@@ -151,7 +155,7 @@ namespace DCoTEMods
                 {
                     var missing = (List<object>)r["missing"];
                     string gap = missing.Count == 0 ? "all" : $"{r["covers"]}, not {string.Join(" ", missing)}";
-                    string bonesText = (bool)r["same_bones"] ? "same bones" : "other bones";
+                    string bonesText = !(bool)r["same_bones"] ? "other bones" : (bool)r["same_kind"] ? "fits" : $"a {r["kind"]}, doesn't fit";
                     Console.WriteLine($"  {r["class"],3}:{r["variant"],-3} {r["name"],-32} {bonesText}, actions: {gap}, {r["extra"]} more");
                 }
             }
