@@ -231,7 +231,7 @@ point `U<n>`, a copy of a prop `C<n>-<k>` and a copy of an item `C<n>.<i>-<k>`. 
 | `dcotemod level uses <level> [--moved]` | The spots the player can use: place, script, id, name, what it stands on, and `off` when turned off |
 | `dcotemod level uses <level> --add X,Y,Z --script PATH [--name N]` | Adds a use point that runs PATH (experimental) |
 | `dcotemod level uses <level> --set N [--at X,Y,Z] [--script P]`, `--drop N\|all` | Changes or removes added use points |
-| `dcotemod level logic <level> [--json]` | What starts each script, who runs it in multiplayer, the globals, what the scripts do and what multiplayer shares of it. See [Script logic and multiplayer](multiplayer-script-logic.md) |
+| `dcotemod level logic <level> [--json]` | What starts each script, who runs it in multiplayer, the globals, the events and who answers them, the characters the scripts add, the sub-levels, what the scripts do and what multiplayer shares of it. See [Script logic and multiplayer](multiplayer-script-logic.md) |
 
 ### Models
 
