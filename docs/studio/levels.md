@@ -103,7 +103,7 @@ The **Add** menu puts something where you are looking and writes the scripts for
 | Item | What it adds |
 |---|---|
 | **Character Spawn Here...** | A character. See [Character spawns](#character-spawns) |
-| **Positional Sound Here...** | A sound played at this point, with its range and volume. **Choose a Sound** lists only the sounds this level can play: the ones in its own sound bank and the common bank. A sound from another level's bank is silent, so it is dimmed under **All Sounds**, and its marker says so. **Loop** plays it over and over; the Inspector shows the line that stops it under **Stop With** |
+| **Positional Sound Here...** | A sound played at this point, with its range and volume. **Choose a Sound** lists only the sounds this level can play: the ones in its own sound bank and the common bank. A sound from another level's bank is silent, so it is dimmed under **All Sounds**, and its marker says so. Click a sound to see its length, note and scripts under the list, double-click it or press **Play** to hear it, and press **Choose This Sound** to take it. **Loop** plays it over and over; the Inspector shows the line that stops it under **Stop With** |
 | **Player Teleport Here...**, **Player Looks Here...** | Moves the player here, or turns the view to this point |
 | **Walk-to Point Here...** | A character walks or runs to this point |
 | **Named Point Here...**, **Glance Point Here...** | A point stored for other scripts, or one that draws the player's eye |
