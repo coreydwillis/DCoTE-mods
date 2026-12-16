@@ -25,6 +25,10 @@ namespace DCoTEMods
             var log = new StringBuilder();
             if (checkHook)
                 Report(log, engine);
+            // A compatibility layer passed down in __COMPAT_LAYER (for example from a launcher that its setup opened after
+            // an update) can make Windows load System32's dinput8.dll before Engine's, so the fixes never load
+            // (launcher #184). The game is started without it, as the launcher does from 0.6.10.
+            Environment.SetEnvironmentVariable("__COMPAT_LAYER", null);
             var game = Launch(exe, engine);
             var clock = Stopwatch.StartNew();
             var modules = Array.Empty<string>();
@@ -159,7 +163,7 @@ namespace DCoTEMods
             log.Append("dcotemod command line: ").Append(Environment.CommandLine).Append("\r\n");
             string layer = Environment.GetEnvironmentVariable("__COMPAT_LAYER");
             if (!string.IsNullOrEmpty(layer))
-                log.Append("__COMPAT_LAYER: ").Append(layer).Append("\r\n");
+                log.Append("__COMPAT_LAYER: ").Append(layer).Append(" (cleared for the game)\r\n");
             log.Append("Started through the Windows shell\r\n");
             foreach (string rel in new[] { "dinput8.dll", @"scripts\CoCHD.asi", @"scripts\CoCHD.ini", "multiplayer-session.txt" })
                 log.Append(rel).Append(": ").Append(Describe(Path.Combine(engine, rel))).Append("\r\n");
