@@ -18,6 +18,18 @@ Select a level and click **Run from This Level**. When the game opens, choose
 DCoTE Launcher. The temporary start level is restored when the game closes or fails to launch.
 Regular **Run** uses the project's saved **StartupLoading > GameStartLevel**.
 
+### Play from Here
+
+Look at the place you want to test, then click **Play from Here**. The Studio builds and installs your changes,
+then starts the level as **Run from This Level** does. Choose **New Game**. One second after the level starts, the
+player is moved to the floor under the middle of the view, facing the way the view looks.
+
+A short script does this (dcote/playfromhere.hfs in the level's folder). Its marker shows where the player will
+start. The Studio takes it out when the game closes and installs your scripts again without it.
+
+> [!NOTE]
+> A level that opens with a scene may move the player again when the scene ends. Check where you are once it has played.
+
 **Props > Put Back Everything in This Level** removes Studio-added scripts and restores props, room parts,
 and moved script markers. It clears the affected built, installed and set-aside script bundles. Rebuild to
 apply any remaining manual script edits. Separate collision and use-point edits, project Game Settings, and
