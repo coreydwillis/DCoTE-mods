@@ -51,6 +51,7 @@ var _redo := []
 var _drag := {}
 var _press_at := Vector2.ZERO
 var _pressed := false
+var _box: Panel = null        # the box dragged with the select tool (Q) to pick many things at once
 var _faces := {}             # Mesh -> PackedVector3Array, for picking
 var _rx_object := RegEx.create_from_string("^Object (\\d+)$")
 var _rx_mesh := RegEx.create_from_string("^Object \\d+ mesh (\\d+)")
@@ -1061,6 +1062,44 @@ func pick(at: Vector2) -> String:
 	return best
 
 
+## The props, items and room parts whose middle is inside this box on the screen (the view's pixels).
+## What pick() leaves out is left out here too: a group with items, an item split into pieces, and what is hidden.
+func box_pick(rect: Rect2) -> Array:
+	var r := []
+	for id: String in pivots:
+		if not id.contains(".") and groups.get(id, 0) > 0:
+			continue
+		if pieced.has(id):
+			continue
+		var node: Node3D = pivots[id]
+		if not node.is_visible_in_tree():
+			continue
+		var b: AABB = viewer._bounds(node)
+		if b.size == Vector3.ZERO:
+			continue   # nothing of it shows
+		var mid := b.get_center()
+		if camera.is_position_behind(mid):
+			continue
+		if rect.has_point(camera.unproject_position(mid)):
+			r.append(id)
+	return r
+
+
+func _show_box(rect: Rect2) -> void:
+	if _box == null:
+		_box = Panel.new()
+		_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.35, 0.6, 1.0, 0.15)
+		sb.border_color = Color(0.45, 0.7, 1.0, 0.9)
+		sb.set_border_width_all(1)
+		_box.add_theme_stylebox_override("panel", sb)
+		(viewer.get("viewport_container") as Control).add_child(_box)
+	_box.position = rect.position
+	_box.size = rect.size
+	_box.visible = true
+
+
 func _ray_mesh(mi: MeshInstance3D, from: Vector3, dir: Vector3) -> float:
 	var faces: PackedVector3Array = _faces.get(mi.mesh, PackedVector3Array())
 	if faces.is_empty():
@@ -1097,6 +1136,19 @@ func handle_input(event: InputEvent) -> bool:
 		if not _drag.is_empty():
 			_end_drag()
 			return true
+		if _box != null and _box.visible:
+			_box.visible = false
+			_pressed = false
+			var inside := box_pick(Rect2(_press_at, mb.position - _press_at).abs())
+			if mb.shift_pressed or mb.ctrl_pressed or mb.meta_pressed:
+				var all := selection()
+				for id: String in inside:
+					if not all.has(id):
+						all.append(id)
+				select_many(all)
+			else:
+				select_many(inside)
+			return true
 		if _pressed and mb.position.distance_to(_press_at) < 5:
 			if mb.shift_pressed or mb.ctrl_pressed or mb.meta_pressed:
 				toggle(pick(mb.position))   # add to the selection, or take out
@@ -1109,6 +1161,10 @@ func handle_input(event: InputEvent) -> bool:
 		if not _drag.is_empty():
 			_drag_to(mm.position, mm.ctrl_pressed != snap)
 			return true
+		if _pressed and gizmo.mode == Gizmo.Mode.SELECT and not view_only \
+				and (mm.button_mask & MOUSE_BUTTON_MASK_LEFT) and mm.position.distance_to(_press_at) >= 5:
+			_show_box(Rect2(_press_at, mm.position - _press_at).abs())
+			return true
 		if mm.button_mask == 0 and _target() != null:
 			var h: int = gizmo.pick(camera, mm.position)
 			if h != gizmo.hover:
@@ -1119,6 +1175,10 @@ func handle_input(event: InputEvent) -> bool:
 	if k and view_only:
 		return false   # Explore mode: no edit keys (W A S D Q E fly)
 	if k and k.pressed and not k.echo:
+		if k.keycode == KEY_ESCAPE and _box != null and _box.visible:
+			_box.visible = false
+			_pressed = false
+			return true
 		if k.keycode == KEY_ESCAPE and not _drag.is_empty():
 			if _drag.has("turn"):
 				viewer.call("end_face_preview", _drag["marker"], true)
