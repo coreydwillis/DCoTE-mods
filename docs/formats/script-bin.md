@@ -105,7 +105,10 @@ end:
 ## Old compiler
 
 A few scripts, all in `06_refinery_explosion`, were built by an earlier version of the compiler. Their base address
-is lower: 430 and 605 have been seen. sucklead's decompiler fails on some of them. `dcotemod extract` keeps the game's own `.bin` for any script it can't decompile.
+is lower: 430 and 605 have been seen. A base address of 605 means the script uses the game's older function table, with
+other function numbers. `dcotemod decompile` gives its calls today's names (see
+[the older function table](../research.md#the-older-function-table)). `dcotemod extract` keeps the game's own `.bin` for
+any script it can't decompile.
 
 ## Seeing it for yourself
 

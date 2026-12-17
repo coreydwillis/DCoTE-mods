@@ -32,7 +32,7 @@ namespace DCoTEMods
             var sb = new StringBuilder();
             sb.AppendLine($"script        {pc.ScriptName}");
             sb.AppendLine($"opcodes       {pc.LengthOfOpCodes} bytes at 0x{pc.StartOfOpCodes:X}");
-            sb.AppendLine($"values        {pc.NumberOfValues} at 0x{pc.StartOfValues:X}, base address {pc.BaseAddress}{(pc.IsOldFile ? " (old compiler)" : "")}");
+            sb.AppendLine($"values        {pc.NumberOfValues} at 0x{pc.StartOfValues:X}, base address {pc.BaseAddress}{(pc.IsOldFile ? " (old compiler)" : "")}{(pc.BaseAddress == banallib.FunctionTable.OlderBase ? " (the older function table: see docs/research.md)" : "")}");
             sb.AppendLine();
             sb.AppendLine("values:");
             foreach (Value v in pc.ValuesList)
@@ -46,7 +46,7 @@ namespace DCoTEMods
                 {
                     short x = op.DataIndex.Value;
                     if (op.OpCode == OpCodeType.OP_PUSH && op.DataIndex.IsFunctionPointer)
-                        arg = banallib.FunctionTable.Functions.TryGetValue(x, out var name) ? $"fn {x} {name}" : $"fn {x} (unknown)";
+                        arg = FunctionText(x, pc.BaseAddress);
                     else if (op.OpCode == OpCodeType.OP_PUSH || op.OpCode == OpCodeType.OP_GETTOP)
                     {
                         var v = pc.ValuesList.FirstOrDefault(val => val.Address == x);
@@ -58,6 +58,21 @@ namespace DCoTEMods
                 sb.AppendLine($"  {op.Address,6}  {op.OpCode,-26} {arg}");
             }
             return sb.ToString();
+        }
+
+        /// <summary>A function number and its name. In a script of the older function table (base address 605) it also
+        /// gives today's number, from data/functiontable-605.csv.</summary>
+        internal static string FunctionText(short x, short baseAddress)
+        {
+            if (baseAddress == banallib.FunctionTable.OlderBase)
+            {
+                string older = banallib.FunctionTable.NameFor(x, baseAddress);
+                if (older.StartsWith("OldFunction"))
+                    return $"fn {x} (older table, no match today)";
+                short today = banallib.FunctionTable.Older605[x];
+                return $"fn {x} (today {today}) {older}";
+            }
+            return banallib.FunctionTable.Functions.TryGetValue(x, out var name) ? $"fn {x} {name}" : $"fn {x} (unknown)";
         }
 
         private static string Describe(Value v)

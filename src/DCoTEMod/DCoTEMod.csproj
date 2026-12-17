@@ -59,6 +59,8 @@
     <EmbeddedResource Include="../../third_party/notices/CoCFix-LICENSE.txt" LogicalName="ShaderExamples.CoCFix-LICENSE.txt" />
     <None Include="$(SuckleadTools)/SucDecompiler/FixTable.csv" Link="fixtable.csv" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <!-- the project's own sound descriptions (docs/sound-catalog) -->
+    <!-- today's numbers for the scripts compiled against the game's older function table (base address 605) -->
+    <None Include="../../data/functiontable-605.csv" Link="functiontable-605.csv" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <None Include="../../data/sound-descriptions.json" Link="sound-descriptions.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 

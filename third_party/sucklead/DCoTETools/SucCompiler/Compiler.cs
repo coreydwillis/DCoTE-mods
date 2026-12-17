@@ -113,6 +113,13 @@ namespace CocCompiler
             //parse
             CompilationUnitSyntax root = this.Parse();
 
+            // dcotemod: a script decompiled from the older function table names each call by today's name (the decompiler
+            // says so in its first line), so it compiles with today's numbers and base address.
+            if (root.ToFullString().TrimStart().StartsWith("// Compiled for the game's older function table"))
+            {
+                useBaseAddress = 760;
+            }
+
             //fix any case issue
             root = this.FixCase(root);
 
@@ -582,7 +589,23 @@ namespace CocCompiler
                     //push the function code
                     OP_PUSH opPush = new OP_PUSH();
 
-                    if (!FunctionTable.Functions.ContainsKey(identifierNameSyntax.ToString()))
+                    var numbered = System.Text.RegularExpressions.Regex.Match(identifierNameSyntax.ToString(), @"^(Old)?Function(\d{1,3})$");
+                    if (!FunctionTable.Functions.ContainsKey(identifierNameSyntax.ToString()) && numbered.Success)
+                    {
+                        // dcotemod: Function<number> is how the decompiler writes a call to a function with no name in the
+                        // table; OldFunction<number> is an older-table call with no match in today's game.
+                        if (numbered.Groups[1].Success)
+                        {
+                            hasMissingFunctions = true;
+                            Console.WriteLine(string.Format("ERROR: {0} is a call from the game's older function table that has no match in today's game, so it can't be compiled. Remove it or call another function.", identifierNameSyntax.ToString()));
+                            opPush.DataIndex = 0x0FF0;
+                        }
+                        else
+                        {
+                            opPush.DataIndex = short.Parse(numbered.Groups[2].Value);
+                        }
+                    }
+                    else if (!FunctionTable.Functions.ContainsKey(identifierNameSyntax.ToString()))
                     {
                         if (!this.AddFunctions && !this.justPatchFunctions)
                         {

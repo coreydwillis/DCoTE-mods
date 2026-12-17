@@ -28,7 +28,8 @@ namespace DCoTEMods
         /// <summary>Runs every item; reports progress under <paramref name="label"/>. <paramref name="scratch"/> is
         /// a folder of its own, deleted afterwards. Results come in no particular
         /// order. Status: decompile gives "ok" or "fail"; roundtrip gives "identical", "size", "different",
-        /// "decompile", "compile" (the last two: that step failed).</summary>
+        /// "decompile", "compile" (the last two: that step failed), or "today" (a script of the older
+        /// function table, recompiled with today's numbers).</summary>
         public static List<Result> Run(string mode, IReadOnlyList<string[]> items, string scratch, string label)
         {
             try
@@ -142,6 +143,9 @@ namespace DCoTEMods
                 if (err != null)
                     return new Result(index, "compile", err);
                 string a = Path.Combine(f[0], rel), b = Path.Combine(f[2], rel);
+                // a script of the older function table recompiles with today's numbers, so it can't be the same bytes
+                if (Toolchain.BaseAddress(a) == banallib.FunctionTable.OlderBase)
+                    return new Result(index, "today", null);
                 string status = Commands.FilesEqual(a, b) ? "identical"
                     : new FileInfo(PortableIO.Fs.P(a)).Length == new FileInfo(PortableIO.Fs.P(b)).Length ? "size" : "different";
                 return new Result(index, status, null);

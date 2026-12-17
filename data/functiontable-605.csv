@@ -1,0 +1,47 @@
+# The older function table: some of the game's scripts were compiled before functions were added to the game, and use
+# the numbers of that time. Such a script has base address 605 in its header (today's scripts have 760). They are the
+# scripts in 06_refinery_explosion.bat: the level 06_REFINERY_EXPLOSION and the developer debug scripts
+# (RestoreHealth.hfs and the others).
+#
+# Each line is old_from,old_to,new_from: the old numbers old_from to old_to are today's new_from onward, in order.
+# New functions were only ever added, so the numbers only move up. dcotemod decompile gives each call in such a script
+# today's name, so the script recompiles for today's game. A number with no line decompiles as OldFunction<number>,
+# which does not compile.
+#
+# How each line was found (see docs/research.md, "The older function table"):
+# - matched: the same call sits at the same place in a script both versions have (06_refinery_explosion.bat and
+#   06_refinery.bat share 25 scripts). Between two matched numbers that moved the same amount, nothing was added.
+# - fits: only one function in the possible range takes the same values and gives the same result.
+# - named: the values passed name it, as "Death" sent to every character (D_GenerateAiEvent).
+0,37,0
+# 37 StopScriptEx fits; 48 SetEventResponse fits
+48,58,49
+62,62,66
+67,67,76
+# 74 IsCharacterDead and 75 PointAtCharacter fit; 84 to 102 matched
+74,123,86
+# 137 SetCharacterPhysicsRadius fits (a character and 65F); 141 to 167 matched
+137,167,150
+179,183,207
+# 188 D_PlayerTeleport: a point and four floats (a turn), so D_PlayerTeleport or D_PlayerTeleportXb; the PC name
+188,188,218
+# 199 D_GenerateAiEvent named ("Death"), 207 D_GenerateEvent matched; 193 to 195 by place
+193,207,230
+# 222 D_LoadLevel named ("07_ESOTERIC_ORDER")
+222,222,260
+225,233,265
+235,235,276
+238,238,280
+# 272 D_PlayDobCutScene named; 274 D_StopDobCutScene named (the newer skip script stops the same cutscene)
+272,272,317
+274,274,320
+284,284,333
+304,423,358
+# 456 D_SetLightOn named ("BACKGROUND"); 479 D_AddToInventory named ("MORPHINE", 5); 486 and 488 matched
+456,488,512
+# 506 D_TaggedGeomCull fits; 510 D_AddPlayerWeaponItem named ("coltsemi", 40, 1)
+506,510,564
+# 523 by place (takes nothing); 540 matched
+523,540,582
+579,580,663
+583,584,668
