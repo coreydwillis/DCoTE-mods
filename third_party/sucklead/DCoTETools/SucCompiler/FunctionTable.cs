@@ -56,7 +56,9 @@ namespace CocCompiler
                         //FunctionConversion.Add(oldValue, newValue);
                         //OldFunctionValues.Add(oldValue, splits[0]);
                         //NewFunctionValues.Add(newValue, splits[0]);
-                        Functions.Add(splits[0], oldValue);
+                        // dcotemod: a later line for the same name moves it (data/functiontable-extra.csv corrects
+                        // sucklead's table this way)
+                        Functions[splits[0]] = oldValue;
                     }
                     catch (Exception ex)
                     {

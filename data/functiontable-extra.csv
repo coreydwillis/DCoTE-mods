@@ -1,6 +1,190 @@
-# Script functions the game has that sucklead's functiontable.csv does not list: name,id.
-# The build adds these lines to the end of that table (lines starting with # are left out).
+# Script functions the game has that sucklead's functiontable.csv does not list, or lists at the wrong id: name,id.
+# The build adds these lines to the end of that table (lines starting with # are left out). A name listed here that
+# sucklead's table also has moves to the id given here, and its old id goes unnamed.
 # Each one is found in the game's exe (see docs/research.md, "Functions missing from the table").
 #
 # D_PlayerHealthSet(Float percent): sets the player's health, 0 to 100, the same scale D_PlayerHealthGet returns.
 D_PlayerHealthSet,570
+#
+# The names below come from the error message in the exe's handler for each id. The game's FunctionTable.bin gives
+# each script id its handler and its number of arguments, which is noted with each name.
+#
+# D_RestrictViewAngleToCharacterDirection: 2 arguments. It is at 453, not 399: the handler for 399 does nothing.
+D_RestrictViewAngleToCharacterDirection,453
+#
+# D_DagonGetHealth: no arguments. It is named from what it does, as its handler has no error message. In 08 Boat it
+# gives Dagon's health (100 at the start), and in any other level 0.
+D_DagonGetHealth,572
+#
+# D_PlayerGlide: 6 arguments
+D_PlayerGlide,215
+# D_PlayerLookAtObject: 2 arguments
+D_PlayerLookAtObject,232
+# D_SetDoorIotClose: 2 arguments
+D_SetDoorIotClose,253
+# D_PlayDobSound: 2 arguments
+D_PlayDobSound,258
+# D_StopDobSound: 1 argument
+D_StopDobSound,259
+# D_ReloadWeapon: 1 argument
+D_ReloadWeapon,267
+# D_PlayerNod: 1 argument
+D_PlayerNod,271
+# D_PlayerShake: 1 argument
+D_PlayerShake,272
+# D_StartEmitter: 1 argument
+D_StartEmitter,281
+# D_StopEmitter: 1 argument
+D_StopEmitter,282
+# D_InsanityActivateBlur: 1 argument
+D_InsanityActivateBlur,290
+# D_ActivateDynamicFog: 1 argument
+D_ActivateDynamicFog,308
+# D_SetLanguage: 1 argument
+D_SetLanguage,313
+# D_GetResourceString: 1 argument
+D_GetResourceString,315
+# D_GetResourceFilename: 1 argument
+D_GetResourceFilename,316
+# D_SetCutsceneBlendDuration: 2 arguments
+D_SetCutsceneBlendDuration,318
+# D_ConstrainPlayerToPlaneEnableJump: 2 arguments
+D_ConstrainPlayerToPlaneEnableJump,331
+# D_DoorBoltIsLocked: 1 argument
+D_DoorBoltIsLocked,332
+# D_GenerateGlobalEvent: 1 argument
+D_GenerateGlobalEvent,335
+# D_PlayInsanitySound: 1 argument
+D_PlayInsanitySound,353
+# D_EnableMoveablePlanarTrigger: 2 arguments
+D_EnableMoveablePlanarTrigger,355
+# D_AddCameraAnimation: 2 arguments
+D_AddCameraAnimation,362
+# D_PlayCameraAnimation: 2 arguments
+D_PlayCameraAnimation,364
+# D_GetDobLocation: 1 argument
+D_GetDobLocation,365
+# D_AddArmAnimation: 2 arguments
+D_AddArmAnimation,367
+# D_PlayArmAnimation: 2 arguments
+D_PlayArmAnimation,368
+# D_HeartSkipBeats: 1 argument
+D_HeartSkipBeats,384
+# D_DumpDobMemberVariables: 1 argument
+D_DumpDobMemberVariables,401
+# D_AnimateTexture: 4 arguments
+D_AnimateTexture,403
+# D_SetAnimatedTextureFrame: 2 arguments
+D_SetAnimatedTextureFrame,404
+# D_EnableAnimateTexture: 2 arguments
+D_EnableAnimateTexture,405
+# D_PlayerGlideToDob: 1 argument
+D_PlayerGlideToDob,407
+# D_SetAnimatedTextureSpeed: 2 arguments
+D_SetAnimatedTextureSpeed,408
+# D_PlayAnimatedLightBeam: 2 arguments
+D_PlayAnimatedLightBeam,416
+# D_SetSanityRecoveryTime: 1 argument
+D_SetSanityRecoveryTime,417
+# D_SetAllGlobalPointArrayEntries: 2 arguments
+D_SetAllGlobalPointArrayEntries,425
+# D_DobAnimatedUVSetEnd: 2 arguments
+D_DobAnimatedUVSetEnd,441
+# D_DobAnimatedUVLoop: 2 arguments
+D_DobAnimatedUVLoop,442
+# D_SetDebugLightBrightness: 1 argument
+D_SetDebugLightBrightness,444
+# D_SetSceneAmbientColour: 4 arguments
+D_SetSceneAmbientColour,445
+# D_SetSceneDiffuseColour: 4 arguments
+D_SetSceneDiffuseColour,446
+# D_GetIomValue: 2 arguments
+D_GetIomValue,451
+# D_RestrictViewAngleToObjectDirection: 2 arguments
+D_RestrictViewAngleToObjectDirection,454
+# D_PlayerGlance: 5 arguments
+D_PlayerGlance,457
+# D_PlayerGlanceAtObject: 5 arguments
+D_PlayerGlanceAtObject,458
+# D_PlayerGlanceAtCharacter: 5 arguments
+D_PlayerGlanceAtCharacter,459
+# D_MakeRCBoidNode: 3 arguments
+D_MakeRCBoidNode,460
+# D_AddBoids: 3 arguments
+D_AddBoids,462
+# D_EnableFlock: 2 arguments
+D_EnableFlock,463
+# D_DobSceneryMorphLoop: 2 arguments
+D_DobSceneryMorphLoop,467
+# D_ToStringCharacter: 1 argument
+D_ToStringCharacter,475
+# D_Bind: 4 arguments
+D_Bind,479
+# D_DobCoronaSetSpeed: 2 arguments
+D_DobCoronaSetSpeed,490
+# D_EnableCameraChangesInCutscenes: 1 argument
+D_EnableCameraChangesInCutscenes,498
+# D_MovingFloorEnable: 2 arguments
+D_MovingFloorEnable,505
+# D_PauseKfAnimation: 2 arguments
+D_PauseKfAnimation,506
+# D_MovingFloorEnableScript: 2 arguments
+D_MovingFloorEnableScript,508
+# D_InsanityEffectControllerPlay: 1 argument
+D_InsanityEffectControllerPlay,516
+# D_AnimatedReachTargetMultiGetNextIndex: 1 argument
+D_AnimatedReachTargetMultiGetNextIndex,520
+# D_SetDoorForceCulled: 2 arguments
+D_SetDoorForceCulled,524
+# D_SetNumberOfInventoryItem: 2 arguments
+D_SetNumberOfInventoryItem,537
+# D_DecNumberOfInventoryItem: 2 arguments
+D_DecNumberOfInventoryItem,538
+# D_IncNumberOfInventoryItem: 2 arguments
+D_IncNumberOfInventoryItem,539
+# D_SetSepiaToneLevel: 3 arguments
+D_SetSepiaToneLevel,563
+# D_AnimateParticleSystemPath: 4 arguments
+D_AnimateParticleSystemPath,566
+# D_AnimateParticleSystemPathSpeed: 4 arguments
+D_AnimateParticleSystemPathSpeed,567
+# D_SetParticleEmitterTargetPoint: 2 arguments
+D_SetParticleEmitterTargetPoint,585
+# D_SetInsanityEffectSeverityMultiplier: 2 arguments
+D_SetInsanityEffectSeverityMultiplier,613
+# D_SetInsanityEffectConfigPercentageChance: 2 arguments
+D_SetInsanityEffectConfigPercentageChance,616
+# D_SmPlayEffectSequence: 4 arguments
+D_SmPlayEffectSequence,617
+# D_GammaFlashBlack: 2 arguments
+D_GammaFlashBlack,630
+# D_AddCutsceneHallucination: 1 argument
+D_AddCutsceneHallucination,631
+# D_AddInsanitySound: 4 arguments
+D_AddInsanitySound,634
+# D_ClearInsanitySounds: 1 argument
+D_ClearInsanitySounds,636
+# D_AddScriptInsanityEffect: 1 argument
+D_AddScriptInsanityEffect,641
+# D_SetScreenBorders: 2 arguments
+D_SetScreenBorders,643
+# D_GetNumberOfInventoryItem: 1 argument
+D_GetNumberOfInventoryItem,659
+# D_PlayTimeCompressionSequence: 6 arguments
+D_PlayTimeCompressionSequence,676
+# D_RemovePlayerWeapon: 1 argument
+D_RemovePlayerWeapon,685
+# D_EnablePlayerFire: 1 argument
+D_EnablePlayerFire,705
+# D_PlayerVomit: 1 argument
+D_PlayerVomit,735
+# D_ParticleSystemGetVisibility: 1 argument
+D_ParticleSystemGetVisibility,739
+# D_SetPositionOfNode: 2 arguments
+D_SetPositionOfNode,740
+# D_SetRotationOfNode: 2 arguments
+D_SetRotationOfNode,741
+# D_SetGlassShatterStatus: 2 arguments
+D_SetGlassShatterStatus,743
+# D_GetIsGlassShattered: 1 argument
+D_GetIsGlassShattered,744
