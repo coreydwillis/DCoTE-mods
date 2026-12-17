@@ -744,10 +744,20 @@ namespace DCoTEMods
         }
 
         /// <summary>The compiler's first ERROR line, without the file it names, or the whole message if it has none.</summary>
+        // The worker's log arrives on one line, so cut the first ERROR message at the next one, or at the compiler's own
+        // progress lines that follow it.
         private static string FirstError(string log)
         {
-            string line = (log ?? "").Split('\n').Select(l => l.Trim()).FirstOrDefault(l => l.Contains("ERROR:"));
-            return line == null ? log : line.Substring(line.IndexOf("ERROR:") + 6).Trim();
+            log ??= "";
+            int at = log.IndexOf("ERROR:");
+            if (at < 0) return log.Trim();
+            string text = log.Substring(at + 6);
+            foreach (string stop in new[] { "ERROR:", " Couldn't location ", " Script " })
+            {
+                int end = text.IndexOf(stop);
+                if (end >= 0) text = text.Substring(0, end);
+            }
+            return text.Trim();
         }
 
         // ---- low level -----------------------------------------------------------------------
