@@ -143,6 +143,75 @@ namespace SucDecompiler
                     }
                 }
             }
+
+            FindUnassignedVariables(parsedContent);
+        }
+
+        /// <summary>dcotemod: a variable the script reads but never sets looks like a literal (it is never the target of a
+        /// GETTOP), so it decompiled as one, as in if (0 == 0), and its declaration was lost: the rebuilt script numbered
+        /// its values in another order. The compiler gives a literal its value slot where it is used, in the order of the
+        /// source, and each use its own slot. So a value that still holds its type's starting value, and is read twice, or
+        /// whose slot comes before a literal the code used earlier, was declared: it is a variable.</summary>
+        private void FindUnassignedVariables(ParsedContent parsedContent)
+        {
+            var pushes = new Dictionary<short, int>();
+            var earlier = new HashSet<short>();
+            short highest = short.MinValue;
+            foreach (Operation operation in parsedContent.OpCodeList)
+            {
+                if ((operation.OpCode != OpCodeType.OP_PUSH && operation.OpCode != OpCodeType.OP_GETTOP)
+                    || operation.DataIndex.IsFunctionPointer
+                    || !Variables.TryGetValue(operation.DataIndex.Value, out Variable v))
+                {
+                    continue;
+                }
+                short address = operation.DataIndex.Value;
+                if (operation.OpCode == OpCodeType.OP_PUSH)
+                {
+                    pushes[address] = pushes.TryGetValue(address, out int n) ? n + 1 : 1;
+                    if (pushes[address] == 1 && address < highest)
+                    {
+                        earlier.Add(address);
+                    }
+                }
+                if (v.Static && address > highest)
+                {
+                    highest = address;
+                }
+            }
+            foreach (var pair in Variables)
+            {
+                Variable v = pair.Value;
+                if (!v.Static || !v.Used || pair.Key < parsedContent.BaseAddress + 2)
+                {
+                    continue;
+                }
+                bool twice = pushes.TryGetValue(pair.Key, out int count) && count > 1;
+                if ((twice || earlier.Contains(pair.Key)) && IsStartingValue(pair.Key))
+                {
+                    v.Static = false;
+                }
+            }
+        }
+
+        private bool IsStartingValue(short address)
+        {
+            ValueViewModel value = ValueList.FirstOrDefault(n => n.Address == address);
+            if (value == null || value.IsMe || value.IsPlayer)
+            {
+                return false;
+            }
+            switch (value.DataType)
+            {
+                case DataTypeType.Int:
+                    return Convert.ToInt64(value.SubValue1) == 0;
+                case DataTypeType.Float:
+                    return Convert.ToSingle(value.SubValue1) == 0f;
+                case DataTypeType.String:
+                    return string.IsNullOrEmpty(value.SubValue1 as string);
+                default:
+                    return false;
+            }
         }
 
         public BlockSyntax AddVariablesToBlock(BlockSyntax block)
@@ -201,7 +270,12 @@ namespace SucDecompiler
 
                     //foreach (var token in block.DescendantTokens().Where(n => n.ValueText == staticValue.ToString()).Where(o => o.SpanStart > insertSpanStart).First())
                     //{
-                    var tokens = block.DescendantTokens().Where(n => n.ValueText == staticValue.ToString() && n.SpanStart > insertSpanStart);
+                    // dcotemod: a string such as "01_HOUSE\Character_Speech\..." has backslashes that are not C# escapes, so its
+                    // ValueText differs from the value; match the token's own text too. A negated number is written as one
+                    // token, as in -2832.26F, so match it with its minus sign too.
+                    string staticText = staticValue.ToString();
+                    var tokens = block.DescendantTokens().Where(n => (n.ValueText == staticText || n.Text == "\"" + staticText + "\""
+                        || (n.IsKind(SyntaxKind.NumericLiteralToken) && n.ValueText == "-" + staticText)) && n.SpanStart > insertSpanStart);
                     if (tokens.Count() > 0)
                     {
                         var token = tokens.First();
