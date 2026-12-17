@@ -67,7 +67,9 @@ object says what it holds. A named prop's Inspector has **Find NAME in Scripts**
 
 ## Move, turn and scale props
 
-1. Select a prop in the view, on the map or in the tree. Ctrl+click or Shift+click selects several.
+1. Select a prop in the view, on the map or in the tree. Ctrl+click or Shift+click selects several. With the select
+   tool (**Q**), drag a box on empty space to select the props, items and room parts inside it. Hold Shift or Ctrl to
+   add them to what is selected. Script markers are picked one at a time. Press Escape to drop the box.
 2. Choose a tool: **Q** select, **W** move, **E** turn, **R** scale.
 3. Drag a handle: an arrow moves along an axis, the yellow square slides over the floor, the ring turns, a cube
    scales. Hold Ctrl, or turn on **Snap**, for steps of 10 cm, 15 degrees and 0.1.

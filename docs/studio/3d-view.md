@@ -33,6 +33,7 @@ decide what is worth having:
 | **Camera bookmarks** (not in Godot) | Ctrl+1 to 9 and 1 to 9, per level |
 | **Snap Object to Floor** (Page Down) | **Props > Drop Selected to the Floor** |
 | **View Gizmos** per kind | **View > Script Item Types** |
+| **Box selection** (drag with Select) | Drag a box with **Q** on empty space; Shift or Ctrl adds to the selection |
 | **Ruler Mode** (M) | **View > Measure** (Shift+M, as M shows the map): metres and centimetres, across and up (new) |
 | **Transform dialog** | The Inspector's typed values |
 | **Lock Selected** | Explore mode locks everything; nothing per prop |
@@ -48,7 +49,6 @@ decide what is worth having:
 | **Display Unshaded, Display Lighting** | Low. The view already draws without scene lights; **Baked Lighting** and **Lightmaps** cover the rest | Low |
 | **Display Normal Buffer** and other advanced views | Low. They show Godot's own renderer, not the game's | Low |
 | **Preview Sun, Preview Environment** | Low for levels (baked lighting). Some use in **Models**, to see a prop's shape under a light | Low |
-| **Box selection** | Medium. Pick many props at once by dragging; today Shift or Ctrl click adds one at a time | Medium |
 | **1 to 4 Viewports** | Low. A top view beside the perspective view; the map already shows the level from above | High |
 | **Cinematic Preview**, camera preview | Later, with camera paths (see the roadmap's **Cameras**) | High |
 | **Lock Selected**, **Group Selected** | Medium. Keep room parts from being picked while moving props near them | Low |
