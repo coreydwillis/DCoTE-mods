@@ -142,6 +142,7 @@ namespace DCoTEMods
                 Console.WriteLine(MiniJson.Write(new Dictionary<string, object>
                 {
                     ["level"] = from.Level.Name, ["class"] = from.Body.Class, ["variant"] = from.Body.Variant, ["name"] = from.Body.Name.Trim(),
+                    ["kind"] = CharacterKinds.Name(CharacterKinds.Type(kinds, from.Body.Class)),
                     ["actions"] = actions.Select(a => (object)(long)a).ToList(), ["levels"] = result, ["notes"] = notes.Cast<object>().ToList(),
                 }));
                 return 0;
