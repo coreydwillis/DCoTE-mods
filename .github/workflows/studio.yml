@@ -6,9 +6,9 @@ name: Studio
 on:
   push:
     branches: [main]
-    paths: [src/**, data/**, gui/**, packaging/**, tests/studio-start.sh, tests/studio-flatpak.sh, tests/project-file.gd, tests/spawn-facing.gd, tests/spawn-turn.gd, tests/spawn-turn-game.gd, tests/level-logic-panel.gd, tests/tool-pick.gd, tests/box-select.gd, tests/run-start.ps1, tests/run-start-stub.c, tests/run-start-parent.cs, build.ps1, .godot-version, .github/workflows/studio.yml, .github/workflows/studio-build.yml]
+    paths: [src/**, data/**, gui/**, packaging/**, tests/studio-start.sh, tests/studio-flatpak.sh, tests/project-file.gd, tests/spawn-facing.gd, tests/spawn-turn.gd, tests/spawn-turn-game.gd, tests/level-logic-panel.gd, tests/tool-pick.gd, tests/level-problems.gd, tests/box-select.gd, tests/run-start.ps1, tests/run-start-stub.c, tests/run-start-parent.cs, build.ps1, .godot-version, .github/workflows/studio.yml, .github/workflows/studio-build.yml]
   pull_request:
-    paths: [src/**, data/**, gui/**, packaging/**, tests/studio-start.sh, tests/studio-flatpak.sh, tests/project-file.gd, tests/spawn-facing.gd, tests/spawn-turn.gd, tests/spawn-turn-game.gd, tests/level-logic-panel.gd, tests/tool-pick.gd, tests/box-select.gd, tests/run-start.ps1, tests/run-start-stub.c, tests/run-start-parent.cs, build.ps1, .godot-version, .github/workflows/studio.yml, .github/workflows/studio-build.yml]
+    paths: [src/**, data/**, gui/**, packaging/**, tests/studio-start.sh, tests/studio-flatpak.sh, tests/project-file.gd, tests/spawn-facing.gd, tests/spawn-turn.gd, tests/spawn-turn-game.gd, tests/level-logic-panel.gd, tests/tool-pick.gd, tests/level-problems.gd, tests/box-select.gd, tests/run-start.ps1, tests/run-start-stub.c, tests/run-start-parent.cs, build.ps1, .godot-version, .github/workflows/studio.yml, .github/workflows/studio-build.yml]
   workflow_dispatch:
     inputs:
       systems:

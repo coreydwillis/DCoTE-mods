@@ -16,6 +16,7 @@ const LevelMade := preload("res://src/UI/MainScreens/LevelViewer/LevelMade.gd")
 const LevelObjectPicker := preload("res://src/UI/MainScreens/LevelViewer/LevelObjectPicker.gd")
 const Gizmo := preload("res://src/UI/MainScreens/LevelViewer/Gizmo.gd")
 const ScriptRefs := preload("res://src/UI/MainScreens/LevelViewer/ScriptRefs.gd")
+const LevelProblems := preload("res://src/UI/MainScreens/LevelViewer/LevelProblems.gd")
 const SoundPickerScript := preload("res://src/Classes/SoundPicker.gd")
 const TextureInfo := preload("res://src/Classes/TextureInfo.gd")
 const LoreDb := preload("res://src/Classes/LoreDb.gd")
@@ -1145,6 +1146,12 @@ func _pick_marker(at: Vector2) -> bool:
 			select_shape(shape)
 			return true
 		return false
+	_select_marker_node(best)
+	return true
+
+
+## Selects a script marker as a click in the view does: in the list and the Inspector, with the move handles.
+func _select_marker_node(best: Node3D) -> void:
 	editor.select("")
 	var it := content.get_root()
 	while it:
@@ -1158,7 +1165,6 @@ func _pick_marker(at: Vector2) -> bool:
 			break
 		it = it.get_next_in_tree()
 	editor.select_marker(best)
-	return true
 
 
 func _inspect_marker(node: Node3D) -> void:
@@ -2631,6 +2637,9 @@ func _setup_editing() -> void:
 	pp.add_item("Drop Selected to the Floor", 8)
 	pp.set_item_tooltip(pp.get_item_index(8), "Moves the selected props, items and parts straight down (or up) until their lowest point rests on what is under them")
 	pp.add_separator()
+	pp.add_item("Check for Problems...", 9)
+	pp.set_item_tooltip(pp.get_item_index(9), "Lists what is likely to break this level: spawns in the air, things added that nothing starts, scripts that are missing, and script lines that name something you removed")
+	pp.add_separator()
 	pp.add_item("Undo  (Ctrl+Z)", 1)
 	pp.add_item("Redo  (Ctrl+Shift+Z)", 2)
 	props_menu.get_popup().id_pressed.connect(_on_props_menu)
@@ -2883,6 +2892,8 @@ func _on_props_menu(id: int) -> void:
 		editor.remove_selection(false)
 	elif id == 8:
 		drop_selection_to_floor()
+	elif id == 9:
+		check_problems()
 	elif id == 1:
 		editor.undo()
 	elif id == 2:
@@ -4968,6 +4979,107 @@ func _update_overlay() -> void:
 func _exit_tree() -> void:
 	if _load_thread and _load_thread.is_started():
 		_load_thread.wait_to_finish()
+
+
+# ---- Props > Check for Problems ------------------------------------------------------------------
+
+var _problems_dialog: AcceptDialog
+var _problems_list: ItemList
+var _problems_why: Label
+var _problems: Array = []
+
+
+## What in this level is likely to break it, from LevelProblems and the level drawn. Each row says what to do.
+func find_problems() -> Array:
+	if _scene == null or not Global.has_project:
+		return []
+	var work := Global.work_dir()
+	var groups := LevelMade.groups(work, level)
+	var r := []
+	for g: Dictionary in groups:
+		var s: Dictionary = g["settings"]
+		if String(s.get("kind", "")) != "spawn" or String(s.get("clone", "")) == "1" or g["at"] == null:
+			continue
+		# from a little above the point, so a point just under the floor still finds it
+		var from := PropEditor.to_godot((g["at"] as Vector3) / 100.0) + Vector3.UP * 0.3
+		var d := _ray_level(from, Vector3.DOWN)
+		r.append_array(LevelProblems.air(g, INF if d > 30.0 else maxf(d - 0.3, 0.0) * 100.0))
+	r.append_array(LevelProblems.added(groups))
+	r.append_array(LevelProblems.missing_scripts(work, LevelProblems.level_texts(work, level)))
+	var se := get_tree().get_first_node_in_group("script_editor")
+	var names := _script_names(_removed_now().keys())
+	r.append_array(LevelProblems.removed(work, level, names, Callable(se, "open_text") if se else Callable()))
+	return r
+
+
+## Props > Check for Problems: the list, each row selecting the marker or opening the script line.
+func check_problems() -> void:
+	if _scene == null:
+		Global.log_message("Open a level first.")
+		return
+	if not Global.has_project:
+		Global.log_message("Check for Problems looks at a project's scripts: open a project first.")
+		return
+	_problems = find_problems()
+	if Global.cmd_arg("problems-test") != "":
+		print("PROBLEMS ", JSON.stringify(_problems.map(func(p: Dictionary) -> String: return p["text"])))
+		return
+	if _problems_dialog == null:
+		_problems_dialog = AcceptDialog.new()
+		_problems_dialog.title = "Check for Problems"
+		_problems_dialog.min_size = Vector2i(int(720 * Global.ui_scale()), int(420 * Global.ui_scale()))
+		_problems_dialog.ok_button_text = "Close"
+		var box := VBoxContainer.new()
+		_problems_list = ItemList.new()
+		_problems_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		_problems_list.item_selected.connect(func(i: int) -> void: _problems_why.text = String(_problems[i]["why"]))
+		_problems_list.item_activated.connect(_go_to_problem)
+		box.add_child(_problems_list)
+		_problems_why = Label.new()
+		_problems_why.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_problems_why.custom_minimum_size.y = 48 * Global.ui_scale()
+		box.add_child(_problems_why)
+		_problems_dialog.add_child(box)
+		_problems_dialog.add_button("Go to It", false, "go")
+		_problems_dialog.add_button("Check Again", false, "again")
+		_problems_dialog.custom_action.connect(func(action: StringName) -> void:
+			if action == &"go" and not _problems_list.get_selected_items().is_empty():
+				_go_to_problem(_problems_list.get_selected_items()[0])
+			elif action == &"again":
+				_problems = find_problems()
+				_fill_problems())
+		add_child(_problems_dialog)
+	_fill_problems()
+	_problems_dialog.popup_centered()
+
+
+func _fill_problems() -> void:
+	_problems_list.clear()
+	for p: Dictionary in _problems:
+		_problems_list.add_item(String(p["text"]))
+	if _problems.is_empty():
+		_problems_why.text = "No problems found in %s." % level
+	else:
+		_problems_why.text = "%d possible problem(s) in %s. Pick one to see what to do; double-click or Go to It to see it." % [_problems.size(), level]
+	Global.log_message("Check for Problems in %s: %s." % [level, "none found" if _problems.is_empty() else "%d found" % _problems.size()])
+
+
+## Selects the marker of a thing made with Add, or opens the script at the line.
+func _go_to_problem(i: int) -> void:
+	if i < 0 or i >= _problems.size():
+		return
+	var p: Dictionary = _problems[i]
+	var main := String(p["main"])
+	if main != "" and markers_node():
+		for n in markers_node().find_children("*", "Node3D", true, false):
+			if n.has_meta("marker") and String(added_of(n as Node3D).get("main", "")) == main:
+				_problems_dialog.hide()
+				_select_marker_node(n as Node3D)
+				frame_selected()
+				return
+	if String(p["rel"]) != "":
+		_problems_dialog.hide()
+		Global.open_script(String(p["rel"]), int(p["line"]))
 
 
 # ---- scripts that name a removed object ---------------------------------------------------------
