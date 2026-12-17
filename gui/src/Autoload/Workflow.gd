@@ -12,6 +12,8 @@ signal game_running_changed(running: bool)
 var game_running := false
 var level_run_active := false
 var _level_game_pid := 0
+## Runs once when the level test started by play_from_here ends, or fails to start: cleanup(installed: bool).
+var _after_level_run := Callable()
 const WAIT_SCRIPTS := "The game's scripts are still being copied into the project: try again when that is done."
 var _game_poll: Timer
 
@@ -204,16 +206,18 @@ func _build_then_install(then_call: Callable) -> void:
 	build(_install_after_build.bind(then_call))
 
 
-func _install_after_build(ok: bool, then_call: Callable) -> void:
+func _install_after_build(ok: bool, then_call: Callable, on_fail := Callable()) -> void:
 	if not ok:
 		Global.log_error("Build failed; nothing was installed.")
+		if on_fail.is_valid():
+			on_fail.call()
 		return
 	if changes_set_aside():   # Restore Originals set this project's other changes aside: they come back with it
 		_run_when_free(PackedStringArray(["state", "load", _game_state_dir()]) + Global.game_args(), func(_code: int, _out: String) -> void:
 			_set_aside(false)
-			_run_when_free(PackedStringArray(["install"]) + Global.work_args() + Global.game_args(), _after_install.bind(then_call)))
+			_run_when_free(PackedStringArray(["install"]) + Global.work_args() + Global.game_args(), _after_install.bind(then_call, on_fail)))
 		return
-	_run_when_free(PackedStringArray(["install"]) + Global.work_args() + Global.game_args(), _after_install.bind(then_call))
+	_run_when_free(PackedStringArray(["install"]) + Global.work_args() + Global.game_args(), _after_install.bind(then_call, on_fail))
 
 
 ## Runs dcotemod once the current task is done. A step of a chain uses this: the step before it may have set off
@@ -224,12 +228,14 @@ func _run_when_free(args: PackedStringArray, on_done := Callable()) -> void:
 	Global.run(args, on_done)
 
 
-func _after_install(code: int, _out: String, then_call: Callable) -> void:
+func _after_install(code: int, _out: String, then_call: Callable, on_fail := Callable()) -> void:
 	Global.settings_changed.emit("game")
 	if code == 0:
 		Global.log_message("Installed. Start a New Game to see script changes (a saved game keeps its old scripts).", Global.LogKind.SUCCESS)
 	if then_call.is_valid() and code == 0:
 		then_call.call()
+	elif code != 0 and on_fail.is_valid():
+		on_fail.call()
 
 
 ## Home > Restore Originals: the game as it shipped, with this project's changes in it set aside (kept in the
@@ -406,12 +412,55 @@ func run_project(start_level := "") -> void:
 		Global.confirm.call("You have changed scripts. Build them, put them in the game's mods folder, then start the game?\nThe game's own files are not changed.", "Build, Install and Run", _build_then_install.bind(launch))
 
 
+## Levels > Play from Here: like Run from This Level, with a short script that moves the player to a point a moment
+## after the level starts. prepare() writes that script (false: it could not, nothing runs); cleanup(installed) takes
+## it out again once the game has closed, or at once when the build, the install or the start fails. installed:
+## the game's mods folder got the script, so it needs installing again without it.
+func play_from_here(start_level: String, prepare: Callable, cleanup: Callable) -> void:
+	if _exploring() or not _need_game():
+		return
+	if game_running or level_run_active:
+		Global.log_error("Close the running game before starting another run.")
+		return
+	if _moves_first(play_from_here.bind(start_level, prepare, cleanup)):
+		return
+	if Global.is_busy():
+		Global.log_error("Wait for the current task to finish.")
+		return
+	if not Global.is_extracted():
+		Global.log_error(WAIT_SCRIPTS)
+		return
+	if not Global.save_all_scripts.call() or not prepare.call():
+		return
+	var launch := func() -> void:
+		_after_level_run = cleanup
+		launch_game(start_level)
+	build(_install_after_build.bind(launch, cleanup.bind(false)))
+
+
+## Installs the project's scripts again after a Play from Here start was taken out, so the game has them without it.
+func reinstall_scripts() -> void:
+	if not Global.has_project or not Global.is_game_valid():
+		return
+	while Global.is_busy():
+		await Global.busy_changed
+	_build_then_install(Callable())
+
+
+func _level_run_ended(installed: bool) -> void:
+	var after := _after_level_run
+	_after_level_run = Callable()
+	if after.is_valid():
+		after.call(installed)
+
+
 func launch_game(start_level := "") -> void:
 	if _moves_first(launch_game.bind(start_level)):
 		return
 	var exe := Global.game_dir().path_join(Global.GAME_EXE)
 	if not FileAccess.file_exists(exe):
 		Global.log_error("Game program not found: " + exe)
+		_level_run_ended(true)
 		return
 	# a saved game keeps where every prop was: moved, copied and removed props only show in a New Game
 	if FileAccess.file_exists(Global.game_dir().path_join("mods/.dcotemod-moves.json")):
@@ -421,11 +470,13 @@ func launch_game(start_level := "") -> void:
 	while Global.is_busy():
 		await Global.busy_changed
 	if game_running or level_run_active:
+		_level_run_ended(true)
 		return
 	var args := PackedStringArray(["run"]) + Global.game_args()
 	if Global.has_project and not Global.explore and not changes_set_aside():
 		args += Global.work_args()
 	if start_level.is_empty():
+		_level_run_ended(true)
 		Global.run(args, _after_launch)
 		return
 	args += PackedStringArray(["--start-level", start_level])
@@ -446,6 +497,7 @@ func _finish_level_run(_code: int, _out: String) -> void:
 	level_run_active = false
 	_level_game_pid = 0
 	_set_running(false)
+	_level_run_ended(true)
 
 
 func _after_launch(code: int, _out: String) -> void:

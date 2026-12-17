@@ -125,6 +125,8 @@ const MOVE_INDEX := {"x": 0, "y": 1, "z": 2, "turn": 3, "scale": 4, "tilt": 5, "
 @onready var export_button: Button = %ExportGltf
 @onready var reconvert_button: Button = %Reconvert
 @onready var run_from_level: Button = %RunFromLevel
+## Play from Here: Run from This Level, with the player moved to the middle of the view (made beside Run from This Level)
+var play_here_button: Button
 @onready var viewport_container: SubViewportContainer = %ViewportContainer
 @onready var viewport: SubViewport = %Viewport
 @onready var world_root: Node3D = %World
@@ -173,6 +175,13 @@ func _ready() -> void:
 	export_button.pressed.connect(_on_export_pressed)
 	reconvert_button.pressed.connect(func() -> void: if level != "": open_level(level, true))
 	run_from_level.pressed.connect(func() -> void: Workflow.run_project(level))
+	play_here_button = Button.new()
+	play_here_button.name = "PlayFromHere"
+	play_here_button.text = "Play from Here"
+	play_here_button.tooltip_text = "Start the game and choose New Game: a moment after the level starts, the player is moved to the floor under the middle of the view, facing the way the view does. The short script that does it is taken out when the game closes"
+	play_here_button.visible = false
+	run_from_level.add_sibling(play_here_button)
+	play_here_button.pressed.connect(play_from_here)
 	Global.explore_changed.connect(func(_on: bool) -> void: _update_level_run())
 	Global.busy_changed.connect(func(_busy: bool) -> void: _update_level_run())
 	Global.busy_changed.connect(_on_busy_for_queue)
@@ -3807,6 +3816,12 @@ func open_level(name: String, reconvert := false) -> void:
 		return
 	_queued_level = []
 	level = name
+	# a Play from Here start left when the Studio closed during a run that never ended: take it out of the scripts
+	if Global.has_project and not Workflow.level_run_active and not Global.explore:
+		var left := LevelMade.play_here_groups(Global.work_dir(), name)
+		if not left.is_empty() and LevelMade.remove_play_here(Global.work_dir(), name).is_empty():
+			Global.log_message("Took out a Play from Here start left in %s from an earlier run. Install to take it out of the game too." % name, Global.LogKind.SCRIPT)
+			Global.refresh_script_status()
 	for i in level_list.item_count:
 		if String(level_list.get_item_metadata(i)).nocasecmp_to(name) == 0:
 			level_list.select(i)
@@ -4048,6 +4063,72 @@ func _set_loaded(loaded: bool) -> void:
 func _update_level_run() -> void:
 	run_from_level.visible = not Global.explore
 	run_from_level.disabled = level.is_empty() or _level_loading or Global.is_busy() or Workflow.game_running
+	if play_here_button:
+		play_here_button.visible = run_from_level.visible
+		play_here_button.disabled = run_from_level.disabled or not is_instance_valid(_scene)
+
+
+# ---- Play from Here ---------------------------------------------------------------------------------
+
+## Levels > Play from Here: writes a short start that moves the player to the floor under the middle of the view, runs
+## the level as Run from This Level does, and takes the start out again when the game closes.
+func play_from_here() -> void:
+	if level.is_empty() or not is_instance_valid(_scene):
+		return
+	var at := floor_below_cm(view_point_cm())
+	var look := play_here_look_cm(at)
+	var lvl := level
+	var work := Global.work_dir()
+	Workflow.play_from_here(lvl, write_play_here.bind(work, lvl, at, look), end_play_here.bind(work, lvl))
+
+
+## The point the player turns to face after Play from Here moves them to at: 5 m ahead the way the view looks, at
+## eye height (the game's centimetres).
+func play_here_look_cm(at: Vector3) -> Vector3:
+	var b := camera.global_transform.basis
+	var ahead := PropEditor.to_game(-b.z)
+	var flat := Vector2(ahead.x, ahead.y)
+	if flat.length() < 0.1:   # looking straight down: the top of the view is ahead
+		var up := PropEditor.to_game(b.y)
+		flat = Vector2(up.x, up.y)
+	flat = flat.normalized() if flat.length() > 0.001 else Vector2(0.0, 1.0)
+	return at + Vector3(flat.x, flat.y, 0.0) * 500.0 + Vector3(0.0, 0.0, 160.0)
+
+
+## Writes the Play from Here start into a level's scripts (any left from before goes first). False: it could not.
+func write_play_here(work: String, lvl: String, at: Vector3, look: Vector3) -> bool:
+	var errors := LevelMade.remove_play_here(work, lvl)
+	if not errors.is_empty():
+		Global.log_error("Taking out the last Play from Here start: " + "; ".join(errors))
+		return false
+	var r := LevelMade.add(work, lvl, LevelMade.play_here_settings(look), at)
+	if r.has("error"):
+		Global.log_error("Play from Here: " + String(r["error"]))
+		if r.has("made"):
+			LevelMade.remove_play_here(work, lvl)
+		return false
+	Global.log_message("Play from Here: choose New Game. %s second after %s starts, the player is moved to where the view looked. The script that does it (%s) is taken out when the game closes." % [
+		ScriptMarkers._num(LevelMade.PLAY_HERE_DELAY), lvl, ", ".join((r["made"] as Array).map(func(f: String) -> String: return f.get_file()))], Global.LogKind.SCRIPT)
+	if lvl == level:
+		scripts_added(r["made"], "", 0)   # its marker shows where the player will start
+	return true
+
+
+## The game closed (or the run did not start): takes the Play from Here start out, and installs the scripts again
+## without it when the game's mods folder had it.
+func end_play_here(installed: bool, work: String, lvl: String) -> void:
+	var errors := LevelMade.remove_play_here(work, lvl)
+	if not errors.is_empty():
+		Global.log_error("Taking out the Play from Here start: %s. Remove it in Levels (its marker), then Install." % "; ".join(errors))
+		return
+	Global.log_message("Took out the Play from Here start%s." % (": installing the scripts again without it" if installed else ""), Global.LogKind.SCRIPT)
+	Workflow.invalidate_reset_outputs(true, PackedStringArray([lvl]))
+	if lvl == level and is_inside_tree():
+		_refresh_added([])
+	else:
+		Global.refresh_script_status()
+	if installed:
+		Workflow.reinstall_scripts()
 
 
 # ---- materials --------------------------------------------------------------------------------------
