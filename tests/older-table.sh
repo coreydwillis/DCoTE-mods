@@ -20,7 +20,7 @@ fWait = 0.5F;
 RunScript("GENERAL/GeneralPreLevelSetup.hfs", fWait, 3);
 D_SetGlobalInt("GS_nLevelNumber", 6);
 D_PlayerUnlock();
-Function232();
+Function238();
 D_LoadLevel("07_ESOTERIC_ORDER");
 HFS
 "$tool" compile src bin older.hfs > compile.log 2>&1 || { cat compile.log; fail "the test script did not compile"; }
@@ -74,7 +74,7 @@ cat "$out"
 head -1 "$out" | grep -q "older function table" || fail "the decompiled script does not say it came from the older table"
 grep -q 'D_SetGlobalInt("GS_nLevelNumber", 6)' "$out" || fail "D_SetGlobalInt lost its name"
 grep -q 'D_PlayerUnlock()' "$out" || fail "D_PlayerUnlock lost its name"
-grep -q 'Function232()' "$out" || fail "a function with no name is not written Function232"
+grep -q 'Function238()' "$out" || fail "a function with no name is not written Function238"
 grep -q 'D_LoadLevel("07_ESOTERIC_ORDER")' "$out" || fail "D_LoadLevel lost its name"
 
 "$tool" compile back rebin older.hfs > recompile.log 2>&1 || { cat recompile.log; fail "the decompiled script did not compile"; }

@@ -25,8 +25,10 @@ All integers are little-endian. Text is Windows-1252.
 A 16-bit operand refers either to a value or to a function. Numbers below the base address are function IDs; numbers
 at or above it are values. Value *i* (counting from 0) has address `base + i`.
 
-The function IDs come from the engine's function table. sucklead's `functiontable.csv` lists 584 of them, by name and
-number. `dcotemod functions` prints it.
+The function IDs come from the engine's function table. The game's `FunctionTable.bin` holds 760 of them: for each id,
+the exe handler it runs and its number of arguments. sucklead's `functiontable.csv` names 584 of them, and `dcotemod`
+adds 89 more found in the exe (see [research](../research.md#functions-missing-from-the-table)). `dcotemod functions`
+prints the table.
 
 ## Value table
 

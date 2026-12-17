@@ -188,17 +188,29 @@ rule the Deep Ones in the Lore portraits wore a normal map: an olive picture of 
 
 ## Functions missing from the table
 
-sucklead's `functiontable.csv` maps script function names to the ids the game's exe dispatches on. A few ids have no
-name. The exe keeps each function's name in its error messages (`CoCGSVMFunctions::VM_FUNCTION_...`), and its dispatch
-switch keeps the handlers in id order, so a handler between two known ids gives the missing name.
+sucklead's `functiontable.csv` maps script function names to the ids the game's exe dispatches on. Some ids have no
+name. The game's own `FunctionTable.bin`, next to its scripts, gives each script id the number of its handler in the
+exe and how many arguments it takes. The exe keeps most handlers' names in their error messages
+(`CoCGSVMFunctions::VM_FUNCTION_...`), so the handler for an id gives its name. Where sucklead's table has a name too, the two
+agree, though often in other words (`D_SetGlobalFloat` is `SETFLOAT` in the exe, and `D_GetInventoryItem` is
+`ISITEMININVENTORY`).
+
+`dcotemod` adds these finds to the table from `data/functiontable-extra.csv`, so sucklead's copy stays unchanged. That
+file lists 89 functions, each with its number of arguments. The types of the arguments are not known yet, so try a new
+function in a test level first. Some to start with:
 
 | Id | Name | What it does |
 |---|---|---|
 | 570 | `D_PlayerHealthSet(Float percent)` | Sets the player's health. It takes the scale `D_PlayerHealthGet` returns (0 to 100) and stores it with no limit, so keep it in that range. It sets the health value only: broken bones and bleeding stay |
+| 563 | `D_SetSepiaToneLevel` | 3 arguments |
+| 566, 567 | `D_AnimateParticleSystemPath`, `D_AnimateParticleSystemPathSpeed` | 4 arguments each |
+| 572 | `D_DagonGetHealth()` | Named from what it does, as its handler has no error message. In 08 Boat it gives Dagon's health (100 at the start), and in any other level 0 |
+| 453 | `D_RestrictViewAngleToCharacterDirection` | 2 arguments. sucklead's table puts it at 399, where the handler does nothing, so 399 goes unnamed |
 
-The ids 565 to 567 and 572 are still unnamed. `dcotemod` adds its finds to the table from `data/functiontable-extra.csv`,
-so sucklead's copy stays unchanged. A call to a function with no name decompiles as `Function<id>`, as in `Function232()`,
-and compiles back to that id.
+A name in `functiontable-extra.csv` that sucklead's table also has moves to the new id. About 85 ids still have no name:
+their handlers have no error message, or share one with another id. 565 runs the same handler as `D_TaggedGeomCull`
+(564), and 635 the same as `D_AddInsanitySound` (634). A call to a function with no name decompiles as
+`Function<id>`, as in `Function582()`, and compiles back to that id.
 
 ## The older function table
 
@@ -223,9 +235,8 @@ How the table was found:
 Two older numbers have no match yet: 296 (takes nothing, called after a locked door's line in
 `GenericActionLockedDoor.hfs` and two other door scripts) and 428 (takes an Int, 1 when Hoover's debrief starts and 0
 after it fades out; today's 482 or 484). They decompile as `OldFunction296` and `OldFunction428`, which do not compile,
-so those 4 scripts keep their compiled code. Old 399 (`"Hoover", 70F`) is today's 453, next to `D_RestrictViewAngle`
-(452), so 453 is probably `D_RestrictViewAngleToCharacterDirection`, which sucklead's table puts at 399. No script of
-today's game calls 399 or 453 in the bundles checked, so the table is unchanged until the exe confirms it.
+so those 4 scripts keep their compiled code. Old 399 (`"Hoover", 70F`) is today's 453,
+`D_RestrictViewAngleToCharacterDirection` (see above).
 
 Older extractions, made before this, have these scripts with the wrong names and no first-line note. They still
 compile to the older form, as before.
