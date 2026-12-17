@@ -104,7 +104,13 @@ namespace banallib
 
                     try
                     {
-                        Functions.Add(functionNumber, splits[0]);
+                        // dcotemod: a later line for the same name moves it to the new id, and the old id goes
+                        // unnamed (data/functiontable-extra.csv corrects sucklead's table this way)
+                        foreach (var old in Functions.Where(f => f.Value == splits[0] && f.Key != functionNumber).ToList())
+                        {
+                            Functions.Remove(old.Key);
+                        }
+                        Functions[functionNumber] = splits[0];
                     }
                     catch (Exception ex)
                     {
