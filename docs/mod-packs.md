@@ -257,7 +257,7 @@ When you select **Play** (or run `dcotemod mods apply`):
 A pack with an error is left out and the others are still applied. The launcher shows the errors and asks whether to
 play anyway.
 
-The launcher finds `dcotemod.exe` from the path in `modpacks.json`, its own `_HDPatch\DCoTE-mods` folder, or a copy in
+The launcher finds `dcotemod.exe` from the path in `modpacks.json`, its own `_DCoTELauncher\DCoTE-mods` folder, or a copy in
 `Engine\` or `mods\ModPacks\`.
 
 **DCoTEHook.** Packs applied with `dcotemod mods apply` also work with sucklead's

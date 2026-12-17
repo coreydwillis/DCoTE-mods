@@ -7,5 +7,6 @@ Exec=dcote-mod-studio
 Icon=io.github.coreydwillis.DCoTEModStudio
 Terminal=false
 Categories=Development;
-Keywords=Call of Cthulhu;DCotE;mods;
+Keywords=Call of Cthulhu;DCotE;mods;modding;editor;
 StartupNotify=true
+StartupWMClass=DCoTE Mod Studio
