@@ -535,6 +535,7 @@ func _on_model_picked(row: int) -> void:
 		if _preview:
 			_preview.show_model(String(o[3][0]), String(o[4]), viewer.editor._run)
 		_set_pick_note("%s is only in %s. OK copies its body into %s's mods copies first, with the animations of a character here that has its skeleton (dcotemod character copy), then adds the spawn. Not tested in the game for every character yet." % [o[0], ", ".join(o[3]), level])
+		_check_fit(-2 - k)
 		return
 	_other = -1
 	_chosen = k
@@ -542,6 +543,25 @@ func _on_model_picked(row: int) -> void:
 	_set_pick_note("")
 	_match_like()
 	_show_model()
+
+
+## Whether a character of this level can lend the other level's character animations (dcotemod character donors):
+## a Deep One takes only a Deep One's, so a level without one can't take it. Until the answer, OK stays as it was.
+func _check_fit(oi: int) -> void:
+	var o: Array = _others[oi]
+	var from := String(o[3][0])
+	var body := "%d:%d" % [o[1], o[2]]
+	viewer.editor._run(PackedStringArray(["character", "donors", from, body, level, "--json"]), func(code: int, out: String) -> void:
+		if not is_instance_valid(self) or _other != oi or code != 0:
+			return
+		var j: Variant = JSON.parse_string(out.substr(out.find("{")))
+		if typeof(j) != TYPE_DICTIONARY or (j.get("levels", []) as Array).is_empty():
+			return
+		for b: Dictionary in (j["levels"][0] as Dictionary).get("bodies", []):
+			if b.get("same_bones", false) and b.get("same_kind", true):
+				return
+		get_ok_button().disabled = true
+		_set_pick_note("%s can't come into %s yet: it is a %s, and no character here moves like one, so none can lend it animations the game can draw it with. Pick it in a level that has a %s." % [o[0], level, String(j.get("kind", "body of another kind")), String(j.get("kind", "body of its kind"))]))
 
 
 func _set_pick_note(t: String) -> void:
