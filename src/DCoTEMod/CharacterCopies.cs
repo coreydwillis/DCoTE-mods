@@ -15,7 +15,8 @@
 //  - new ids for them at the end of the id table that ends RESL, written into the copied meshes;
 //  - its rigid parts (the eyes) swapped for the donor's, which are already in the level's shared vertex pools;
 //  - the donor's (action, animation) pairs in place of its own: the animations are the level's (every human body has
-//    the same bones, see docs/cross-level-characters.md).
+//    the same bones, see docs/cross-level-characters.md). The donor must move like the body: humans and hybrids lend
+//    to each other, a Deep One only takes a Deep One's animations (CharacterKinds).
 //
 // RESL starts with u32 5, the .pc.xbd's texture count, its buffer count and the animation count, and ends with the id
 // table: u16 20000, u32 count, and count i32, one for each id from 20000 up: the texture's place among the .pc.xbd's
@@ -66,6 +67,7 @@ namespace DCoTEMods
             if (!every && string.Equals(targets[0], from, StringComparison.OrdinalIgnoreCase))
                 throw new ToolException($"{from} already holds its own bodies");
             var all = Load(game);
+            var kinds = CharacterKinds.Load(game);
             int done = 0;
             foreach (string to in targets)
             {
@@ -89,12 +91,24 @@ namespace DCoTEMods
                         if (list.Count == 0) all.Remove(to);
                         continue;
                     }
-                    string donor = auto ? BestDonor(sbody, level) : Text(Key(donorArg));
+                    string donor = auto ? BestDonor(sbody, level, kinds) : Text(Key(donorArg));
                     if (donor == null)
                     {
-                        if (every) { Console.WriteLine($"{to}: skipped, no body there has {body}'s bones"); if (list.Count == 0) all.Remove(to); continue; }
-                        throw new ToolException($"no body in {to} has {body}'s bones, so none can lend it animations");
+                        string why = level.Characters.Any(x => x.BoneNames.Where(b => b.Length > 0).SequenceEqual(sbody.BoneNames.Where(b => b.Length > 0)))
+                            ? $"no body there moves like {body} (a {CharacterKinds.Name(CharacterKinds.Type(kinds, sbody.Class))}), so none can lend it animations the game can draw it with"
+                            : $"no body there has {body}'s bones, so none can lend it animations";
+                        if (every) { Console.WriteLine($"{to}: skipped, {why}"); if (list.Count == 0) all.Remove(to); continue; }
+                        throw new ToolException($"{to}: {why}");
                     }
+                    var donorBody = level.Characters.FirstOrDefault(x => Text((x.Class, x.Variant)) == donor);
+                    if (donorBody != null)
+                    {
+                        string bad = CharacterKinds.Mismatch(kinds, body, sbody.Class, donor, donorBody.Class, to);
+                        if (bad != null) throw new ToolException(bad);
+                    }
+                    var (asCls, _) = Key(asKey);
+                    if (!CharacterKinds.MoveAlike(kinds, sbody.Class, asCls))
+                        throw new ToolException($"class {asCls} is a {CharacterKinds.Name(CharacterKinds.Type(kinds, asCls))} to the game's AI, but {body} is a {CharacterKinds.Name(CharacterKinds.Type(kinds, sbody.Class))}: give --as a class of the same kind");
                     var c = new Copy { From = from, Body = body, Donor = donor, As = asKey };
                     list.Add(c);
                     Plan plan;
@@ -125,14 +139,15 @@ namespace DCoTEMods
             return 0;
         }
 
-        /// <summary>The body of a level that can best lend animations to another: the same bones, then the most of its
-        /// actions, then the fewest it lacks; null when no body there has the same bones.</summary>
-        internal static string BestDonor(XbdObject body, XbdLevel level)
+        /// <summary>The body of a level that can best lend animations to another: the same bones and the same kind
+        /// (CharacterKinds), then the most of its actions, then the fewest it lacks; null when no body there fits.</summary>
+        internal static string BestDonor(XbdObject body, XbdLevel level, Dictionary<int, int> kinds)
         {
             var bones = body.BoneNames.Where(b => b.Length > 0).ToList();
             var actions = new HashSet<uint>(body.Pairs.Select(p => p.A));
             return level.Characters
                 .Where(c => c.BoneNames.Where(b => b.Length > 0).SequenceEqual(bones))
+                .Where(c => CharacterKinds.MoveAlike(kinds, body.Class, c.Class))
                 .Select(c => (c, covers: c.Pairs.Select(p => p.A).Distinct().Count(actions.Contains)))
                 .OrderByDescending(x => x.covers)
                 .ThenBy(x => x.c.Pairs.Count)
@@ -145,18 +160,25 @@ namespace DCoTEMods
         {
             string game = Game.Locate(opts);
             var all = Load(game);
+            var kinds = CharacterKinds.Load(game);
+            // copies made before the kinds were checked (0.7.8 and 0.7.9) can have a donor of another kind
+            bool Fits(Copy c) => CharacterKinds.MoveAlike(kinds, Key(c.Body).Item1, Key(c.Donor).Item1);
             if (opts.Flag("json"))
             {
                 var o = new Dictionary<string, object>();
                 foreach (var kv in all)
-                    o[kv.Key] = kv.Value.Select(c => (object)new Dictionary<string, object> { ["from"] = c.From, ["body"] = c.Body, ["donor"] = c.Donor, ["as"] = c.As }).ToList();
+                    o[kv.Key] = kv.Value.Select(c => (object)new Dictionary<string, object> { ["from"] = c.From, ["body"] = c.Body, ["donor"] = c.Donor, ["as"] = c.As, ["fits"] = Fits(c) }).ToList();
                 Console.WriteLine(MiniJson.Write(new Dictionary<string, object> { ["copies"] = o }));
                 return 0;
             }
             if (all.Count == 0) { Console.WriteLine("No bodies are copied into other levels."); return 0; }
             foreach (var kv in all)
                 foreach (var c in kv.Value)
+                {
                     Console.WriteLine($"{kv.Key} {c.As}: {c.From} {c.Body}, animations of {c.Donor}");
+                    if (!Fits(c))
+                        Console.WriteLine($"  Note: {c.Donor}'s animations don't fit it, so the game doesn't draw it. Remove its spawns, then 'dcotemod character uncopy {kv.Key} {c.As}'");
+                }
             return 0;
         }
 

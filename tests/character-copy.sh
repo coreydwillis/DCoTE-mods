@@ -152,4 +152,23 @@ grep -q 'LEVEL_A' <("$tool" character copies --game game | cut -d' ' -f1) && fai
 "$tool" character uncopy all --game game | grep -q 'Removed 1 copied body' || fail "uncopy all"
 [ ! -e game/mods/Resources/Xbox/LEVEL_B.xbd ] || fail "uncopy all left a mods copy"
 
+# kinds: the game's AI_Model_Mapping (here a made up mods\Settings\AnimSettings.xml) says which bodies move alike.
+# Humans (0) and hybrids (1) lend to each other; a Deep One (2) takes no human's or hybrid's animations.
+mkdir -p game/mods/Settings
+printf '<Anim_Settings>\n<AI_Model_Mapping>\n<ModelID_5>1</ModelID_5> <!-- hybrid -->\n<ModelID_50>2</ModelID_50>\n<ModelID_60>0</ModelID_60>\n</AI_Model_Mapping>\n</Anim_Settings>\n' > game/mods/Settings/AnimSettings.xml
+if "$tool" character copy LEVEL_A 50:1 LEVEL_B --donor 5:1 --game game 2> kind.txt; then fail "copy gave a Deep One a hybrid's animations"; fi
+grep -q '50:1 is a Deep One and 5:1 in LEVEL_B a hybrid' kind.txt || fail "copy did not say why the donor doesn't fit"
+if "$tool" character copy LEVEL_A 50:1 LEVEL_B --donor auto --game game 2> kindauto.txt; then fail "auto picked a donor of another kind"; fi
+grep -q 'no body there moves like 50:1 (a Deep One)' kindauto.txt || fail "auto did not say no body moves like it"
+"$tool" character donors LEVEL_A 50:1 LEVEL_B --game game | grep -q 'a hybrid, doesn.t fit' || fail "donors did not mark the hybrid as not fitting"
+if "$tool" character copy LEVEL_A 50:1 LEVEL_B --donor 5:1 --as 60:1 --game game 2> kindas.txt; then fail "copy took --as of another kind"; fi
+[ ! -e game/mods/Resources/Xbox/LEVEL_B.xbd ] || fail "a refused copy left a mods copy"
+printf '<Anim_Settings>\n<AI_Model_Mapping>\n<ModelID_5>1</ModelID_5>\n<ModelID_50>0</ModelID_50>\n</AI_Model_Mapping>\n</Anim_Settings>\n' > game/mods/Settings/AnimSettings.xml
+"$tool" character copy LEVEL_A 50:1 LEVEL_B --donor auto --game game | grep -q 'with the animations of LEVEL_B.s 5:1' || fail "a human did not take a hybrid's animations"
+# a copy listed before kinds were checked: copies says it won't be drawn
+printf '<Anim_Settings>\n<AI_Model_Mapping>\n<ModelID_5>1</ModelID_5>\n<ModelID_50>2</ModelID_50>\n</AI_Model_Mapping>\n</Anim_Settings>\n' > game/mods/Settings/AnimSettings.xml
+"$tool" character copies --game game | grep -q "5:1's animations don't fit it" || fail "copies did not flag a copy whose donor doesn't fit"
+"$tool" character uncopy all --game game > /dev/null
+rm -r game/mods/Settings
+
 echo "character copy: all checks passed"

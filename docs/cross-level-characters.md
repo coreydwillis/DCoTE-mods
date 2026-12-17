@@ -39,6 +39,14 @@ Checked on December 16, 2026 with the archives of `01_HOUSE`, `02_STREETS_ONE_PT
   animation pool, and every one is below `RESL`'s fourth u32 (897 in `01_HOUSE`, 1791 in `02_STREETS_ONE_PT1`, 1317
   in `04_JAIL_BREAK`, 722 in `05_STREETS_THREE_PT1`). So that u32 is the pool's size, and the pool belongs to the
   level.
+- **Deep Ones don't move like people.** The bone names are the same for every body, Deep Ones included, so they
+  can't tell skeletons apart. The game's own animations can: humans and hybrids share pool animations in every level
+  (61 of 61 pairs of a human and a hybrid body share some), but in `08_BOAT` the Deep Ones share none with the
+  humans (0 of 47 common actions). A Deep One copied into `01_HOUSE` with a cultist's animations was not drawn in the
+  game ([#118](https://github.com/coreydwillis/DCoTE-mods/issues/118)). The kind comes from the game's
+  `AI_Model_Mapping` (in `Anim_Settings`, inside the exe): each class has an AI model type, 0 humanoid, 1 hybrid,
+  2 Deep One, 3 flying polyp, 4 Father Dagon, 5 Deep One sorcerer, 6 Josiah Bentley. So a donor must be of the same
+  type, with humans and hybrids counted as one.
 - **Bodies of one level share the pool.** The four police bodies have the same pairs. Different classes give the
   same action different animations (a police walk and a cultist walk).
 - **Every other level has a full donor for Jack.** Jack has 91 actions. In each of the three other levels, several
@@ -121,6 +129,10 @@ change: the copies are in `mods\Resources\Xbox\`, made from the game's files eve
   counts raised to match;
 - the donor's eyes (rigid parts) in place of its own, hung from its own nodes: they are in the level's shared pool;
 - the donor's (action, animation) pairs in place of its own. It warns about actions of the body the donor lacks.
+  The donor must be of the body's kind (see above): `auto` only picks one that is, a donor of another kind is
+  refused, and so is an `--as` class of another kind. A level with no body of that kind can't take the copy yet:
+  for a Deep One, that is every level without Deep Ones. `dcotemod character copies` marks copies made before this
+  check (0.7.8 and 0.7.9) whose donor doesn't fit: remove their spawns, then uncopy them.
 
 Then spawn it like any body, from a script of that level: `CreateModel(name, 50, 0)` for Jack 50:1, because
 `CreateModel` counts variants from 0.
