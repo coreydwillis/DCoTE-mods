@@ -4,9 +4,9 @@ name: Portable
 on:
   push:
     branches: [main]
-    paths: [src/**, tests/portable-cli.*, tests/level-logic.sh, tests/character-study.sh, tests/character-copy.sh, tests/nested-call.sh, tests/brackets.sh, tests/older-table.sh, tests/variable-order.sh, third_party/sucklead/**, data/functiontable*.csv, .github/workflows/portable.yml]
+    paths: [src/**, tests/portable-cli.*, tests/level-logic.sh, tests/character-study.sh, tests/character-copy.sh, tests/nested-call.sh, tests/brackets.sh, tests/older-table.sh, tests/round-trip.sh, third_party/sucklead/**, data/functiontable*.csv, .github/workflows/portable.yml]
   pull_request:
-    paths: [src/**, tests/portable-cli.*, tests/level-logic.sh, tests/character-study.sh, tests/character-copy.sh, tests/nested-call.sh, tests/brackets.sh, tests/older-table.sh, tests/variable-order.sh, third_party/sucklead/**, data/functiontable*.csv, .github/workflows/portable.yml]
+    paths: [src/**, tests/portable-cli.*, tests/level-logic.sh, tests/character-study.sh, tests/character-copy.sh, tests/nested-call.sh, tests/brackets.sh, tests/older-table.sh, tests/round-trip.sh, third_party/sucklead/**, data/functiontable*.csv, .github/workflows/portable.yml]
   workflow_dispatch:
   workflow_call:   # release.yml
 
@@ -49,5 +49,5 @@ jobs:
         run: bash tests/brackets.sh "$RUNNER_TEMP/dcotemod/dcotemod" "$RUNNER_TEMP/brackets"
       - name: Scripts of the older function table decompile with today's names (dcotemod decompile)
         run: bash tests/older-table.sh "$RUNNER_TEMP/dcotemod/dcotemod" "$RUNNER_TEMP/older-table"
-      - name: Decompiled scripts keep their variable order (dcotemod decompile)
-        run: bash tests/variable-order.sh "$RUNNER_TEMP/dcotemod/dcotemod" "$RUNNER_TEMP/variable-order"
+      - name: Decompiled scripts compile back to the same bytes (dcotemod decompile)
+        run: bash tests/round-trip.sh "$RUNNER_TEMP/dcotemod/dcotemod" "$RUNNER_TEMP/round-trip"

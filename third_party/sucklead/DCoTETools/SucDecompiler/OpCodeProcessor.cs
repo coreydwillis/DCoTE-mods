@@ -614,10 +614,13 @@ namespace SucDecompiler
 
                     expressionSyntax = SyntaxFactory.LiteralExpression(SyntaxKind.NumericLiteralExpression, SyntaxFactory.Literal(value));
                     // cope with -0 !!!
+                    // value is -0 here, which prints as "-0F" already; minus that would read "--0F", which compiles
+                    // without its OP_NEG. Write the minus once, over a plain 0.
                     if (value == 0
                         && dataIndex.IsNegative)
                     {
-                        expressionSyntax = SyntaxFactory.PrefixUnaryExpression(SyntaxKind.UnaryMinusExpression, expressionSyntax);
+                        expressionSyntax = SyntaxFactory.PrefixUnaryExpression(SyntaxKind.UnaryMinusExpression,
+                            SyntaxFactory.LiteralExpression(SyntaxKind.NumericLiteralExpression, SyntaxFactory.Literal(0f)));
                     }
                 }
                 else if (dataType == "Int")
