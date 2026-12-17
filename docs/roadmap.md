@@ -23,7 +23,7 @@ See [Known issues](known-issues.md) for reported bugs and their GitHub tickets.
 
 | Status | Feature |
 |---|---|
-| ✅ | Split and rejoin every bundle byte-identical; decompile and recompile, about 98% byte-identical |
+| ✅ | Split and rejoin every bundle byte-identical; decompile and recompile 5,381 of 5,382 scripts, 5,285 of them byte-identical |
 | ✅ | Extract, edit, build, install into the `mods` folder and restore; one shared extraction for every project |
 | ✅ | A script checker for what the compiler accepts silently, and safety snippets ([safety.md](safety.md)) |
 | ✅ | Removing a prop offers to turn off the script lines that act on it, and turns them back on when it returns |

@@ -157,8 +157,10 @@ dcotemod verify
 
 `verify` works on a temporary copy. It splits and rejoins every bundle and checks each is byte-identical to the
 original, then decompiles and recompiles every script. On the GOG build, all 17 bundles rejoin byte-identical and
-nearly all scripts recompile byte-identical. `verify` lists each one that doesn't, and why. A script you don't edit is
-never recompiled, so these numbers matter only for scripts you change.
+5,285 of 5,382 scripts recompile byte-identical. 96 more were compiled for the game's older function table, and they
+recompile for today's game. One calls a function that today's game doesn't have, so it doesn't recompile. `verify` lists
+each script that doesn't recompile the same, and why. A script you don't edit is never recompiled, so these numbers
+matter only for scripts you change.
 
 ## Related
 
