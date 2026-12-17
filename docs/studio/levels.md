@@ -85,6 +85,7 @@ metres, the turn, tilt and roll in degrees, and the scale.
 | **Duplicate** (Ctrl+D) | Copies the selected object, item or room part (a wall, rock or barrier) 1 m along X. Find copies in green under **Objects → Placed Copies**. A whole room can't be copied |
 | **Remove** (Delete) | Takes the selection out of the level, with its collision. Removed things are listed in red; **Bring Back** returns them |
 | **Props > Drop Selected to the Floor** | Moves the selection straight down, or up when it is sunk in, until its lowest point rests on what is under it (up to 30 m below). One undo step |
+| **Props > Check for Problems...** | Lists what is likely to break the level before you build. Pick a row to see what to do. Double-click it, or press **Go to It**, to select the spawn or open the script line. See [Check for Problems](#check-for-problems) |
 | **Add > Object from This Level Here...** | Copies an object or item to where the view is looking. If its model preview is unavailable, select or move the blue placement box |
 
 Rooms come apart too: a room lists its parts (a fence, a rock), and an item that draws several things lists its
@@ -97,6 +98,17 @@ green and removed things red. A copy has no collision of its own.
 > When the level's scripts name something you remove (a door they open, an item they give), the Studio lists those
 > lines and offers to turn off the ones that only act on it. See
 > [Removing an object from a level](../safety.md#removing-an-object-from-a-level).
+
+## Check for Problems
+
+**Props > Check for Problems...** looks over the open level and its scripts and lists:
+
+- Spawns made with **Add** whose point is more than 50 cm above the floor, or has nothing under it. The game crashes when such a character moves.
+- Things made with **Add** that nothing starts, or whose starting line is turned off. They never happen in the game.
+- Lines the Studio wrote that start a script that is missing.
+- Script lines that name something you removed from the level.
+
+Each row says what to do. Press **Check Again** after a fix.
 
 ## Add to a level
 
