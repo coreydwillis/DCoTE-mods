@@ -713,23 +713,24 @@ namespace DCoTEMods
                 var items = bins.Select(rel => new[] { w.Bin, w.Src, rebin, rel }).ToList();
                 var results = Workers.Run(Workers.RoundTrip, items, Path.Combine(tmp, "workers"), "Decompiling and recompiling scripts");
                 var counts = results.GroupBy(r => r.Status).ToDictionary(g => g.Key, g => g.Count());
-                foreach (var r in results.Where(r => r.Status != "identical").OrderBy(r => bins[r.Index], StringComparer.OrdinalIgnoreCase))
+                foreach (var r in results.Where(r => r.Status != "identical" && r.Status != "today").OrderBy(r => bins[r.Index], StringComparer.OrdinalIgnoreCase))
                 {
                     string what = r.Status switch
                     {
                         "size" => "recompiles to the same size, different bytes",
                         "different" => "recompiles to a different size",
                         "decompile" => "does not decompile: " + r.Error,
-                        "compile" => "does not recompile: " + r.Error,
+                        "compile" => "does not recompile: " + FirstError(r.Error),
                         _ => r.Status,
                     };
                     Console.WriteLine($"  {bins[r.Index].Replace('\\', '/')}: {what}");
                 }
                 int Count(string status) => counts.TryGetValue(status, out int n) ? n : 0;
                 int ident = Count("identical"), size = Count("size"), other = Count("different"),
-                    decFail = Count("decompile"), compFail = Count("compile");
+                    decFail = Count("decompile"), compFail = Count("compile"), today = Count("today");
                 Console.WriteLine($"Scripts: {bins.Count} - {ident} recompile identical, {size} same size, {other} different, " +
-                                  $"{decFail} did not decompile, {compFail} did not recompile.");
+                                  $"{decFail} did not decompile, {compFail} did not recompile" +
+                                  (today > 0 ? $", {today} of the older function table recompile for today's game" : "") + ".");
                 Console.WriteLine(diff == 0
                     ? "Tool chain OK: every bundle rebuilds byte for byte. A few scripts recompile differently or do not " +
                       "decompile; that is normal, and the build uses their original compiled code."
@@ -740,6 +741,13 @@ namespace DCoTEMods
             {
                 try { Directory.Delete(tmp, true); } catch { /* temp */ }
             }
+        }
+
+        /// <summary>The compiler's first ERROR line, without the file it names, or the whole message if it has none.</summary>
+        private static string FirstError(string log)
+        {
+            string line = (log ?? "").Split('\n').Select(l => l.Trim()).FirstOrDefault(l => l.Contains("ERROR:"));
+            return line == null ? log : line.Substring(line.IndexOf("ERROR:") + 6).Trim();
         }
 
         // ---- low level -----------------------------------------------------------------------
