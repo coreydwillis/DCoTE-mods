@@ -64,6 +64,12 @@ starts, and every timer it sets, runs only there too.
 
 ## What the launcher shares
 
+> Newer launchers share more than this table: what scripts set to the level's objects (barriers, triggers, use
+> points, ladders, door bolts, lights) and whole-number globals since 0.6.12, and a first set of one player's
+> triggered scripts played in every game since 0.7.1. The launcher's
+> [co-op level scripts page](https://github.com/coreydwillis/DCotE-Launcher/blob/main/docs/co-op-level-scripts.md)
+> has the current list.
+
 The DCoTE Launcher's shared world (protocol 7, from launcher 0.6.5) holds these facts:
 
 | Fact | Shared | Script functions it covers |
@@ -171,6 +177,7 @@ strings, can't be followed, and the report says "not known" where that matters.
 
 ## Related
 
+- [Level scripts](level-scripts/README.md): every level's scripts, who runs them and what they change, level by level.
 - [The script language](scripting.md): how scripts run.
 - [Characters and spawning](characters-and-spawning.md): how levels make enemies.
 - [Levels and objects](formats/levels-and-objects.md): the level file and its objects.
