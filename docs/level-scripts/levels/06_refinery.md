@@ -1,0 +1,1300 @@
+# 06 Refinery level scripts
+
+Bundle `Scripts\06_refinery.bat`. Made by the level script survey on 2026-12-16 from the GOG game files. `dcotemod level logic` gives the same facts for tools.
+
+Sub-levels named here: 06_REFINERY_PT2, 06_REFINERY_PT3, 06_REFINERY_PT4, 06_REFINERY_PT5.
+
+## Who runs what
+
+942 scripts: 89 run in every game (level start and everything it starts), 631 run only in the game of the player who set them off (0 confirmed from the level file, 631 likely), 29 run in both ways, 152 nothing starts by name, 41 debug.
+
+"1P" below marks a change made by a one-player script: in co-op it happens only in that player's game unless the multiplayer layer shares it. "all" means every game does it by itself.
+
+## What co-op has to share in this level
+
+1471 changes are made by one-player scripts: 1099 world state changes, 324 one-time world actions (cutscenes, animations, level changes), 48 character changes. Each is listed in the sections below with **1P**.
+
+## Level changes
+
+- LoadSubLevel `06_REFINERY_PT4` from g:animatedreachtargets/lift/liftfloorbuttons.hfs (1P?)
+- LoadLevel `07_ESOTERIC_ORDER_PT1` from g:fromscript/exterior2/exterior2refineryexplosion.hfs (all+1P)
+- LoadSubLevel `06_REFINERY_PT3` from g:fromscript/loadrefinerysublevel3.hfs (1P?)
+- LoadLevel `07_ESOTERIC_ORDER_PT1` from g:skipcutscene/exterior2/exteriorskiprefineryexplosioin.hfs (1P?)
+- LoadSubLevel `06_REFINERY_PT5` from g:triggers/lift/liftloadrefinerypart5.hfs (1P?)
+- LoadSubLevel `06_REFINERY_PT2` from g:triggers/shipping/shippingloadrefinerypart2.hfs (1P?)
+- LoadLevel `07_ESOTERIC_ORDER_PT1` from s:fbiagents/hoover/exterior2/hooverdebriefplayer.hfs (all)
+
+## Object hooks
+
+Not read yet: this level's .xbd file is not in Drive (the Drive connector stops at 10 MB). Scripts that nothing names are marked "1P?" because object hooks start them.
+
+## Collision barriers (static physics)
+
+- **1P** `BUCKET_BLOCK` SetStaticPhysicsCollidable: 0/0 by g:triggers/smelting/buckets/smeltingplayernearbuckets.hfs (1P?); 1/0 by g:triggers/smelting/buckets/smeltingplayernearbuckets.hfs (1P?)
+- **1P** `DC_BROKEN_MESH` SetStaticPhysicsCollidable: 1/0 by g:oncollide/grinder/grinderjumpedonbreakingplatform.hfs (1P?); 0/0 by s:hybrids/jacobmarsh/receiving/jacobmarshactivateconveyor.hfs (1P?)
+- **1P** `EXPLOSION_DOORS_BLOWN_APART` SetStaticPhysicsCollidable: 1/0 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?)
+- **1P** `EXPLOSION_DOORS_CLOSED` SetStaticPhysicsCollidable: 0/0 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?)
+- **1P** `GRINDER_BLADE_STATIC_PHYSICS_01` SetStaticPhysicsCollidable: 1/0 by g:oncollide/grinder/grinderjumpedonbreakingplatform.hfs (1P?); 1/0 by g:oncollide/grinder/grinderlandedinmovinggrinderblades.hfs (1P?); 0/0 by s:hybrids/jacobmarsh/receiving/jacobmarshactivateconveyor.hfs (1P?)
+- **1P** `GRINDER_STPHYSICS_BROKEN_JAMMED_GANTRY` SetStaticPhysicsCollidable: 1/0 by g:oncollide/grinder/grinderjumpedonbreakingplatform.hfs (1P?)
+- **1P** `GRINDER_STPHYSICS_POSITION_02` SetStaticPhysicsCollidable: 1/0 by g:oncollide/grinder/grinderjumpedonbreakingplatform.hfs (1P?); 0/0 by g:oncollide/grinder/grinderjumpedonbreakingplatform.hfs (1P?)
+- **1P** `GRINDER_STPHYSICS_POSITION_03` SetStaticPhysicsCollidable: 1/0 by g:oncollide/grinder/grinderjumpedonbreakingplatform.hfs (1P?); 0/0 by g:oncollide/grinder/grinderjumpedonbreakingplatform.hfs (1P?)
+- **1P** `GRINDER_STPHYSICS_POSITION_68DEGREES` SetStaticPhysicsCollidable: 1/0 by g:oncollide/grinder/grinderjumpedonbreakingplatform.hfs (1P?)
+- **1P** `GRINDER_STPHYSICS_POSITION_BCKBROKEN` SetStaticPhysicsCollidable: 1/0 by g:oncollide/grinder/grinderjumpedonbreakingplatform.hfs (1P?)
+- **1P** `GRINDER_STPHYSICS_POSITION_SUBTLE_DROP` SetStaticPhysicsCollidable: 1/0 by g:oncollide/grinder/grinderjumpedonbreakingplatform.hfs (1P?); 0/0 by g:oncollide/grinder/grinderjumpedonbreakingplatform.hfs (1P?)
+- **1P** `LIFT_HATCH_CLOSED_PLAYER_PHYSICS` SetStaticPhysicsCollidable: 0/0 by g:animatedreachtargets/shipping/shippingactivatelifthatch.hfs (1P?); 1/0 by g:triggers/lift/lifthoovershutjackinliftshaft.hfs (1P?); 1/0 by s:fbiagents/hoover/shipping2/hoovertelljackabouttimelimit.hfs (1P?)
+- **1P** `LIFT_HATCH_OPEN_PLAYER_PHYSICS` SetStaticPhysicsCollidable: 1/0 by g:animatedreachtargets/shipping/shippingactivatelifthatch.hfs (1P?); 0/0 by g:triggers/lift/lifthoovershutjackinliftshaft.hfs (1P?); 0/0 by s:fbiagents/hoover/shipping2/hoovertelljackabouttimelimit.hfs (1P?)
+- `MAINT_TUNNEL_HATCH` SetStaticPhysicsCollidable: 0/0 by g:animatedreachtargets/liftmaintenance/liftmaintenanceopenhatch.hfs (all)
+- `MAIN_LIFT_SHIPPING_FLOOR` SetStaticPhysicsCollidable: 0/0 by g:fromscript/lift/liftlowertofoundry.hfs (all); 0/0 by s:gameparts/gamepart10.hfs (all); 0/0 by s:gameparts/gamepart11.hfs (all); 0/0 by s:gameparts/gamepart12.hfs (all) (+3 more)
+- **1P** `PIPECRUSH_CORRIDOR_HATCH` SetStaticPhysicsCollidable: 0/0 by g:doors/powercorridor/copy of shoggothchaseplayerdowncorridor.hfs (1P?); 0/0 by g:doors/powercorridor/shoggothchaseplayerdowncorridor.hfs (1P?); 0/0 by s:gameparts/gamepart10.hfs (all); 0/0 by s:gameparts/gamepart11.hfs (all) (+2 more)
+- **1P** `PIPECRUSH_ONE_01` SetStaticPhysicsCollidable: 1/0 by g:triggers/foundry/foundryshoggothcrushfirstpipesequence.hfs (1P?)
+- **1P** `PIPECRUSH_ONE_02` SetStaticPhysicsCollidable: 1/0 by g:triggers/foundry/foundryshoggothcrushfirstpipesequence.hfs (1P?)
+- **1P** `PIPECRUSH_ONE_03` SetStaticPhysicsCollidable: 1/0 by g:triggers/foundry/foundryshoggothcrushfirstpipesequence.hfs (1P?)
+- **1P** `PIPECRUSH_ONE_04` SetStaticPhysicsCollidable: 1/0 by g:triggers/foundry/foundryshoggothcrushfirstpipesequence.hfs (1P?)
+- **1P** `PIPECRUSH_ONE_05` SetStaticPhysicsCollidable: 1/0 by g:triggers/foundry/foundryshoggothcrushfirstpipesequence.hfs (1P?)
+- **1P** `PIPECRUSH_ONE_06` SetStaticPhysicsCollidable: 1/0 by g:triggers/foundry/foundryshoggothcrushfirstpipesequence.hfs (1P?)
+- **1P** `PIPECRUSH_TWO_01` SetStaticPhysicsCollidable: 1/0 by g:triggers/foundry/foundryshoggothcrushsecondpipesequence.hfs (1P?)
+- **1P** `PIPECRUSH_TWO_02` SetStaticPhysicsCollidable: 1/0 by g:triggers/foundry/foundryshoggothcrushsecondpipesequence.hfs (1P?)
+- **1P** `PIPECRUSH_TWO_03` SetStaticPhysicsCollidable: 1/0 by g:triggers/foundry/foundryshoggothcrushsecondpipesequence.hfs (1P?)
+- **1P** `PIPECRUSH_TWO_04` SetStaticPhysicsCollidable: 1/0 by g:triggers/foundry/foundryshoggothcrushsecondpipesequence.hfs (1P?)
+- **1P** `PIPECRUSH_TWO_05` SetStaticPhysicsCollidable: 1/0 by g:triggers/foundry/foundryshoggothcrushsecondpipesequence.hfs (1P?)
+- **1P** `PIPECRUSH_TWO_06` SetStaticPhysicsCollidable: 1/0 by g:triggers/foundry/foundryshoggothcrushsecondpipesequence.hfs (1P?)
+- **1P** `PIPECRUSH_TWO_07` SetStaticPhysicsCollidable: 1/0 by g:triggers/foundry/foundryshoggothcrushsecondpipesequence.hfs (1P?)
+- **1P** `PLAYER_DAMAGED` SetStaticPhysicsCollidable: 1/0 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?); 1/0 by s:gameparts/gamepart16.hfs (all)
+- **1P** `PLAYER_UNDAMAGED` SetStaticPhysicsCollidable: 0/0 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?); 0/0 by s:gameparts/gamepart16.hfs (all)
+- **1P** `RECEPTION_CLOSED_BROKEN_DOOR_PHYSICS` SetStaticPhysicsCollidable: 0/0 by g:skipcutscene/exterior/exteriorskipsecureshippingscene.hfs (1P?); 0/0 by s:fbiagents/fbigrinded/fbigrindedbreakdownloadingbaydoor.hfs (?); 0/0 by s:gameparts/gamepart1.hfs (all)
+- **1P** `RECEPTION_OPEN_BROKEN_DOOR_PHYSICS` SetStaticPhysicsCollidable: 1/0 by g:skipcutscene/exterior/exteriorskipsecureshippingscene.hfs (1P?); 1/0 by s:fbiagents/fbigrinded/fbigrindedbreakdownloadingbaydoor.hfs (?); 1/0 by s:gameparts/gamepart1.hfs (all)
+- **1P** `REC_GANTRY_STPHYSICS_END_BLOCK` SetStaticPhysicsCollidable: 0/0 by g:triggers/receiving/receivinggantrycollapse.hfs (1P?)
+- **1P** `REC_GANTRY_STPHYSICS_POSITION_01` SetStaticPhysicsCollidable: 0/0 by g:triggers/receiving/receivinggantrycollapse.hfs (1P?)
+- **1P** `REC_GANTRY_STPHYSICS_POSITION_02` SetStaticPhysicsCollidable: 1/0 by g:triggers/receiving/receivinggantrycollapse.hfs (1P?); 0/0 by g:triggers/receiving/receivinggantrycollapse.hfs (1P?)
+- **1P** `REC_GANTRY_STPHYSICS_POSITION_END` SetStaticPhysicsCollidable: 1/0 by g:triggers/receiving/receivinggantrycollapse.hfs (1P?)
+- **1P** `SHIPPING_SMELTING_GATES_CLOSED` SetStaticPhysicsCollidable: 1/1 by g:triggers/grinder/grinderexitedsmeltingfromconveyor.hfs (1P?); 1/1 by s:gamepartsetupcont.hfs (all)
+- **1P** `SHIPPING_STAIRS_TWO_GATES_CLOSED` SetStaticPhysicsCollidable: 1/1 by g:triggers/grinder/grinderexitedsmeltingfromconveyor.hfs (1P?); 1/1 by s:gamepartsetupcont.hfs (all)
+- **1P** `SHOGGOTH_SLIME_POWER_CORRIDOR_NEW` SetStaticPhysicsCollidable: 1/0 by g:doors/powercorridor/copy of shoggothchaseplayerdowncorridor.hfs (1P?); 1/0 by g:doors/powercorridor/shoggothchaseplayerdowncorridor.hfs (1P?)
+- **1P** `SHOGGOTH_TENTACLE_BARRIER_01` SetStaticPhysicsCollidable: 0/0 by g:animatedreachtargets/vatroom/vatroomsuckshoggothintowestvat.hfs (1P?)
+- **1P** `SHOGGOTH_TENTACLE_BARRIER_02` SetStaticPhysicsCollidable: 0/0 by g:animatedreachtargets/vatroom/vatroomelectrodepowerbutton.hfs (1P?)
+- **1P** `SHOGGOTH_TENTACLE_BARRIER_LOWER_01` SetStaticPhysicsCollidable: 0/0 by g:fromscript/vatroom/westvattentacleattacks/lure_blocking_shoggoth_away.hfs (1P?); 1/0 by g:fromscript/vatroom/westvattentacleattacks/player_returns_from_fuse_room.hfs (1P?); 1/0 by g:fromscript/vatroom/westvattentacleattacks/west_tent_finished_trapped_passive.hfs (1P?); 1/0 by g:fromscript/vatroom/westvattentacleattacks/westvattentacleattacks.hfs (1P?)
+- **1P** `SHRINE_ROOM_INNER_DOOR_BLOCK` SetStaticPhysicsCollidable: 1/0 by g:fromscript/shrine/shrineclosedoor.hfs (1P?); 0/0 by g:fromscript/shrine/shrineclosedoor.hfs (1P?)
+- **1P** `WALKWAY_EDGEBLOCK` SetStaticPhysicsCollidable: 0/0 by g:oncollide/grinder/grinderjumpedonbreakingplatform.hfs (1P?); 0/0 by g:oncollide/grinder/grinderlandedinmovinggrinderblades.hfs (1P?); 1/0 by s:hybrids/jacobmarsh/receiving/jacobmarshactivateconveyor.hfs (1P?)
+- **1P** `shoggoth_back` SetStaticPhysicsCollidable: 0/0 by g:fromscript/goldvault/goldvaultshoggothsquirtretreat.hfs (1P?); 1/0 by g:timers/goldvault/goldvaultshoggothsquirtreturn.hfs (1P?)
+- **1P** `shoggoth_front` SetStaticPhysicsCollidable: 0/0 by g:fromscript/goldvault/goldvaultshoggothsquirtretreat.hfs (1P?); 1/0 by g:timers/goldvault/goldvaultshoggothsquirtreturn.hfs (1P?)
+- **1P** `shoggoth_plane` SetStaticPhysicsCollidable: 0/0 by g:fromscript/vatroom/eastvattentaclelowering.hfs (1P?); 0/0 by g:triggers/vatroom/vatroomevatenterfasttentaclearea.hfs (1P?); 1/0 by g:triggers/vatroom/vatroomevatshoggothlooknorth.hfs (1P?)
+
+## Triggers
+
+- **1P** `ACROSS_NORTH_RECEPTION_ROOM` EnablePlanarTrigger: 0 by g:triggers/reception/receptionfbishoggothedscreams.hfs (1P?); 0 by g:triggers/shipping/shippingliftcutscene.hfs (1P?)
+- **1P** `ACTIVATE_DEAD_SHOGGOTH_SHOCK` EnablePlanarTrigger: 0 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?); 0 by g:triggers/goldvault/gold_vault_tent/activate_tent_shock.hfs (1P?)
+- **1P** `BEHIND_SHIPPING_LIFT_DOORS` EnablePlanarTrigger: 0 by g:fromscript/lift/liftcollapse.hfs (1P?); 1 by g:fromscript/lift/liftshoggothfallonlift.hfs (1P?); 0 by g:triggers/shipping2/shippingexitedshoggothlift.hfs (1P?)
+- **1P** `BEHIND_SHRINE_DOOR` EnablePlanarTrigger: 0 by g:triggers/shrine/shrinelockplayerinshrine.hfs (1P?)
+- **1P** `BETWEEN_FIRST_CRUSH_PIPE_1_AND_2` EnablePlanarTrigger: 1 by g:doors/powercorridor/copy of shoggothchaseplayerdowncorridor.hfs (1P?); 1 by g:doors/powercorridor/shoggothchaseplayerdowncorridor.hfs (1P?); 1 by s:gameparts/gamepart10.hfs (all)
+- **1P** `BETWEEN_FIRST_CRUSH_PIPE_2_AND_3` EnablePlanarTrigger: 1 by g:doors/powercorridor/copy of shoggothchaseplayerdowncorridor.hfs (1P?); 1 by g:doors/powercorridor/shoggothchaseplayerdowncorridor.hfs (1P?); 1 by s:gameparts/gamepart10.hfs (all)
+- **1P** `BETWEEN_FIRST_CRUSH_PIPE_3_AND_4` EnablePlanarTrigger: 1 by g:doors/powercorridor/copy of shoggothchaseplayerdowncorridor.hfs (1P?); 1 by g:doors/powercorridor/shoggothchaseplayerdowncorridor.hfs (1P?); 1 by s:gameparts/gamepart10.hfs (all)
+- **1P** `BETWEEN_FIRST_CRUSH_PIPE_4_AND_5` EnablePlanarTrigger: 1 by g:doors/powercorridor/copy of shoggothchaseplayerdowncorridor.hfs (1P?); 1 by g:doors/powercorridor/shoggothchaseplayerdowncorridor.hfs (1P?); 1 by s:gameparts/gamepart10.hfs (all)
+- **1P** `BETWEEN_FIRST_CRUSH_PIPE_5_AND_BEND` EnablePlanarTrigger: 1 by g:doors/powercorridor/copy of shoggothchaseplayerdowncorridor.hfs (1P?); 1 by g:doors/powercorridor/shoggothchaseplayerdowncorridor.hfs (1P?); 1 by s:gameparts/gamepart10.hfs (all)
+- **1P** `BUCKET_ENTRANCE_POINT_01` EnablePlanarTrigger: 1 by g:triggers/smelting/buckets/smeltingplayernearbuckets.hfs (1P?); 0 by g:triggers/smelting/buckets/smeltingplayernearbuckets.hfs (1P?)
+- **1P** `BUCKET_JUMP_PLATFORM` EnablePlanarTrigger: 0 by g:triggers/smelting/buckets/smeltingplayindividualbucketsounds.hfs (1P?)
+- **1P** `DEACTIVATE_DEAD_SHOGGOTH_SHOCK` EnablePlanarTrigger: 0 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?); 0 by g:triggers/goldvault/gold_vault_tent/deactivate_tent_shock.hfs (1P?)
+- **1P** `DOOR_TO_GOLD_PROCESSING` EnablePlanarTrigger: 0 by g:triggers/foundry/foundryremovehoover.hfs (1P?); 0 by s:fbiagents/hoover/hooverdeactivate.hfs (1P?)
+- **1P** `END_OF_FIRST_PIPE_CRUSH` EnablePlanarTrigger: 1 by g:doors/powercorridor/copy of shoggothchaseplayerdowncorridor.hfs (1P?); 1 by g:doors/powercorridor/shoggothchaseplayerdowncorridor.hfs (1P?); 1 by s:gameparts/gamepart10.hfs (all)
+- `EXTERIOR_BEHIND_FRONT_FBI_CAR` EnablePlanarTrigger: 0 by s:gameparts/gamepart1.hfs (all)
+- `EXTERIOR_FRONT_OF_FRONT_FBI_CAR` EnablePlanarTrigger: 0 by s:gameparts/gamepart1.hfs (all)
+- **1P** `EXTERIOR_LOADING_BAY_SIDE_DOOR` EnablePlanarTrigger: 1 by g:fromscript/exterior/exterioropeningscenedrivingintorefinery.hfs (all); 1 by g:skipcutscene/exterior/exteriorskipopeningscenedrivingintorefinery.hfs (1P?)
+- **1P** `EXTERIOR_NORTH_OF_LOADING_BAY_SIDE_DOOR` EnablePlanarTrigger: 1 by g:fromscript/exterior/exterioropeningscenedrivingintorefinery.hfs (all); 1 by g:skipcutscene/exterior/exteriorskipopeningscenedrivingintorefinery.hfs (1P?); 0 by s:gameparts/gamepart1.hfs (all); 0 by s:hybrids/exterior/hybridloadingbay/hybridloadingbaydie.hfs (?)
+- **1P** `EXTERIOR_SOUTH_OF_LOADING_BAY_SIDE_DOOR` EnablePlanarTrigger: 1 by g:fromscript/exterior/exterioropeningscenedrivingintorefinery.hfs (all); 1 by g:skipcutscene/exterior/exteriorskipopeningscenedrivingintorefinery.hfs (1P?); 0 by s:gameparts/gamepart1.hfs (all); 0 by s:hybrids/exterior/hybridloadingbay/hybridloadingbaydie.hfs (?)
+- **1P** `EXTERIOR_TO_RECEPTION_DOOR` EnablePlanarTrigger: 1 by g:fromscript/exterior/exterioropeningscenedrivingintorefinery.hfs (all); 1 by g:skipcutscene/exterior/exteriorskipopeningscenedrivingintorefinery.hfs (1P?); 0 by s:hybrids/exterior/hybridloadingbay/hybridloadingbaydie.hfs (?)
+- **1P** `EXTERIOR_WALK_AROUND_CRATES_NORTH_WEST` EnablePlanarTrigger: 1 by g:fromscript/exterior/exterioropeningscenedrivingintorefinery.hfs (all); 1 by g:skipcutscene/exterior/exteriorskipopeningscenedrivingintorefinery.hfs (1P?); 0 by s:hybrids/exterior/hybridloadingbay/hybridloadingbaydie.hfs (?)
+- `EXTERIOR_WEST_OF_FRONT_FBI_CAR` EnablePlanarTrigger: 0 by s:gameparts/gamepart1.hfs (all)
+- **1P** `ExteriorBehindCratesOnCentrePath` EnablePlanarTrigger: 1 by g:fromscript/exterior/exterioropeningscenedrivingintorefinery.hfs (all); 1 by g:skipcutscene/exterior/exteriorskipopeningscenedrivingintorefinery.hfs (1P?); 0 by s:gameparts/gamepart1.hfs (all); 0 by s:hybrids/exterior/hybridloadingbay/hybridloadingbaydie.hfs (?)
+- **1P** `ExteriorCentrePathMiddle` EnablePlanarTrigger: 1 by g:fromscript/exterior/exterioropeningscenedrivingintorefinery.hfs (all); 1 by g:skipcutscene/exterior/exteriorskipopeningscenedrivingintorefinery.hfs (1P?); 0 by s:gameparts/gamepart1.hfs (all); 0 by s:hybrids/exterior/hybridloadingbay/hybridloadingbaydie.hfs (?)
+- **1P** `ExteriorCentrePathNorth` EnablePlanarTrigger: 1 by g:fromscript/exterior/exterioropeningscenedrivingintorefinery.hfs (all); 1 by g:skipcutscene/exterior/exteriorskipopeningscenedrivingintorefinery.hfs (1P?); 0 by s:gameparts/gamepart1.hfs (all); 0 by s:hybrids/exterior/hybridloadingbay/hybridloadingbaydie.hfs (?)
+- **1P** `ExteriorCentrePathSouth` EnablePlanarTrigger: 1 by g:fromscript/exterior/exterioropeningscenedrivingintorefinery.hfs (all); 1 by g:skipcutscene/exterior/exteriorskipopeningscenedrivingintorefinery.hfs (1P?); 0 by s:gameparts/gamepart1.hfs (all); 0 by s:hybrids/exterior/hybridloadingbay/hybridloadingbaydie.hfs (?)
+- **1P** `ExteriorCrouchUnderCrates` EnablePlanarTrigger: 1 by g:fromscript/exterior/exterioropeningscenedrivingintorefinery.hfs (all); 1 by g:skipcutscene/exterior/exteriorskipopeningscenedrivingintorefinery.hfs (1P?); 0 by s:gameparts/gamepart1.hfs (all); 0 by s:hybrids/exterior/hybridloadingbay/hybridloadingbaydie.hfs (?)
+- **1P** `ExteriorFbiGrindedCoverEast` EnablePlanarTrigger: 1 by g:fromscript/exterior/exterioropeningscenedrivingintorefinery.hfs (all); 1 by g:skipcutscene/exterior/exteriorskipopeningscenedrivingintorefinery.hfs (1P?); 0 by s:gameparts/gamepart1.hfs (all); 0 by s:hybrids/exterior/hybridloadingbay/hybridloadingbaydie.hfs (?)
+- **1P** `ExteriorFbiSteamedCoverWest` EnablePlanarTrigger: 1 by g:fromscript/exterior/exterioropeningscenedrivingintorefinery.hfs (all); 1 by g:skipcutscene/exterior/exteriorskipopeningscenedrivingintorefinery.hfs (1P?); 0 by s:gameparts/gamepart1.hfs (all); 0 by s:hybrids/exterior/hybridloadingbay/hybridloadingbaydie.hfs (?)
+- **1P** `ExteriorHooverCoverWest` EnablePlanarTrigger: 1 by g:fromscript/exterior/exterioropeningscenedrivingintorefinery.hfs (all); 1 by g:skipcutscene/exterior/exteriorskipopeningscenedrivingintorefinery.hfs (1P?); 0 by s:gameparts/gamepart1.hfs (all); 0 by s:hybrids/exterior/hybridloadingbay/hybridloadingbaydie.hfs (?)
+- **1P** `ExteriorInFrontOfGateEast` EnablePlanarTrigger: 1 by g:fromscript/exterior/exterioropeningscenedrivingintorefinery.hfs (all); 1 by g:skipcutscene/exterior/exteriorskipopeningscenedrivingintorefinery.hfs (1P?); 0 by s:gameparts/gamepart1.hfs (all); 0 by s:hybrids/exterior/hybridloadingbay/hybridloadingbaydie.hfs (?)
+- **1P** `ExteriorInFrontOfGateWest` EnablePlanarTrigger: 1 by g:fromscript/exterior/exterioropeningscenedrivingintorefinery.hfs (all); 1 by g:skipcutscene/exterior/exteriorskipopeningscenedrivingintorefinery.hfs (1P?); 0 by s:gameparts/gamepart1.hfs (all); 0 by s:hybrids/exterior/hybridloadingbay/hybridloadingbaydie.hfs (?)
+- **1P** `ExteriorInFrontOfLoadingBayEast` EnablePlanarTrigger: 1 by g:fromscript/exterior/exterioropeningscenedrivingintorefinery.hfs (all); 1 by g:skipcutscene/exterior/exteriorskipopeningscenedrivingintorefinery.hfs (1P?); 0 by s:gameparts/gamepart1.hfs (all); 0 by s:hybrids/exterior/hybridloadingbay/hybridloadingbaydie.hfs (?)
+- **1P** `ExteriorWalkAroundCratesNorth` EnablePlanarTrigger: 1 by g:fromscript/exterior/exterioropeningscenedrivingintorefinery.hfs (all); 1 by g:skipcutscene/exterior/exteriorskipopeningscenedrivingintorefinery.hfs (1P?); 0 by s:gameparts/gamepart1.hfs (all); 0 by s:hybrids/exterior/hybridloadingbay/hybridloadingbaydie.hfs (?)
+- **1P** `ExteriorWalkAroundCratesSouthWest` EnablePlanarTrigger: 1 by g:fromscript/exterior/exterioropeningscenedrivingintorefinery.hfs (all); 1 by g:skipcutscene/exterior/exteriorskipopeningscenedrivingintorefinery.hfs (1P?); 0 by s:gameparts/gamepart1.hfs (all); 0 by s:hybrids/exterior/hybridloadingbay/hybridloadingbaydie.hfs (?)
+- **1P** `GANTRY_SOUTH` EnablePlanarTrigger: 0 by g:triggers/foundry/foundrydisablemarshvisibilitytrigger.hfs (1P?); 0 by g:triggers/foundry/foundryenablemarshvisibilitytrigger.hfs (1P?); 0 by g:triggers/foundry/foundrygoldliftscene.hfs (1P?)
+- **1P** `GANTRY_SOUTH_EAST_CORNER` EnablePlanarTrigger: 0 by g:triggers/foundry/foundrydisablemarshvisibilitytrigger.hfs (1P?); 0 by g:triggers/foundry/foundryenablemarshvisibilitytrigger.hfs (1P?); 0 by g:triggers/foundry/foundrygoldliftscene.hfs (1P?)
+- **1P** `GANTRY_TOP_OF_LADDERS` EnablePlanarTrigger: 0 by g:fromscript/foundry/foundrymonitorjacobmarshshealth.hfs (1P?); 0 by g:triggers/foundry/foundryjacobmarshkillplayer.hfs (1P?)
+- **1P** `GOLD_VAULT_BY_TENT_ATTACK_DECIDER` EnablePlanarTrigger: 0 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?)
+- **1P** `GOLD_VAULT_COR_EXIT_DTENT_DANGER` EnablePlanarTrigger: 0 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?); 1 by g:triggers/goldvault/gold_vault_tent/raise_and_loop_dead_tent.hfs (1P?)
+- **1P** `GOLD_VAULT_COR_SHOG_ATTACK_CHOOSER` EnablePlanarTrigger: 0 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?)
+- **1P** `GOLD_VAULT_DEAD_SHOG_ATTACK_DECIDER` EnablePlanarTrigger: 0 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?)
+- **1P** `GOLD_VAULT_EXIT_DTENT_DANGER` EnablePlanarTrigger: 0 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?); 1 by g:triggers/goldvault/gold_vault_tent/raise_and_loop_dead_tent.hfs (1P?)
+- **1P** `GRINDER_ABOVE_BLADES` EnablePlanarTrigger: 0 by g:oncollide/grinder/grinderjumpedonbreakingplatform.hfs (1P?); 0 by g:triggers/grinder/grindergrindedscreams.hfs (1P?); 1 by s:hybrids/jacobmarsh/receiving/jacobmarshactivateconveyor.hfs (1P?)
+- **1P** `GRINDER_ABOVE_NORTH_DAMAGED_WALKWAY` EnablePlanarTrigger: 1 by g:oncollide/grinder/grinderjumpedonbreakingplatform.hfs (1P?); 0 by g:triggers/grinder/grindergrindedscreams.hfs (1P?); 0 by g:triggers/grinder/grinderjumpedoffdamagedgantry.hfs (1P?)
+- **1P** `GRINDER_ABOVE_SOUTH_DAMAGED_WALKWAY` EnablePlanarTrigger: 1 by g:oncollide/grinder/grinderjumpedonbreakingplatform.hfs (1P?); 0 by g:triggers/grinder/grindergrindedscreams.hfs (1P?); 0 by g:triggers/grinder/grinderjumpedoffdamagedgantry.hfs (1P?)
+- **1P** `GRIND_CONVEYOR_EXIT` EnablePlanarTrigger: 0 by g:oncollide/grinder/grinderjumpedonbreakingplatform.hfs (1P?)
+- **1P** `LIFT_SHAFT_BELOW_MAINT_HATCH` EnablePlanarTrigger: 1 by g:fromscript/lift/liftcollapse.hfs (1P?); 0 by g:triggers/lift/lifthoovershutjackinliftshaft.hfs (1P?); 1 by s:gameparts/gamepart12.hfs (all)
+- **1P** `LIFT_SHAFT_TOP_OF_BOTTOM_BROKEN_LADDERS` EnablePlanarTrigger: 1 by g:triggers/shipping/shippingenterliftshaftthroughhatch.hfs (1P?); 0 by g:triggers/shipping/shippingexitliftshaftthroughhatch.hfs (1P?)
+- **1P** `LIFT_SHAFT_TOP_OF_BROKEN_LADDERS` EnablePlanarTrigger: 0 by g:triggers/lift/lifthoovershutjackinliftshaft.hfs (1P?)
+- **1P** `LoadingBayBottomOfEastSteps` EnablePlanarTrigger: 1 by g:fromscript/exterior/exterioropeningscenedrivingintorefinery.hfs (all); 1 by g:skipcutscene/exterior/exteriorskipopeningscenedrivingintorefinery.hfs (1P?); 0 by g:triggers/exterior/exteriorenteredloadingbaydownsteps.hfs (1P?); 0 by s:gameparts/gamepart1.hfs (all) (+2 more)
+- **1P** `LoadingBayEastStepsRailing` EnablePlanarTrigger: 1 by g:fromscript/exterior/exterioropeningscenedrivingintorefinery.hfs (all); 1 by g:skipcutscene/exterior/exteriorskipopeningscenedrivingintorefinery.hfs (1P?); 0 by g:triggers/exterior/exteriorenteredloadingbaydownsteps.hfs (1P?); 0 by s:gameparts/gamepart1.hfs (all) (+2 more)
+- **1P** `MIDDLE_OF_CENTRAL_UPPER_LIFT_CORRIDOR` EnablePlanarTrigger: 0 by g:fromscript/lift/liftactivatemarshandlowerhybrids.hfs (1P?); 0 by g:triggers/foundry/foundryjacobmarshorderlowerhybrids.hfs (1P?); 0 by g:triggers/foundry/foundryjacobmarshorderupperhybrids.hfs (1P?); 0 by s:hybrids/jacobmarsh/foundry/jacobmarshorderupperhybridsattack.hfs (1P?)
+- **1P** `MIDDLE_OF_CRUSH_PIPE_2` EnablePlanarTrigger: 0 by g:triggers/foundry/foundryshoggothcrushsecondpipesequence.hfs (1P?)
+- **1P** `MIDDLE_OF_UPPER_LIFT_STAIRCASE` EnablePlanarTrigger: 0 by g:fromscript/lift/liftactivatemarshandlowerhybrids.hfs (1P?); 0 by g:triggers/foundry/foundryjacobmarshorderlowerhybrids.hfs (1P?); 0 by g:triggers/foundry/foundryjacobmarshorderupperhybrids.hfs (1P?)
+- **1P** `MONITOR_GOLD_VAULT_SANITY` EnablePlanarTrigger: 0 by g:triggers/goldvault/sanity/start_gold_vault_sanity_monitor.hfs (1P?)
+- **1P** `MUSIC_GRIND_BOTTOM_OF_UPPER_CONVEYOR_SLOPE` EnablePlanarTrigger: 0 by g:oncollide/grinder/grinderjumpedonbreakingplatform.hfs (1P?); 0 by s:hybrids/jacobmarsh/receiving/jacobmarshactivateconveyor.hfs (1P?)
+- **1P** `MUSIC_SMELTING_BOTTOM_OF_EAST_STAIRS` EnablePlanarTrigger: 0 by g:triggers/smelting/smeltingenteredhybridarea.hfs (1P?)
+- **1P** `MUSIC_SMELT_CONVEYOR_ENTRANCE` EnablePlanarTrigger: 0 by g:triggers/grinder/visibility/grinderseenfbigrindedlimbs.hfs (1P?)
+- **1P** `NORTH_DOOR_FROM_SHOGGOTH_GOLD_BAY` EnablePlanarTrigger: 0 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?)
+- **1P** `NORTH_EAST_DOOR_FROM_SHOGGOTH_GOLD_BAY` EnablePlanarTrigger: 0 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?)
+- **1P** `N_END_OF_CENTRAL_UPPER_LIFT_CORRIDOR` EnablePlanarTrigger: 0 by s:hybrids/jacobmarsh/foundry/jacobmarshorderupperhybridsattack.hfs (1P?)
+- **1P** `PLANTRIG_CHEMTANKS_MIDDLE` EnablePlanarTrigger: 0 by g:triggers/foundry/foundryshoggothscare3.hfs (1P?)
+- **1P** `PLANTRIG_EXTERIOR_NE_CAR_COVER` EnablePlanarTrigger: 1 by g:fromscript/exterior/exterioropeningscenedrivingintorefinery.hfs (all); 1 by g:skipcutscene/exterior/exteriorskipopeningscenedrivingintorefinery.hfs (1P?); 0 by s:hybrids/exterior/hybridloadingbay/hybridloadingbaydie.hfs (?)
+- **1P** `PLANTRIG_EXTERIOR_STEPS_UP_TO_LOADINGBAY` EnablePlanarTrigger: 1 by g:fromscript/exterior/exterioropeningscenedrivingintorefinery.hfs (all); 1 by g:skipcutscene/exterior/exteriorskipopeningscenedrivingintorefinery.hfs (1P?); 0 by s:hybrids/exterior/hybridloadingbay/hybridloadingbaydie.hfs (?); 0 by s:jack/jackshouthybridloadingbayisdead.hfs (?)
+- **1P** `PLANTRIG_EXTERIOR_TOP_OF_STEPS_TO_LOADING_BAY` EnablePlanarTrigger: 1 by g:fromscript/exterior/exterioropeningscenedrivingintorefinery.hfs (all); 1 by g:skipcutscene/exterior/exteriorskipopeningscenedrivingintorefinery.hfs (1P?); 0 by s:hybrids/exterior/hybridloadingbay/hybridloadingbaydie.hfs (?)
+- **1P** `PLANTRIG_EXTERIOR_WEST_BAY_DOOR_AREA` EnablePlanarTrigger: 1 by g:fromscript/exterior/exterioropeningscenedrivingintorefinery.hfs (all); 1 by g:skipcutscene/exterior/exteriorskipopeningscenedrivingintorefinery.hfs (1P?); 0 by s:hybrids/exterior/hybridloadingbay/hybridloadingbaydie.hfs (?)
+- **1P** `PLANTRIG_FOUNDGOLDPROC_DOOR_TO_VAT_ROOM_2` EnablePlanarTrigger: 0 by g:timers/foundry/foundryshogliftshaftmindswap.hfs (1P?); 0 by g:triggers/foundry/foundrydisableshoggothinliftmindswaptimer.hfs (1P?); 0 by g:triggers/foundry/foundryenableshoggothinliftmindswaptimer.hfs (1P?)
+- **1P** `PLANTRIG_FOUNDGOLDPROC_E_OF_TOP_DOOR_TO_MAIN_COR` EnablePlanarTrigger: 0 by g:timers/foundry/foundryshogliftshaftmindswap.hfs (1P?); 0 by g:triggers/foundry/foundrydisableshoggothinliftmindswaptimer.hfs (1P?); 0 by g:triggers/foundry/foundryenableshoggothinliftmindswaptimer.hfs (1P?)
+- **1P** `PLANTRIG_FOUNDMAINCOR_BETWEEN_CHEM_GOLDPROC_DOORS` EnablePlanarTrigger: 0 by g:triggers/foundry/foundryshoggothscare2.hfs (1P?)
+- **1P** `PLANTRIG_FOUNDMAINCOR_BOTTOM_DOOR_TO_GOLD_PROC` EnablePlanarTrigger: 0 by g:timers/foundry/foundryshoggoldprocmindswap.hfs (1P?); 0 by g:triggers/foundry/foundrydisableshoggothingoldprocmindswaptimer.hfs (1P?); 0 by g:triggers/foundry/foundryenableshoggothingoldprocmindswaptimer.hfs (1P?)
+- **1P** `PLANTRIG_FOUNDMAINCOR_BOTTOM_OF_S_STAIRS` EnablePlanarTrigger: 0 by g:timers/foundry/foundryshoggoldprocmindswap.hfs (1P?); 0 by g:triggers/foundry/foundrydisableshoggothingoldprocmindswaptimer.hfs (1P?); 0 by g:triggers/foundry/foundryenableshoggothingoldprocmindswaptimer.hfs (1P?)
+- **1P** `PLANTRIG_FOUNDMAINCOR_DOOR_TO_VAT_ROOM_2` EnablePlanarTrigger: 0 by g:timers/foundry/foundryshoggoldprocmindswap.hfs (1P?); 0 by g:triggers/foundry/foundrydisableshoggothingoldprocmindswaptimer.hfs (1P?); 0 by g:triggers/foundry/foundryenableshoggothingoldprocmindswaptimer.hfs (1P?)
+- **1P** `PLANTRIG_FOUNDMAINCOR_MIDDLE_TOP_S_COR` EnablePlanarTrigger: 0 by g:triggers/foundry/foundryshoggothscare1.hfs (1P?)
+- **1P** `PLANTRIG_FOUNDMAINTCOR_MIDDLE_OF_BOTTOM_STAIRS` EnablePlanarTrigger: 0 by g:timers/foundry/foundryshogmaincormindswap.hfs (1P?)
+- **1P** `PLANTRIG_FOUNDMAINTCOR_TOP_OF_LADDERS` EnablePlanarTrigger: 0 by g:triggers/foundry/foundryshoggothscare4.hfs (1P?)
+- **1P** `PLANTRIG_GRIND_MIDDLE_UPPER_CONVEYOR` EnablePlanarTrigger: 0 by g:triggers/grinder/grinderhurtletowardsgrinder.hfs (1P?)
+- **1P** `PLANTRIG_GRIND_N_OPEN_CONVEYOR_EDGE` EnablePlanarTrigger: 0 by g:triggers/grinder/grinderexitlowerconveyor.hfs (1P?)
+- **1P** `PLANTRIG_GRIND_S_OPEN_CONVEYOR_EDGE` EnablePlanarTrigger: 0 by g:triggers/grinder/grinderexitlowerconveyor.hfs (1P?)
+- **1P** `PLANTRIG_GVAULT_ABOVE_MAINT_HATCH` EnablePlanarTrigger: 0 by g:timers/goldvault/goldvaultjackcomment.hfs (1P?)
+- **1P** `PLANTRIG_GVAULT_GANTRY_GAS_N_END` EnablePlanarTrigger: 0 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?); 1 by g:animatedreachtargets/goldvault/goldvaultsouthvalveturn.hfs (1P?); 0 by g:animatedreachtargets/goldvault/goldvaultsouthvalveturn.hfs (1P?)
+- **1P** `PLANTRIG_GVAULT_GANTRY_GAS_S_END` EnablePlanarTrigger: 0 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?); 1 by g:animatedreachtargets/goldvault/goldvaultsouthvalveturn.hfs (1P?); 0 by g:animatedreachtargets/goldvault/goldvaultsouthvalveturn.hfs (1P?)
+- **1P** `PLANTRIG_PIPECRUSH1_BELOW_EXIT` EnablePlanarTrigger: 0 by g:triggers/foundry/foundryleftsecondpipe.hfs (1P?)
+- **1P** `PLANTRIG_PIPECRUSH1_END_OF_CHEM_ROOM_TUNNEL` EnablePlanarTrigger: 0 by g:triggers/foundry/foundryshoggothstironpipe.hfs (1P?)
+- **1P** `PLANTRIG_PIPECRUSH1_END_OF_TUNNEL` EnablePlanarTrigger: 0 by g:triggers/foundry/foundryleftfirstpipe.hfs (1P?)
+- **1P** `PLANTRIG_PIPECRUSH1_MIDDLE_OF_CRUSH_PIPE_2` EnablePlanarTrigger: 1 by g:doors/powercorridor/copy of shoggothchaseplayerdowncorridor.hfs (1P?); 1 by g:doors/powercorridor/shoggothchaseplayerdowncorridor.hfs (1P?); 0 by g:triggers/foundry/foundryshoggothcrushfirstpipesequence.hfs (1P?); 1 by s:gameparts/gamepart10.hfs (all)
+- **1P** `PLANTRIG_SHIPSTAIR2_MIDDLE` EnablePlanarTrigger: 0 by g:triggers/shipping/shippingremoveliftcutsceneagents.hfs (1P?); 0 by s:fbiagents/hoover/shipping/hooverliftcutscene.hfs (1P?)
+- **1P** `PLANTRIG_SHIPSTAIRS1_MIDDLE_PLATFORM` EnablePlanarTrigger: 0 by g:triggers/smelting/smeltingdisableentersmeltingmusic.hfs (1P?)
+- **1P** `PLANTRIG_SMELTTC1_MIDDLE_OF_SMALL_COR_U` EnablePlanarTrigger: 0 by g:triggers/smelting/smeltingdisableentersmeltingmusic.hfs (1P?)
+- **1P** `PLAN_TRIG_POW_COR_SHOG_SLIME_1` EnablePlanarTrigger: 1 by g:doors/powercorridor/copy of shoggothchaseplayerdowncorridor.hfs (1P?); 1 by g:doors/powercorridor/shoggothchaseplayerdowncorridor.hfs (1P?)
+- **1P** `PLAN_TRIG_POW_COR_SHOG_SLIME_2` EnablePlanarTrigger: 1 by g:doors/powercorridor/copy of shoggothchaseplayerdowncorridor.hfs (1P?); 1 by g:doors/powercorridor/shoggothchaseplayerdowncorridor.hfs (1P?)
+- **1P** `PLAN_TRIG_POW_COR_SHOG_SLIME_3` EnablePlanarTrigger: 1 by g:doors/powercorridor/copy of shoggothchaseplayerdowncorridor.hfs (1P?); 1 by g:doors/powercorridor/shoggothchaseplayerdowncorridor.hfs (1P?)
+- **1P** `RECEIVING_ADMIN_DOORS` EnablePlanarTrigger: 0 by g:triggers/receiving/recleavehybridpit.hfs (1P?)
+- **1P** `RECEIVING_CONVEYOR_ENTRANCE` EnablePlanarTrigger: 0 by g:triggers/receiving/receivingstartupjacobmarsh.hfs (1P?)
+- **1P** `RECEIVING_CONVEYOR_EXIT` EnablePlanarTrigger: 0 by g:triggers/receiving/receivingjacobmarshstartgrinder.hfs (1P?); 0 by g:triggers/receiving/receivingstartupjacobmarsh.hfs (1P?); 0 by s:hybrids/jacobmarsh/receiving/jacobmarshactivateconveyor.hfs (1P?)
+- **1P** `RECEIVING_CONVEYOR_TOP_SHAFT` EnablePlanarTrigger: 1 by g:oncollide/grinder/grinderjumpedonbreakingplatform.hfs (1P?); 0 by g:triggers/receiving/receivingjacobmarshrunaway.hfs (1P?); 1 by g:triggers/receiving/receivingstartupjacobmarsh.hfs (1P?); 0 by g:triggers/receiving/receivingstartupjacobmarsh.hfs (1P?)
+- **1P** `RECEIVING_TO_SHIPPING_ADMIN_DOORS` EnablePlanarTrigger: 0 by g:triggers/receiving/recleavehybridpit.hfs (1P?)
+- **1P** `RECEIVING_TRAP_DOOR` EnablePlanarTrigger: 0 by g:triggers/receiving/recleavehybridpit.hfs (1P?)
+- **1P** `RECEIVING_TRAP_DOOR_LADDER_ZONE` EnablePlanarTrigger: 0 by g:triggers/receiving/receivingleavingladdercheck.hfs (1P?)
+- **1P** `SHIPPING_TO_ADMIN_DOOR` EnablePlanarTrigger: 0 by g:triggers/receiving/recleavehybridpit.hfs (1P?); 0 by g:triggers/shipping/shippingdeactivatereceivinghybrids.hfs (1P?)
+- **1P** `SHOGGOTH_BLOCK_DAMAGE1` EnablePlanarTrigger: 0 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?)
+- **1P** `SHOGGOTH_BLOCK_DAMAGE2` EnablePlanarTrigger: 0 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?)
+- **1P** `SHOGGOTH_GUARDS_EAST_STAIRS` EnablePlanarTrigger: 0 by g:fromscript/vatroom/eastvattentaclelowering.hfs (1P?); 0 by g:triggers/vatroom/vatroomevatenterfasttentaclearea.hfs (1P?); 1 by g:triggers/vatroom/vatroomevatshoggothlooknorth.hfs (1P?)
+- **1P** `SHOG_BETWEEN_MID_TENT_AND_SPIT` EnablePlanarTrigger: 0 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?)
+- **1P** `SHOG_BETWEEN_NORTH_AND_MID_TENT` EnablePlanarTrigger: 0 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?)
+- **1P** `SHOG_MID_TENT_BETWEEN_MIDDLE_AND_NORTH` EnablePlanarTrigger: 0 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?)
+- **1P** `SHOG_MID_TENT_BETWEEN_MIDDLE_AND_SOUTH` EnablePlanarTrigger: 0 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?)
+- **1P** `SHOG_NORTH_AREA` EnablePlanarTrigger: 0 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?)
+- **1P** `SHOG_NORTH_TENT_AREA` EnablePlanarTrigger: 0 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?)
+- **1P** `SHOG_NORTH_TENT_BETWEEN_ATTACKS` EnablePlanarTrigger: 0 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?)
+- **1P** `SHOG_SE_DOOR_AREA` EnablePlanarTrigger: 0 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?)
+- **1P** `SHOG_SOUTH_AREA` EnablePlanarTrigger: 0 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?)
+- **1P** `SHOG_SOUTH_SPIT_BETWEEN_MIDDLE_AND_EAST` EnablePlanarTrigger: 0 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?)
+- **1P** `SHOG_SOUTH_SPIT_BETWEEN_MIDDLE_AND_SOUTH` EnablePlanarTrigger: 0 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?)
+- **1P** `SHOG_SOUTH_SPIT_EAST_EDGE` EnablePlanarTrigger: 0 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?)
+- **1P** `SHOG_SOUTH_SPIT_SOUTH_EDGE` EnablePlanarTrigger: 0 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?)
+- **1P** `SHOG_VROOM_WEST_START_FEELER_S` EnablePlanarTrigger: 0 by g:animatedreachtargets/vatroom/vatroomelectrodepowerbutton.hfs (1P?); 1 by g:animatedreachtargets/vatroom/vatroomsuckshoggothintowestvat.hfs (1P?)
+- **1P** `SHOG_VROOM_WEST_STOP_FEELER_S` EnablePlanarTrigger: 0 by g:animatedreachtargets/vatroom/vatroomelectrodepowerbutton.hfs (1P?); 1 by g:animatedreachtargets/vatroom/vatroomsuckshoggothintowestvat.hfs (1P?)
+- **1P** `SMALL_LIFT_CORRIDOR_STAIRS_TO_LOWER_CORRIDOR_DOOR` EnablePlanarTrigger: 0 by g:fromscript/lift/liftactivatemarshandlowerhybrids.hfs (1P?); 0 by g:triggers/foundry/foundryjacobmarshorderlowerhybrids.hfs (1P?); 0 by g:triggers/foundry/foundryjacobmarshorderupperhybrids.hfs (1P?)
+- **1P** `SMELTING_MIDDLE_OF_STAIRS_ALONG_FROM_WORKSHOP` EnablePlanarTrigger: 0 by g:triggers/smelting/smeltingenteredfromshippingstairs1.hfs (1P?)
+- **1P** `SMELTING_ROOM_ONE_UP_LADDER` EnablePlanarTrigger: 0 by g:triggers/smelting/smeltinghybridspecificroom1gantrypatrol.hfs (1P?)
+- **1P** `SMELTING_TOP_OF_EAST_STAIRS` EnablePlanarTrigger: 0 by g:triggers/smelting/smeltingenteredfromshippingstairs1.hfs (1P?)
+- **1P** `SMELTING_TOP_OF_SOUTH_STAIRS` EnablePlanarTrigger: 0 by g:triggers/smelting/smeltingchemicalsteamedscreams.hfs (1P?)
+- **1P** `SMELT_BETWEEN_PC_ROOMS_DEACTIVATE_HYBRIDS` EnablePlanarTrigger: 0 by g:triggers/smelting/smeltinghybridspecifictrackcontrolofficeattackplayer.hfs (1P?); 0 by s:hybrids/sublevel1/hybridspecificroom4/hybridspecificroom4deathscript.hfs (?); 0 by s:hybrids/sublevel1/hybridspecifictrackcontroloffice/hybridspecifictrackcontrolofficedeathscript.hfs (?)
+- **1P** `SMELT_CYANIDE_VATS_TRACK_CONTROL_OFFICE_DOOR_2` EnablePlanarTrigger: 0 by g:triggers/smelting/smeltingstartuphybridspecificofficecorridor.hfs (1P?); 0 by s:hybrids/sublevel1/hybridspecificofficecorridor/hybridspecificofficecorridordeathscript.hfs (?)
+- **1P** `SMELT_R2_JUMP_ONTO_GANTRY_STEAM_SCREAMS` EnablePlanarTrigger: 0 by g:triggers/smelting/smeltingchemicalsteamedscreams.hfs (1P?); 0 by g:triggers/smelting/smeltinghybridspecifictrackcontrolofficeattackplayer.hfs (1P?)
+- **1P** `SMELT_TC1_TO_R4` EnablePlanarTrigger: 0 by g:triggers/smelting/smeltingenteredtc1stairsnexttoroom4.hfs (1P?); 0 by g:triggers/smelting/smeltingstartuphybridspecificroom4.hfs (1P?)
+- `SMELT_TOP_CORRIDOR_1_TRACK_CONTROL_OFFICE_DOOR_2` EnablePlanarTrigger: 0 by s:hybrids/sublevel1/hybridspecificofficecorridor/hybridspecificofficecorridordeathscript.hfs (?)
+- **1P** `SMELT_TOP_OF_LOWER_GRINDER_CONVEYOR_SLOPE` EnablePlanarTrigger: 0 by g:triggers/grinder/grindergrindedscreams.hfs (1P?)
+- **1P** `SOUTH_DOOR_FROM_SHOGGOTH_GOLD_BAY` EnablePlanarTrigger: 0 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?)
+- **1P** `SOUTH_EAST_DOOR_FROM_SHOGGOTH_GOLD_BAY` EnablePlanarTrigger: 0 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?)
+- **1P** `SmeltingBetweenCyanideVatsAndTrackControlOffice` EnablePlanarTrigger: 0 by g:triggers/smelting/smeltinghybridspecifictrackcontrolofficeattackplayer.hfs (1P?); 0 by s:hybrids/sublevel1/hybridspecificroom3/hybridspecificroom3deathscript.hfs (?)
+- **1P** `SmeltingBetweenRoom3And4Corridor` EnablePlanarTrigger: 0 by g:triggers/smelting/smeltingactivatehybridspecificroom3.hfs (1P?); 0 by g:triggers/smelting/smeltingactivatehybridupper1.hfs (1P?); 0 by g:triggers/smelting/smeltingenteredtc1stairsnexttoroom4.hfs (1P?); 0 by s:hybrids/sublevel1/hybridspecificroom3/hybridspecificroom3deathscript.hfs (?)
+- **1P** `SmeltingBetweenRoom3AndCyanideVats` EnablePlanarTrigger: 0 by g:triggers/smelting/smeltingactivatehybridspecificroom4.hfs (1P?); 0 by g:triggers/smelting/smeltingactivatehybridspecifictrackcontroloffice.hfs (1P?); 0 by g:triggers/smelting/smeltingenteredtc1stairsnexttoroom4.hfs (1P?); 0 by s:hybrids/sublevel1/hybridspecificroom4/hybridspecificroom4deathscript.hfs (?) (+1 more)
+- **1P** `SmeltingBetweenTopCorridorAndWorkshop` EnablePlanarTrigger: 0 by g:triggers/smelting/smeltingenteredfromshippingstairs1.hfs (1P?)
+- **1P** `SmeltingBottomOfEastStairs` EnablePlanarTrigger: 0 by g:triggers/smelting/smeltingenteredfromshippingstairs1.hfs (1P?); 0 by s:fbiagents/hoover/hooverdeactivate.hfs (1P?)
+- **1P** `SmeltingBottomOfStairsNextToRoom4` EnablePlanarTrigger: 0 by g:triggers/smelting/smeltingenteredfromshippingstairs1.hfs (1P?)
+- **1P** `SmeltingCyanideVatsTrackControlOfficeDoor1` EnablePlanarTrigger: 0 by g:triggers/smelting/smeltinghybridspecifictrackcontrolofficeattackplayer.hfs (1P?); 0 by s:hybrids/sublevel1/hybridspecifictrackcontroloffice/hybridspecifictrackcontrolofficedeathscript.hfs (?)
+- **1P** `SmeltingNorthEastTopCorridorBelowTrack` EnablePlanarTrigger: 0 by g:triggers/smelting/smeltingenteredfromshippingstairs1.hfs (1P?)
+- **1P** `SmeltingSouthOfDoorToTrackControlRoom` EnablePlanarTrigger: 0 by g:triggers/smelting/smeltingenteredfromshippingstairs1.hfs (1P?)
+- **1P** `SmeltingTopCorridor1TrackControlOfficeDoor1` EnablePlanarTrigger: 0 by g:triggers/smelting/smeltinghybridspecifictrackcontrolofficeattackplayer.hfs (1P?); 0 by s:hybrids/sublevel1/hybridspecifictrackcontroloffice/hybridspecifictrackcontrolofficedeathscript.hfs (?)
+- **1P** `SmeltingTopCorridorAlongFromWorkshop` EnablePlanarTrigger: 0 by g:triggers/smelting/smeltingenteredfromshippingstairs1.hfs (1P?)
+- **1P** `SmeltingTopOfStairsNextToRoom4` EnablePlanarTrigger: 0 by g:triggers/smelting/smeltingenteredfromshippingstairs1.hfs (1P?)
+- **1P** `SmeltingTrackFromRoom4` EnablePlanarTrigger: 0 by g:triggers/smelting/smeltingenteredfromshippingstairs1.hfs (1P?)
+- **1P** `SmeltingTrackToRoom1` EnablePlanarTrigger: 0 by g:triggers/smelting/smeltingexitedrespawnableareaintrack1.hfs (1P?); 0 by s:hybrids/sublevel1/hybridspecificofficecorridor/hybridspecificofficecorridordeathscript.hfs (?)
+- **1P** `VATROOM_DOOR_FROM_MAINTENANCE` EnablePlanarTrigger: 0 by g:animatedreachtargets/vatroom/vatroomsuckshoggothintowestvat.hfs (1P?); 0 by g:triggers/vatroom/vatroomgethitonthebackofthehead.hfs (1P?)
+- **1P** `VAT_RAISE_WEST_TENT` EnablePlanarTrigger: 0 by g:animatedreachtargets/vatroom/vatroomelectrodepowerbutton.hfs (1P?); 1 by g:animatedreachtargets/vatroom/vatroomsuckshoggothintowestvat.hfs (1P?)
+- **1P** `VAT_ROOM_STAIRS_TOP_02_SHOG_SMASH` EnablePlanarTrigger: 0 by g:fromscript/vatroom/vatroomshoggothsmashswindow.hfs (1P?)
+- **1P** `VAT_ROOM_WEST_PLAYER_EXIT_DANGER` EnablePlanarTrigger: 0 by g:animatedreachtargets/vatroom/vatroomelectrodepowerbutton.hfs (1P?); 1 by g:animatedreachtargets/vatroom/vatroomsuckshoggothintowestvat.hfs (1P?)
+- **1P** `VAT_ROOM_WEST_TENT_ATTACK4_SWITCH` EnablePlanarTrigger: 0 by g:animatedreachtargets/vatroom/vatroomelectrodepowerbutton.hfs (1P?); 1 by g:animatedreachtargets/vatroom/vatroomsuckshoggothintowestvat.hfs (1P?)
+- **1P** `VAT_WEST_ALLOW_BLOCK` EnablePlanarTrigger: 0 by g:animatedreachtargets/vatroom/vatroomelectrodepowerbutton.hfs (1P?); 1 by g:fromscript/vatroom/westvattentacleattacks/lure_blocking_shoggoth_away.hfs (1P?); 1 by g:fromscript/vatroom/westvattentacleattacks/player_returns_from_fuse_room.hfs (1P?)
+- **1P** `VAT_WEST_LURE_TENT_INTO_TRAP` EnablePlanarTrigger: 0 by g:animatedreachtargets/vatroom/vatroomelectrodepowerbutton.hfs (1P?); 1 by g:fromscript/vatroom/westvattentacleattacks/player_returns_from_fuse_room.hfs (1P?)
+- **1P** `VROOM_CENTRE_OF_EAST_SIDE` EnablePlanarTrigger: 0 by g:animatedreachtargets/vatroom/vatroomsuckshoggothintowestvat.hfs (1P?)
+- **1P** `VROOM_E_PASSAGE_LOWER_TENT` EnablePlanarTrigger: 0 by g:animatedreachtargets/vatroom/vatroomsuckshoggothintowestvat.hfs (1P?); 0 by g:triggers/vatroom/vatroomepassagelowertent.hfs (1P?); 1 by g:triggers/vatroom/vatroomepassageraisetent.hfs (1P?)
+- **1P** `VROOM_E_PASSAGE_RAISE_TENT` EnablePlanarTrigger: 0 by g:animatedreachtargets/vatroom/vatroomsuckshoggothintowestvat.hfs (1P?); 1 by g:triggers/vatroom/vatroomepassagelowertent.hfs (1P?); 0 by g:triggers/vatroom/vatroomepassageraisetent.hfs (1P?)
+- **1P** `VROOM_E_VAT_E_END_OF_SE_GANTRY` EnablePlanarTrigger: 0 by g:animatedreachtargets/vatroom/vatroomsuckshoggothintowestvat.hfs (1P?)
+- **1P** `VROOM_E_VAT_PASSAGE_END` EnablePlanarTrigger: 0 by g:animatedreachtargets/vatroom/vatroomsuckshoggothintowestvat.hfs (1P?)
+- **1P** `VROOM_E_VAT_PASSAGE_START` EnablePlanarTrigger: 0 by g:animatedreachtargets/vatroom/vatroomsuckshoggothintowestvat.hfs (1P?)
+- **1P** `VROOM_E_VAT_S_LADDER_CORNER` EnablePlanarTrigger: 0 by g:animatedreachtargets/vatroom/vatroomsuckshoggothintowestvat.hfs (1P?)
+- **1P** `VROOM_E_VAT_TOP_OF_NE_STAIRS` EnablePlanarTrigger: 0 by g:animatedreachtargets/vatroom/vatroomsuckshoggothintowestvat.hfs (1P?)
+- **1P** `VROOM_E_VAT_TOP_OF_NE_STAIRS_RESUME` EnablePlanarTrigger: 0 by g:animatedreachtargets/vatroom/vatroomsuckshoggothintowestvat.hfs (1P?)
+- **1P** `VROOM_FAR_EAST_AREA` EnablePlanarTrigger: 0 by g:animatedreachtargets/vatroom/vatroomsuckshoggothintowestvat.hfs (1P?)
+- **1P** `VROOM_W_VAT_E_END_OF_UPPER_WC_GANTRY` EnablePlanarTrigger: 0 by g:animatedreachtargets/vatroom/vatroomelectrodepowerbutton.hfs (1P?)
+- **1P** `VROOM_W_VAT_NC_OF_E_LOWER_GANTRY` EnablePlanarTrigger: 0 by g:animatedreachtargets/vatroom/vatroomelectrodepowerbutton.hfs (1P?)
+- **1P** `VROOM_W_VAT_N_OF_E_LOWER_GANTRY` EnablePlanarTrigger: 0 by g:animatedreachtargets/vatroom/vatroomelectrodepowerbutton.hfs (1P?)
+- **1P** `VROOM_W_VAT_SC_OF_E_LOWER_GANTRY` EnablePlanarTrigger: 0 by g:animatedreachtargets/vatroom/vatroomelectrodepowerbutton.hfs (1P?)
+- **1P** `VROOM_W_VAT_SW_OF_W_MIDDLE_GANTRY` EnablePlanarTrigger: 0 by g:animatedreachtargets/vatroom/vatroomelectrodepowerbutton.hfs (1P?)
+- **1P** `VROOM_W_VAT_S_OF_E_LOWER_GANTRY` EnablePlanarTrigger: 0 by g:animatedreachtargets/vatroom/vatroomelectrodepowerbutton.hfs (1P?)
+- **1P** `WAKE_UP_DEAD_TENT` EnablePlanarTrigger: 0 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?); 0 by g:triggers/goldvault/gold_vault_tent/raise_and_loop_dead_tent.hfs (1P?)
+- **1P** `CYLTRIG_EXTERIOR_AROUND_SHOT_CAR` EnableCylinderTrigger: 1 by g:fromscript/exterior/exterioropeningscenedrivingintorefinery.hfs (all); 1 by g:skipcutscene/exterior/exteriorskipopeningscenedrivingintorefinery.hfs (1P?); 0 by s:hybrids/exterior/hybridloadingbay/hybridloadingbaydie.hfs (?); 0 by s:hybrids/exterior/hybridloadingbay/hybridloadingbayshootatfbicar.hfs (1P?)
+- **1P** `CYLTRIG_GVAULT_BURNING_CRATES_01` EnableCylinderTrigger: 1 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?)
+- **1P** `CYLTRIG_GVAULT_BURNING_CRATES_02` EnableCylinderTrigger: 1 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?)
+- **1P** `CYLTRIG_GVAULT_BURNING_CRATES_03` EnableCylinderTrigger: 1 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?)
+- **1P** `CYLTRIG_LIFT_ROOF_LADDER_AREA` EnableCylinderTrigger: 1 by g:triggers/lift/liftallowliftshaftroofvertigocyltrig.hfs (1P?); 1 by g:triggers/lift/liftdisableliftshaftvertigofromcable.hfs (1P?); 0 by g:triggers/lift/liftenableliftshaftvertigoontocable.hfs (1P?); 0 by g:triggers/lift/liftpreventliftshaftroofvertigocyltrig.hfs (1P?)
+- **1P** `CYLTRIG_POWCOR_ALCOVE_01` EnableCylinderTrigger: 1 by g:doors/powercorridor/copy of shoggothchaseplayerdowncorridor.hfs (1P?); 0 by g:doors/powercorridor/copy of shoggothchaseplayerdowncorridor.hfs (1P?); 1 by g:doors/powercorridor/shoggothchaseplayerdowncorridor.hfs (1P?); 0 by g:doors/powercorridor/shoggothchaseplayerdowncorridor.hfs (1P?)
+- **1P** `CYL_TRIG_POW_COR_SHOG_SLIME` EnableCylinderTrigger: 1 by g:doors/powercorridor/copy of shoggothchaseplayerdowncorridor.hfs (1P?); 1 by g:doors/powercorridor/shoggothchaseplayerdowncorridor.hfs (1P?); 0 by g:triggers/powercorridor/powcorpassintoslime.hfs (1P?); 1 by g:triggers/powercorridor/powcorpassoutofslime.hfs (1P?)
+- `ExteriorCentrePathNorth` EnableCylinderTrigger: 0 by s:fbiagents/hoover/exterior/hoovertelljacktokillhybrid.hfs (all)
+- **1P** `ExteriorFbiGunnedDeadBody` EnableCylinderTrigger: 0 by g:triggers/exterior/exteriorpickedupfbigunnedsgun.hfs (1P?)
+- **1P** `GOLD_DEAD_TENT_SAFE_HIGH` EnableCylinderTrigger: 0 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?)
+- **1P** `GOLD_DEAD_TENT_SAFE_LOW` EnableCylinderTrigger: 0 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?)
+- **1P** `GRINDER_CONVEYOR_EXIT` EnableCylinderTrigger: 0 by g:triggers/grinder/grinderenterconveyor.hfs (1P?); 0 by g:triggers/grinder/grinderenterconveyorbyladders.hfs (1P?); 0 by g:triggers/grinder/grinderentergrinderthroughbrokenfence.hfs (1P?); 1 by g:triggers/grinder/grinderexitgrinderthroughbrokenfence.hfs (1P?) (+3 more)
+- **1P** `LoadingBayNextToEastSteps` EnableCylinderTrigger: 1 by g:fromscript/exterior/exterioropeningscenedrivingintorefinery.hfs (all); 1 by g:skipcutscene/exterior/exteriorskipopeningscenedrivingintorefinery.hfs (1P?); 0 by s:fbiagents/hoover/exterior/hooversecureshipping.hfs (1P?); 0 by s:gameparts/gamepart1.hfs (all)
+- **1P** `ShippingInFrontOfLift` EnableCylinderTrigger: 0 by g:triggers/reception/receptionfbishoggothedscreams.hfs (1P?); 0 by g:triggers/shipping/shippingliftcutscene.hfs (1P?)
+- **1P** `SmeltingChemicalSteamStairs` EnableCylinderTrigger: 0 by g:triggers/smelting/steam/smeltingsteampassintosteam.hfs (1P?); 1 by g:triggers/smelting/steam/smeltingsteampassoutofsteam.hfs (1P?)
+- **1P** `VATROOM_WEST_TENT_LOWER_BLOCK` EnableCylinderTrigger: 0 by g:animatedreachtargets/vatroom/vatroomelectrodepowerbutton.hfs (1P?); 1 by g:animatedreachtargets/vatroom/vatroomsuckshoggothintowestvat.hfs (1P?)
+- **1P** `VAT_LOWER_WEST_TENT` EnableCylinderTrigger: 0 by g:animatedreachtargets/vatroom/vatroomelectrodepowerbutton.hfs (1P?); 1 by g:animatedreachtargets/vatroom/vatroomsuckshoggothintowestvat.hfs (1P?)
+- **1P** `VAT_ROOMW_FEELER_SWIPE` EnableCylinderTrigger: 0 by g:animatedreachtargets/vatroom/vatroomelectrodepowerbutton.hfs (1P?); 1 by g:animatedreachtargets/vatroom/vatroomsuckshoggothintowestvat.hfs (1P?)
+- **1P** `VROOM_EAST_CENTRAL_GANTRY_TENTACLES` EnableCylinderTrigger: 0 by g:animatedreachtargets/vatroom/vatroomsuckshoggothintowestvat.hfs (1P?)
+- **1P** `VROOM_E_VAT_HIDING_BOXES` EnableCylinderTrigger: 0 by g:animatedreachtargets/vatroom/vatroomsuckshoggothintowestvat.hfs (1P?)
+- **1P** `VROOM_E_VAT_HIDING_BUTTON` EnableCylinderTrigger: 0 by g:animatedreachtargets/vatroom/vatroomsuckshoggothintowestvat.hfs (1P?)
+- **1P** `VROOM_E_VAT_HIDING_CORNER` EnableCylinderTrigger: 0 by g:animatedreachtargets/vatroom/vatroomsuckshoggothintowestvat.hfs (1P?)
+- **1P** `VROOM_E_VAT_PUMPMACHINE` EnableCylinderTrigger: 0 by g:animatedreachtargets/vatroom/vatroomsuckshoggothintowestvat.hfs (1P?)
+- **1P** `VROOM_WEST_CENTRAL_GANTRY_TENTACLES` EnableCylinderTrigger: 0 by g:animatedreachtargets/vatroom/vatroomelectrodepowerbutton.hfs (1P?); 1 by g:animatedreachtargets/vatroom/vatroomsuckshoggothintowestvat.hfs (1P?)
+- **1P** `VROOM_W_ACID_UPPER_AREA` EnableCylinderTrigger: 0 by g:animatedreachtargets/vatroom/vatroomelectrodepowerbutton.hfs (1P?)
+- **1P** `CAGE_LIFT_CONTROL` EnableVisibilityTrigger: 0 by g:triggers/foundry/foundrydisablemarshvisibilitytrigger.hfs (1P?); 1 by g:triggers/foundry/foundryenablemarshvisibilitytrigger.hfs (1P?); 0 by g:triggers/foundry/foundryenablemarshvisibilitytrigger.hfs (1P?); 0 by g:triggers/foundry/foundrygoldliftscene.hfs (1P?)
+- **1P** `GRINDER_FBIGRINDED_LIMBS` EnableVisibilityTrigger: 1 by g:triggers/grinder/grindergrindedscreams.hfs (1P?)
+- **1P** `SHIPPING_SEE_FBISHOGGOTHED_SLIMED` EnableVisibilityTrigger: 1 by g:triggers/shipping/shippingliftcutscene.hfs (1P?)
+- **1P** `SMELTING_EAST_EDGE_OF_STEAM` EnableVisibilityTrigger: 0 by g:triggers/smelting/smeltingchemicalsteamedscreams.hfs (1P?); 0 by g:triggers/smelting/visibility/smeltingseensteam.hfs (1P?)
+- **1P** `STOP_DEAD_SHOG_DAMAGE` EnableVisibilityTrigger: 1 by g:triggers/goldvault/gold_vault_tent/activate_tent_shock.hfs (1P?); 0 by g:triggers/goldvault/gold_vault_tent/deactivate_tent_shock.hfs (1P?); 0 by g:triggers/goldvault/gold_vault_tent/deactivatedamage.hfs (1P?)
+- **1P** `VISTRIG_VATRM_FUSE_BOX` EnableVisibilityTrigger: 1 by g:animatedreachtargets/vatroom/vatroomelectrodepowerbutton.hfs (1P?); 0 by g:animatedreachtargets/vatroom/vatroomelectrodepowerbutton.hfs (1P?)
+- **1P** `VISTTRIG_SMELTTOPCOR2_FBISTEAMED_DEAD` EnableVisibilityTrigger: 0 by g:triggers/smelting/visibility/smeltingseenfbisteamed.hfs (1P?); 0 by s:createglobals.hfs (all)
+- **1P** `BUCKET_GENERATOR_LOCK` EnableShootTrigger: 0 by g:triggers/shoot/smelting/smeltingaccesstobucketgenerator.hfs (1P?)
+- **1P** `LIFT_MAINTENANCE_ACCESS_LOCK` EnableShootTrigger: 0 by g:triggers/shoot/shipping/shippingaccesstoliftmaintenance.hfs (1P?); 0 by s:createglobals.hfs (all)
+- **1P** `SHOOTTRIG_EXTERIOR_FRONT_LOADING_BAY_DOORS` EnableShootTrigger: 1 by g:triggers/exterior/exteriordownsteps.hfs (1P?); 0 by g:triggers/exterior/exteriorsnowstops.hfs (1P?); 0 by s:gameparts/gamepart1.hfs (all); 0 by s:jack/jackshouthybridloadingbayisdead.hfs (?)
+- **1P** `0` EnableTriggers: set by g:fromscript/vatroom/vatroomjackwatchshoggoth.hfs (?); set by g:skipcutscene/vatroom/vatroomskipmarshreleasingshoggoth.hfs (1P?)
+- **1P** `1` EnableTriggers: set by g:fromscript/vatroom/vatroomjackwatchshoggoth.hfs (?); set by g:skipcutscene/vatroom/vatroomskipmarshreleasingshoggoth.hfs (1P?)
+
+## Action nodes (things the player can use)
+
+- **1P** `ACNODE_FOUNDCHEMTANKS_ELECTROL_MAINT_ACCESS_SIGN` EnableActionNode: 0 by g:triggers/foundry/foundrydisablemaintaccesssign.hfs (1P?); 1 by g:triggers/foundry/foundryenablemaintaccesssign.hfs (1P?)
+- **1P** `ACNODE_FOUNDLIFTCOR_LOCKERS_03` EnableActionNode: 1 by g:maxpickups/foundry/foundryreceivedrevolverammofromlocker.hfs (1P?)
+- `ACNODE_GVAULT_CLOSED_TRAP_DOOR` EnableActionNode: 0 by g:animatedreachtargets/liftmaintenance/liftmaintenanceopenhatch.hfs (all)
+- **1P** `ACNODE_LIFT_HATCH_CLOSED` EnableActionNode: 1 by g:triggers/lift/lifthoovershutjackinliftshaft.hfs (1P?); 1 by s:fbiagents/hoover/shipping2/hoovertelljackabouttimelimit.hfs (1P?)
+- **1P** `ACNODE_LOWERGRIND_FBI_REMAINS` EnableActionNode: 0 by g:triggers/grinder/grinderexitlowerconveyor.hfs (1P?)
+- **1P** `ACNODE_PIPECRUSHCOR_CLOSED_TRAP_DOOR` EnableActionNode: 0 by g:doors/powercorridor/copy of shoggothchaseplayerdowncorridor.hfs (1P?); 0 by g:doors/powercorridor/shoggothchaseplayerdowncorridor.hfs (1P?); 0 by s:gameparts/gamepart10.hfs (all); 0 by s:gameparts/gamepart11.hfs (all) (+1 more)
+- **1P** `ACNODE_SHIP_LIFT_MAINT_ACCESS_SIGN` EnableActionNode: 0 by g:triggers/shipping2/shippingenteredliftmaintaccess.hfs (1P?); 1 by g:triggers/shipping2/shippingexitedliftmaintaccess.hfs (1P?)
+- **1P** `ACNODE_SHRINE_CLOSED_DOORS` EnableActionNode: 0 by g:maxpickups/shrine/shrineallowplayertoescape.hfs (1P?); 1 by g:triggers/shrine/shrinelockplayerinshrine.hfs (1P?)
+- **1P** `ACNODE_UPPERGRIND_BLADES_01` EnableActionNode: 0 by g:triggers/grinder/grinderenterbladesarea.hfs (1P?); 0 by g:triggers/grinder/grinderentergrinderthroughbrokenfence.hfs (1P?); 1 by g:triggers/grinder/grinderexitbladesarea.hfs (1P?); 1 by g:triggers/grinder/grinderexitgrinderthroughbrokenfence.hfs (1P?) (+1 more)
+- **1P** `ACNODE_UPPERGRIND_BLADES_02` EnableActionNode: 0 by g:triggers/grinder/grinderenterbladesarea.hfs (1P?); 0 by g:triggers/grinder/grinderentergrinderthroughbrokenfence.hfs (1P?); 1 by g:triggers/grinder/grinderexitbladesarea.hfs (1P?); 1 by g:triggers/grinder/grinderexitgrinderthroughbrokenfence.hfs (1P?) (+1 more)
+- **1P** `ACNODE_UPPERGRIND_BLADES_03` EnableActionNode: 0 by g:triggers/grinder/grinderenterbladesarea.hfs (1P?); 0 by g:triggers/grinder/grinderentergrinderthroughbrokenfence.hfs (1P?); 1 by g:triggers/grinder/grinderexitbladesarea.hfs (1P?); 1 by g:triggers/grinder/grinderexitgrinderthroughbrokenfence.hfs (1P?) (+1 more)
+- **1P** `ACNODE_UPPERGRIND_BLADES_04` EnableActionNode: 0 by g:triggers/grinder/grinderenterbladesarea.hfs (1P?); 0 by g:triggers/grinder/grinderentergrinderthroughbrokenfence.hfs (1P?); 1 by g:triggers/grinder/grinderexitbladesarea.hfs (1P?); 1 by g:triggers/grinder/grinderexitgrinderthroughbrokenfence.hfs (1P?) (+1 more)
+- **1P** `ACNODE_UPPERGRIND_BLADES_05` EnableActionNode: 0 by g:triggers/grinder/grinderenterbladesarea.hfs (1P?); 0 by g:triggers/grinder/grinderentergrinderthroughbrokenfence.hfs (1P?); 1 by g:triggers/grinder/grinderexitbladesarea.hfs (1P?); 1 by g:triggers/grinder/grinderexitgrinderthroughbrokenfence.hfs (1P?) (+1 more)
+- **1P** `ACNODE_UPPERGRIND_BLADES_06` EnableActionNode: 0 by g:triggers/grinder/grinderenterbladesarea.hfs (1P?); 0 by g:triggers/grinder/grinderentergrinderthroughbrokenfence.hfs (1P?); 1 by g:triggers/grinder/grinderexitbladesarea.hfs (1P?); 1 by g:triggers/grinder/grinderexitgrinderthroughbrokenfence.hfs (1P?) (+1 more)
+- **1P** `ACNODE_UPPERGRIND_BLADES_07` EnableActionNode: 0 by g:triggers/grinder/grinderenterbladesarea.hfs (1P?); 0 by g:triggers/grinder/grinderentergrinderthroughbrokenfence.hfs (1P?); 1 by g:triggers/grinder/grinderexitbladesarea.hfs (1P?); 1 by g:triggers/grinder/grinderexitgrinderthroughbrokenfence.hfs (1P?) (+1 more)
+- **1P** `ACNODE_UPPERGRIND_BLADES_08` EnableActionNode: 0 by g:triggers/grinder/grinderenterbladesarea.hfs (1P?); 0 by g:triggers/grinder/grinderentergrinderthroughbrokenfence.hfs (1P?); 1 by g:triggers/grinder/grinderexitbladesarea.hfs (1P?); 1 by g:triggers/grinder/grinderexitgrinderthroughbrokenfence.hfs (1P?) (+1 more)
+- **1P** `ACNODE_UPPERGRIND_BLADES_09` EnableActionNode: 0 by g:triggers/grinder/grinderenterbladesarea.hfs (1P?); 0 by g:triggers/grinder/grinderentergrinderthroughbrokenfence.hfs (1P?); 1 by g:triggers/grinder/grinderexitbladesarea.hfs (1P?); 1 by g:triggers/grinder/grinderexitgrinderthroughbrokenfence.hfs (1P?) (+1 more)
+- **1P** `ACNODE_UPPERGRIND_BLADES_10` EnableActionNode: 0 by g:triggers/grinder/grinderenterbladesarea.hfs (1P?); 0 by g:triggers/grinder/grinderentergrinderthroughbrokenfence.hfs (1P?); 1 by g:triggers/grinder/grinderexitbladesarea.hfs (1P?); 1 by g:triggers/grinder/grinderexitgrinderthroughbrokenfence.hfs (1P?) (+1 more)
+- **1P** `ACNODE_UPPERGRIND_BLADES_11` EnableActionNode: 0 by g:triggers/grinder/grinderenterbladesarea.hfs (1P?); 0 by g:triggers/grinder/grinderentergrinderthroughbrokenfence.hfs (1P?); 1 by g:triggers/grinder/grinderexitbladesarea.hfs (1P?); 1 by g:triggers/grinder/grinderexitgrinderthroughbrokenfence.hfs (1P?) (+1 more)
+- **1P** `ACNODE_UPPERGRIND_BLADES_12` EnableActionNode: 0 by g:triggers/grinder/grinderenterbladesarea.hfs (1P?); 0 by g:triggers/grinder/grinderentergrinderthroughbrokenfence.hfs (1P?); 1 by g:triggers/grinder/grinderexitbladesarea.hfs (1P?); 1 by g:triggers/grinder/grinderexitgrinderthroughbrokenfence.hfs (1P?) (+1 more)
+- **1P** `ACNODE_UPPERGRIND_BLADES_13` EnableActionNode: 0 by g:triggers/grinder/grinderenterbladesarea.hfs (1P?); 0 by g:triggers/grinder/grinderentergrinderthroughbrokenfence.hfs (1P?); 1 by g:triggers/grinder/grinderexitbladesarea.hfs (1P?); 1 by g:triggers/grinder/grinderexitgrinderthroughbrokenfence.hfs (1P?) (+1 more)
+- **1P** `ACNODE_UPPERGRIND_BLADES_14` EnableActionNode: 0 by g:triggers/grinder/grinderenterbladesarea.hfs (1P?); 0 by g:triggers/grinder/grinderentergrinderthroughbrokenfence.hfs (1P?); 1 by g:triggers/grinder/grinderexitbladesarea.hfs (1P?); 1 by g:triggers/grinder/grinderexitgrinderthroughbrokenfence.hfs (1P?) (+1 more)
+- **1P** `ACNODE_UPPERGRIND_BLADES_BY_CONVEYOR_01` EnableActionNode: 0 by g:triggers/grinder/grinderenterconveyor.hfs (1P?); 0 by g:triggers/grinder/grinderjumpedoffdamagedgantry.hfs (1P?); 1 by g:triggers/grinder/grinderjumpedontoconveyorend.hfs (1P?); 1 by g:triggers/grinder/grinderleavingconveyor.hfs (1P?)
+- **1P** `ACNODE_UPPERGRIND_BLADES_BY_CONVEYOR_02` EnableActionNode: 0 by g:triggers/grinder/grinderenterconveyor.hfs (1P?); 0 by g:triggers/grinder/grinderjumpedoffdamagedgantry.hfs (1P?); 1 by g:triggers/grinder/grinderjumpedontoconveyorend.hfs (1P?); 1 by g:triggers/grinder/grinderleavingconveyor.hfs (1P?)
+- **1P** `ACNODE_UPPERGRIND_BLADES_BY_CONVEYOR_03` EnableActionNode: 0 by g:triggers/grinder/grinderenterconveyor.hfs (1P?); 0 by g:triggers/grinder/grinderjumpedoffdamagedgantry.hfs (1P?); 1 by g:triggers/grinder/grinderjumpedontoconveyorend.hfs (1P?); 1 by g:triggers/grinder/grinderleavingconveyor.hfs (1P?)
+- **1P** `ACNODE_UPPERGRIND_BLADES_BY_GANTRY_01` EnableActionNode: 1 by g:oncollide/grinder/grinderjumpedonbreakingplatform.hfs (1P?); 1 by g:triggers/grinder/grinderjumpedoffdamagedgantry.hfs (1P?); 0 by g:triggers/grinder/grinderjumpedontoconveyorend.hfs (1P?); 0 by g:triggers/grinder/grinderjumpfromconveyorintoblades.hfs (1P?) (+1 more)
+- **1P** `ACNODE_UPPERGRIND_HEAD_01` EnableActionNode: 1 by g:oncollide/grinder/grinderjumpedonbreakingplatform.hfs (1P?); 0 by s:hybrids/jacobmarsh/receiving/jacobmarshactivateconveyor.hfs (1P?)
+- **1P** `ACNODE_UPPERGRIND_HEAD_02` EnableActionNode: 1 by g:oncollide/grinder/grinderjumpedonbreakingplatform.hfs (1P?); 0 by s:hybrids/jacobmarsh/receiving/jacobmarshactivateconveyor.hfs (1P?)
+- **1P** `ACNODE_UPPERGRIND_HEAD_03` EnableActionNode: 1 by g:oncollide/grinder/grinderjumpedonbreakingplatform.hfs (1P?); 0 by s:hybrids/jacobmarsh/receiving/jacobmarshactivateconveyor.hfs (1P?)
+- **1P** `ACNODE_UPPERGRIND_HEAD_04` EnableActionNode: 1 by g:oncollide/grinder/grinderjumpedonbreakingplatform.hfs (1P?); 0 by s:hybrids/jacobmarsh/receiving/jacobmarshactivateconveyor.hfs (1P?)
+- **1P** `ACNODE_VATRM_ELECTRODE_1_01` EnableActionNode: 0 by g:animatedreachtargets/vatroom/vatroomsuckshoggothintowestvat.hfs (1P?); 1 by g:triggers/vatroom/vatroomawayfromelectrodebutton.hfs (1P?); 0 by g:triggers/vatroom/vatroomnexttoelectrodebutton.hfs (1P?)
+- **1P** `ACTIONNODE_SMELTTRACKCONTOFF_FLY_WHEEL` EnableActionNode: 0 by g:animatedreachtargets/smelting/smeltingpowerupbuckets.hfs (1P?); 1 by g:animatedreachtargets/smelting/smeltingpowerupbuckets.hfs (1P?)
+- **1P** `ATTACH_BUCKET_GENERATOR_BELT` EnableActionNode: 0 by g:doors/smelting/smeltingclosemeshdoortogenerator.hfs (1P?); 1 by g:doors/smelting/smeltingopenmeshdoortogenerator.hfs (1P?)
+- **1P** `EXTERIOR_DARK_FBI_CAR_BACK` EnableActionNode: 0 by g:actionnodes/exterior/exterioractiongreenfbicar.hfs (1P?); 1 by g:actionnodes/exterior/exterioractiongreenfbicar.hfs (1P?)
+- **1P** `EXTERIOR_DARK_FBI_CAR_FRONT` EnableActionNode: 0 by g:actionnodes/exterior/exterioractiongreenfbicar.hfs (1P?); 1 by g:actionnodes/exterior/exterioractiongreenfbicar.hfs (1P?)
+- **1P** `EXTERIOR_NORTH_GATE` EnableActionNode: 0 by g:actionnodes/exterior/general/exteriorgate.hfs (1P?); 1 by g:actionnodes/exterior/general/exteriorgate.hfs (1P?)
+- **1P** `EXTERIOR_SOUTH_GATE` EnableActionNode: 0 by g:actionnodes/exterior/general/exteriorgate.hfs (1P?); 1 by g:actionnodes/exterior/general/exteriorgate.hfs (1P?)
+- **1P** `FBI_SHOGGOTHED_SLIMED` EnableActionNode: 0 by g:triggers/shipping/shippingremoveliftcutsceneagents.hfs (1P?); 0 by s:fbiagents/hoover/shipping/hooverliftcutscene.hfs (1P?); 1 by s:fbiagents/hoover/shipping/hooverliftcutscene.hfs (1P?)
+- **1P** `LOADING_BAY_FLOOR_MOUNTED_GUN` EnableActionNode: 0 by g:actionnodes/exterior/general/exteriorfloormountedgun.hfs (1P?); 1 by g:actionnodes/exterior/general/exteriorfloormountedgun.hfs (1P?)
+- **1P** `PT1_SQUAREDOOR_IN_PIPE_LOCKED` EnableActionNode: 0 by g:animatedreachtargets/shipping/shippingactivatelifthatch.hfs (1P?)
+- **1P** `PT5_DOOR_VAULT_C` EnableActionNode: 0 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?)
+- **1P** `PT5_VAULT_DOOR_01` EnableActionNode: 1 by g:animatedreachtargets/goldvault/goldvaultbbutton.hfs (1P?); 0 by g:animatedreachtargets/goldvault/goldvaultbbutton.hfs (1P?)
+- **1P** `RED_GEM_TEMP` EnableActionNode: 0 by g:animatedreachtargets/shrine/shrinelaserbeam.hfs (1P?)
+- **1P** `VAT2_DOOR_HANDLE_TO_GOLDPROCESS` EnableActionNode: 0 by g:animatedreachtargets/foundry/foundrygoldliftbutton.hfs (1P?); 0 by g:animatedreachtargets/foundry/foundryvatroom2lowergantrydoors.hfs (1P?); 1 by g:animatedreachtargets/foundry/foundryvatroom2lowergantrydoors.hfs (1P?); 0 by g:fromscript/foundry/foundryhooverdeadfade.hfs (1P?) (+1 more)
+- **1P** `VAT2_DOOR_HANDLE_TO_VAT1` EnableActionNode: 0 by g:animatedreachtargets/foundry/foundrygoldliftbutton.hfs (1P?); 0 by g:animatedreachtargets/foundry/foundryvatroom2lowergantrydoors.hfs (1P?); 1 by g:animatedreachtargets/foundry/foundryvatroom2lowergantrydoors.hfs (1P?); 0 by g:fromscript/foundry/foundryhooverdeadfade.hfs (1P?) (+1 more)
+- **1P** `NORTH_VALVE` EnableActionNodePlayerAction: 0 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?)
+- **1P** `NORTH_WEST_VALVE` EnableActionNodePlayerAction: 0 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?)
+- **1P** `SOUTH_WEST_VALVE` EnableActionNodePlayerAction: 0 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?)
+
+## Doors
+
+- **1P** `FOUNDRY_CHEMICAL_TANK_DOOR_01` SetDoorLocked: 1 by g:doors/powercorridor/copy of shoggothchaseplayerdowncorridor.hfs (1P?); 1 by g:doors/powercorridor/shoggothchaseplayerdowncorridor.hfs (1P?); 1 by s:gameparts/gamepart10.hfs (all); 1 by s:gameparts/gamepart11.hfs (all) (+1 more)
+- **1P** `FOUNDRY_CHEMICAL_TANK_DOOR_02` SetDoorLocked: 1 by g:doors/powercorridor/copy of shoggothchaseplayerdowncorridor.hfs (1P?); 1 by g:doors/powercorridor/shoggothchaseplayerdowncorridor.hfs (1P?); 1 by s:gameparts/gamepart10.hfs (all); 1 by s:gameparts/gamepart11.hfs (all) (+1 more)
+- **1P** `FOUNDRY_LIFT_BAY_DOOR_01` SetDoorLocked: 1 by g:doors/powercorridor/copy of shoggothchaseplayerdowncorridor.hfs (1P?); 1 by g:doors/powercorridor/shoggothchaseplayerdowncorridor.hfs (1P?)
+- **1P** `FOUNDRY_MAIN_CORRIDOR_DOOR_01` SetDoorLocked: 0 by s:hybrids/jacobmarsh/foundry/jacobmarshrunaway.hfs (1P?); 1 by s:hybrids/jacobmarsh/foundry/jacobmarshrunaway.hfs (1P?)
+- **1P** `FOUNDRY_PIPECRUSH_CORRIDOR_DOOR_01` SetDoorLocked: 1 by g:doors/powercorridor/copy of shoggothchaseplayerdowncorridor.hfs (1P?); 1 by g:doors/powercorridor/shoggothchaseplayerdowncorridor.hfs (1P?)
+- **1P** `FOUNDRY_VAT_ROOM_ONE_DOOR_02` SetDoorLocked: 0 by g:animatedreachtargets/foundry/foundrygoldliftbutton.hfs (1P?); 0 by g:fromscript/foundry/foundryhooverdeadfade.hfs (1P?); 1 by s:hybrids/jacobmarsh/foundry/jacobmarshgoldliftscene.hfs (1P?)
+- **1P** `FOUNDRY_VAT_ROOM_TWO_DOOR_01` SetDoorLocked: 0 by g:animatedreachtargets/foundry/foundrygoldliftbutton.hfs (1P?); 0 by g:fromscript/foundry/foundryhooverdeadfade.hfs (1P?); 1 by s:hybrids/jacobmarsh/foundry/jacobmarshgoldliftscene.hfs (1P?)
+- **1P** `GENERATOR_MESH_DOOR_01` SetDoorLocked: 0 by g:triggers/shoot/smelting/smeltingaccesstobucketgenerator.hfs (1P?)
+- **1P** `GOLD_VAULT_DOOR_04` SetDoorLocked: 1 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?)
+- **1P** `GOLD_VAULT_DOOR_08` SetDoorLocked: 1 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?)
+- **1P** `REFINERY_VAT_ROOM_DOOR_01` SetDoorLocked: 1 by g:skipcutscene/vatroom/vatroomskipmarshreleasingshoggoth.hfs (1P?); 1 by s:hybrids/jacobmarsh/vatroom/jacobmarshsetshoggothloose.hfs (all+1P)
+- **1P** `SHIPPING_MESH_DOOR_01` SetDoorLocked: 0 by g:triggers/shoot/shipping/shippingaccesstoliftmaintenance.hfs (1P?); 0 by s:createglobals.hfs (all)
+- **1P** `WOOD_DOOR_BREAKABLE_PARENT` SetDoorLocked: 0 by g:skipcutscene/exterior/exteriorskipsecureshippingscene.hfs (1P?); 0 by s:fbiagents/fbigrinded/fbigrindedbreakdownloadingbaydoor.hfs (?); 0 by s:gameparts/gamepart1.hfs (all); 0 by s:gamepartsetupcont.hfs (all)
+- **1P** `CTHULHU_DOORS` SetDoorOpen: 1 by g:doors/shrine/shrineopendoors.hfs (all); 1 by g:fromscript/shrine/shrineopendoor.hfs (1P?); 0 by g:triggers/shrine/shrinelockplayerinshrine.hfs (1P?); 1 by s:gamepartsetupcont.hfs (all)
+- **1P** `FIREDOOR_01` SetDoorOpen: 1 by g:doors/powercorridor/copy of shoggothchaseplayerdowncorridor.hfs (1P?); 1 by g:doors/powercorridor/shoggothchaseplayerdowncorridor.hfs (1P?)
+- **1P** `FIREDOOR_03` SetDoorOpen: 1 by g:doors/powercorridor/copy of shoggothchaseplayerdowncorridor.hfs (1P?); 1 by g:doors/powercorridor/shoggothchaseplayerdowncorridor.hfs (1P?)
+- **1P** `FOUNDRY_CHEMICAL_TANK_DOOR_01` SetDoorOpen: 0 by g:doors/powercorridor/copy of shoggothchaseplayerdowncorridor.hfs (1P?); 0 by g:doors/powercorridor/shoggothchaseplayerdowncorridor.hfs (1P?)
+- **1P** `FOUNDRY_CHEMICAL_TANK_DOOR_02` SetDoorOpen: 0 by g:doors/powercorridor/copy of shoggothchaseplayerdowncorridor.hfs (1P?); 0 by g:doors/powercorridor/shoggothchaseplayerdowncorridor.hfs (1P?)
+- **1P** `FOUNDRY_LIFT_BAY_DOOR_01` SetDoorOpen: 0 by g:doors/powercorridor/copy of shoggothchaseplayerdowncorridor.hfs (1P?); 0 by g:doors/powercorridor/shoggothchaseplayerdowncorridor.hfs (1P?)
+- **1P** `FOUNDRY_MAIN_CORRIDOR_DOOR_01` SetDoorOpen: 0 by s:hybrids/jacobmarsh/foundry/jacobmarshrunaway.hfs (1P?)
+- **1P** `FOUNDRY_PIPECRUSH_CORRIDOR_DOOR_01` SetDoorOpen: 0 by g:doors/powercorridor/copy of shoggothchaseplayerdowncorridor.hfs (1P?); 0 by g:doors/powercorridor/shoggothchaseplayerdowncorridor.hfs (1P?)
+- **1P** `FOUNDRY_VAT_ROOM_ONE_DOOR_02` SetDoorOpen: 0 by s:hybrids/jacobmarsh/foundry/jacobmarshgoldliftscene.hfs (1P?)
+- **1P** `GOLD_VAULT_DOOR_04` SetDoorOpen: 0 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?)
+- **1P** `GOLD_VAULT_DOOR_08` SetDoorOpen: 0 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?)
+- **1P** `LIFT_MAINT_DOOR_02` SetDoorOpen: 1 by g:animatedreachtargets/shipping/shippingactivatelifthatch.hfs (1P?); 0 by g:triggers/lift/lifthoovershutjackinliftshaft.hfs (1P?); 0 by s:fbiagents/hoover/shipping2/hoovertelljackabouttimelimit.hfs (1P?)
+- **1P** `RECEIVING_TRAP_DOOR_01` SetDoorOpen: 0 by g:triggers/receiving/receivingleavingladdercheck.hfs (1P?); 0 by s:gameparts/gamepart5.hfs (all)
+- **1P** `RECEPTION_DOOR_02` SetDoorOpen: 0 by g:skipcutscene/shipping2/shipping2skiphooversendjacktogoldvault.hfs (1P?); 1 by s:fbiagents/fbipatrolreception/fbipatrolreceptionallowmarshoutofshipping.hfs (?); 0 by s:fbiagents/fbipatrolreception/fbipatrolreceptionallowmarshoutofshipping.hfs (?)
+- `RECEPTION_DOOR_03` SetDoorOpen: 1 by s:fbiagents/fbipatrolreception/fbipatrolreceptionallowmarshoutofshipping.hfs (?)
+- **1P** `REFINERY_VAT_ROOM_DOOR_01` SetDoorOpen: 0 by g:skipcutscene/vatroom/vatroomskipmarshreleasingshoggoth.hfs (1P?); 0 by s:hybrids/jacobmarsh/vatroom/jacobmarshsetshoggothloose.hfs (all+1P)
+- `SHIPPING_MESH_DOOR_01` SetDoorOpen: 1 by s:createglobals.hfs (all)
+- `SMELTING_BOTTOM_CORRIDOR_TWO_FAKE_DOOR_01` SetDoorOpen: 1 by s:gameparts/gamepart2.hfs (all)
+- `SMELTING_PRESSURE_CONTROL_DOOR_01` SetDoorOpen: 1 by s:gamepartsetup.hfs (all)
+- **1P** `WOOD_DOOR_BREAKABLE_PARENT` SetDoorOpen: 1 by g:skipcutscene/exterior/exteriorskipsecureshippingscene.hfs (1P?); 1 by s:fbiagents/fbigrinded/fbigrindedbreakdownloadingbaydoor.hfs (?); 1 by s:gameparts/gamepart1.hfs (all)
+- `BOLT_BACK_02` SetDoorBoltLock: 1 by s:gamepartsetup.hfs (all)
+- **1P** `BOLT_BACK_03` SetDoorBoltLock: 0 by g:triggers/receiving/receivingjacobmarshrunaway.hfs (1P?); 0 by s:gameparts/gamepart5.hfs (all)
+- **1P** `DOOR_BOLT_CHASE_01` SetDoorBoltLock: 0 by g:doors/powercorridor/copy of shoggothchaseplayerdowncorridor.hfs (1P?); 0 by g:doors/powercorridor/shoggothchaseplayerdowncorridor.hfs (1P?)
+- **1P** `DOOR_BOLT_CHASE_03` SetDoorBoltLock: 0 by g:doors/powercorridor/copy of shoggothchaseplayerdowncorridor.hfs (1P?); 0 by g:doors/powercorridor/shoggothchaseplayerdowncorridor.hfs (1P?)
+- `RECEPTION_DOOR_02` SetDoorAutoClose: 0 by s:fbiagents/fbipatrolreception/fbipatrolreceptionallowmarshoutofshipping.hfs (?)
+- `RECEPTION_DOOR_03` SetDoorAutoClose: 0 by s:fbiagents/fbipatrolreception/fbipatrolreceptionallowmarshoutofshipping.hfs (?)
+- **1P** `WOOD_DOOR_BREAKABLE_PARENT` SetDoorAutoClose: 0 by g:skipcutscene/exterior/exteriorskipsecureshippingscene.hfs (1P?); 0 by s:fbiagents/fbigrinded/fbigrindedbreakdownloadingbaydoor.hfs (?); 0 by s:gameparts/gamepart1.hfs (all)
+- **1P** `LIFT_MAINT_DOOR_02` SetDoorOpeningSpeed: 0.5F by s:fbiagents/hoover/shipping2/hoovertelljackabouttimelimit.hfs (1P?)
+- **1P** `REFINERY_VAT_ROOM_DOOR_01` SetDoorOpeningSpeed: 0F by g:skipcutscene/vatroom/vatroomskipmarshreleasingshoggoth.hfs (1P?); 1F by g:skipcutscene/vatroom/vatroomskipmarshreleasingshoggoth.hfs (1P?)
+- `SMELTING_PRESSURE_CONTROL_DOOR_01` SetDoorOpeningSpeed: 1F by s:gamepartsetup.hfs (all)
+- `FIREDOOR_02` SetDoorReachTargetsEnabled: 0 by s:gameparts/gamepart10.hfs (all); 0 by s:gameparts/gamepart6.hfs (all); 0 by s:gameparts/gamepart7.hfs (all); 0 by s:gameparts/gamepart8.hfs (all) (+2 more)
+- **1P** `FOUNDRY_VAT_ROOM_ONE_DOOR_02` SetDoorReachTargetsEnabled: 1 by g:animatedreachtargets/foundry/foundrygoldliftbutton.hfs (1P?); 1 by g:fromscript/foundry/foundryhooverdeadfade.hfs (1P?); 0 by s:hybrids/jacobmarsh/foundry/jacobmarshgoldliftscene.hfs (1P?)
+- **1P** `FOUNDRY_VAT_ROOM_TWO_DOOR_01` SetDoorReachTargetsEnabled: 1 by g:animatedreachtargets/foundry/foundrygoldliftbutton.hfs (1P?); 1 by g:fromscript/foundry/foundryhooverdeadfade.hfs (1P?); 0 by s:hybrids/jacobmarsh/foundry/jacobmarshgoldliftscene.hfs (1P?)
+- `LIFT_MAINT_DOOR_02` SetDoorReachTargetsEnabled: 0 by s:gameparts/gamepart0.hfs (all); 0 by s:gameparts/gamepart1.hfs (all); 0 by s:gameparts/gamepart10.hfs (all); 0 by s:gameparts/gamepart11.hfs (all) (+13 more)
+- `RECEIVING_TRAP_DOOR_01` SetDoorReachTargetsEnabled: 0 by s:gameparts/gamepart3.hfs (all); 0 by s:gameparts/gamepart4.hfs (all)
+- **1P** `RECEPTION_DOOR_02` SetDoorReachTargetsEnabled: 0 by g:animatedreachtargets/lift/liftfloorbuttons.hfs (1P?); 0 by s:gameparts/gamepart12.hfs (all)
+- **1P** `SHIPPING_DOOR_01` SetDoorReachTargetsEnabled: 0 by g:animatedreachtargets/lift/liftfloorbuttons.hfs (1P?); 0 by s:gameparts/gamepart12.hfs (all)
+- `SMELTING_BOTTOM_CORRIDOR_TWO_FAKE_DOOR_01` SetDoorReachTargetsEnabled: 0 by s:gameparts/gamepart2.hfs (all)
+- **1P** `WOOD_DOOR_BREAKABLE_PARENT` SetDoorReachTargetsEnabled: 0 by g:skipcutscene/exterior/exteriorskipsecureshippingscene.hfs (1P?); 0 by s:fbiagents/fbigrinded/fbigrindedbreakdownloadingbaydoor.hfs (?); 0 by s:gameparts/gamepart1.hfs (all)
+- **1P** `WOOD_DOOR_BREAKABLE_PARENT` SetDoorNextBreakStage: set by g:skipcutscene/exterior/exteriorskipsecureshippingscene.hfs (1P?); set by s:fbiagents/fbigrinded/fbigrindedbreakdownloadingbaydoor.hfs (?)
+- `SMELTING_BOTTOM_CORRIDOR_TWO_FAKE_DOOR_01` SetDoorPhysicsEnabled: 0 by s:gameparts/gamepart2.hfs (all)
+
+## Ladders
+
+- **1P** `REFINERY_LIFT_02` SetLadderEnable: 0 by g:triggers/lift/lifthoovershutjackinliftshaft.hfs (1P?); 1 by g:triggers/shipping/shippingenterliftshaftthroughhatch.hfs (1P?); 0 by g:triggers/shipping/shippingexitliftshaftthroughhatch.hfs (1P?); 0 by s:gameparts/gamepart0.hfs (all) (+12 more)
+- **1P** `REFINERY_LIFT_04` SetLadderEnable: 0 by g:triggers/lift/lifthoovershutjackinliftshaft.hfs (1P?); 1 by g:triggers/shipping/shippingenterliftshaftthroughhatch.hfs (1P?); 0 by g:triggers/shipping/shippingexitliftshaftthroughhatch.hfs (1P?); 0 by s:gameparts/gamepart0.hfs (all) (+12 more)
+- **1P** `REFINERY_LIFT_06` SetLadderEnable: 0 by g:triggers/lift/lifthoovershutjackinliftshaft.hfs (1P?); 1 by g:triggers/shipping/shippingenterliftshaftthroughhatch.hfs (1P?); 0 by g:triggers/shipping/shippingexitliftshaftthroughhatch.hfs (1P?); 0 by s:gameparts/gamepart0.hfs (all) (+12 more)
+- **1P** `REFINERY_LIFT_07` SetLadderEnable: 0 by g:triggers/lift/liftdisablebottomladders.hfs (1P?); 1 by g:triggers/lift/liftenablebottomladders.hfs (1P?); 0 by g:triggers/lift/lifthoovershutjackinliftshaft.hfs (1P?); 0 by s:gameparts/gamepart0.hfs (all) (+12 more)
+- **1P** `REFINERY_LIFT_08` SetLadderEnable: 0 by g:triggers/lift/liftdisablebottomladders.hfs (1P?); 1 by g:triggers/lift/liftenablebottomladders.hfs (1P?); 0 by g:triggers/lift/lifthoovershutjackinliftshaft.hfs (1P?); 0 by s:gameparts/gamepart0.hfs (all) (+12 more)
+- **1P** `REFINERY_LIFT_09` SetLadderEnable: 0 by g:triggers/lift/liftdisablebottomladders.hfs (1P?); 1 by g:triggers/lift/liftenablebottomladders.hfs (1P?); 0 by g:triggers/lift/lifthoovershutjackinliftshaft.hfs (1P?); 0 by s:gameparts/gamepart0.hfs (all) (+12 more)
+- **1P** `REFINERY_LIFT_10` SetLadderEnable: 0 by g:triggers/lift/liftdisablebottomladders.hfs (1P?); 1 by g:triggers/lift/liftenablebottomladders.hfs (1P?); 0 by g:triggers/lift/lifthoovershutjackinliftshaft.hfs (1P?); 0 by s:gameparts/gamepart0.hfs (all) (+12 more)
+- **1P** `REFINERY_LIFT_11` SetLadderEnable: 0 by g:triggers/lift/liftdisablebottomladders.hfs (1P?); 1 by g:triggers/lift/liftenablebottomladders.hfs (1P?); 0 by g:triggers/lift/lifthoovershutjackinliftshaft.hfs (1P?); 0 by s:gameparts/gamepart0.hfs (all) (+12 more)
+- **1P** `REFINERY_LIFT_12` SetLadderEnable: 0 by g:triggers/lift/lifthoovershutjackinliftshaft.hfs (1P?); 1 by g:triggers/shipping/shippingenterliftshaftthroughhatch.hfs (1P?); 0 by g:triggers/shipping/shippingexitliftshaftthroughhatch.hfs (1P?); 0 by s:gameparts/gamepart0.hfs (all) (+12 more)
+- **1P** `REFINERY_LIFT_13` SetLadderEnable: 0 by g:triggers/lift/lifthoovershutjackinliftshaft.hfs (1P?); 1 by g:triggers/shipping/shippingenterliftshaftthroughhatch.hfs (1P?); 0 by g:triggers/shipping/shippingexitliftshaftthroughhatch.hfs (1P?); 0 by s:gameparts/gamepart0.hfs (all) (+12 more)
+- **1P** `REFINERY_LIFT_14` SetLadderEnable: 0 by g:triggers/lift/lifthoovershutjackinliftshaft.hfs (1P?); 1 by g:triggers/shipping/shippingenterliftshaftthroughhatch.hfs (1P?); 0 by g:triggers/shipping/shippingexitliftshaftthroughhatch.hfs (1P?); 0 by s:gameparts/gamepart0.hfs (all) (+12 more)
+- **1P** `REFINERY_LIFT_15` SetLadderEnable: 0 by g:triggers/lift/lifthoovershutjackinliftshaft.hfs (1P?); 1 by g:triggers/shipping/shippingenterliftshaftthroughhatch.hfs (1P?); 0 by g:triggers/shipping/shippingexitliftshaftthroughhatch.hfs (1P?); 0 by s:gameparts/gamepart0.hfs (all) (+12 more)
+- **1P** `REFINERY_LIFT_16` SetLadderEnable: 0 by g:triggers/lift/lifthoovershutjackinliftshaft.hfs (1P?); 1 by g:triggers/shipping/shippingenterliftshaftthroughhatch.hfs (1P?); 0 by g:triggers/shipping/shippingexitliftshaftthroughhatch.hfs (1P?); 0 by s:gameparts/gamepart0.hfs (all) (+12 more)
+- **1P** `REFINERY_LIFT_17` SetLadderEnable: 0 by g:triggers/lift/lifthoovershutjackinliftshaft.hfs (1P?); 1 by g:triggers/shipping/shippingenterliftshaftthroughhatch.hfs (1P?); 0 by g:triggers/shipping/shippingexitliftshaftthroughhatch.hfs (1P?); 0 by s:gameparts/gamepart0.hfs (all) (+12 more)
+- **1P** `REFINERY_LIFT_ABOVE_GOO` SetLadderEnable: 0 by g:triggers/lift/liftdisablebottomladders.hfs (1P?); 1 by g:triggers/lift/liftenablebottomladders.hfs (1P?); 0 by g:triggers/lift/lifthoovershutjackinliftshaft.hfs (1P?); 0 by s:gameparts/gamepart0.hfs (all) (+12 more)
+- **1P** `REF_REC_02` SetLadderEnable: 0 by g:triggers/receiving/receivingleavingladdercheck.hfs (1P?); 0 by s:gameparts/gamepart5.hfs (all)
+- **1P** `REF_REC_03` SetLadderEnable: 0 by g:triggers/receiving/receivingleavingladdercheck.hfs (1P?); 0 by s:gameparts/gamepart5.hfs (all)
+
+## Geometry shown or hidden
+
+- **1P** `*DOB(ANIMATEDUV){GLOW_EYES_01}` CullGeometry: 0 by g:animatedreachtargets/shrine/shrinelaserbeam.hfs (1P?); 1 by g:animatedreachtargets/shrine/shrinelaserbeam.hfs (1P?); 1 by s:gameparts/gamepart13.hfs (all); 1 by s:gameparts/gamepart14.hfs (all) (+1 more)
+- `*DOB(ANIMATEDUV){STEAM_DRIFT_STAIRS}` CullGeometry: 1 by s:gameparts/gamepart0.hfs (all); 1 by s:gameparts/gamepart1.hfs (all); 1 by s:gameparts/gamepart2.hfs (all)
+- `*DOB(ANIMATEDUV){STEAM_DRIFT}` CullGeometry: 1 by s:gameparts/gamepart3.hfs (all); 1 by s:gameparts/gamepart4.hfs (all); 1 by s:gameparts/gamepart5.hfs (all)
+- **1P** `*DOB(DOOR){FIREDOOR_01}` CullGeometry: 1 by g:doors/powercorridor/copy of shoggothchaseplayerdowncorridor.hfs (1P?); 1 by g:doors/powercorridor/shoggothchaseplayerdowncorridor.hfs (1P?)
+- `*DOB(DOOR){FIREDOOR_02}` CullGeometry: 1 by s:gameparts/gamepart10.hfs (all); 1 by s:gameparts/gamepart6.hfs (all); 1 by s:gameparts/gamepart7.hfs (all); 1 by s:gameparts/gamepart8.hfs (all) (+2 more)
+- **1P** `*DOB(DOOR){FIREDOOR_03}` CullGeometry: 1 by g:doors/powercorridor/copy of shoggothchaseplayerdowncorridor.hfs (1P?); 1 by g:doors/powercorridor/shoggothchaseplayerdowncorridor.hfs (1P?)
+- `*DOB(DOOR){SMELTING_BOTTOM_CORRIDOR_TWO_FAKE_DOOR_01}` CullGeometry: 1 by s:gameparts/gamepart2.hfs (all)
+- **1P** `*DOB(SCENERYMORPH){GENERATOR_DRIVE_BELTS_15}` CullGeometry: 0 by g:maxpickups/smelting/smeltingfixbelttogenerator.hfs (1P?); 1 by s:gameparts/gamepart2.hfs (all); 1 by s:gamepartsetupcont.hfs (all)
+- **1P** `*REMOVEINSTATIC_$BGANIM_REFINERY_LIFT` CullGeometry: 1 by g:triggers/exterior/exteriorhidelift.hfs (1P?); 0 by g:triggers/exterior/exteriorshowlift.hfs (1P?); 1 by g:triggers/foundry/foundryshoggothcrushsecondpipesequence.hfs (1P?); 0 by s:gameparts/gamepart0.hfs (all) (+5 more)
+- **1P** `BG_GUN_MUZZLE` CullGeometry: 1 by s:hybrids/exterior/hybridloadingbay/hybridloadingbaydie.hfs (?); 1 by s:hybrids/exterior/hybridloadingbay/hybridloadingbayshootatplayerwithrevolver.hfs (1P?); 0 by s:hybrids/exterior/hybridloadingbay/hybridloadingbayshootatplayerwithrevolver.hfs (1P?)
+- `SOUNDBOXMARKER_01` CullGeometry: 1 by s:gameparts/gamepart2.hfs (all); 1 by s:gameparts/gamepart3.hfs (all); 1 by s:gamepartsetupcont.hfs (all)
+- `SOUNDBOXMARKER_02` CullGeometry: 1 by s:gameparts/gamepart2.hfs (all); 1 by s:gameparts/gamepart3.hfs (all); 1 by s:gamepartsetupcont.hfs (all)
+- `SOUNDBOXMARKER_03` CullGeometry: 1 by s:gameparts/gamepart2.hfs (all); 1 by s:gameparts/gamepart3.hfs (all); 1 by s:gamepartsetupcont.hfs (all)
+- `SOUNDBOXMARKER_04` CullGeometry: 1 by s:gameparts/gamepart2.hfs (all); 1 by s:gameparts/gamepart3.hfs (all); 1 by s:gamepartsetupcont.hfs (all)
+- `SOUNDBOXMARKER_05` CullGeometry: 1 by s:gameparts/gamepart2.hfs (all); 1 by s:gameparts/gamepart3.hfs (all); 1 by s:gamepartsetupcont.hfs (all)
+- `SOUNDBOXMARKER_06` CullGeometry: 1 by s:gameparts/gamepart2.hfs (all); 1 by s:gameparts/gamepart3.hfs (all); 1 by s:gamepartsetupcont.hfs (all)
+- `SOUNDBOXMARKER_07` CullGeometry: 1 by s:gameparts/gamepart2.hfs (all); 1 by s:gameparts/gamepart3.hfs (all); 1 by s:gamepartsetupcont.hfs (all)
+- **1P** `cor_shogg_chase_MAINdoor01` CullGeometry: 1 by g:doors/powercorridor/copy of shoggothchaseplayerdowncorridor.hfs (1P?); 0 by g:doors/powercorridor/copy of shoggothchaseplayerdowncorridor.hfs (1P?); 1 by g:doors/powercorridor/shoggothchaseplayerdowncorridor.hfs (1P?); 0 by g:doors/powercorridor/shoggothchaseplayerdowncorridor.hfs (1P?)
+- **1P** `cor_shogg_chase_MAINdoor03` CullGeometry: 1 by g:doors/powercorridor/copy of shoggothchaseplayerdowncorridor.hfs (1P?); 0 by g:doors/powercorridor/copy of shoggothchaseplayerdowncorridor.hfs (1P?); 1 by g:doors/powercorridor/shoggothchaseplayerdowncorridor.hfs (1P?); 0 by g:doors/powercorridor/shoggothchaseplayerdowncorridor.hfs (1P?)
+- **1P** `$DAMAGED_DUMMY_01` TaggedGeomCull: 0 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?); 1 by s:gameparts/gamepart13.hfs (all); 1 by s:gameparts/gamepart14.hfs (all); 1 by s:gamepartsetupcont.hfs (all)
+- **1P** `$DAMAGED_DUMMY_02` TaggedGeomCull: 0 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?); 1 by s:gameparts/gamepart13.hfs (all); 1 by s:gameparts/gamepart14.hfs (all); 1 by s:gamepartsetupcont.hfs (all)
+- **1P** `$DAMAGED_DUMMY_03` TaggedGeomCull: 0 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?); 1 by s:gameparts/gamepart13.hfs (all); 1 by s:gameparts/gamepart14.hfs (all); 1 by s:gamepartsetupcont.hfs (all)
+- **1P** `$DAMAGED_DUMMY_04` TaggedGeomCull: 0 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?); 1 by s:gameparts/gamepart13.hfs (all); 1 by s:gameparts/gamepart14.hfs (all); 1 by s:gamepartsetupcont.hfs (all)
+- **1P** `$DAMAGED_LIFT_CABLE_01` TaggedGeomCull: 0 by g:fromscript/lift/liftcollapse.hfs (1P?); 1 by s:gameparts/gamepart0.hfs (all); 1 by s:gameparts/gamepart1.hfs (all); 0 by s:gameparts/gamepart12.hfs (all) (+1 more)
+- **1P** `$GOLDVAULT_BLAST_DOOR_GOO` TaggedGeomCull: 1 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?); 1 by s:gameparts/gamepart16.hfs (all)
+- **1P** `$HATCH_BUSTED_SLIME` TaggedGeomCull: 0 by g:doors/powercorridor/copy of shoggothchaseplayerdowncorridor.hfs (1P?); 0 by g:doors/powercorridor/shoggothchaseplayerdowncorridor.hfs (1P?); 0 by s:gameparts/gamepart10.hfs (all)
+- **1P** `$HATCH_NONE_BUSTED` TaggedGeomCull: 1 by g:doors/powercorridor/copy of shoggothchaseplayerdowncorridor.hfs (1P?); 1 by g:doors/powercorridor/shoggothchaseplayerdowncorridor.hfs (1P?); 1 by s:gameparts/gamepart10.hfs (all); 1 by s:gameparts/gamepart11.hfs (all) (+2 more)
+- **1P** `$NON_DAMAGED_DUMMY_01` TaggedGeomCull: 1 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?); 1 by s:gameparts/gamepart16.hfs (all)
+- **1P** `$NON_DAMAGED_DUMMY_02` TaggedGeomCull: 1 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?); 1 by s:gameparts/gamepart16.hfs (all)
+- **1P** `$NON_DAMAGED_DUMMY_03` TaggedGeomCull: 1 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?); 1 by s:gameparts/gamepart16.hfs (all)
+- **1P** `$NON_DAMAGED_DUMMY_04` TaggedGeomCull: 1 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?); 1 by s:gameparts/gamepart16.hfs (all)
+- **1P** `$SHIPPING_SMELT_GATES_CLOSED` TaggedGeomCull: 0 by g:triggers/grinder/grinderexitedsmeltingfromconveyor.hfs (1P?); 1 by s:gameparts/gamepart0.hfs (all); 1 by s:gameparts/gamepart1.hfs (all)
+- **1P** `$SHIPPING_SMELT_GATES_OPEN` TaggedGeomCull: 1 by g:triggers/grinder/grinderexitedsmeltingfromconveyor.hfs (1P?); 1 by s:gamepartsetupcont.hfs (all)
+- **1P** `$SHIPPING_SMELT_STAIRS_TWO_GATES_CLOSED` TaggedGeomCull: 0 by g:triggers/grinder/grinderexitedsmeltingfromconveyor.hfs (1P?); 1 by s:gameparts/gamepart0.hfs (all); 1 by s:gameparts/gamepart1.hfs (all)
+- **1P** `$SHIPPING_SMELT_STAIRS_TWO_GATES_OPEN` TaggedGeomCull: 1 by g:triggers/grinder/grinderexitedsmeltingfromconveyor.hfs (1P?); 1 by s:gamepartsetupcont.hfs (all)
+- **1P** `$SHOGGOTH_SLIME_01` TaggedGeomCull: 0 by g:doors/powercorridor/copy of shoggothchaseplayerdowncorridor.hfs (1P?); 0 by g:doors/powercorridor/shoggothchaseplayerdowncorridor.hfs (1P?); 0 by s:gameparts/gamepart10.hfs (all); 0 by s:gameparts/gamepart11.hfs (all) (+1 more)
+- **1P** `$SHOGGOTH_SLIME_02` TaggedGeomCull: 0 by g:doors/powercorridor/copy of shoggothchaseplayerdowncorridor.hfs (1P?); 0 by g:doors/powercorridor/shoggothchaseplayerdowncorridor.hfs (1P?); 0 by s:gameparts/gamepart10.hfs (all); 0 by s:gameparts/gamepart11.hfs (all) (+1 more)
+- **1P** `30AMP_FUSE_30AMP_FUSE_WIRE_REPLACEMENT` TaggedGeomCull: 1 by g:animatedreachtargets/vatroom/vatroomelectrodepowerbutton.hfs (1P?); 1 by g:fromscript/vatroom/vatroomjackwatchshoggoth.hfs (?); 0 by g:maxpickups/vatroom/vatroomreplacefuse.hfs (1P?); 1 by g:skipcutscene/vatroom/vatroomskipmarshreleasingshoggoth.hfs (1P?) (+4 more)
+- **1P** `30AMP_FUSE_BLOWN` TaggedGeomCull: 0 by g:animatedreachtargets/vatroom/vatroomelectrodepowerbutton.hfs (1P?); 0 by g:fromscript/vatroom/vatroomjackwatchshoggoth.hfs (?); 1 by g:maxpickups/vatroom/vatroomreplacefuse.hfs (1P?); 0 by g:skipcutscene/vatroom/vatroomskipmarshreleasingshoggoth.hfs (1P?) (+1 more)
+- **1P** `BUCKET_CONTROL_LIGHT_GREEN_OFF` TaggedGeomCull: 1 by g:animatedreachtargets/smelting/smeltingpowerupbuckets.hfs (1P?); 0 by g:triggers/smelting/smeltingbucketcontrollightareaentered.hfs (1P?); 1 by g:triggers/smelting/smeltingbucketcontrollightareaentered.hfs (1P?)
+- **1P** `BUCKET_CONTROL_LIGHT_GREEN_ON` TaggedGeomCull: 0 by g:animatedreachtargets/smelting/smeltingpowerupbuckets.hfs (1P?); 1 by g:triggers/smelting/smeltingbucketcontrollightareaentered.hfs (1P?); 0 by g:triggers/smelting/smeltingbucketcontrollightareaentered.hfs (1P?)
+- **1P** `BUCKET_CONTROL_LIGHT_RED` TaggedGeomCull: 1 by g:animatedreachtargets/smelting/smeltingpowerupbuckets.hfs (1P?)
+- **1P** `BUCKET_CONTROL_LIGHT_RED_OFF` TaggedGeomCull: 0 by g:animatedreachtargets/smelting/smeltingpowerupbuckets.hfs (1P?)
+- **1P** `DAMAGED_DOORS_DUMMY01` TaggedGeomCull: 0 by g:fromscript/lift/liftcollapse.hfs (1P?); 1 by s:gameparts/gamepart0.hfs (all); 1 by s:gameparts/gamepart1.hfs (all); 0 by s:gameparts/gamepart12.hfs (all) (+1 more)
+- **1P** `DAMAGED_LIFT__DUMMY` TaggedGeomCull: 0 by g:fromscript/lift/liftcollapse.hfs (1P?); 1 by s:gameparts/gamepart0.hfs (all); 1 by s:gameparts/gamepart1.hfs (all); 0 by s:gameparts/gamepart12.hfs (all) (+1 more)
+- **1P** `FBI_CAR_GREEN_PARENT` TaggedGeomCull: 0 by g:fromscript/exterior/exterioropeningscenedrivingintorefinery.hfs (all); 0 by g:skipcutscene/exterior/exteriorskipopeningscenedrivingintorefinery.hfs (1P?); 1 by s:gameparts/gamepart0.hfs (all); 1 by s:gamepartsetupcont.hfs (all)
+- **1P** `FBI_CAR_WHITE_PARENT` TaggedGeomCull: 0 by g:fromscript/exterior/exterioropeningscenedrivingintorefinery.hfs (all); 0 by g:skipcutscene/exterior/exteriorskipopeningscenedrivingintorefinery.hfs (1P?); 1 by s:gameparts/gamepart0.hfs (all)
+- `FBI_SLIMED_BLOOD` TaggedGeomCull: 1 by s:gameparts/gamepart0.hfs (all); 1 by s:gameparts/gamepart1.hfs (all)
+- **1P** `FUSEBOX_GREEN_LIGHT_01` TaggedGeomCull: 1 by g:animatedreachtargets/vatroom/vatroomelectrodepowerbutton.hfs (1P?); 1 by g:fromscript/vatroom/vatroomjackwatchshoggoth.hfs (?); 0 by g:maxpickups/vatroom/vatroomreplacefuse.hfs (1P?); 1 by g:skipcutscene/vatroom/vatroomskipmarshreleasingshoggoth.hfs (1P?)
+- **1P** `FUSEBOX_RED_LIGHT_01` TaggedGeomCull: 0 by g:animatedreachtargets/vatroom/vatroomelectrodepowerbutton.hfs (1P?); 0 by g:fromscript/vatroom/vatroomjackwatchshoggoth.hfs (?); 1 by g:maxpickups/vatroom/vatroomreplacefuse.hfs (1P?); 0 by g:skipcutscene/vatroom/vatroomskipmarshreleasingshoggoth.hfs (1P?)
+- **1P** `GATES_NODE` TaggedGeomCull: 1 by g:fromscript/exterior/exterioropeningscenedrivingintorefinery.hfs (all); 0 by g:fromscript/exterior/exterioropeningscenedrivingintorefinery.hfs (all); 0 by g:skipcutscene/exterior/exteriorskipopeningscenedrivingintorefinery.hfs (1P?); 1 by s:gameparts/gamepart0.hfs (all) (+1 more)
+- **1P** `LIFT_CABLE_NORMAL_LIFT_01` TaggedGeomCull: 1 by g:triggers/exterior/exteriorhidelift.hfs (1P?); 0 by g:triggers/exterior/exteriorshowlift.hfs (1P?); 1 by s:gameparts/gamepart0.hfs (all)
+- **1P** `TAGGED_LIFT_CRUSH_PARENT` TaggedGeomCull: 1 by g:fromscript/lift/liftcollapse.hfs (1P?); 0 by g:triggers/foundry/foundryshoggothcrushsecondpipesequence.hfs (1P?); 0 by g:triggers/reception/receptionfbishoggothedscreams.hfs (1P?); 1 by g:triggers/reception/receptionfbishoggothedscreams.hfs (1P?) (+1 more)
+- **1P** `UNDAMAGED_DOORS_DUMMY` TaggedGeomCull: 1 by g:fromscript/lift/liftcollapse.hfs (1P?); 1 by s:gameparts/gamepart12.hfs (all); 1 by s:gamepartsetupcont.hfs (all)
+- **1P** `UNDAMAGED_FLOOR_DUMMY` TaggedGeomCull: 1 by g:fromscript/lift/liftcollapse.hfs (1P?); 1 by s:gameparts/gamepart12.hfs (all); 1 by s:gamepartsetupcont.hfs (all)
+- **1P** `VATRMTWO_LIGHT_GREEN_OFF` TaggedGeomCull: 0 by g:fromscript/foundry/foundrygoldliftinuse.hfs (1P?); 1 by g:fromscript/foundry/foundrygoldliftinuse.hfs (1P?)
+- **1P** `VATRMTWO_LIGHT_GREEN_ON` TaggedGeomCull: 1 by g:fromscript/foundry/foundrygoldliftinuse.hfs (1P?); 0 by g:fromscript/foundry/foundrygoldliftinuse.hfs (1P?)
+- **1P** `VATRM_ELECTRODE_CONTROL_LIGHT_GREEN_OFF` TaggedGeomCull: 0 by g:fromscript/vatroom/vatroomelectrodesinuse.hfs (1P?); 1 by g:fromscript/vatroom/vatroomelectrodesinuse.hfs (1P?); 1 by g:maxpickups/vatroom/vatroomreplacefuse.hfs (1P?); 0 by g:skipcutscene/vatroom/vatroomskipmarshreleasingshoggoth.hfs (1P?)
+- **1P** `VATRM_ELECTRODE_CONTROL_LIGHT_GREEN_ON` TaggedGeomCull: 1 by g:fromscript/vatroom/vatroomelectrodesinuse.hfs (1P?); 0 by g:fromscript/vatroom/vatroomelectrodesinuse.hfs (1P?); 0 by g:maxpickups/vatroom/vatroomreplacefuse.hfs (1P?); 1 by g:skipcutscene/vatroom/vatroomskipmarshreleasingshoggoth.hfs (1P?)
+- **1P** `VATRM_ELECTRODE_CONTROL_LIGHT_RED` TaggedGeomCull: 0 by g:fromscript/vatroom/vatroomelectrodesinuse.hfs (1P?); 1 by g:maxpickups/vatroom/vatroomreplacefuse.hfs (1P?); 0 by g:skipcutscene/vatroom/vatroomskipmarshreleasingshoggoth.hfs (1P?)
+- **1P** `VATRM_ELECTRODE_CONTROL_LIGHT_RED_OFF` TaggedGeomCull: 1 by g:fromscript/vatroom/vatroomelectrodesinuse.hfs (1P?); 0 by g:maxpickups/vatroom/vatroomreplacefuse.hfs (1P?); 1 by g:skipcutscene/vatroom/vatroomskipmarshreleasingshoggoth.hfs (1P?)
+- **1P** `VATRM_PUMP_CONTROL_LIGHT_GREEN_OFF` TaggedGeomCull: 0 by g:fromscript/vatroom/vatroomvatpumpinuse.hfs (1P?); 1 by g:fromscript/vatroom/vatroomvatpumpinuse.hfs (1P?)
+- **1P** `VATRM_PUMP_CONTROL_LIGHT_GREEN_ON` TaggedGeomCull: 1 by g:fromscript/vatroom/vatroomvatpumpinuse.hfs (1P?); 0 by g:fromscript/vatroom/vatroomvatpumpinuse.hfs (1P?)
+
+## Scenery morphs, animated physics and reach targets
+
+- **1P** `CABLE_01` SceneryMorphEnable: 1 by g:fromscript/vatroom/vatroomjackwatchshoggoth.hfs (?); 1 by g:skipcutscene/vatroom/vatroomskipmarshreleasingshoggoth.hfs (1P?)
+- **1P** `CABLE_02` SceneryMorphEnable: 1 by g:fromscript/vatroom/vatroomjackwatchshoggoth.hfs (?); 1 by g:skipcutscene/vatroom/vatroomskipmarshreleasingshoggoth.hfs (1P?)
+- **1P** `CRUSH_PIPE_ONE_BEND_01` SceneryMorphEnable: 1 by g:triggers/foundry/foundryenteredcrushfirstpipesegmentbend.hfs (1P?); 1 by g:triggers/foundry/foundryshoggothcrushfirstpipesequence.hfs (1P?)
+- **1P** `CRUSH_PIPE_ONE_STRAIGHT_01` SceneryMorphEnable: 1 by g:triggers/foundry/foundryshoggothcrushfirstpipesequence.hfs (1P?)
+- **1P** `CRUSH_PIPE_ONE_STRAIGHT_02` SceneryMorphEnable: 1 by g:triggers/foundry/foundryshoggothcrushfirstpipesequence.hfs (1P?)
+- **1P** `CRUSH_PIPE_ONE_STRAIGHT_03` SceneryMorphEnable: 1 by g:triggers/foundry/foundryenteredcrushfirstpipesegment3.hfs (1P?); 1 by g:triggers/foundry/foundryshoggothcrushfirstpipesequence.hfs (1P?)
+- **1P** `CRUSH_PIPE_ONE_STRAIGHT_04` SceneryMorphEnable: 1 by g:triggers/foundry/foundryenteredcrushfirstpipesegment4.hfs (1P?); 1 by g:triggers/foundry/foundryshoggothcrushfirstpipesequence.hfs (1P?)
+- **1P** `CRUSH_PIPE_ONE_STRAIGHT_05` SceneryMorphEnable: 1 by g:triggers/foundry/foundryenteredcrushfirstpipesegment5.hfs (1P?); 1 by g:triggers/foundry/foundryshoggothcrushfirstpipesequence.hfs (1P?)
+- **1P** `CRUSH_PIPE_TWO_BEND_01` SceneryMorphEnable: 1 by g:triggers/foundry/foundryenteredcrushsecondpipesegmentbend.hfs (1P?); 1 by g:triggers/foundry/foundryshoggothcrushsecondpipesequence.hfs (1P?)
+- **1P** `CRUSH_PIPE_TWO_STRAIGHT_01` SceneryMorphEnable: 1 by g:triggers/foundry/foundryshoggothcrushsecondpipesequence.hfs (1P?)
+- **1P** `CRUSH_PIPE_TWO_STRAIGHT_02` SceneryMorphEnable: 1 by g:triggers/foundry/foundryshoggothcrushsecondpipesequence.hfs (1P?)
+- **1P** `CRUSH_PIPE_TWO_STRAIGHT_03` SceneryMorphEnable: 1 by g:triggers/foundry/foundryenteredcrushsecondpipesegment3.hfs (1P?); 1 by g:triggers/foundry/foundryshoggothcrushsecondpipesequence.hfs (1P?)
+- **1P** `CRUSH_PIPE_TWO_STRAIGHT_04` SceneryMorphEnable: 1 by g:triggers/foundry/foundryenteredcrushsecondpipesegment4.hfs (1P?); 1 by g:triggers/foundry/foundryshoggothcrushsecondpipesequence.hfs (1P?)
+- **1P** `CRUSH_PIPE_TWO_STRAIGHT_05` SceneryMorphEnable: 1 by g:triggers/foundry/foundryenteredcrushsecondpipesegment5.hfs (1P?); 1 by g:triggers/foundry/foundryshoggothcrushsecondpipesequence.hfs (1P?)
+- **1P** `CRUSH_PIPE_TWO_STRAIGHT_06` SceneryMorphEnable: 1 by g:triggers/foundry/foundryenteredcrushsecondpipesegment6.hfs (1P?); 1 by g:triggers/foundry/foundryshoggothcrushsecondpipesequence.hfs (1P?)
+- **1P** `EXPLOSIONDOOR1` SceneryMorphEnable: 1 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?)
+- **1P** `EXPLOSIONDOOR2` SceneryMorphEnable: 1 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?)
+- **1P** `GANTRY_SUPPORT` SceneryMorphEnable: 1 by g:oncollide/grinder/grinderjumpedonbreakingplatform.hfs (1P?)
+- **1P** `GENERATOR_DRIVE_BELTS_08` SceneryMorphEnable: 1 by g:animatedreachtargets/smelting/smeltingpowerupbuckets.hfs (1P?); 0 by g:triggers/grinder/grinderexitedsmeltingfromconveyor.hfs (1P?)
+- **1P** `GENERATOR_DRIVE_BELTS_12` SceneryMorphEnable: 1 by g:animatedreachtargets/smelting/smeltingpowerupbuckets.hfs (1P?); 0 by g:triggers/grinder/grinderexitedsmeltingfromconveyor.hfs (1P?)
+- **1P** `GENERATOR_DRIVE_BELTS_15` SceneryMorphEnable: 1 by g:animatedreachtargets/smelting/smeltingpowerupbuckets.hfs (1P?); 0 by g:triggers/grinder/grinderexitedsmeltingfromconveyor.hfs (1P?)
+- **1P** `GOLD_GOOP_01` SceneryMorphEnable: 1 by g:timers/foundry/foundryshoggoldprocmindswap.hfs (1P?); 0 by g:timers/foundry/foundryshoggoldprocmindswap.hfs (1P?); 0 by g:triggers/foundry/foundrydisablegoldprocessmachine.hfs (1P?); 1 by g:triggers/foundry/foundryenablegoldprocessmachine.hfs (all)
+- **1P** `GOLD_GOOP_02` SceneryMorphEnable: 1 by g:timers/foundry/foundryshoggoldprocmindswap.hfs (1P?); 0 by g:timers/foundry/foundryshoggoldprocmindswap.hfs (1P?); 0 by g:triggers/foundry/foundrydisablegoldprocessmachine.hfs (1P?); 1 by g:triggers/foundry/foundryenablegoldprocessmachine.hfs (all)
+- **1P** `GOLD_GOOP_03` SceneryMorphEnable: 1 by g:timers/foundry/foundryshoggoldprocmindswap.hfs (1P?); 0 by g:timers/foundry/foundryshoggoldprocmindswap.hfs (1P?); 0 by g:triggers/foundry/foundrydisablegoldprocessmachine.hfs (1P?); 1 by g:triggers/foundry/foundryenablegoldprocessmachine.hfs (all)
+- **1P** `MESHWINDOW` SceneryMorphEnable: 1 by g:fromscript/lift/liftshoggothfallonlift.hfs (1P?)
+- **1P** `RECEIVING_CRUMPLING_GANTRY_SUPPORTS` SceneryMorphEnable: 1 by g:triggers/receiving/receivinggantrycollapse.hfs (1P?)
+- **1P** `SHOGGOTH_A` SceneryMorphEnable: 1 by g:fromscript/lift/liftshoggothfallonlift.hfs (1P?)
+- **1P** `SHOGGOTH_B` SceneryMorphEnable: 1 by g:fromscript/lift/liftshoggothfallonlift.hfs (1P?)
+- **1P** `SHOGGOTH_C` SceneryMorphEnable: 1 by g:fromscript/lift/liftshoggothfallonlift.hfs (1P?)
+- **1P** `SHOGGOTH_D` SceneryMorphEnable: 1 by g:fromscript/lift/liftshoggothfallonlift.hfs (1P?)
+- **1P** `SHOGGOTH_E` SceneryMorphEnable: 1 by g:fromscript/lift/liftshoggothfallonlift.hfs (1P?)
+- **1P** `SHOGGOTH_window` SceneryMorphEnable: 1 by g:fromscript/lift/liftshoggothfallonlift.hfs (1P?)
+- **1P** `controlpanel_pipe` SceneryMorphEnable: 1 by g:fromscript/lift/liftshoggothfallonlift.hfs (1P?)
+- **1P** `liftstructure` SceneryMorphEnable: 1 by g:fromscript/lift/liftshoggothfallonlift.hfs (1P?)
+- **1P** `woodstructure` SceneryMorphEnable: 1 by g:fromscript/lift/liftshoggothfallonlift.hfs (1P?)
+- **1P** `$*PHYSICS_REP_TENTACLEBONES_01` AnimatedPhysicsEnableCollision: 0 by g:fromscript/lift/liftcollapse.hfs (1P?); 1 by g:triggers/foundry/foundryshoggothcrushsecondpipesequence.hfs (1P?); 0 by s:gameparts/gamepart0.hfs (all); 0 by s:gameparts/gamepart1.hfs (all) (+15 more)
+- **1P** `GOLD_VAULT_SHOGGOTH_MAINBODY_PICKMESH_01` AnimatedPhysicsEnableCollision: 0 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?)
+- **1P** `GRINDER_STPHYSICS_POSITION_01` AnimatedPhysicsEnableCollision: 0 by g:oncollide/grinder/grinderjumpedonbreakingplatform.hfs (1P?)
+- **1P** `LIFT_HATCH_CLOSED_PICKMESH` AnimatedPhysicsEnableCollision: 0 by g:animatedreachtargets/shipping/shippingactivatelifthatch.hfs (1P?); 1 by g:triggers/lift/lifthoovershutjackinliftshaft.hfs (1P?); 1 by s:fbiagents/hoover/shipping2/hoovertelljackabouttimelimit.hfs (1P?)
+- **1P** `LIFT_HATCH_OPEN_PICKMESH` AnimatedPhysicsEnableCollision: 1 by g:animatedreachtargets/shipping/shippingactivatelifthatch.hfs (1P?); 0 by g:triggers/lift/lifthoovershutjackinliftshaft.hfs (1P?); 0 by s:fbiagents/hoover/shipping2/hoovertelljackabouttimelimit.hfs (1P?)
+- **1P** `LIFT_PHYSICS_CRUSH_LIFT` AnimatedPhysicsEnableCollision: 0 by g:fromscript/lift/liftcollapse.hfs (1P?); 1 by g:triggers/foundry/foundryshoggothcrushsecondpipesequence.hfs (1P?); 0 by s:gameparts/gamepart0.hfs (all); 0 by s:gameparts/gamepart1.hfs (all) (+15 more)
+- **1P** `LIFT_PHYSICS_CRUSH_LIFT_PICKMESH` AnimatedPhysicsEnableCollision: 0 by g:fromscript/lift/liftcollapse.hfs (1P?); 1 by g:triggers/foundry/foundryshoggothcrushsecondpipesequence.hfs (1P?); 0 by s:gameparts/gamepart0.hfs (all); 0 by s:gameparts/gamepart1.hfs (all) (+15 more)
+- **1P** `LIFT_PHYSICS_MAIN` AnimatedPhysicsEnableCollision: 0 by g:triggers/foundry/foundryshoggothcrushsecondpipesequence.hfs (1P?); 0 by s:gameparts/gamepart11.hfs (all); 0 by s:gameparts/gamepart12.hfs (all); 0 by s:gameparts/gamepart13.hfs (all) (+2 more)
+- **1P** `LIFT_PHYSICS_MAIN_PICKMESH` AnimatedPhysicsEnableCollision: 0 by g:triggers/foundry/foundryshoggothcrushsecondpipesequence.hfs (1P?); 0 by s:gameparts/gamepart11.hfs (all); 0 by s:gameparts/gamepart12.hfs (all); 0 by s:gameparts/gamepart13.hfs (all) (+2 more)
+- **1P** `PHYSICS_REP_SLIME_02` AnimatedPhysicsEnableCollision: 0 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?)
+- **1P** `SHOGGOTH_CRUSH_LIFT_CEILING` AnimatedPhysicsEnableCollision: 0 by g:fromscript/lift/liftcollapse.hfs (1P?); 1 by g:triggers/foundry/foundryshoggothcrushsecondpipesequence.hfs (1P?); 0 by s:gameparts/gamepart0.hfs (all); 0 by s:gameparts/gamepart1.hfs (all) (+14 more)
+- **1P** `SHOGGOTH_CRUSH_LIFT_CENTRE` AnimatedPhysicsEnableCollision: 0 by g:fromscript/lift/liftcollapse.hfs (1P?); 1 by g:triggers/foundry/foundryshoggothcrushsecondpipesequence.hfs (1P?); 0 by s:gameparts/gamepart0.hfs (all); 0 by s:gameparts/gamepart1.hfs (all) (+14 more)
+- **1P** `SHOGGOTH_CRUSH_LIFT_LEFT` AnimatedPhysicsEnableCollision: 0 by g:fromscript/lift/liftcollapse.hfs (1P?); 1 by g:triggers/foundry/foundryshoggothcrushsecondpipesequence.hfs (1P?); 0 by s:gameparts/gamepart0.hfs (all); 0 by s:gameparts/gamepart1.hfs (all) (+14 more)
+- **1P** `SHOGGOTH_CRUSH_LIFT_RIGHT` AnimatedPhysicsEnableCollision: 0 by g:fromscript/lift/liftcollapse.hfs (1P?); 1 by g:triggers/foundry/foundryshoggothcrushsecondpipesequence.hfs (1P?); 0 by s:gameparts/gamepart0.hfs (all); 0 by s:gameparts/gamepart1.hfs (all) (+14 more)
+- **1P** `SHOGGOTH_FAST_TENTACLE_BASE_PLAYER_PHYSICS_01` AnimatedPhysicsEnableCollision: 0 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?)
+- **1P** `SHOGGOTH_FAST_TENTACLE_FAKINGIT_PICKMESH` AnimatedPhysicsEnableCollision: 0 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?); 0 by g:triggers/goldvault/gold_vault_tent/raise_and_loop_dead_tent.hfs (1P?)
+- **1P** `SHOGGOTH_FAST_TENTACLE_HEAD_FAKINGIT_PLAYER_PHYSICS_01` AnimatedPhysicsEnableCollision: 0 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?); 0 by g:triggers/goldvault/gold_vault_tent/raise_and_loop_dead_tent.hfs (1P?)
+- **1P** `SHOGGOTH_FAST_TENTACLE_HEAD_PASSIVE1_PLAYER_PHYSICS_01` AnimatedPhysicsEnableCollision: 0 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?); 1 by g:triggers/goldvault/gold_vault_tent/raise_and_loop_dead_tent.hfs (1P?); 0 by g:triggers/goldvault/gold_vault_tent/raise_and_loop_dead_tent.hfs (1P?); 0 by s:gameparts/gamepart13.hfs (all)
+- **1P** `SHOGGOTH_FAST_TENTACLE_HEAD_PASSIVE2_PLAYER_PHYSICS_01` AnimatedPhysicsEnableCollision: 0 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?); 0 by s:gameparts/gamepart13.hfs (all)
+- **1P** `SHOGGOTH_FAST_TENTACLE_PASSIVE1_PICKMESH` AnimatedPhysicsEnableCollision: 0 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?); 1 by g:triggers/goldvault/gold_vault_tent/raise_and_loop_dead_tent.hfs (1P?); 0 by g:triggers/goldvault/gold_vault_tent/raise_and_loop_dead_tent.hfs (1P?); 0 by s:gameparts/gamepart13.hfs (all)
+- **1P** `SHOGGOTH_FAST_TENTACLE_PASSIVE2_PICKMESH` AnimatedPhysicsEnableCollision: 0 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?); 0 by s:gameparts/gamepart13.hfs (all)
+- **1P** `SHOGGOTH_GOLDVAULT_MAIN_BODY` AnimatedPhysicsEnableCollision: 0 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?)
+- **1P** `$*PHYSICS_REP_TENTACLEBONES_01` AnimatedPhysicsEnableScript: 1 by g:oncollide/goldvault/tentacledamage.hfs (1P?)
+- **1P** `GRINDER_STPHYSICS_POSITION_01` AnimatedPhysicsEnableScript: 0 by g:oncollide/grinder/grinderjumpedonbreakingplatform.hfs (1P?); 1 by g:triggers/grinder/grinderjumpedoffdamagedgantry.hfs (1P?)
+- **1P** `PHYSICS_REP_SHOG_GOO_LIFT` AnimatedPhysicsEnableScript: 1 by g:fromscript/lift/liftcollapse.hfs (1P?); 1 by g:oncollide/goldvault/slimedamage.hfs (1P?); 1 by s:gameparts/gamepart12.hfs (all)
+- **1P** `PHYSICS_REP_SLIME_02` AnimatedPhysicsEnableScript: 1 by g:oncollide/goldvault/slimedamage.hfs (1P?)
+- **1P** `PHYSICS_SHOG_SLIME_01` AnimatedPhysicsEnableScript: 1 by g:oncollide/goldvault/slimedamage.hfs (1P?)
+- **1P** `SHOGGOTH_FAST_TENTACLE_BASE_PLAYER_PHYSICS_01` AnimatedPhysicsEnableScript: 1 by g:oncollide/goldvault/slimedamage.hfs (1P?)
+- **1P** `SHOGGOTH_FAST_TENTACLE_HEAD_FAKINGIT_PLAYER_PHYSICS_01` AnimatedPhysicsEnableScript: 1 by g:oncollide/goldvault/slimedamage.hfs (1P?); 0 by g:triggers/goldvault/gold_vault_tent/activate_tent_shock.hfs (1P?); 1 by g:triggers/goldvault/gold_vault_tent/deactivate_tent_shock.hfs (1P?)
+- **1P** `SHOGGOTH_FAST_TENTACLE_HEAD_PASSIVE1_PLAYER_PHYSICS_01` AnimatedPhysicsEnableScript: 1 by g:oncollide/goldvault/slimedamage.hfs (1P?)
+- **1P** `SHOGGOTH_FAST_TENTACLE_HEAD_PASSIVE2_PLAYER_PHYSICS_01` AnimatedPhysicsEnableScript: 1 by g:oncollide/goldvault/slimedamage.hfs (1P?)
+- **1P** `SHOGGOTH_GOLDVAULT_MAIN_BODY` AnimatedPhysicsEnableScript: 1 by g:oncollide/goldvault/slimedamage.hfs (1P?)
+- **1P** `SHOG_GOO_PIPECRUSH_COR_01` AnimatedPhysicsEnableScript: 1 by g:oncollide/goldvault/slimedamage.hfs (1P?)
+- **1P** `EMERGENCY_STOP_BUTTON_PARENT` EnableAnimatedReachTargetMulti: 0 by g:animatedreachtargets/lift/liftemergencyopendoors.hfs (1P?); 1 by g:fromscript/lift/liftshoggothfallonlift.hfs (1P?)
+- **1P** `GENERIC_POWER_LEVER_PARENT` EnableAnimatedReachTargetMulti: 0 by g:animatedreachtargets/smelting/smeltingpowerupbuckets.hfs (1P?); 1 by g:animatedreachtargets/smelting/smeltingpowerupbuckets.hfs (1P?)
+- **1P** `GENERIC_PRESS_BUTTON_PARENT_02` EnableAnimatedReachTargetMulti: 0 by g:animatedreachtargets/smelting/smeltingactivatebucketsenabled.hfs (1P?); 1 by g:animatedreachtargets/smelting/smeltingactivatebucketsenabled.hfs (1P?); 1 by g:glassshatter/smelting/smeltingallowbucketactivation.hfs (1P?)
+- **1P** `GOLD_VAULT_A1_BACK` EnableAnimatedReachTargetMulti: 0 by g:animatedreachtargets/goldvault/goldvaultabutton.hfs (1P?); 1 by g:animatedreachtargets/goldvault/goldvaultabutton.hfs (1P?)
+- **1P** `GOLD_VAULT_A1_FRONT` EnableAnimatedReachTargetMulti: 0 by g:animatedreachtargets/goldvault/goldvaultabutton.hfs (1P?); 1 by g:animatedreachtargets/goldvault/goldvaultabutton.hfs (1P?)
+- **1P** `GOLD_VAULT_B2_BACK` EnableAnimatedReachTargetMulti: 0 by g:animatedreachtargets/goldvault/goldvaultbbutton.hfs (1P?); 1 by g:animatedreachtargets/goldvault/goldvaultbbutton.hfs (1P?)
+- **1P** `GOLD_VAULT_B2_FRONT` EnableAnimatedReachTargetMulti: 0 by g:animatedreachtargets/goldvault/goldvaultbbutton.hfs (1P?); 1 by g:animatedreachtargets/goldvault/goldvaultbbutton.hfs (1P?)
+- **1P** `GOLD_VAULT_FAULTY_DOOR_01` EnableAnimatedReachTargetMulti: 0 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?); 1 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?)
+- **1P** `LIFT_CALL_BUTTON_FOUNDRY_PARENT` EnableAnimatedReachTargetMulti: 0 by g:animatedreachtargets/foundry/foundryliftcallbutton.hfs (1P?); 1 by g:animatedreachtargets/foundry/foundryliftcallbutton.hfs (1P?)
+- **1P** `LIFT_CALL_BUTTON_SHIPPING_PARENT` EnableAnimatedReachTargetMulti: 0 by g:animatedreachtargets/shipping/shippingliftcallbutton.hfs (1P?); 1 by g:animatedreachtargets/shipping/shippingliftcallbutton.hfs (1P?); 0 by g:fromscript/lift/liftshoggothfallonlift.hfs (1P?); 0 by s:gameparts/gamepart12.hfs (all)
+- **1P** `LIFT_GROUND_FLOOR_BUTTON` EnableAnimatedReachTargetMulti: 0 by g:fromscript/lift/liftshoggothfallonlift.hfs (1P?); 1 by g:triggers/foundry/foundryshoggothcrushsecondpipesequence.hfs (1P?); 1 by s:gameparts/gamepart11.hfs (all)
+- **1P** `LIFT_HATCH_SHIPPING_PARENT` EnableAnimatedReachTargetMulti: 0 by g:animatedreachtargets/shipping/shippingactivatelifthatch.hfs (1P?); 1 by g:fromscript/lift/liftfoundrytoshipping.hfs (1P?); 0 by s:hybrids/jacobmarsh/shipping/jacobmarshrunintolift.hfs (1P?)
+- `LIFT_MAINT_HATCH_PARENT` EnableAnimatedReachTargetMulti: 0 by g:animatedreachtargets/liftmaintenance/liftmaintenanceopenhatch.hfs (all)
+- **1P** `LIFT_POWER_BUTTON_PARENT` EnableAnimatedReachTargetMulti: 0 by g:animatedreachtargets/shipping/shippingactivateliftgenerator.hfs (1P?)
+- **1P** `LIFT_SUB_LEVEL_02_BUTTON` EnableAnimatedReachTargetMulti: 0 by g:animatedreachtargets/lift/liftfloorbuttons.hfs (1P?)
+- **1P** `LIQUID_GOLD_LIFT_BUTTON` EnableAnimatedReachTargetMulti: 0 by g:animatedreachtargets/foundry/foundrygoldliftbutton.hfs (1P?)
+- **1P** `PODIUM_BUTTON` EnableAnimatedReachTargetMulti: 0 by g:animatedreachtargets/shrine/shrinelaserbeam.hfs (1P?); 1 by g:animatedreachtargets/shrine/shrinelaserbeam.hfs (1P?)
+- **1P** `PUMP_POWER` EnableAnimatedReachTargetMulti: 0 by g:animatedreachtargets/vatroom/vatroomsuckshoggothintowestvat.hfs (1P?); 0 by g:fromscript/vatroom/eastvattentacleattackvatpump.hfs (1P?); 1 by g:fromscript/vatroom/eastvattentacleattackvatpump.hfs (1P?)
+- **1P** `REFINERY_VALVE_PARENT_01` EnableAnimatedReachTargetMulti: 0 by g:animatedreachtargets/smelting/smeltingreroutecorridor.hfs (1P?)
+- **1P** `REFINERY_VALVE_PARENT_02` EnableAnimatedReachTargetMulti: 0 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?); 0 by g:animatedreachtargets/goldvault/goldvaultsouthvalveturn.hfs (1P?); 1 by g:animatedreachtargets/goldvault/goldvaultsouthvalveturn.hfs (1P?)
+- `MOVEOBJFORCE_LIFT_DOWN` EnableMovingObjectForce: 1 by g:fromscript/lift/liftlowertofoundry.hfs (all); 0 by g:fromscript/lift/liftlowertofoundry.hfs (all); 0 by s:gameparts/gamepart10.hfs (all); 0 by s:gameparts/gamepart11.hfs (all) (+5 more)
+- **1P** `MOVEOBJFORCE_LIFT_UP` EnableMovingObjectForce: 1 by g:fromscript/lift/liftshoggothfallonlift.hfs (1P?); 0 by g:fromscript/lift/liftshoggothfallonlift.hfs (1P?); 0 by s:gameparts/gamepart10.hfs (all); 0 by s:gameparts/gamepart11.hfs (all) (+5 more)
+
+## Pickups placed in the level
+
+- **1P** `RED_GEM` DobPickUpShow: 0 by g:animatedreachtargets/shrine/shrinelaserbeam.hfs (1P?); 1 by g:animatedreachtargets/shrine/shrinelaserbeam.hfs (1P?)
+- **1P** `RED_GEM_BLOOM` DobPickUpShow: 1 by g:animatedreachtargets/shrine/shrinelaserbeam.hfs (1P?); 0 by g:animatedreachtargets/shrine/shrinelaserbeam.hfs (1P?)
+- **1P** `RED_GEM` DobPickUpEnable: 1 by g:animatedreachtargets/shrine/shrinelaserbeam.hfs (1P?); 0 by s:gamepartsetupcont.hfs (all)
+- `AMMO_1911_OFFCOR_BARRELS_BY_RM2_DOOR` EnableBonusPickup: 0 by s:createglobals.hfs (all)
+- `AMMO_1911_SHIP_LARGE_CRATE_STACK_NEAR_LIFT` EnableBonusPickup: 0 by s:createglobals.hfs (all)
+- `AMMO_1911_SMELT_TC2_BY_HAND_OF_BURNT_FBI` EnableBonusPickup: 0 by s:createglobals.hfs (all)
+- `HEALTH_SHIP_CRATES_NEAR_LIFT_MAINT` EnableBonusPickup: 0 by s:createglobals.hfs (all)
+
+## Other world state (lights, particles, water, weather, insanity emitters)
+
+- **1P** `BACKGROUND` SetLightOn: 0 by g:$debug/custom/switchlightsrefinery.hfs (dbg); 1 by g:$debug/custom/switchlightsrefinery.hfs (dbg); 1 by g:triggers/turnondebuglights.hfs (1P?)
+- **1P** `BACKGROUND2` SetLightOn: 0 by g:$debug/custom/switchlightsrefinery.hfs (dbg); 1 by g:$debug/custom/switchlightsrefinery.hfs (dbg); 1 by g:triggers/turnondebuglights.hfs (1P?)
+- **1P** `BACKGROUND3` SetLightOn: 0 by g:$debug/custom/switchlightsrefinery.hfs (dbg); 1 by g:$debug/custom/switchlightsrefinery.hfs (dbg); 1 by g:triggers/turnondebuglights.hfs (1P?)
+- **1P** `BACKGROUND4` SetLightOn: 0 by g:$debug/custom/switchlightsrefinery.hfs (dbg); 1 by g:$debug/custom/switchlightsrefinery.hfs (dbg); 1 by g:triggers/turnondebuglights.hfs (1P?)
+- **1P** `FIRE_1` SetLightOn: 1 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?)
+- **1P** `FIRE_2` SetLightOn: 1 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?)
+- **1P** `FIRE_3` SetLightOn: 1 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?)
+- **1P** `TEST_CHARACTER_LIGHT` SetLightOn: 1 by g:triggers/turnondebuglights.hfs (1P?)
+- **1P** `Test1` SetLightOn: 0 by g:$debug/custom/switchlightsrefinery.hfs (dbg); 1 by g:$debug/custom/switchlightsrefinery.hfs (dbg); 1 by g:triggers/turnondebuglights.hfs (1P?)
+- **1P** `$szVar767` PsSetActive: 3 by g:fromscript/goldvault/goldvaultbrokendoorsparks.hfs (1P?)
+- **1P** `BURNING_CRATES_01` PsSetActive: 1 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?)
+- **1P** `BURNING_CRATES_02` PsSetActive: 1 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?)
+- **1P** `BURNING_CRATES_03` PsSetActive: 1 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?)
+- **1P** `EXPLOSION_01` PsSetActive: 1 by g:fromscript/exterior2/exterior2refineryexplosion.hfs (all+1P); 0 by g:fromscript/exterior2/exterior2refineryexplosion.hfs (all+1P); 1 by s:fbiagents/hoover/exterior2/hooverdebriefplayer.hfs (all); 0 by s:fbiagents/hoover/exterior2/hooverdebriefplayer.hfs (all)
+- **1P** `EXPLOSION_02` PsSetActive: 1 by g:fromscript/exterior2/exterior2refineryexplosion.hfs (all+1P); 0 by g:fromscript/exterior2/exterior2refineryexplosion.hfs (all+1P); 1 by s:fbiagents/hoover/exterior2/hooverdebriefplayer.hfs (all); 0 by s:fbiagents/hoover/exterior2/hooverdebriefplayer.hfs (all)
+- **1P** `EXPLOSION_03` PsSetActive: 1 by g:fromscript/exterior2/exterior2refineryexplosion.hfs (all+1P); 0 by g:fromscript/exterior2/exterior2refineryexplosion.hfs (all+1P); 1 by s:fbiagents/hoover/exterior2/hooverdebriefplayer.hfs (all); 0 by s:fbiagents/hoover/exterior2/hooverdebriefplayer.hfs (all)
+- **1P** `EXPLOSION_04` PsSetActive: 1 by g:fromscript/exterior2/exterior2refineryexplosion.hfs (all+1P); 0 by g:fromscript/exterior2/exterior2refineryexplosion.hfs (all+1P); 1 by s:fbiagents/hoover/exterior2/hooverdebriefplayer.hfs (all); 0 by s:fbiagents/hoover/exterior2/hooverdebriefplayer.hfs (all)
+- **1P** `EXPLOSION_05` PsSetActive: 1 by g:fromscript/exterior2/exterior2refineryexplosion.hfs (all+1P); 0 by g:fromscript/exterior2/exterior2refineryexplosion.hfs (all+1P); 1 by s:fbiagents/hoover/exterior2/hooverdebriefplayer.hfs (all); 0 by s:fbiagents/hoover/exterior2/hooverdebriefplayer.hfs (all)
+- **1P** `EXPLOSION_06` PsSetActive: 1 by g:fromscript/exterior2/exterior2refineryexplosion.hfs (all+1P); 0 by g:fromscript/exterior2/exterior2refineryexplosion.hfs (all+1P); 1 by s:fbiagents/hoover/exterior2/hooverdebriefplayer.hfs (all); 0 by s:fbiagents/hoover/exterior2/hooverdebriefplayer.hfs (all)
+- **1P** `EXPLOSION_07` PsSetActive: 1 by g:fromscript/exterior2/exterior2refineryexplosion.hfs (all+1P); 0 by g:fromscript/exterior2/exterior2refineryexplosion.hfs (all+1P); 1 by s:fbiagents/hoover/exterior2/hooverdebriefplayer.hfs (all); 0 by s:fbiagents/hoover/exterior2/hooverdebriefplayer.hfs (all)
+- **1P** `EXPLOSION_08` PsSetActive: 1 by g:fromscript/exterior2/exterior2refineryexplosion.hfs (all+1P); 0 by g:fromscript/exterior2/exterior2refineryexplosion.hfs (all+1P); 1 by s:fbiagents/hoover/exterior2/hooverdebriefplayer.hfs (all); 0 by s:fbiagents/hoover/exterior2/hooverdebriefplayer.hfs (all)
+- **1P** `EXPLOSION_09` PsSetActive: 1 by g:fromscript/exterior2/exterior2refineryexplosion.hfs (all+1P); 0 by g:fromscript/exterior2/exterior2refineryexplosion.hfs (all+1P); 1 by s:fbiagents/hoover/exterior2/hooverdebriefplayer.hfs (all); 0 by s:fbiagents/hoover/exterior2/hooverdebriefplayer.hfs (all)
+- **1P** `GAS_FLOW_01` PsSetActive: 1 by g:animatedreachtargets/goldvault/goldvaultsouthvalveturn.hfs (1P?); 0 by g:animatedreachtargets/goldvault/goldvaultsouthvalveturn.hfs (1P?)
+- **1P** `GAS_FLOW_02` PsSetActive: 1 by g:maxpickups/goldvault/goldvaultturnswvalve.hfs (1P?); 0 by g:maxpickups/goldvault/goldvaultturnswvalve.hfs (1P?)
+- **1P** `GAS_FLOW_03` PsSetActive: 1 by g:maxpickups/goldvault/goldvaultturnnwvalve.hfs (1P?); 0 by g:maxpickups/goldvault/goldvaultturnnwvalve.hfs (1P?)
+- **1P** `GAS_FLOW_04` PsSetActive: 1 by g:maxpickups/goldvault/goldvaultturnnvalve.hfs (1P?); 0 by g:maxpickups/goldvault/goldvaultturnnvalve.hfs (1P?)
+- **1P** `GEM_SPARKLE` PsSetActive: 1 by g:animatedreachtargets/shrine/shrinelaserbeam.hfs (1P?); 0 by g:animatedreachtargets/shrine/shrinelaserbeam.hfs (1P?)
+- **1P** `GRINDER_BLOOD_DRIPS` PsSetActive: 1 by g:triggers/grinder/grindergrindedscreams.hfs (1P?); 0 by g:triggers/grinder/grindergrindedscreams.hfs (1P?)
+- **1P** `SHOGGOTH_SMOKE_LIFT_01` PsSetActive: 1 by g:fromscript/lift/liftcollapse.hfs (1P?); 1 by s:gameparts/gamepart12.hfs (all)
+- **1P** `SHOGGOTH_SMOKE_LIFT_02` PsSetActive: 1 by g:fromscript/lift/liftcollapse.hfs (1P?); 1 by s:gameparts/gamepart12.hfs (all)
+- **1P** `SHOGGOTH_SMOKE_LIFT_03` PsSetActive: 1 by g:fromscript/lift/liftcollapse.hfs (1P?); 1 by s:gameparts/gamepart12.hfs (all)
+- **1P** `SHRINE_FLAME_01` PsSetActive: 1 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?); 1 by s:gameparts/gamepart16.hfs (all)
+- **1P** `SHRINE_FLAME_02` PsSetActive: 1 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?); 1 by s:gameparts/gamepart16.hfs (all)
+- **1P** `SHRINE_FLAME_03` PsSetActive: 1 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?); 1 by s:gameparts/gamepart16.hfs (all)
+- **1P** `SHRINE_FLAME_04` PsSetActive: 1 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?); 1 by s:gameparts/gamepart16.hfs (all)
+- **1P** `SHRINE_FLAME_05` PsSetActive: 1 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?); 1 by s:gameparts/gamepart16.hfs (all)
+- **1P** `SHRINE_FLAME_06` PsSetActive: 1 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?); 1 by s:gameparts/gamepart16.hfs (all)
+- **1P** `SHRINE_FLAME_07` PsSetActive: 1 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?); 1 by s:gameparts/gamepart16.hfs (all)
+- **1P** `SHRINE_FLAME_08` PsSetActive: 1 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?); 1 by s:gameparts/gamepart16.hfs (all)
+- **1P** `SLIMED_GUY_DRIPS` PsSetActive: 3 by s:fbiagents/hoover/shipping/hooverliftcutscene.hfs (1P?); 0 by s:fbiagents/hoover/shipping/hooverliftcutscene.hfs (1P?)
+- **1P** `TRACK_GEN_SMOKE_01` PsSetActive: 1 by g:animatedreachtargets/smelting/smeltingpowerupbuckets.hfs (1P?)
+- **1P** `TRACK_GEN_SMOKE_02` PsSetActive: 1 by g:animatedreachtargets/smelting/smeltingpowerupbuckets.hfs (1P?)
+- **1P** `TRACK_GEN_SPARK` PsSetActive: 2 by g:fromscript/smelting/smeltingbucketgeneratorleverspark.hfs (1P?); 0 by g:fromscript/smelting/smeltingbucketgeneratorleverspark.hfs (1P?)
+- **1P** `VALT_EXPLOSION` PsSetActive: 3 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?); 0 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?)
+- **1P** `VOLT_GAS` PsSetActive: 0 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?); 1 by g:animatedreachtargets/goldvault/goldvaultsouthvalveturn.hfs (1P?); 0 by g:animatedreachtargets/goldvault/goldvaultsouthvalveturn.hfs (1P?)
+- **1P** `VOLT_GAS_01` PsSetActive: 0 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?); 1 by g:animatedreachtargets/goldvault/goldvaultsouthvalveturn.hfs (1P?); 0 by g:animatedreachtargets/goldvault/goldvaultsouthvalveturn.hfs (1P?)
+- **1P** `VOLT_GAS_02` PsSetActive: 0 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?); 0 by g:maxpickups/goldvault/goldvaultturnswvalve.hfs (1P?); 1 by g:maxpickups/goldvault/goldvaultturnswvalve.hfs (1P?)
+- **1P** `VOLT_GAS_03` PsSetActive: 0 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?); 0 by g:maxpickups/goldvault/goldvaultturnnwvalve.hfs (1P?); 1 by g:maxpickups/goldvault/goldvaultturnnwvalve.hfs (1P?)
+- **1P** `VOLT_GAS_04` PsSetActive: 0 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?); 0 by g:maxpickups/goldvault/goldvaultturnnvalve.hfs (1P?); 1 by g:maxpickups/goldvault/goldvaultturnnvalve.hfs (1P?)
+- **1P** `VOLT_GAS_FLAMES` PsSetActive: 1 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?)
+- **1P** `VOLT_GAS_FLAMES_01` PsSetActive: 1 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?)
+- **1P** `VOLT_GAS_FLAMES_02` PsSetActive: 1 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?)
+- **1P** `VOLT_GAS_FLAMES_03` PsSetActive: 1 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?)
+- **1P** `VOLT_GAS_FLAMES_04` PsSetActive: 1 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?)
+- **1P** `VOLT_GAS_GANTRY` PsSetActive: 0 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?); 1 by g:animatedreachtargets/goldvault/goldvaultsouthvalveturn.hfs (1P?); 0 by g:animatedreachtargets/goldvault/goldvaultsouthvalveturn.hfs (1P?)
+- **1P** `SCR_SHOGGOTH_RAISE_FROM_DEAD` SmInsanityEmitterActivate: 1 by g:triggers/goldvault/gold_vault_tent/raise_and_loop_dead_tent.hfs (1P?)
+- **1P** `SCR_SHOGGOTH_VAT1` SmInsanityEmitterActivate: 0 by g:animatedreachtargets/vatroom/vatroomsuckshoggothintowestvat.hfs (1P?); 1 by g:fromscript/vatroom/vatroomjackwatchshoggoth.hfs (?); 1 by g:skipcutscene/vatroom/vatroomskipmarshreleasingshoggoth.hfs (1P?); 1 by g:triggers/vatroom/sanity/reset_shog_vat1_emitter.hfs (1P?)
+- **1P** `SCR_SHOGGOTH_VAT2` SmInsanityEmitterActivate: 0 by g:animatedreachtargets/vatroom/vatroomelectrodepowerbutton.hfs (1P?); 1 by g:animatedreachtargets/vatroom/vatroomsuckshoggothintowestvat.hfs (1P?); 1 by g:triggers/vatroom/sanity/reset_shog_vat2_emitter.hfs (1P?)
+- **1P** `SHOGGOTH_VAT_ROOM_EAST` SmInsanityEmitterActivate: 1 by g:fromscript/vatroom/vatroomjackwatchshoggoth.hfs (?); 1 by g:skipcutscene/vatroom/vatroomskipmarshreleasingshoggoth.hfs (1P?)
+- **1P** `SL_SCR_FIRST_PIPE_CRUSH_SOUND` SmInsanityEmitterActivate: 1 by g:triggers/foundry/foundryshoggothcrushfirstpipesequence.hfs (1P?)
+- **1P** `SL_SCR_LOCKED_IN_SHRINE` SmInsanityEmitterActivate: 1 by g:fromscript/cyclingsanity.hfs (1P?); 0 by g:maxpickups/shrine/shrineallowplayertoescape.hfs (1P?); 1 by g:triggers/shrine/shrinelockplayerinshrine.hfs (1P?)
+- **1P** `SL_SCR_REC_GANTRY_COLLAPSE` SmInsanityEmitterActivate: 1 by g:triggers/receiving/receivinggantrycollapse.hfs (1P?)
+- **1P** `SL_SCR_SECOND_PIPE_CRUSH_SOUND` SmInsanityEmitterActivate: 1 by g:triggers/foundry/foundryshoggothcrushsecondpipesequence.hfs (1P?)
+- **1P** `SL_SCR_SHOGGOTH_CRUSH_LIFT` SmInsanityEmitterActivate: 1 by g:fromscript/lift/liftshoggothfallonlift.hfs (1P?)
+- **1P** `SL_SCR_SHOGGOTH_LANDS_ON_LIFT` SmInsanityEmitterActivate: 1 by g:fromscript/lift/liftshoggothfallonlift.hfs (1P?)
+- **1P** `TR_GOLD_VAULT_GENERAL` SmInsanityEmitterActivate: 0 by g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?); 1 by g:triggers/goldvault/sanity/monitor_gold_vault_for_sanity.hfs (1P?); 0 by g:triggers/goldvault/sanity/monitor_gold_vault_for_sanity.hfs (1P?); 1 by g:triggers/goldvault/sanity/reset_gold_vault_emitter.hfs (1P?)
+- **1P** `GLOW_EYES_01` AnimatedUVEnable: 1 by g:animatedreachtargets/shrine/shrinelaserbeam.hfs (1P?); 0 by g:animatedreachtargets/shrine/shrinelaserbeam.hfs (1P?)
+- **1P** `GRINDER_CONVEYOR_01` AnimatedUVEnable: 0 by g:oncollide/grinder/grinderjumpedonbreakingplatform.hfs (1P?); 1 by g:triggers/grinder/grindergrindedscreams.hfs (1P?); 0 by g:triggers/grinder/grindergrindedscreams.hfs (1P?); 1 by s:hybrids/jacobmarsh/receiving/jacobmarshactivateconveyor.hfs (1P?)
+- **1P** `GRINDER_CONVEYOR_02` AnimatedUVEnable: 0 by g:oncollide/grinder/grinderjumpedonbreakingplatform.hfs (1P?); 1 by g:triggers/grinder/grindergrindedscreams.hfs (1P?); 0 by g:triggers/grinder/grindergrindedscreams.hfs (1P?); 1 by s:hybrids/jacobmarsh/receiving/jacobmarshactivateconveyor.hfs (1P?)
+- **1P** `GRINDER_CONVEYOR_03` AnimatedUVEnable: 0 by g:oncollide/grinder/grinderjumpedonbreakingplatform.hfs (1P?); 1 by g:triggers/grinder/grindergrindedscreams.hfs (1P?); 0 by g:triggers/grinder/grindergrindedscreams.hfs (1P?); 1 by s:hybrids/jacobmarsh/receiving/jacobmarshactivateconveyor.hfs (1P?)
+- **1P** `GRINDER_CONVEYOR_04` AnimatedUVEnable: 0 by g:oncollide/grinder/grinderjumpedonbreakingplatform.hfs (1P?); 1 by g:triggers/grinder/grindergrindedscreams.hfs (1P?); 0 by g:triggers/grinder/grindergrindedscreams.hfs (1P?); 1 by s:hybrids/jacobmarsh/receiving/jacobmarshactivateconveyor.hfs (1P?)
+- **1P** `SHOGGOTH_CURVED_SLIME` AnimatedUVEnable: 1 by g:fromscript/lift/liftshoggothfallonlift.hfs (1P?)
+- **1P** `TOP_CORRIDOR_ONE_CONVEYOR` AnimatedUVEnable: 1 by g:animatedreachtargets/smelting/smeltingactivatebucketsenabled.hfs (1P?); 0 by g:triggers/grinder/grinderexitedsmeltingfromconveyor.hfs (1P?)
+- **1P** `LASER_SHRINE_EYE_BEAM_EMITTER` EnableLaserBeam: 1 by g:animatedreachtargets/shrine/shrinelaserbeam.hfs (1P?); 0 by g:animatedreachtargets/shrine/shrinelaserbeam.hfs (1P?); 0 by s:gameparts/gamepart13.hfs (all); 0 by s:gameparts/gamepart14.hfs (all) (+2 more)
+- **1P** `SCR_SHOGGOTH_VAT1` SmInsanityEmitterEnableTrigger: 0 by g:animatedreachtargets/vatroom/vatroomsuckshoggothintowestvat.hfs (1P?); 1 by g:fromscript/vatroom/vatroomjackwatchshoggoth.hfs (?); 1 by g:skipcutscene/vatroom/vatroomskipmarshreleasingshoggoth.hfs (1P?)
+- **1P** `SCR_SHOGGOTH_VAT2` SmInsanityEmitterEnableTrigger: 0 by g:animatedreachtargets/vatroom/vatroomelectrodepowerbutton.hfs (1P?); 1 by g:animatedreachtargets/vatroom/vatroomsuckshoggothintowestvat.hfs (1P?)
+- `SL_TRI_FBISTEAMED_DEAD` SmInsanityEmitterEnableTrigger: 0 by s:createglobals.hfs (all)
+- **1P** `SCR_SHOGGOTH_VAT1` SmInsanityEmitterReset: set by g:triggers/vatroom/sanity/reset_shog_vat1_emitter.hfs (1P?)
+- **1P** `SCR_SHOGGOTH_VAT2` SmInsanityEmitterReset: set by g:triggers/vatroom/sanity/reset_shog_vat2_emitter.hfs (1P?)
+- **1P** `SL_SCR_LOCKED_IN_SHRINE` SmInsanityEmitterReset: set by g:fromscript/cyclingsanity.hfs (1P?)
+- **1P** `TR_GOLD_VAULT_GENERAL` SmInsanityEmitterReset: set by g:triggers/goldvault/sanity/reset_gold_vault_emitter.hfs (1P?)
+- **1P** `RAIN_EXTERIOR_SNOW` RainEnable: 1 by g:fromscript/exterior/exterioropeningscenedrivingintorefinery.hfs (all); 1 by g:skipcutscene/exterior/exteriorskipopeningscenedrivingintorefinery.hfs (1P?)
+- **1P** `EMERGENCY_STOP_LIGHT` DOBCoronaEnable: 0 by g:fromscript/lift/liftemergencyalarm.hfs (1P?); 1 by g:fromscript/lift/liftemergencyalarm.hfs (1P?); 0 by s:gameparts/gamepart10.hfs (all); 0 by s:gameparts/gamepart11.hfs (all) (+4 more)
+- **1P** `0` FadeSnow: 1F by g:triggers/exterior/exteriorsnowstops.hfs (1P?)
+- **1P** `Eldersign_hatch` EnableElderSign: 1 by g:triggers/shipping2/shippingenteredliftmaintcage.hfs (1P?); 0 by g:triggers/shipping2/shippingexitedliftmaintcage.hfs (1P?)
+- `-20F` SetSnowLimit: set by s:gameparts/gamepart0.hfs (all)
+
+## Cutscenes and one-time world actions
+
+- AddEvent: **1P** `LiftCollapse` in g:fromscript/lift/liftshoggothfallonlift.hfs (1P?)
+- AnimatedPhysicsPlay: **1P** `SHOGGOTH_CRUSH_LIFT_CEILING` in g:fromscript/lift/liftshoggothfallonlift.hfs (1P?); **1P** `SHOGGOTH_CRUSH_LIFT_CENTRE` in g:fromscript/lift/liftshoggothfallonlift.hfs (1P?); **1P** `SHOGGOTH_CRUSH_LIFT_LEFT` in g:fromscript/lift/liftshoggothfallonlift.hfs (1P?); **1P** `SHOGGOTH_CRUSH_LIFT_RIGHT` in g:fromscript/lift/liftshoggothfallonlift.hfs (1P?); **1P** `$*PHYSICS_REP_TENTACLEBONES_01` in g:fromscript/lift/liftshoggothfallonlift.hfs (1P?)
+- AnimatedReachTargetMultiPlayIndex: **1P** `EMERGENCY_STOP_BUTTON_PARENT` in g:animatedreachtargets/lift/liftemergencyopendoors.hfs (1P?)
+- CullCutScene: `SHOGTENT_WEST_BLOCK_GANTRY` in g:$debug/debugyellow.hfs (dbg); **1P** `SHOG_GOLD_VAULT_MAIN_LOOP` in g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?); **1P** `MID_TENTACLE_PASSIVE` in g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?); **1P** `RIGHT_TENTACLE_PASSIVE` in g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?); **1P** `TOP_TENTACLE_PASSIVE` in g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?); **1P** `CUT_GOLD_FAST_TENT_ATTACK` in g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?); **1P** `SHOG_RAISE` in g:animatedreachtargets/vatroom/vatroomelectrodepowerbutton.hfs (1P?); **1P** `SHOG_RAISE` in g:animatedreachtargets/vatroom/vatroomsuckshoggothintowestvat.hfs (1P?); **1P** `SHOG_COR_CHASE_1_UP_STAIRS` in g:doors/powercorridor/copy of shoggothchaseplayerdowncorridor.hfs (1P?); **1P** `SHOG_COR_CHASE_1_UP_STAIRS` in g:doors/powercorridor/shoggothchaseplayerdowncorridor.hfs (1P?); `CUT_SHOTFBICAR_NO_BULLETS` in g:fromscript/exterior/exterioropeningscenedrivingintorefinery.hfs (all); `OPENING_DRIVEN_INTO_REFINERY` in g:fromscript/exterior/exterioropeningscenedrivingintorefinery.hfs (all); `SHOOT_FBI_CAR` in g:fromscript/exterior/exterioropeningscenedrivingintorefinery.hfs (all); **1P** `SHOG_RAISE` in g:fromscript/vatroom/westvattentacleattacks/vatroomraisewesttent.hfs (1P?); **1P** `OPENING_DRIVEN_INTO_REFINERY` in g:skipcutscene/exterior/exteriorskipopeningscenedrivingintorefinery.hfs (1P?); **1P** `SHOOT_FBI_CAR` in g:skipcutscene/exterior/exteriorskipopeningscenedrivingintorefinery.hfs (1P?); **1P** `CUT_SHOTFBICAR_NO_BULLETS` in g:skipcutscene/exterior/exteriorskipopeningscenedrivingintorefinery.hfs (1P?); `CUT_SHIP_SHOT_PADLOCK` in s:createglobals.hfs (all); `SHOOT_FBI_CAR` in s:gameparts/gamepart0.hfs (all); `SHOG_COR_CHASE_1_UP_STAIRS` in s:gameparts/gamepart10.hfs (all); `SHOG_COR_CHASE_1_UP_STAIRS` in s:gameparts/gamepart11.hfs (all); `SHOG_COR_CHASE_1_UP_STAIRS` in s:gameparts/gamepart12.hfs (all); `SHOG_GOLD_VAULT_MAIN_LOOP` in s:gameparts/gamepart16.hfs (all); `MID_TENTACLE_PASSIVE` in s:gameparts/gamepart16.hfs (all); `RIGHT_TENTACLE_PASSIVE` in s:gameparts/gamepart16.hfs (all); `TOP_TENTACLE_PASSIVE` in s:gameparts/gamepart16.hfs (all); `SHOG_COR_CHASE_1_UP_STAIRS` in s:gameparts/gamepart6.hfs (all); `SHOG_COR_CHASE_1_UP_STAIRS` in s:gameparts/gamepart7.hfs (all); `SHOG_COR_CHASE_1_UP_STAIRS` in s:gameparts/gamepart8.hfs (all); `SHOG_COR_CHASE_1_UP_STAIRS` in s:gameparts/gamepart9.hfs (all)
+- FireTracerBullet: `$ptVar765` in g:fromscript/exterior/exteriorfirefloormountedgunatfbigunned.hfs (?); `$ptVar774` in s:hybrids/exterior/hybridloadingbay/hybridloadingbaykillfbigunned.hfs (?); **1P** `$ptVar773` in s:hybrids/exterior/hybridloadingbay/hybridloadingbayshootatanyone.hfs (1P?); **1P** `$ptVar773` in s:hybrids/exterior/hybridloadingbay/hybridloadingbayshootatcover.hfs (1P?); **1P** `$ptVar768` in s:hybrids/exterior/hybridloadingbay/hybridloadingbayshootatfbicar.hfs (1P?); **1P** `$ptVar768` in s:hybrids/exterior/hybridloadingbay/hybridloadingbayshootatplayer.hfs (1P?)
+- FireTracerBulletNoNPC: **1P** `$ptVar766` in s:fbiagents/fbiagentprecanfirebullet.hfs (all+1P)
+- LoadLevel: **1P** `07_ESOTERIC_ORDER_PT1` in g:fromscript/exterior2/exterior2refineryexplosion.hfs (all+1P); **1P** `07_ESOTERIC_ORDER_PT1` in g:skipcutscene/exterior2/exteriorskiprefineryexplosioin.hfs (1P?); `07_ESOTERIC_ORDER_PT1` in s:fbiagents/hoover/exterior2/hooverdebriefplayer.hfs (all)
+- LoadSubLevel: **1P** `06_REFINERY_PT4` in g:animatedreachtargets/lift/liftfloorbuttons.hfs (1P?); **1P** `06_REFINERY_PT3` in g:fromscript/loadrefinerysublevel3.hfs (1P?); **1P** `06_REFINERY_PT5` in g:triggers/lift/liftloadrefinerypart5.hfs (1P?); **1P** `06_REFINERY_PT2` in g:triggers/shipping/shippingloadrefinerypart2.hfs (1P?)
+- PlayDobCutScene: `CUT_GOLD_FAST_TENT_DEAD` in g:$debug/custom/testingscript3.hfs (dbg); `SHOGTENT_WEST_GET_TRAPPED` in g:$debug/debugyellow.hfs (dbg); `SHOG_GOLD_VAULT_MAIN_LOOP` in g:animatedreachtargets/liftmaintenance/liftmaintenanceopenhatch.hfs (all); `MID_TENTACLE_PASSIVE` in g:animatedreachtargets/liftmaintenance/liftmaintenanceopenhatch.hfs (all); `RIGHT_TENTACLE_PASSIVE` in g:animatedreachtargets/liftmaintenance/liftmaintenanceopenhatch.hfs (all); `TOP_TENTACLE_PASSIVE` in g:animatedreachtargets/liftmaintenance/liftmaintenanceopenhatch.hfs (all); **1P** `SHOG_LOWER` in g:animatedreachtargets/vatroom/vatroomsuckshoggothintowestvat.hfs (1P?); **1P** `SHOG_COR_CHASE_1_UP_STAIRS` in g:doors/powercorridor/copy of shoggothchaseplayerdowncorridor.hfs (1P?); **1P** `SHOG_COR_CHASE_2_FIRST_COR` in g:doors/powercorridor/copy of shoggothchaseplayerdowncorridor.hfs (1P?); **1P** `SHOG_COR_CHASE_3_SECOND_COR` in g:doors/powercorridor/copy of shoggothchaseplayerdowncorridor.hfs (1P?); **1P** `SHOG_COR_CHASE_4_DOWN_GRATE` in g:doors/powercorridor/copy of shoggothchaseplayerdowncorridor.hfs (1P?); **1P** `SHOG_COR_CHASE_1_UP_STAIRS` in g:doors/powercorridor/shoggothchaseplayerdowncorridor.hfs (1P?); **1P** `SHOG_COR_CHASE_2_FIRST_COR` in g:doors/powercorridor/shoggothchaseplayerdowncorridor.hfs (1P?); **1P** `SHOG_COR_CHASE_3_SECOND_COR` in g:doors/powercorridor/shoggothchaseplayerdowncorridor.hfs (1P?); **1P** `SHOG_COR_CHASE_4_DOWN_GRATE` in g:doors/powercorridor/shoggothchaseplayerdowncorridor.hfs (1P?); `OPENING_DRIVEN_INTO_REFINERY` in g:fromscript/exterior/exterioropeningscenedrivingintorefinery.hfs (all); `CUT_SHOTFBICAR_NO_BULLETS` in g:fromscript/exterior/exterioropeningscenedrivingintorefinery.hfs (all); `SHOOT_FBI_CAR` in g:fromscript/exterior/exterioropeningscenedrivingintorefinery.hfs (all); **1P** `CUT_REFINERY_EXPLODING_START` in g:fromscript/exterior2/exterior2refineryexplosion.hfs (all+1P); **1P** `CUT_GOLD_LIFT_START` in g:fromscript/foundry/foundryhooverdeadfade.hfs (1P?); **1P** `CUT_GOLD_LIFT_DOWN_01` in g:fromscript/foundry/foundryhoovergoldliftscene.hfs (all+1P); **1P** `RIGHT_TENTACLE_NORTH_ATTACK` in g:fromscript/goldvault/goldvaultnorthtentaclesattack.hfs (1P?); **1P** `RIGHT_TENTACLE_EAST_ATTACK` in g:fromscript/goldvault/goldvaultnorthtentaclesattack.hfs (1P?); **1P** `SHOG_ATTACK_TWO` in g:fromscript/vatroom/eastvattentacleattacks.hfs (1P?); **1P** `SHOG_ATTACK_THREE` in g:fromscript/vatroom/eastvattentacleattacks.hfs (1P?); **1P** `SHOG_ATTACK_FOUR` in g:fromscript/vatroom/eastvattentacleattacks.hfs (1P?); **1P** `SHOG_ATTACK_ONE` in g:fromscript/vatroom/eastvattentacleattacks.hfs (1P?); **1P** `SHOG_PASSIVE` in g:fromscript/vatroom/eastvattentacleattacks.hfs (1P?); **1P** `SHOG_VATPUMP` in g:fromscript/vatroom/eastvattentacleattackvatpump.hfs (1P?); **1P** `SHOG_LOWER` in g:fromscript/vatroom/eastvattentaclelowering.hfs (1P?); **1P** `SHOG_PASSAGE` in g:fromscript/vatroom/eastvattentaclepassageattacks.hfs (1P?); **1P** `SHOG_PASSAGE_SNAP` in g:fromscript/vatroom/eastvattentaclepassageattacks.hfs (1P?); `SHOG_VROOM_EAST_VAT_REST` in g:fromscript/vatroom/vatroomjackwatchshoggoth.hfs (?); **1P** `SHOG_RAISE` in g:fromscript/vatroom/vatroomraisetent.hfs (1P?); **1P** `SHOGTENT_WEST_SMASH_WINDOW` in g:fromscript/vatroom/vatroomshoggothsmashswindow.hfs (1P?); **1P** `SHOGTENT_WEST_GET_TRAPPED` in g:fromscript/vatroom/westvattentacleattacks/lure_blocking_shoggoth_away.hfs (1P?); **1P** `SHOGTENT_WEST_BLOCK_GANTRY` in g:fromscript/vatroom/westvattentacleattacks/player_returns_from_fuse_room.hfs (1P?); **1P** `SHOGTENT_WEST_RAISE` in g:fromscript/vatroom/westvattentacleattacks/vatroomraisewesttent.hfs (1P?); **1P** `SHOGTENT_WEST_TRAPPED_PASSIVE_TO_BLOCK` in g:fromscript/vatroom/westvattentacleattacks/west_tent_finished_trapped_passive.hfs (1P?); **1P** `SHOGTENT_WEST_ELECTRICUTE` in g:fromscript/vatroom/westvattentacleattacks/west_tent_finished_trapped_passive.hfs (1P?) (+34 more)
+- PlayKfAnimation: **1P** `RECEIVING_WALKWAY_COLLAPSE` in g:triggers/receiving/receivinggantrycollapse.hfs (1P?); **1P** `CONVEYOR_LEVER` in s:hybrids/jacobmarsh/receiving/jacobmarshactivateconveyor.hfs (1P?)
+- PlayKfAnimationMulti: **1P** `KFMULT_GVAULT_VAULT_A_DOORS` in g:animatedreachtargets/goldvault/goldvaultabutton.hfs (1P?); **1P** `KFMULT_GVAULT_VAULT_B_DOORS` in g:animatedreachtargets/goldvault/goldvaultbbutton.hfs (1P?); **1P** `BROKEN_GOLD_VAULT_DOORS` in g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?); **1P** `SHIPPING_DOORS` in g:animatedreachtargets/lift/liftemergencyopendoors.hfs (1P?); **1P** `SHIPPING_DOORS` in g:animatedreachtargets/lift/liftfloorbuttons.hfs (1P?); `LIFT_GOLD_VAULT_HATCH` in g:animatedreachtargets/liftmaintenance/liftmaintenanceopenhatch.hfs (all); **1P** `GEM_CLAW` in g:animatedreachtargets/shrine/shrinelaserbeam.hfs (1P?); **1P** `SMELTING_BUCKETS_LOOP` in g:animatedreachtargets/smelting/smeltingactivatebucketsenabled.hfs (1P?); **1P** `SMELTING_BUCKETS_DUMMY` in g:animatedreachtargets/smelting/smeltingactivatebucketsenabled.hfs (1P?); **1P** `TRACK_MECHANICS_COGS` in g:animatedreachtargets/smelting/smeltingactivatebucketsenabled.hfs (1P?); **1P** `GENERATOR_DRIVE_BELTS` in g:animatedreachtargets/smelting/smeltingpowerupbuckets.hfs (1P?); **1P** `ANIMMULT_SMELT_PRESSCONT_DIAL` in g:animatedreachtargets/smelting/smeltingreroutecorridor.hfs (1P?); **1P** `GOLD_LIFT` in g:fromscript/foundry/foundryhooverdeadfade.hfs (1P?); **1P** `GOLD_LIFT` in g:fromscript/foundry/foundryhoovergoldliftscene.hfs (all+1P); **1P** `SHOGGOTH_LIFT` in g:fromscript/lift/liftcollapse.hfs (1P?); **1P** `KFMULT_LIFT_CONSTRAIN_PLANE` in g:fromscript/lift/liftcollapse.hfs (1P?); **1P** `SHIPPING_DOORS` in g:fromscript/lift/liftcollapse.hfs (1P?); **1P** `MAIN_LIFT` in g:fromscript/lift/liftfoundrytoshipping.hfs (1P?); **1P** `SHIPPING_DOORS` in g:fromscript/lift/liftfoundrytoshipping.hfs (1P?); `MAIN_LIFT` in g:fromscript/lift/liftlowertofoundry.hfs (all); `FOUNDRY_LIFT_DOORS` in g:fromscript/lift/liftlowertofoundry.hfs (all); **1P** `FOUNDRY_LIFT_DOORS` in g:fromscript/lift/liftshoggothfallonlift.hfs (1P?); **1P** `SHOGGOTH_LIFT` in g:fromscript/lift/liftshoggothfallonlift.hfs (1P?); `ELECTRODE` in g:fromscript/vatroom/vatroomjackwatchshoggoth.hfs (?); **1P** `KFMULT_VAT_SHOG_SMASH_WINDOW` in g:fromscript/vatroom/vatroomshoggothsmashswindow.hfs (1P?); **1P** `KFMULT_GVAULT_N_KNOB_TURN` in g:maxpickups/goldvault/goldvaultturnnvalve.hfs (1P?); **1P** `KFMULT_GVAULT_NW_KNOB_TURN` in g:maxpickups/goldvault/goldvaultturnnwvalve.hfs (1P?); **1P** `KFMULT_GVAULT_SW_KNOB_TURN` in g:maxpickups/goldvault/goldvaultturnswvalve.hfs (1P?); **1P** `BREAKING_WALKWAY` in g:oncollide/grinder/grinderjumpedonbreakingplatform.hfs (1P?); **1P** `KFMULT_GRIND_MINCE_PLAYER_PLANE` in g:oncollide/grinder/grinderlandedinmovinggrinderblades.hfs (1P?); **1P** `FRONT_EXTERIOR_DOUBLE_DOOR` in g:skipcutscene/exterior/exteriorskipopeningscenedrivingintorefinery.hfs (1P?); **1P** `FRONT_EXTERIOR_FIRE_GUN` in g:skipcutscene/exterior/exteriorskipopeningscenedrivingintorefinery.hfs (1P?); **1P** `ELECTRODE` in g:skipcutscene/vatroom/vatroomskipmarshreleasingshoggoth.hfs (1P?); **1P** `PROCESS_GOLD` in g:timers/foundry/foundryshoggoldprocmindswap.hfs (1P?); `PROCESS_GOLD` in g:triggers/foundry/foundryenablegoldprocessmachine.hfs (all); **1P** `KFMULT_GVAULT_DEAD_WORKER_INSECTS` in g:triggers/goldvault/goldvaultinsectsenabled.hfs (1P?); **1P** `TURNING_GRINDER` in g:triggers/grinder/grindergrindedscreams.hfs (1P?); **1P** `TURNING_CONVEYOR_COG` in g:triggers/grinder/grindergrindedscreams.hfs (1P?); **1P** `GRINDER_GIBS` in g:triggers/grinder/grindergrindedscreams.hfs (1P?); **1P** `FOUNDRY_LIFT_DOORS` in g:triggers/reception/receptionfbishoggothedscreams.hfs (1P?) (+26 more)
+- RemoveEvent: **1P** `LiftCollapse` in g:fromscript/lift/liftshoggothfallonlift.hfs (1P?); **1P** `LiftCollapse` in g:triggers/shipping2/shippingexitedshoggothlift.hfs (1P?)
+- SceneryMorphSetEndTime: **1P** `CRUSH_PIPE_ONE_STRAIGHT_03` in g:triggers/foundry/foundryenteredcrushfirstpipesegment3.hfs (1P?); **1P** `CRUSH_PIPE_ONE_STRAIGHT_04` in g:triggers/foundry/foundryenteredcrushfirstpipesegment4.hfs (1P?); **1P** `CRUSH_PIPE_ONE_STRAIGHT_05` in g:triggers/foundry/foundryenteredcrushfirstpipesegment5.hfs (1P?); **1P** `CRUSH_PIPE_ONE_BEND_01` in g:triggers/foundry/foundryenteredcrushfirstpipesegmentbend.hfs (1P?); **1P** `CRUSH_PIPE_TWO_STRAIGHT_03` in g:triggers/foundry/foundryenteredcrushsecondpipesegment3.hfs (1P?); **1P** `CRUSH_PIPE_TWO_STRAIGHT_04` in g:triggers/foundry/foundryenteredcrushsecondpipesegment4.hfs (1P?); **1P** `CRUSH_PIPE_TWO_STRAIGHT_05` in g:triggers/foundry/foundryenteredcrushsecondpipesegment5.hfs (1P?); **1P** `CRUSH_PIPE_TWO_STRAIGHT_06` in g:triggers/foundry/foundryenteredcrushsecondpipesegment6.hfs (1P?); **1P** `CRUSH_PIPE_TWO_BEND_01` in g:triggers/foundry/foundryenteredcrushsecondpipesegmentbend.hfs (1P?); **1P** `CRUSH_PIPE_ONE_STRAIGHT_02` in g:triggers/foundry/foundryshoggothcrushfirstpipesequence.hfs (1P?); **1P** `CRUSH_PIPE_ONE_STRAIGHT_03` in g:triggers/foundry/foundryshoggothcrushfirstpipesequence.hfs (1P?); **1P** `CRUSH_PIPE_ONE_STRAIGHT_04` in g:triggers/foundry/foundryshoggothcrushfirstpipesequence.hfs (1P?); **1P** `CRUSH_PIPE_ONE_STRAIGHT_05` in g:triggers/foundry/foundryshoggothcrushfirstpipesequence.hfs (1P?); **1P** `CRUSH_PIPE_ONE_BEND_01` in g:triggers/foundry/foundryshoggothcrushfirstpipesequence.hfs (1P?); **1P** `CRUSH_PIPE_TWO_STRAIGHT_02` in g:triggers/foundry/foundryshoggothcrushsecondpipesequence.hfs (1P?); **1P** `CRUSH_PIPE_TWO_STRAIGHT_03` in g:triggers/foundry/foundryshoggothcrushsecondpipesequence.hfs (1P?); **1P** `CRUSH_PIPE_TWO_STRAIGHT_04` in g:triggers/foundry/foundryshoggothcrushsecondpipesequence.hfs (1P?); **1P** `CRUSH_PIPE_TWO_STRAIGHT_05` in g:triggers/foundry/foundryshoggothcrushsecondpipesequence.hfs (1P?); **1P** `CRUSH_PIPE_TWO_STRAIGHT_06` in g:triggers/foundry/foundryshoggothcrushsecondpipesequence.hfs (1P?); **1P** `CRUSH_PIPE_TWO_BEND_01` in g:triggers/foundry/foundryshoggothcrushsecondpipesequence.hfs (1P?)
+- SceneryMorphSetStartTime: **1P** `CABLE_01` in g:skipcutscene/vatroom/vatroomskipmarshreleasingshoggoth.hfs (1P?); **1P** `CABLE_02` in g:skipcutscene/vatroom/vatroomskipmarshreleasingshoggoth.hfs (1P?); **1P** `CRUSH_PIPE_ONE_STRAIGHT_02` in g:triggers/foundry/foundryshoggothcrushfirstpipesequence.hfs (1P?); **1P** `CRUSH_PIPE_ONE_STRAIGHT_03` in g:triggers/foundry/foundryshoggothcrushfirstpipesequence.hfs (1P?); **1P** `CRUSH_PIPE_ONE_STRAIGHT_04` in g:triggers/foundry/foundryshoggothcrushfirstpipesequence.hfs (1P?); **1P** `CRUSH_PIPE_ONE_STRAIGHT_05` in g:triggers/foundry/foundryshoggothcrushfirstpipesequence.hfs (1P?); **1P** `CRUSH_PIPE_ONE_BEND_01` in g:triggers/foundry/foundryshoggothcrushfirstpipesequence.hfs (1P?); **1P** `CRUSH_PIPE_TWO_STRAIGHT_02` in g:triggers/foundry/foundryshoggothcrushsecondpipesequence.hfs (1P?); **1P** `CRUSH_PIPE_TWO_STRAIGHT_03` in g:triggers/foundry/foundryshoggothcrushsecondpipesequence.hfs (1P?); **1P** `CRUSH_PIPE_TWO_STRAIGHT_04` in g:triggers/foundry/foundryshoggothcrushsecondpipesequence.hfs (1P?); **1P** `CRUSH_PIPE_TWO_STRAIGHT_05` in g:triggers/foundry/foundryshoggothcrushsecondpipesequence.hfs (1P?); **1P** `CRUSH_PIPE_TWO_STRAIGHT_06` in g:triggers/foundry/foundryshoggothcrushsecondpipesequence.hfs (1P?); **1P** `CRUSH_PIPE_TWO_BEND_01` in g:triggers/foundry/foundryshoggothcrushsecondpipesequence.hfs (1P?)
+- SetNextCutScene: `CUT_GOLD_FAST_TENT_UP_PASSIVE` in g:$debug/custom/testingscript3.hfs (dbg); `CUT_GOLD_FAST_TENT_ATTACK` in g:$debug/custom/testingscript3.hfs (dbg); `CUT_GOLD_FAST_TENT_DOWN_PASSIVE` in g:$debug/custom/testingscript3.hfs (dbg); `CUT_GOLD_FAST_TENT_DEAD` in g:$debug/custom/testingscript3.hfs (dbg); **1P** `SHOG_VROOM_WEST_VAT_LOOP_1` in g:animatedreachtargets/vatroom/vatroomelectrodepowerbutton.hfs (1P?); **1P** `SHOG_VROOM_EAST_VAT_LOOP_3` in g:animatedreachtargets/vatroom/vatroomsuckshoggothintowestvat.hfs (1P?); **1P** `SHOG_COR_CHASE_1_UP_STAIRS` in g:doors/powercorridor/copy of shoggothchaseplayerdowncorridor.hfs (1P?); **1P** `SHOG_COR_CHASE_2_FIRST_COR` in g:doors/powercorridor/copy of shoggothchaseplayerdowncorridor.hfs (1P?); **1P** `SHOG_COR_CHASE_3_SECOND_COR` in g:doors/powercorridor/copy of shoggothchaseplayerdowncorridor.hfs (1P?); **1P** `SHOG_COR_CHASE_1_UP_STAIRS` in g:doors/powercorridor/shoggothchaseplayerdowncorridor.hfs (1P?); **1P** `SHOG_COR_CHASE_2_FIRST_COR` in g:doors/powercorridor/shoggothchaseplayerdowncorridor.hfs (1P?); **1P** `SHOG_COR_CHASE_3_SECOND_COR` in g:doors/powercorridor/shoggothchaseplayerdowncorridor.hfs (1P?); **1P** `CUT_REFINERY_EXPLODING_START` in g:fromscript/exterior2/exterior2refineryexplosion.hfs (all+1P); **1P** `CUT_GOLD_LIFT_DOWN_01` in g:fromscript/foundry/foundryhoovergoldliftscene.hfs (all+1P); **1P** `CUT_GOLD_LIFT_DOWN_02` in g:fromscript/foundry/foundryhoovergoldliftscene.hfs (all+1P); **1P** `CUT_GOLD_LIFT_DOWN_03` in g:fromscript/foundry/foundryhoovergoldliftscene.hfs (all+1P); **1P** `CUT_GOLD_LIFT_DOWN_04` in g:fromscript/foundry/foundryhoovergoldliftscene.hfs (all+1P); **1P** `MID_TENTACLE_PASSIVE` in g:fromscript/goldvault/goldvaultmidtentaclesattack.hfs (1P?); **1P** `TOP_TENTACLE_KEEP_BACK` in g:fromscript/goldvault/goldvaultshoggothsquirtretreat.hfs (1P?); **1P** `TOP_TENTACLE_PASSIVE` in g:fromscript/goldvault/goldvaultshoggothsquirtretreat.hfs (1P?); **1P** `MID_TENTACLE_PASSIVE` in g:timers/goldvault/goldvaultrandshogmidpassattack.hfs (1P?); **1P** `TOP_TENTACLE_PASSIVE` in g:timers/goldvault/goldvaultshoggothsquirtreturn.hfs (1P?); **1P** `TOP_TENTACLE_KEEP_BACK` in g:timers/goldvault/goldvaultshoggothsquirtreturn.hfs (1P?); **1P** `CUT_GOLD_FAST_TENT_UP_PASSIVE` in g:triggers/goldvault/gold_vault_tent/raise_and_loop_dead_tent.hfs (1P?); **1P** `RIGHT_TENTACLE_PASSIVE` in g:triggers/goldvault/shoggoth/goldvaultcalmshoggoth.hfs (1P?); **1P** `MID_TENTACLE_PASSIVE` in g:triggers/goldvault/shoggoth/goldvaultcalmshoggoth.hfs (1P?); **1P** `SHOG_VROOM_EAST_VAT_LOOP_2` in g:triggers/vatroom/vatroomevatshoggothlookdown.hfs (1P?); **1P** `SHOG_VROOM_EAST_VAT_LOOP_1` in g:triggers/vatroom/vatroomevatshoggothlooknorth.hfs (1P?); `$szVar768` in s:fbiagents/hoover/foundry/hooverrescued.hfs (?)
+- SetSkipCutScene: `1` in g:fromscript/exterior/exterioropeningscenedrivingintorefinery.hfs (all); `0` in g:fromscript/exterior/exterioropeningscenedrivingintorefinery.hfs (all); **1P** `1` in g:fromscript/exterior2/exterior2refineryexplosion.hfs (all+1P); **1P** `0` in g:fromscript/exterior2/exterior2refineryexplosion.hfs (all+1P); `0` in g:fromscript/vatroom/vatroomjackwatchshoggoth.hfs (?); **1P** `1` in g:maxpickups/shrine/shrineallowplayertoescape.hfs (1P?); **1P** `0` in g:skipcutscene/exterior/exteriorskiphoovertelljacktokillhybrid.hfs (1P?); **1P** `0` in g:skipcutscene/exterior/exteriorskipopeningscenedrivingintorefinery.hfs (1P?); **1P** `0` in g:skipcutscene/exterior/exteriorskipsecureshippingscene.hfs (1P?); **1P** `0` in g:skipcutscene/exterior2/exteriorskiprefineryexplosioin.hfs (1P?); **1P** `0` in g:skipcutscene/foundry/foundryskiphooverrescue.hfs (1P?); **1P** `0` in g:skipcutscene/foundry/foundryskipjacobmarshgoldliftsceneconversation.hfs (1P?); **1P** `0` in g:skipcutscene/shipping/shippingskiphooverliftcutsceneconversation.hfs (1P?); **1P** `0` in g:skipcutscene/shipping2/shipping2skiphooversendjacktogoldvault.hfs (1P?); **1P** `0` in g:skipcutscene/shrine/shrineskipjackrescue.hfs (1P?); **1P** `0` in g:skipcutscene/vatroom/vatroomskipmarshreleasingshoggoth.hfs (1P?); **1P** `1` in g:triggers/vatroom/vatroomgethitonthebackofthehead.hfs (1P?); **1P** `0` in s:fbiagents/fbiarrestmarsh/fbiarrestmarshrescuejack.hfs (1P?); **1P** `1` in s:fbiagents/hoover/exterior/hooversecureshipping.hfs (1P?); **1P** `0` in s:fbiagents/hoover/exterior/hoovertelljackaboutrefinery.hfs (1P?); `1` in s:fbiagents/hoover/exterior/hoovertelljacktokillhybrid.hfs (all); `0` in s:fbiagents/hoover/exterior/hoovertelljacktokillhybrid.hfs (all); `1` in s:fbiagents/hoover/exterior2/hooverdebriefplayer.hfs (all); `0` in s:fbiagents/hoover/exterior2/hooverdebriefplayer.hfs (all); **1P** `1` in s:fbiagents/hoover/foundry/hooversavedsothankjack.hfs (1P?); **1P** `0` in s:fbiagents/hoover/foundry/hooversavedsothankjack.hfs (1P?); **1P** `1` in s:fbiagents/hoover/shipping/hooverliftcutscene.hfs (1P?); **1P** `0` in s:fbiagents/hoover/shipping/hooverliftcutscene.hfs (1P?); **1P** `1` in s:fbiagents/hoover/shipping2/hooversendjacktogoldvault.hfs (all+1P); **1P** `0` in s:fbiagents/hoover/shipping2/hooversendjacktogoldvault.hfs (all+1P); `0` in s:hybrids/exterior/hybridloadingbay/hybridloadingbaykillfbigunned.hfs (?); `1` in s:hybrids/exterior/hybridloadingbay/hybridloadingbaykillfbigunned.hfs (?); **1P** `1` in s:hybrids/jacobmarsh/foundry/jacobmarshgoldliftscene.hfs (1P?); **1P** `0` in s:hybrids/jacobmarsh/foundry/jacobmarshgoldliftscene.hfs (1P?)
+- SkipDobCutScene: **1P** `SHOG_VROOM_WEST_VAT_LOOP_1` in g:animatedreachtargets/vatroom/vatroomelectrodepowerbutton.hfs (1P?); **1P** `SHOG_VROOM_EAST_VAT_LOOP_3` in g:animatedreachtargets/vatroom/vatroomsuckshoggothintowestvat.hfs (1P?); **1P** `CUT_GOLD_LIFT_DOWN_01` in g:fromscript/foundry/foundryhoovergoldliftscene.hfs (all+1P); **1P** `CUT_GOLD_LIFT_DOWN_02` in g:fromscript/foundry/foundryhoovergoldliftscene.hfs (all+1P); **1P** `CUT_GOLD_LIFT_DOWN_03` in g:fromscript/foundry/foundryhoovergoldliftscene.hfs (all+1P); **1P** `CUT_GOLD_LIFT_DOWN_04` in g:fromscript/foundry/foundryhoovergoldliftscene.hfs (all+1P); **1P** `CUT_GOLD_FAST_TENT_UP_PASSIVE` in g:triggers/goldvault/gold_vault_tent/raise_and_loop_dead_tent.hfs (1P?); **1P** `SHOG_VROOM_EAST_VAT_LOOP_2` in g:triggers/vatroom/vatroomevatshoggothlookdown.hfs (1P?); **1P** `SHOG_VROOM_EAST_VAT_LOOP_1` in g:triggers/vatroom/vatroomevatshoggothlooknorth.hfs (1P?); `$szVar768` in s:fbiagents/hoover/foundry/hooverrescued.hfs (?)
+- StopDobCutScene: `SHOGTENT_WEST_TRAPPED_PASSIVE` in g:$debug/debugyellow.hfs (dbg); **1P** `SHOG_GOLD_VAULT_MAIN_LOOP` in g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?); **1P** `MID_TENTACLE_MIDDLE_ATTACK` in g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?); **1P** `MID_TENTACLE_NORTH_ATTACK` in g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?); **1P** `MID_TENTACLE_PASSIVE` in g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?); **1P** `RIGHT_TENTACLE_EAST_ATTACK` in g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?); **1P** `RIGHT_TENTACLE_NORTH_ATTACK` in g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?); **1P** `RIGHT_TENTACLE_PASSIVE` in g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?); **1P** `TOP_TENTACLE_GASED` in g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?); **1P** `TOP_TENTACLE_KEEP_BACK` in g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?); **1P** `TOP_TENTACLE_PASSIVE` in g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?); **1P** `TOP_TENTACLE_RETURN` in g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?); **1P** `SHOG_PASSIVE` in g:animatedreachtargets/vatroom/vatroomsuckshoggothintowestvat.hfs (1P?); `CUT_HYBRID_RUN_TO_MACHINEGUN_SHORT` in g:fromscript/exterior/exterioropeningscenedrivingintorefinery.hfs (all); `CUT_SHOTFBICAR_NO_BULLETS` in g:fromscript/exterior/exterioropeningscenedrivingintorefinery.hfs (all); **1P** `CUT_GOLD_LIFT_DEATH` in g:fromscript/foundry/foundryhooverdeadfade.hfs (1P?); **1P** `CUT_GOLD_LIFT_START` in g:fromscript/foundry/foundryhooverdeadfade.hfs (1P?); **1P** `RIGHT_TENTACLE_PASSIVE` in g:fromscript/goldvault/goldvaultnorthtentaclesattack.hfs (1P?); **1P** `SHOG_PASSIVE` in g:fromscript/vatroom/eastvattentacleattacks.hfs (1P?); **1P** `SHOG_PASSIVE` in g:fromscript/vatroom/eastvattentaclelowering.hfs (1P?); **1P** `SHOGTENT_WEST_LOW_TO_BLOCK` in g:fromscript/vatroom/westvattentacleattacks/lure_blocking_shoggoth_away.hfs (1P?); **1P** `SHOGTENT_WEST_TRAPPED_PASSIVE_TO_BLOCK` in g:fromscript/vatroom/westvattentacleattacks/lure_blocking_shoggoth_away.hfs (1P?); **1P** `SHOGTENT_WEST_BLOCK_GANTRY` in g:fromscript/vatroom/westvattentacleattacks/lure_blocking_shoggoth_away.hfs (1P?); **1P** `SHOGTENT_WEST_PASSIVE` in g:fromscript/vatroom/westvattentacleattacks/player_returns_from_fuse_room.hfs (1P?); **1P** `SHOGTENT_WEST_TRAPPED_PASSIVE` in g:fromscript/vatroom/westvattentacleattacks/west_tent_finished_trapped_passive.hfs (1P?); **1P** `SHOGTENT_WEST_PASSIVE` in g:fromscript/vatroom/westvattentacleattacks/westvattentacleattacks.hfs (1P?); **1P** `SHOGTENT_WEST_TRAPPED_PASSIVE` in g:fromscript/vatroom/westvattentacleattacks/westvattentaclelowering.hfs (1P?); **1P** `SHOGTENT_WEST_ELECTRICUTE` in g:fromscript/vatroom/westvattentacleattacks/westvattentaclelowering.hfs (1P?); **1P** `SHOGTENT_WEST_RAISE` in g:fromscript/vatroom/westvattentacleattacks/westvattentaclelowering.hfs (1P?); **1P** `SHOGTENT_WEST_ATTACK_1` in g:fromscript/vatroom/westvattentacleattacks/westvattentaclelowering.hfs (1P?); **1P** `SHOGTENT_WEST_ATTACK_2` in g:fromscript/vatroom/westvattentacleattacks/westvattentaclelowering.hfs (1P?); **1P** `SHOGTENT_WEST_ATTACK_3` in g:fromscript/vatroom/westvattentacleattacks/westvattentaclelowering.hfs (1P?); **1P** `SHOGTENT_WEST_ATTACK_4` in g:fromscript/vatroom/westvattentacleattacks/westvattentaclelowering.hfs (1P?); **1P** `SHOGTENT_WEST_TRAPPED_PASSIVE_TO_BLOCK` in g:fromscript/vatroom/westvattentacleattacks/westvattentaclelowering.hfs (1P?); **1P** `SHOGTENT_WEST_BLOCK_GANTRY` in g:fromscript/vatroom/westvattentacleattacks/westvattentaclelowering.hfs (1P?); **1P** `SHOGTENT_WEST_PASSIVE` in g:fromscript/vatroom/westvattentacleattacks/westvattentaclelowering.hfs (1P?); **1P** `OPENING_DRIVEN_INTO_REFINERY` in g:skipcutscene/exterior/exteriorskipopeningscenedrivingintorefinery.hfs (1P?); **1P** `CUT_SHOTFBICAR_NO_BULLETS` in g:skipcutscene/exterior/exteriorskipopeningscenedrivingintorefinery.hfs (1P?); **1P** `CUT_REFINERY_EXPLODING` in g:skipcutscene/exterior2/exteriorskiprefineryexplosioin.hfs (1P?); **1P** `SHOG_VROOM_EAST_VAT_REST` in g:skipcutscene/vatroom/vatroomskipmarshreleasingshoggoth.hfs (1P?) (+18 more)
+- StopKfAnimationMulti: **1P** `GENERATOR_DRIVE_BELTS` in g:animatedreachtargets/smelting/smeltingpowerupbuckets.hfs (1P?); **1P** `TURNING_CONVEYOR_COG` in g:oncollide/grinder/grinderjumpedonbreakingplatform.hfs (1P?); **1P** `TURNING_GRINDER` in g:oncollide/grinder/grinderjumpedonbreakingplatform.hfs (1P?); **1P** `PROCESS_GOLD` in g:timers/foundry/foundryshoggoldprocmindswap.hfs (1P?); **1P** `PROCESS_GOLD` in g:triggers/foundry/foundrydisablegoldprocessmachine.hfs (1P?); **1P** `KFMULT_GVAULT_DEAD_WORKER_INSECTS` in g:triggers/goldvault/goldvaultinsectsdisabled.hfs (1P?); **1P** `TRACK_MECHANICS_COGS` in g:triggers/grinder/grinderexitedsmeltingfromconveyor.hfs (1P?); **1P** `SMELTING_BUCKETS_DUMMY` in g:triggers/grinder/grinderexitedsmeltingfromconveyor.hfs (1P?); **1P** `SMELTING_BUCKETS_LOOP` in g:triggers/grinder/grinderexitedsmeltingfromconveyor.hfs (1P?); **1P** `GENERATOR_DRIVE_BELTS` in g:triggers/grinder/grinderexitedsmeltingfromconveyor.hfs (1P?); **1P** `TURNING_GRINDER` in g:triggers/grinder/grindergrindedscreams.hfs (1P?); **1P** `TURNING_CONVEYOR_COG` in g:triggers/grinder/grindergrindedscreams.hfs (1P?); `GOLD_LIFT` in s:fbiagents/hoover/foundry/hooverrescued.hfs (?); `FRONT_EXTERIOR_FIRE_GUN` in s:hybrids/exterior/hybridloadingbay/hybridloadingbaydie.hfs (?); **1P** `FRONT_EXTERIOR_FIRE_GUN` in s:hybrids/exterior/hybridloadingbay/hybridloadingbayshootatplayerwithrevolver.hfs (1P?)
+- UnlockContent: **1P** `2` in g:animatedreachtargets/goldvault/goldvaultbrokendoor.hfs (1P?)
+
+## Characters
+
+- `$szVar774` model `$szVar780`, starts `$szVar778`, added by g:respawning/receiving/respawnhybridreceiving.hfs (?)
+- **1P** `HybridFloor1` model `$szVar767`, starts `06_REFINERY/Hybrids/SubLevel1/HybridFloor1/HybridFloor1Startup.hfs`, added by g:respawning/sublevel1/respawnhybridfloor1.hfs (1P?)
+- **1P** `HybridFloor2` model `$szVar767`, starts `06_REFINERY/Hybrids/SubLevel1/HybridFloor2/HybridFloor2Startup.hfs`, added by g:respawning/sublevel1/respawnhybridfloor2.hfs (1P?)
+- **1P** `HybridFloor3` model `$szVar767`, starts `06_REFINERY/Hybrids/SubLevel1/HybridFloor3/HybridFloor3Startup.hfs`, added by g:respawning/sublevel1/respawnhybridfloor3.hfs (1P?)
+- **1P** `HybridUpper1` model `$szVar767`, starts `06_REFINERY/Hybrids/SubLevel1/HybridUpper1/HybridUpper1Startup.hfs`, added by g:respawning/sublevel1/respawnhybridupper1.hfs (1P?)
+- **1P** `HybridUpper2` model `$szVar767`, starts `06_REFINERY/Hybrids/SubLevel1/HybridUpper2/HybridUpper2Startup.hfs`, added by g:respawning/sublevel1/respawnhybridupper2.hfs (1P?)
+- `Hoover` model `HeadFbi`, starts `06_REFINERY/FbiAgents/Hoover/HooverStartup.hfs`, added by s:gameparts/gamepart0.hfs (all)
+- `FbiGunned` model `Fbi1`, starts `06_REFINERY/FbiAgents/FbiGunned/FbiGunnedStartup.hfs`, added by s:gameparts/gamepart0.hfs (all)
+- `FbiShoggothed` model `Fbi2`, starts `06_REFINERY/FbiAgents/FbiShoggothed/FbiShoggothedStartup.hfs`, added by s:gameparts/gamepart0.hfs (all)
+- `FbiSteamed` model `Fbi3`, starts `06_REFINERY/FbiAgents/FbiSteamed/FbiSteamedStartup.hfs`, added by s:gameparts/gamepart0.hfs (all)
+- `FbiGrinded` model `Fbi4`, starts `06_REFINERY/FbiAgents/FbiGrinded/FbiGrindedStartup.hfs`, added by s:gameparts/gamepart0.hfs (all)
+- `HybridRoofLeft` model `Hybrid100`, starts `06_REFINERY/Hybrids/Exterior/HybridRoofLeft/HybridRoofLeftStartup.hfs`, added by s:gameparts/gamepart0.hfs (all)
+- `HybridRoofRight` model `Hybrid102`, starts `06_REFINERY/Hybrids/Exterior/HybridRoofRight/HybridRoofRightStartup.hfs`, added by s:gameparts/gamepart0.hfs (all)
+- `HybridLoadingBay` model `Hybrid101`, starts `06_REFINERY/Hybrids/Exterior/HybridLoadingBay/HybridLoadingBayStartup.hfs`, added by s:gameparts/gamepart0.hfs (all)
+- `FbiSlimed` model `Fbi5`, starts `06_REFINERY/FbiAgents/FbiSlimed/FbiSlimedStartup.hfs`, added by s:gameparts/gamepart0.hfs (all)
+- `Hoover` model `HeadFbi`, starts `06_REFINERY/FbiAgents/Hoover/HooverStartup.hfs`, added by s:gameparts/gamepart1.hfs (all)
+- `FbiSlimed` model `Fbi5`, starts `06_REFINERY/FbiAgents/FbiSlimed/FbiSlimedStartup.hfs`, added by s:gameparts/gamepart1.hfs (all)
+- `Hoover` model `HeadFbi`, starts `06_REFINERY/FbiAgents/Hoover/HooverStartup.hfs`, added by s:gameparts/gamepart10.hfs (all)
+- `JacobMarsh` model `JacobMarshModel`, starts `06_REFINERY/Hybrids/JacobMarsh/JacobMarshStartup.hfs`, added by s:gameparts/gamepart10.hfs (all)
+- `FbiArrestMarsh` model `Fbi1`, starts `06_REFINERY/FbiAgents/FbiArrestMarsh/FbiArrestMarshStartup.hfs`, added by s:gameparts/gamepart10.hfs (all)
+- `FbiPatrolReception` model `Fbi3`, starts `06_REFINERY/FbiAgents/FbiPatrolReception/FbiPatrolReceptionStartup.hfs`, added by s:gameparts/gamepart10.hfs (all)
+- `FbiPatrolAdmin` model `Fbi4`, starts `06_REFINERY/FbiAgents/FbiPatrolAdmin/FbiPatrolAdminStartup.hfs`, added by s:gameparts/gamepart10.hfs (all)
+- `Hoover` model `HeadFbi`, starts `06_REFINERY/FbiAgents/Hoover/HooverStartup.hfs`, added by s:gameparts/gamepart11.hfs (all)
+- `JacobMarsh` model `JacobMarshModel`, starts `06_REFINERY/Hybrids/JacobMarsh/JacobMarshStartup.hfs`, added by s:gameparts/gamepart11.hfs (all)
+- `FbiArrestMarsh` model `Fbi1`, starts `06_REFINERY/FbiAgents/FbiArrestMarsh/FbiArrestMarshStartup.hfs`, added by s:gameparts/gamepart11.hfs (all)
+- `FbiPatrolReception` model `Fbi3`, starts `06_REFINERY/FbiAgents/FbiPatrolReception/FbiPatrolReceptionStartup.hfs`, added by s:gameparts/gamepart11.hfs (all)
+- `FbiPatrolAdmin` model `Fbi4`, starts `06_REFINERY/FbiAgents/FbiPatrolAdmin/FbiPatrolAdminStartup.hfs`, added by s:gameparts/gamepart11.hfs (all)
+- `Hoover` model `HeadFbi`, starts `06_REFINERY/FbiAgents/Hoover/HooverStartup.hfs`, added by s:gameparts/gamepart12.hfs (all)
+- `JacobMarsh` model `JacobMarshModel`, starts `06_REFINERY/Hybrids/JacobMarsh/JacobMarshStartup.hfs`, added by s:gameparts/gamepart12.hfs (all)
+- `FbiArrestMarsh` model `Fbi1`, starts `06_REFINERY/FbiAgents/FbiArrestMarsh/FbiArrestMarshStartup.hfs`, added by s:gameparts/gamepart12.hfs (all)
+- `FbiPatrolReception` model `Fbi3`, starts `06_REFINERY/FbiAgents/FbiPatrolReception/FbiPatrolReceptionStartup.hfs`, added by s:gameparts/gamepart12.hfs (all)
+- `FbiPatrolAdmin` model `Fbi4`, starts `06_REFINERY/FbiAgents/FbiPatrolAdmin/FbiPatrolAdminStartup.hfs`, added by s:gameparts/gamepart12.hfs (all)
+- `FbiArrestMarsh` model `Fbi1`, starts `06_REFINERY/FbiAgents/FbiArrestMarsh/FbiArrestMarshStartup.hfs`, added by s:gameparts/gamepart13.hfs (all)
+- `FbiPatrolAdmin` model `Fbi4`, starts `06_REFINERY/FbiAgents/FbiPatrolAdmin/FbiPatrolAdminStartup.hfs`, added by s:gameparts/gamepart13.hfs (all)
+- `FbiArrestMarsh` model `Fbi1`, starts `06_REFINERY/FbiAgents/FbiArrestMarsh/FbiArrestMarshStartup.hfs`, added by s:gameparts/gamepart14.hfs (all)
+- `FbiPatrolAdmin` model `Fbi4`, starts `06_REFINERY/FbiAgents/FbiPatrolAdmin/FbiPatrolAdminStartup.hfs`, added by s:gameparts/gamepart14.hfs (all)
+- `FbiArrestMarsh` model `Fbi1`, starts `06_REFINERY/FbiAgents/FbiArrestMarsh/FbiArrestMarshStartup.hfs`, added by s:gameparts/gamepart16.hfs (all)
+- `FbiPatrolAdmin` model `Fbi4`, starts `06_REFINERY/FbiAgents/FbiPatrolAdmin/FbiPatrolAdminStartup.hfs`, added by s:gameparts/gamepart16.hfs (all)
+- `HybridFloor1` model `$szVar771`, starts `06_REFINERY/Hybrids/SubLevel1/HybridFloor1/HybridFloor1Startup.hfs`, added by s:gameparts/gamepart2.hfs (all)
+- `HybridFloor2` model `$szVar770`, starts `06_REFINERY/Hybrids/SubLevel1/HybridFloor2/HybridFloor2Startup.hfs`, added by s:gameparts/gamepart2.hfs (all)
+- `HybridFloor3` model `$szVar771`, starts `06_REFINERY/Hybrids/SubLevel1/HybridFloor3/HybridFloor3Startup.hfs`, added by s:gameparts/gamepart2.hfs (all)
+- `HybridUpper1` model `$szVar770`, starts `06_REFINERY/Hybrids/SubLevel1/HybridUpper1/HybridUpper1Startup.hfs`, added by s:gameparts/gamepart2.hfs (all)
+- `HybridSpecificRoom3` model `$szVar770`, starts `06_REFINERY/Hybrids/SubLevel1/HybridSpecificRoom3/HybridSpecificRoom3Startup.hfs`, added by s:gameparts/gamepart2.hfs (all)
+- `HybridUpper2` model `$szVar771`, starts `06_REFINERY/Hybrids/SubLevel1/HybridUpper2/HybridUpper2Startup.hfs`, added by s:gameparts/gamepart2.hfs (all)
+- `HybridSpecificRoom4` model `$szVar771`, starts `06_REFINERY/Hybrids/SubLevel1/HybridSpecificRoom4/HybridSpecificRoom4Startup.hfs`, added by s:gameparts/gamepart2.hfs (all)
+- `HybridSpecificTrackControlOffice` model `$szVar771`, starts `06_REFINERY/Hybrids/SubLevel1/HybridSpecificTrackControlOffice/HybridSpecificTrackControlOfficeStartup.hfs`, added by s:gameparts/gamepart2.hfs (all)
+- `HybridSpecificOfficeCorridor` model `$szVar771`, starts `06_REFINERY/Hybrids/SubLevel1/HybridSpecificOfficeCorridor/HybridSpecificOfficeCorridorStartup.hfs`, added by s:gameparts/gamepart2.hfs (all)
+- `HybridSpecificPatrolRoom2Door` model `$szVar779`, starts `06_REFINERY/Hybrids/SubLevel1/HybridSpecificPatrolRoom2Door/HybridSpecificPatrolRoom2DoorStartup.hfs`, added by s:gameparts/gamepart3.hfs (all)
+- `HybridSpecificPatrolRoom3Door` model `$szVar778`, starts `06_REFINERY/Hybrids/SubLevel1/HybridSpecificPatrolRoom3Door/HybridSpecificPatrolRoom3DoorStartup.hfs`, added by s:gameparts/gamepart3.hfs (all)
+- `HybridSpecificRoom1LowerGantry` model `$szVar778`, starts `06_REFINERY/Hybrids/SubLevel1/HybridSpecificRoom1LowerGantry/HybridSpecificRoom1LowerGantryStartup.hfs`, added by s:gameparts/gamepart3.hfs (all)
+- `HybridSpecificRoom1CheckGenerator` model `$szVar779`, starts `06_REFINERY/Hybrids/SubLevel1/HybridSpecificRoom1CheckGenerator/HybridSpecificRoom1CheckGeneratorStartup.hfs`, added by s:gameparts/gamepart3.hfs (all)
+- `HybridSpecificRoom1PatrolDoor` model `$szVar778`, starts `06_REFINERY/Hybrids/SubLevel1/HybridSpecificRoom1PatrolDoor/HybridSpecificRoom1PatrolDoorStartup.hfs`, added by s:gameparts/gamepart3.hfs (all)
+- `HybridSpecificTrackMechanics` model `$szVar779`, starts `06_REFINERY/Hybrids/SubLevel1/HybridSpecificTrackMechanics/HybridSpecificTrackMechanicsStartup.hfs`, added by s:gameparts/gamepart3.hfs (all)
+- `HybridSpecificPatrolRoom1Door` model `$szVar779`, starts `06_REFINERY/Hybrids/SubLevel1/HybridSpecificPatrolRoom1Door/HybridSpecificPatrolRoom1DoorStartup.hfs`, added by s:gameparts/gamepart3.hfs (all)
+- `HybridSpecificRoom1Gantry` model `$szVar779`, starts `06_REFINERY/Hybrids/SubLevel1/HybridSpecificRoom1Gantry/HybridSpecificRoom1GantryStartup.hfs`, added by s:gameparts/gamepart3.hfs (all)
+- `HybridSpecificOfficeCorridor` model `$szVar779`, starts `06_REFINERY/Hybrids/SubLevel1/HybridSpecificOfficeCorridor/HybridSpecificOfficeCorridorStartup.hfs`, added by s:gameparts/gamepart3.hfs (all)
+- `JacobMarsh` model `JacobMarshModel`, starts `06_REFINERY/Hybrids/JacobMarsh/JacobMarshStartup.hfs`, added by s:gameparts/gamepart3.hfs (all)
+- `HybridRec1` model `$szVar781`, starts `06_REFINERY/Hybrids/Receiving/HybridRec1/HybridRec1Startup.hfs`, added by s:gameparts/gamepart3.hfs (all)
+- `HybridRec2` model `$szVar781`, starts `06_REFINERY/Hybrids/Receiving/HybridRec2/HybridRec2Startup.hfs`, added by s:gameparts/gamepart3.hfs (all)
+- `HybridRec3` model `$szVar781`, starts `06_REFINERY/Hybrids/Receiving/HybridRec3/HybridRec3Startup.hfs`, added by s:gameparts/gamepart3.hfs (all)
+- `HybridRec4` model `$szVar781`, starts `06_REFINERY/Hybrids/Receiving/HybridRec4/HybridRec4Startup.hfs`, added by s:gameparts/gamepart3.hfs (all)
+- `JacobMarsh` model `JacobMarshModel`, starts `06_REFINERY/Hybrids/JacobMarsh/JacobMarshStartup.hfs`, added by s:gameparts/gamepart4.hfs (all)
+- `HybridRec1` model `$szVar767`, starts `06_REFINERY/Hybrids/Receiving/HybridRec1/HybridRec1Startup.hfs`, added by s:gameparts/gamepart4.hfs (all)
+- `HybridRec2` model `$szVar767`, starts `06_REFINERY/Hybrids/Receiving/HybridRec2/HybridRec2Startup.hfs`, added by s:gameparts/gamepart4.hfs (all)
+- `HybridRec3` model `$szVar767`, starts `06_REFINERY/Hybrids/Receiving/HybridRec3/HybridRec3Startup.hfs`, added by s:gameparts/gamepart4.hfs (all)
+- `HybridRec4` model `$szVar767`, starts `06_REFINERY/Hybrids/Receiving/HybridRec4/HybridRec4Startup.hfs`, added by s:gameparts/gamepart4.hfs (all)
+- `JacobMarsh` model `JacobMarshModel`, starts `06_REFINERY/Hybrids/JacobMarsh/JacobMarshStartup.hfs`, added by s:gameparts/gamepart5.hfs (all)
+- `Hoover` model `HeadFbi`, starts `06_REFINERY/FbiAgents/Hoover/HooverStartup.hfs`, added by s:gameparts/gamepart6.hfs (all)
+- `JacobMarsh` model `JacobMarshModel`, starts `06_REFINERY/Hybrids/JacobMarsh/JacobMarshStartup.hfs`, added by s:gameparts/gamepart6.hfs (all)
+- `HybridLowerLiftCorridorChase1` model `$szVar767`, starts `06_REFINERY/Hybrids/Foundry/HybridLowerLiftCorridorChase1/HybridLLCChase1Startup.hfs`, added by s:gameparts/gamepart6.hfs (all)
+- `HybridLowerLiftCorridorChase2` model `$szVar767`, starts `06_REFINERY/Hybrids/Foundry/HybridLowerLiftCorridorChase2/HybridLLCChase2Startup.hfs`, added by s:gameparts/gamepart6.hfs (all)
+- `HybridUpperLiftCorridorChase1` model `$szVar767`, starts `06_REFINERY/Hybrids/Foundry/HybridUpperLiftCorridorChase1/HybridUpperLiftCorridorChase1Startup.hfs`, added by s:gameparts/gamepart6.hfs (all)
+- `HybridUpperLiftCorridorChase2` model `$szVar767`, starts `06_REFINERY/Hybrids/Foundry/HybridUpperLiftCorridorChase2/HybridUpperLiftCorridorChase2Startup.hfs`, added by s:gameparts/gamepart6.hfs (all)
+- `HybridUpperLiftCorridorChase3` model `$szVar767`, starts `06_REFINERY/Hybrids/Foundry/HybridUpperLiftCorridorChase3/HybridUpperLiftCorridorChase3Startup.hfs`, added by s:gameparts/gamepart6.hfs (all)
+- `FbiArrestMarsh` model `Fbi1`, starts `06_REFINERY/FbiAgents/FbiArrestMarsh/FbiArrestMarshStartup.hfs`, added by s:gameparts/gamepart6.hfs (all)
+- `FbiPatrolReception` model `Fbi3`, starts `06_REFINERY/FbiAgents/FbiPatrolReception/FbiPatrolReceptionStartup.hfs`, added by s:gameparts/gamepart6.hfs (all)
+- `FbiPatrolAdmin` model `Fbi4`, starts `06_REFINERY/FbiAgents/FbiPatrolAdmin/FbiPatrolAdminStartup.hfs`, added by s:gameparts/gamepart6.hfs (all)
+- `Hoover` model `HeadFbi`, starts `06_REFINERY/FbiAgents/Hoover/HooverStartup.hfs`, added by s:gameparts/gamepart7.hfs (all)
+- `JacobMarsh` model `JacobMarshModel`, starts `06_REFINERY/Hybrids/JacobMarsh/JacobMarshStartup.hfs`, added by s:gameparts/gamepart7.hfs (all)
+- `HybridLowerLiftCorridorChase1` model `$szVar767`, starts `06_REFINERY/Hybrids/Foundry/HybridLowerLiftCorridorChase1/HybridLLCChase1Startup.hfs`, added by s:gameparts/gamepart7.hfs (all)
+- `HybridLowerLiftCorridorChase2` model `$szVar767`, starts `06_REFINERY/Hybrids/Foundry/HybridLowerLiftCorridorChase2/HybridLLCChase2Startup.hfs`, added by s:gameparts/gamepart7.hfs (all)
+- `HybridUpperLiftCorridorChase1` model `$szVar767`, starts `06_REFINERY/Hybrids/Foundry/HybridUpperLiftCorridorChase1/HybridUpperLiftCorridorChase1Startup.hfs`, added by s:gameparts/gamepart7.hfs (all)
+- `HybridUpperLiftCorridorChase2` model `$szVar767`, starts `06_REFINERY/Hybrids/Foundry/HybridUpperLiftCorridorChase2/HybridUpperLiftCorridorChase2Startup.hfs`, added by s:gameparts/gamepart7.hfs (all)
+- `HybridUpperLiftCorridorChase3` model `$szVar767`, starts `06_REFINERY/Hybrids/Foundry/HybridUpperLiftCorridorChase3/HybridUpperLiftCorridorChase3Startup.hfs`, added by s:gameparts/gamepart7.hfs (all)
+- `FbiArrestMarsh` model `Fbi1`, starts `06_REFINERY/FbiAgents/FbiArrestMarsh/FbiArrestMarshStartup.hfs`, added by s:gameparts/gamepart7.hfs (all)
+- `FbiPatrolReception` model `Fbi3`, starts `06_REFINERY/FbiAgents/FbiPatrolReception/FbiPatrolReceptionStartup.hfs`, added by s:gameparts/gamepart7.hfs (all)
+- `FbiPatrolAdmin` model `Fbi4`, starts `06_REFINERY/FbiAgents/FbiPatrolAdmin/FbiPatrolAdminStartup.hfs`, added by s:gameparts/gamepart7.hfs (all)
+- `Hoover` model `HeadFbi`, starts `06_REFINERY/FbiAgents/Hoover/HooverStartup.hfs`, added by s:gameparts/gamepart8.hfs (all)
+- `JacobMarsh` model `JacobMarshModel`, starts `06_REFINERY/Hybrids/JacobMarsh/JacobMarshStartup.hfs`, added by s:gameparts/gamepart8.hfs (all)
+- `FbiArrestMarsh` model `Fbi1`, starts `06_REFINERY/FbiAgents/FbiArrestMarsh/FbiArrestMarshStartup.hfs`, added by s:gameparts/gamepart8.hfs (all)
+- `FbiPatrolReception` model `Fbi3`, starts `06_REFINERY/FbiAgents/FbiPatrolReception/FbiPatrolReceptionStartup.hfs`, added by s:gameparts/gamepart8.hfs (all)
+- `FbiPatrolAdmin` model `Fbi4`, starts `06_REFINERY/FbiAgents/FbiPatrolAdmin/FbiPatrolAdminStartup.hfs`, added by s:gameparts/gamepart8.hfs (all)
+- `Hoover` model `HeadFbi`, starts `06_REFINERY/FbiAgents/Hoover/HooverStartup.hfs`, added by s:gameparts/gamepart9.hfs (all)
+- `JacobMarsh` model `JacobMarshModel`, starts `06_REFINERY/Hybrids/JacobMarsh/JacobMarshStartup.hfs`, added by s:gameparts/gamepart9.hfs (all)
+- `FbiArrestMarsh` model `Fbi1`, starts `06_REFINERY/FbiAgents/FbiArrestMarsh/FbiArrestMarshStartup.hfs`, added by s:gameparts/gamepart9.hfs (all)
+- `FbiPatrolReception` model `Fbi3`, starts `06_REFINERY/FbiAgents/FbiPatrolReception/FbiPatrolReceptionStartup.hfs`, added by s:gameparts/gamepart9.hfs (all)
+- `FbiPatrolAdmin` model `Fbi4`, starts `06_REFINERY/FbiAgents/FbiPatrolAdmin/FbiPatrolAdminStartup.hfs`, added by s:gameparts/gamepart9.hfs (all)
+- `Hoover` model `HeadFbi`, starts `06_REFINERY/FbiAgents/Hoover/HooverStartup.hfs`, added by s:gamepartsetupcont.hfs (all)
+- `FbiGunned` model `Fbi1`, starts `06_REFINERY/FbiAgents/FbiGunned/FbiGunnedStartup.hfs`, added by s:gamepartsetupcont.hfs (all)
+- `FbiSteamed` model `Fbi3`, starts `06_REFINERY/FbiAgents/FbiSteamed/FbiSteamedStartup.hfs`, added by s:gamepartsetupcont.hfs (all)
+- `FbiGrinded` model `Fbi4`, starts `06_REFINERY/FbiAgents/FbiGrinded/FbiGrindedStartup.hfs`, added by s:gamepartsetupcont.hfs (all)
+- `HybridRoofLeft` model `Hybrid100`, starts `06_REFINERY/Hybrids/Exterior/HybridRoofLeft/HybridRoofLeftStartup.hfs`, added by s:gamepartsetupcont.hfs (all)
+- `HybridRoofRight` model `Hybrid102`, starts `06_REFINERY/Hybrids/Exterior/HybridRoofRight/HybridRoofRightStartup.hfs`, added by s:gamepartsetupcont.hfs (all)
+- `HybridLoadingBay` model `Hybrid101`, starts `06_REFINERY/Hybrids/Exterior/HybridLoadingBay/HybridLoadingBayStartup.hfs`, added by s:gamepartsetupcont.hfs (all)
+- `FbiSlimed` model `Fbi5`, starts `06_REFINERY/FbiAgents/FbiSlimed/FbiSlimedStartup.hfs`, added by s:gamepartsetupcont.hfs (all)
+- `HybridSpecificTrackControlOffice` model `Hybrid201`, starts `06_REFINERY/Hybrids/SubLevel1/HybridSpecificTrackControlOffice/HybridSpecificTrackControlOfficeStartup.hfs`, added by s:gamepartsetupcont.hfs (all)
+- `JacobMarsh` model `JacobMarshModel`, starts `06_REFINERY/Hybrids/JacobMarsh/JacobMarshStartup.hfs`, added by s:gamepartsetupcont.hfs (all)
+- `FbiArrestMarsh` model `Fbi1`, starts `06_REFINERY/FbiAgents/FbiArrestMarsh/FbiArrestMarshStartup.hfs`, added by s:gamepartsetupcont.hfs (all)
+
+Models made with CreateModel(name, type, variant): `Fbi1` 31/0, `Fbi2` 31/0, `Fbi3` 31/1, `Fbi4` 31/1, `Fbi5` 52/0, `HeadFbi` 30/0, `Hybrid100` 51/1, `Hybrid101` 5/1, `Hybrid102` 51/2, `Hybrid201` 6/3, `Hybrid202` 6/4, `Hybrid202` 6/6, `Hybrid203` 6/5, `Hybrid204` 6/6, `Hybrid300` 7/0, `Hybrid300` 7/2, `Hybrid301` 7/2, `JacobMarshModel` 35/0
+
+Character changes made by one-player scripts: ActivateCharacter $cVar772 (x1), AddCharacter HybridFloor1 (x1), AddCharacter HybridFloor2 (x1), AddCharacter HybridFloor3 (x1), AddCharacter HybridUpper1 (x1), AddCharacter HybridUpper2 (x1), CullCharacter Hoover (x1), DeactivateCharacter $cVar769 (x1), DeleteCharacter $cVar765 (x1), DeleteCharacter FbiArrestMarsh (x2), DeleteCharacter Hoover (x7), TeleportToPosition $ptVar763 (x2), TeleportToPosition $ptVar765 (x1), TeleportToPosition $ptVar766 (x1), TeleportToPosition $ptVar767 (x3), TeleportToPosition $ptVar768 (x3), TeleportToPosition $ptVar769 (x2), TeleportToPosition $ptVar773 (x1), TeleportToPosition $ptVar774 (x10), TeleportToPositionEx Hoover (x6), TeleportToPositionEx JacobMarsh (x1)
+
+## Inventory, weapons and journal
+
+- AddPlayerWeaponItem: `coltrevolver` (all), `coltrevolver` (dbg), `coltsemi` (all), `coltsemi` (all+1P), `coltsemi` (dbg), `coltsemi` (1P?), `shotgundouble` (all), `shotgundouble` (dbg), `springfieldrifle` (all), `springfieldrifle` (dbg), `tommygun` (all), `tommygun` (dbg)
+- AddToInventory: `BOOK_OF_DAGON` (all)
+- IncrementMythosScore: `10F` (1P?), `1F` (all), `1F` (1P?), `2F` (1P?), `5F` (1P?), `6F` (all+1P), `6F` (1P?)
+- JournalAddEntry: `0` (all), `0` (all+1P), `0` (1P?), `1` (1P?)
+- JournalEntryDisplaySuspend: `0` (all), `0` (all+1P), `0` (1P?)
+- RemoveAllOfItem: `DRIVE_BELT` (1P?), `FUSE` (1P?), `SPANNER` (all), `SPANNER` (all+1P), `SPANNER` (1P?)
+- RemovePlayerWeaponEx: `coltrevolver` (1P?), `coltsemi` (1P?), `shotgundouble` (1P?), `springfieldrifle` (1P?), `tommygun` (1P?)
+
+## Events (D_GenerateEvent, D_GenerateAiEvent, SendEvent → SetEventResponse)
+
+An answer runs in the game that raised the event.
+
+- `ActionFbiGrinded` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:fbiagents/fbigrinded/fbigrindedtalktojackabouthybridloadingbay.hfs
+- `ActionFbiPatrolAdmin` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:fbiagents/fbipatroladmin/fbipatroladminactioned.hfs
+- `ActionFbiPatrolReception` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:fbiagents/fbipatrolreception/fbipatrolreceptionactioned.hfs
+- `ActionHoover` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:fbiagents/hoover/exterior/hooverorderjacktomove.hfs, s:fbiagents/hoover/hooveractioned.hfs
+- `ContinueCanLowerHooverIntoGold` runs in one player: raised by g:skipcutscene/foundry/foundryskipjacobmarshgoldliftsceneconversation.hfs, s:hybrids/jacobmarsh/foundry/jacobmarshgoldliftscene.hfs → no answer found
+- `DeactivateFbiPatrolAdmin` runs in one player: raised by g:fromscript/shipping2/shipping2removeagentspatrolingshipping.hfs → s:fbiagents/fbipatroladmin/fbipatroladmindeactivate.hfs
+- `DeactivateFbiPatrolReception` runs in one player: raised by g:fromscript/shipping2/shipping2removeagentspatrolingshipping.hfs → s:fbiagents/fbipatrolreception/fbipatrolreceptiondeactivate.hfs
+- `Death` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:fbiagents/fbigunned/fbigunnedopenloadingbay.hfs, s:hybrids/exterior/hybridloadingbay/hybridloadingbaydie.hfs, s:hybrids/exterior/hybridroofleft/hybridroofleftdie.hfs, s:hybrids/exterior/hybridroofright/hybridroofrightdie.hfs
+- `FbiAgentsShoutForFbiGunned` runs in every game or one, depending on who started the raiser: raised by s:fbiagents/fbigunned/fbigunnedopenloadingbay.hfs → no answer found
+- `FbiArrestMarshAskAboutShrine` runs in one player: raised by s:fbiagents/fbipatroladmin/fbipatroladminrescuejack.hfs → no answer found
+- `FbiArrestMarshLeadMarshAway` runs in every game or one, depending on who started the raiser: raised by s:fbiagents/hoover/shipping2/hooversendjacktogoldvault.hfs → s:fbiagents/fbiarrestmarsh/fbiarrestmarshleadmarshaway.hfs
+- `FbiArrestMarshRescueJack` runs in one player: raised by g:fromscript/shrine/shrinefbiarrestmarshrescuejack.hfs → s:fbiagents/fbiarrestmarsh/fbiarrestmarshrescuejack.hfs
+- `FbiArrestMarshRescueJackAfterActivation` runs in every game or one, depending on who started the raiser: raised by g:activation/activatecharacterex.hfs → no answer found
+- `FbiArrestMarshTellJackToMove` runs in one player: raised by s:fbiagents/fbipatroladmin/fbipatroladminrescuejack.hfs → no answer found
+- `FbiGrindedBreakDownDoorOnceOrdered` runs in one player: raised by s:fbiagents/hoover/exterior/hooversecureshipping.hfs → no answer found
+- `FbiGrindedCheckDoorOnceOrdered` runs in one player: raised by s:fbiagents/hoover/exterior/hooversecureshipping.hfs → no answer found
+- `FbiPatrolAdminInteruptConversation` runs in one player: raised by s:fbiagents/fbiarrestmarsh/fbiarrestmarshrescuejack.hfs → no answer found
+- `FbiPatrolAdminRescueJack` runs in one player: raised by g:fromscript/shrine/shrinefbipatroladminrescuejack.hfs → s:fbiagents/fbipatroladmin/fbipatroladminrescuejack.hfs
+- `FbiPatrolAdminRescueJackAfterActivation` runs in every game or one, depending on who started the raiser: raised by g:activation/activatecharacterex.hfs → no answer found
+- `FbiPatrolReceptionAllowMarshOutOfShipping` runs in every game or one, depending on who started the raiser: raised by s:fbiagents/fbiarrestmarsh/fbiarrestmarshleadmarshaway.hfs → s:fbiagents/fbipatrolreception/fbipatrolreceptionallowmarshoutofshipping.hfs
+- `FbiPatrolReceptionRescueJackAfterActivation` runs in every game or one, depending on who started the raiser: raised by g:activation/activatecharacterex.hfs → no answer found
+- `FbiSlimedCries` runs in one player: raised by s:fbiagents/hoover/shipping/hooverliftcutscene.hfs → s:fbiagents/fbislimed/fbislimedcries.hfs
+- `GeneralConversationRequest` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:general/behaviour/willingtotalk.hfs
+- `HeardSuspiciousSound` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:hybrids/hybridheardsuspicious.hfs
+- `HeardUrgentSound` runs in one player: raised by g:triggers/exterior/exteriorenteredloadingbaydownsteps.hfs → s:hybrids/exterior/hybridloadingbay/hybridloadingbayshootatplayerwithrevolver.hfs, s:hybrids/hybridheardurgent.hfs
+- `HooverDeactivate` runs in one player: raised by g:triggers/foundry/foundryremovehoover.hfs, g:triggers/lift/lifthoovershutjackinliftshaft.hfs, g:triggers/removehoover.hfs, s:fbiagents/hoover/shipping2/hoovertelljackabouttimelimit.hfs → s:fbiagents/hoover/hooverdeactivate.hfs
+- `HooverDebriefPlayer` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:fbiagents/hoover/exterior2/hooverdebriefplayer.hfs
+- `HooverGoldLiftCries` runs in every game or one, depending on who started the raiser: raised by g:fromscript/foundry/foundryhoovergoldliftscene.hfs → s:fbiagents/hoover/foundry/hoovergoldliftcries.hfs
+- `HooverGoldLiftSceneAfterActivation` runs in every game or one, depending on who started the raiser: raised by g:activation/activatecharacterex.hfs → no answer found
+- `HooverOrderBreakDoorDownOnceChecked` runs in every game or one, depending on who started the raiser: raised by s:fbiagents/fbigrinded/fbigrindedsecureloadingbay.hfs → no answer found
+- `HooverSavedSoThankJack` runs in every game or one, depending on who started the raiser: raised by g:fromscript/foundry/foundryhooverdeadfade.hfs, s:fbiagents/hoover/foundry/hooverrescued.hfs → s:fbiagents/hoover/foundry/hooversavedsothankjack.hfs
+- `HooverStandOverJacobMarsh` runs in one player: raised by g:fromscript/lift/lifthooverstandoverjacobmarsh.hfs → s:fbiagents/hoover/shipping2/hooverstandoverjacobmarsh.hfs
+- `HooverStandOverMarshAfterActivation` runs in every game or one, depending on who started the raiser: raised by g:activation/activatecharacterex.hfs → no answer found
+- `HooverTellJackAboutTimeLimit` runs in one player: raised by g:triggers/lift/lifthoovershutjackinliftshaft.hfs → s:fbiagents/hoover/shipping2/hoovertelljackabouttimelimit.hfs
+- `HybridLLCChase1BlockCorridorAttack` runs in one player: raised by s:hybrids/jacobmarsh/foundry/jacobmarshorderlowerhybridsattack.hfs → s:hybrids/foundry/hybridlowerliftcorridorchase1/hybridllcchase1blockcorridorattack.hfs
+- `HybridLLCChase2BlockCorridorAttack` runs in one player: raised by s:hybrids/jacobmarsh/foundry/jacobmarshorderlowerhybridsattack.hfs → s:hybrids/foundry/hybridlowerliftcorridorchase2/hybridllcchase2blockcorridorattack.hfs
+- `HybridLoadingBayStopShootingAtTarget` runs in one player: raised by g:triggers/exterior/exteriorenteredcrouchcover.hfs, g:triggers/exterior/exteriorenteredfbigrindedcover.hfs, g:triggers/exterior/exteriorenteredfbisteamedcover.hfs, g:triggers/exterior/exteriorenteredhoovercover.hfs → s:hybrids/exterior/hybridloadingbay/hybridloadingbaystopshootingattarget.hfs
+- `HybridSpecificPatrolRoom2DoorPatrol` runs in one player: raised by g:triggers/smelting/smeltingbc2hybridspatrol.hfs → no answer found
+- `HybridSpecificPatrolRoom3DoorPatrol` runs in one player: raised by g:triggers/smelting/smeltingbc2hybridspatrol.hfs → no answer found
+- `HybridUpperStartSearch` runs in one player: raised by s:hybrids/jacobmarsh/foundry/jacobmarshorderupperhybridsattack.hfs → s:hybrids/foundry/hybridupperstartsearch.hfs
+- `JacobMarshActivateConveyor` runs in one player: raised by g:triggers/receiving/receivingjacobmarshstartgrinder.hfs → s:hybrids/jacobmarsh/receiving/jacobmarshactivateconveyor.hfs
+- `JacobMarshCowerBeforeHoover` runs in one player: raised by g:fromscript/lift/liftjacobmarshcowerbeforehoover.hfs → s:hybrids/jacobmarsh/shipping2/jacobmarshcowerbeforehoover.hfs
+- `JacobMarshGoldLiftScene` runs in one player: raised by g:triggers/foundry/foundrygoldliftscene.hfs → s:hybrids/jacobmarsh/foundry/jacobmarshgoldliftscene.hfs
+- `JacobMarshKillPlayer` runs in one player: raised by g:triggers/foundry/foundryjacobmarshkillplayer.hfs → s:hybrids/jacobmarsh/foundry/jacobmarshkillplayer.hfs
+- `JacobMarshLedAway` runs in every game or one, depending on who started the raiser: raised by s:fbiagents/hoover/shipping2/hooversendjacktogoldvault.hfs → s:hybrids/jacobmarsh/shipping2/jacobmarshledaway.hfs
+- `JacobMarshOrderLowerHybridsAttack` runs in one player: raised by g:triggers/foundry/foundryjacobmarshorderlowerhybrids.hfs → s:hybrids/jacobmarsh/foundry/jacobmarshorderlowerhybridsattack.hfs
+- `JacobMarshOrderUpperHybridsAttack` runs in one player: raised by g:triggers/foundry/foundryjacobmarshorderupperhybrids.hfs → s:hybrids/jacobmarsh/foundry/jacobmarshorderupperhybridsattack.hfs
+- `JacobMarshRunAway` runs in one player: raised by g:fromscript/foundry/foundrymonitorjacobmarshshealth.hfs → s:hybrids/jacobmarsh/foundry/jacobmarshrunaway.hfs
+- `JacobMarshRunAwayInReceiving` runs in one player: raised by g:triggers/receiving/receivingjacobmarshrunaway.hfs → s:hybrids/jacobmarsh/receiving/jacobmarshrunawayinreceiving.hfs
+- `JacobMarshRunIntoLift` runs in one player: raised by g:fromscript/lift/liftjacobmarshrunintolift.hfs → s:hybrids/jacobmarsh/shipping/jacobmarshrunintolift.hfs
+- `JacobMarshSetShoggothLoose` runs in every game or one, depending on who started the raiser: raised by g:fromscript/vatroom/vatroomjacobmarshsetshoggothloose.hfs, s:hybrids/jacobmarsh/jacobmarshstartup.hfs → s:hybrids/jacobmarsh/vatroom/jacobmarshsetshoggothloose.hfs
+- `KillFbiGunned` runs in every game or one, depending on who started the raiser: raised by s:fbiagents/fbigunned/fbigunnedopenloadingbay.hfs → s:hybrids/exterior/hybridloadingbay/hybridloadingbaykillfbigunned.hfs
+- `LiftCollapse` runs in one player: raised by g:fromscript/lift/liftshoggothfallonlift.hfs, g:triggers/shipping2/shippingexitedshoggothlift.hfs → no answer found
+- `LiftCutScene` runs in one player: raised by g:triggers/shipping/shippingliftcutscene.hfs → s:fbiagents/hoover/shipping/hooverliftcutscene.hfs
+- `LoadingBayRoofHybridsShootAtFbiAgents` runs in every game: raised by s:fbiagents/hoover/exterior/hoovergetoutofcarorderagents.hfs → s:hybrids/exterior/hybridroofleft/hybridroofleftshootatfbiagents.hfs, s:hybrids/exterior/hybridroofright/hybridroofrightshootatfbiagents.hfs
+- `LostTrackOfPlayer` runs in every game or one, depending on who started the raiser: raised by g:activation/deactivatecharacterex.hfs, g:triggers/exterior/exteriorawayfromloadingbay.hfs → s:hybrids/exterior/hybridloadingbay/hybridloadingbayplayeroutofview.hfs, s:hybrids/foundry/hybridplayeroutofview.hfs, s:hybrids/receiving/hybridplayeroutofview.hfs, s:hybrids/sublevel1/hybridplayeroutofview.hfs
+- `MarshCowerBeforeHooverAfterActivation` runs in every game or one, depending on who started the raiser: raised by g:activation/activatecharacterex.hfs → no answer found
+- `MarshRunIntoLiftAfterActivation` runs in every game or one, depending on who started the raiser: raised by g:activation/activatecharacterex.hfs → no answer found
+- `MarshSetShoggothLooseAfterActivation` runs in every game or one, depending on who started the raiser: raised by g:activation/activatecharacterex.hfs → no answer found
+- `MoveToCover` runs in every game: raised by s:fbiagents/hoover/exterior/hoovergetoutofcarorderagents.hfs → s:fbiagents/fbigrinded/fbigrindedcover.hfs, s:fbiagents/fbigunned/fbigunnedcover.hfs, s:fbiagents/fbishoggothed/fbishoggothedcover.hfs, s:fbiagents/fbisteamed/fbisteamedcover.hfs
+- `PlayerEnteredView` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:hybrids/foundry/hybridattackplayer.hfs, s:hybrids/receiving/hybridattackplayer.hfs, s:hybrids/receiving/hybridrec4/hybridrec4movequicklytoinitialpatrolpoint.hfs, s:hybrids/sublevel1/hybridattackplayer.hfs
+- `PlayerExitedShoggothLift` runs in every game or one, depending on who started the raiser: raised by g:fromscript/lift/liftcollapse.hfs, s:gamepartsetupcont.hfs → s:fbiagents/hoover/shipping2/hooversendjacktogoldvault.hfs
+- `PlayerKilledHybridLoadingBay` runs in every game or one, depending on who started the raiser: raised by s:jack/jackshouthybridloadingbayisdead.hfs → s:fbiagents/fbigrinded/fbigrindedsecureloadingbay.hfs, s:fbiagents/fbishoggothed/fbishoggothedsecureloadingbay.hfs, s:fbiagents/fbisteamed/fbisteamedsecureloadingbay.hfs, s:fbiagents/hoover/exterior/hooversecureloadingbay.hfs
+- `PlayerNextToHooverInCover` runs in one player: raised by g:triggers/jacknearhoover.hfs → s:fbiagents/hoover/exterior/hooversecureshipping.hfs
+- `ReceivingDoorUnlocked` runs in every game or one, depending on who started the raiser: raised by s:fbiagents/fbigrinded/fbigrindedbreakdownloadingbaydoor.hfs → s:fbiagents/fbigrinded/fbigrindedenterrefinery.hfs, s:fbiagents/fbishoggothed/fbishoggothedenterrefinery.hfs, s:fbiagents/fbisteamed/fbisteamedenterrefinery.hfs
+- `ResumeEndMindSwap` runs in every game or one, depending on who started the raiser: raised by g:fromscript/exterior/exterioropeningscenedrivingintorefinery.hfs, g:timers/foundry/foundryshoggoldprocmindswap.hfs, g:timers/foundry/foundryshogliftshaftmindswap.hfs, g:timers/foundry/foundryshogmaincormindswap.hfs → no answer found
+- `ShotByPlayer` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:hybrids/jacobmarsh/foundry/jacobmarshshotbyjackshouts.hfs
+- `StopForConversation` runs in one player: raised by g:fromscript/tryspecificconversationinvestigateex.hfs → s:general/behaviour/stopforconversation.hfs
+
+## Globals that one player's scripts change and other scripts read
+
+These are the candidates for sharing. Names that look per-player (speech, sound, camera, skip, sanity) probably stay local.
+
+- `afAttackDistances` (array): set by one-player scripts 5 times, every-game scripts 0 times, read 2 times
+- `afWeekAttackDistances` (array): set by one-player scripts 4 times, every-game scripts 0 times, read 2 times
+- `Apply_Swipe_Damage_VatW`: set by one-player scripts 3 times, every-game scripts 0 times, read 2 times
+- `bAICallTimerRunning`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `bPlayingMusicHeavyInsanity`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times; looks per-player
+- `bPlayingMusicMain`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times; looks per-player
+- `bPlayingMusicMildInsanity`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times; looks per-player
+- `bPlayingMusicTempo`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times; looks per-player
+- `FbiOutOfCover` (array): set by one-player scripts 20 times, every-game scripts 3 times, read 5 times
+- `gbActionAdminOfficeTypewriterDesk`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gbActionBucketGenerator`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gbActionCagedFoundryMachine`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gbActionChuteAreaOreContainers`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gbActionChuteAreaWindow`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gbActionElectrodes`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gbActionFoundryGoldVat`: set by one-player scripts 4 times, every-game scripts 1 times, read 2 times
+- `gbActionFoundryLargeVentilationUnit`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gbActionFoundryLiftCorCompressedGasCylinders`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gbActionFoundryMetalRubbishCrates`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gbActionFoundryPersonnelLockers`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gbActionFoundryVatRoomToMainCorridorComment`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gbActionGoldCastingMachinery`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gbActionGrinderHeads`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gbActioningWhiteFbiCar`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gbActionLargeDoorsToGoldProcessing`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gbActionLargeDoorsToReceiving`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gbActionLargeDoorsToShipping`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gbActionLiftControlOfficeTable`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gbActionLiftControlOfficeWindow`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gbActionLoadingBayToShippingDoors`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gbActionLowerGrinderFbiRemains`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gbActionLumpsOfGold`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gbActionMainOreChute`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gbActionPowCorGasCylinders`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gbActionShippingToReceptionDoorComment`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gbActionShoggothInVat`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gbActionSmeltBotCor2OilFilterRack`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gbActionSmeltingWorkshopWorkBenches`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gbActionSmeltPressContCageDoor`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gbActionSmeltPressContMachineryBehindCage`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gbActionTableWithPlayingCards`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times; looks per-player
+- `gbActionTrackMechanism`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gbActionTruckDoors`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gbActionTruckMainBody`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gbActionUpperGrinderOreContainers`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gbActionWindowToElectrolysis`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gbaHybridLoadingBayShootAtFbi` (array): set by one-player scripts 12 times, every-game scripts 2 times, read 8 times
+- `gbAlongConveyor`: set by one-player scripts 3 times, every-game scripts 1 times, read 1 times
+- `gbApplyingDamageToJack`: set by one-player scripts 8 times, every-game scripts 1 times, read 4 times
+- `gbBlownFuseInView`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gbBucketAtPlayerOpening`: set by one-player scripts 11 times, every-game scripts 1 times, read 11 times
+- `gbBucketNumAtPlayerOpening`: set by one-player scripts 11 times, every-game scripts 1 times, read 1 times
+- `gbBucketsMoving`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times
+- `gbCanRemoveHoover`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gbCanSeeMoltenGoldN`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gbCanSeeMoltenGoldS`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gbCheckingJackOnLiftCable`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gbCheckingLeavingLadderAlready`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gbCheckingLiftMaintenanceHatch`: set by one-player scripts 4 times, every-game scripts 1 times, read 3 times
+- `gbCheckingPlayerNearHoover`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `gbClosedFoundryTrapDoorAlreadyActioned`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gbClosedLiftHatchAlreadyActioned`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gbClosedShrineDoorsAlreadyActioned`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gbClosedTrapDoorAlreadyActioned`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gbCthulhuHeadPieceInView`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gbCthulhuStatueInView`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gbCurrentlyActioned`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gbCurrentlyActioningVatPump`: set by one-player scripts 4 times, every-game scripts 1 times, read 1 times
+- `gbCurrentlyDecipheringPlaque`: set by one-player scripts 4 times, every-game scripts 1 times, read 2 times
+- `gbCurrentlyReplacingFuse`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gbDamageJack`: set by one-player scripts 7 times, every-game scripts 1 times, read 6 times
+- `gbDecipheredPlaque`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `gbElectrodeButtonCurrentlyActioned`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times
+- `gbEmergencyStopButtonAlreadyActioned`: set by one-player scripts 1 times, every-game scripts 1 times, read 4 times
+- `gbEndFbiGrindedConversation`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times
+- `gbExitCover`: set by one-player scripts 7 times, every-game scripts 1 times, read 10 times
+- `gbExteriorSkipOpeningCutScene`: set by one-player scripts 1 times, every-game scripts 1 times, read 5 times; looks per-player
+- `gbFbiCarFinishedBeingShot`: set by one-player scripts 1 times, every-game scripts 1 times, read 9 times
+- `gbFbiGrindedAttackStatusChanged`: set by one-player scripts 4 times, every-game scripts 1 times, read 2 times
+- `gbFbiGrindedLimbsSeen`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `gbFbiShoggothedDead`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times
+- `gbFbiShoggothedDeathBeingChecked`: set by one-player scripts 5 times, every-game scripts 1 times, read 1 times
+- `gbFbiShoggothedOutOfLift`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times
+- `gbFbiSteamedAttackStatusChanged`: set by one-player scripts 5 times, every-game scripts 1 times, read 2 times
+- `gbFireAtFbiGunned`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times
+- `gbFlyWheelCurrentlyActioned`: set by one-player scripts 4 times, every-game scripts 1 times, read 2 times
+- `gbFoundryGoldLiftActive`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times
+- `gbFuseCurrentlyActioned`: set by one-player scripts 4 times, every-game scripts 1 times, read 2 times
+- `gbGasValveCurrentlyActioned`: set by one-player scripts 10 times, every-game scripts 1 times, read 5 times
+- `gbGemCurrentlyActioned`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gbGeneralFbiShoutingAlready`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `gbGoldLiftSceneFinished`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gbGoldProcessingMachineOn`: set by one-player scripts 1 times, every-game scripts 2 times, read 1 times
+- `gbHealthyFuseInFuseBox`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gbHooverAttackStatusChanged`: set by one-player scripts 4 times, every-game scripts 1 times, read 2 times
+- `gbHooverByLift`: set by one-player scripts 1 times, every-game scripts 1 times, read 3 times
+- `gbHooverDeadFade`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times; looks per-player
+- `gbHybridShootingLoadingBayGun`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gbInPathOfExplosion`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gbInShippingOffices`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times
+- `gbInvestigateFoundryUpstairs`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `gbJackAlreadyTurnedValvesOnce`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times
+- `gbJackCommentOnLiftStatus`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gbJackCurrentlyBurningByCrates`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gbJackDamagedNextToFbiCar`: set by one-player scripts 1 times, every-game scripts 2 times, read 3 times
+- `gbJackEnteredSmelting`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gbJackEnterGasFromNorth`: set by one-player scripts 2 times, every-game scripts 1 times, read 4 times
+- `gbJackEnterGasFromSouth`: set by one-player scripts 2 times, every-game scripts 1 times, read 4 times
+- `gbJackInBurningCrates`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times
+- `gbJackInPowCorAlcove`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gbJackInSanityCell`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times; looks per-player
+- `gbJackPickedUpGem`: set by one-player scripts 1 times, every-game scripts 1 times, read 5 times
+- `gbJackUnconscious`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gbJustEnteredCover`: set by one-player scripts 6 times, every-game scripts 1 times, read 4 times
+- `gbKilledHybridsOnLoadingBayRoof`: set by one-player scripts 1 times, every-game scripts 2 times, read 6 times
+- `gbLaserIncorretCommentAlready`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `gbLastLiftGeneratorCommentFromButton`: set by one-player scripts 3 times, every-game scripts 1 times, read 1 times
+- `gbLiftCollapsed`: set by one-player scripts 1 times, every-game scripts 2 times, read 5 times
+- `gbLiftCutSceneFinished`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `gbLiftFloorButtonsCurrentlyActioned`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gbLiftGeneratorAlreadyCommented`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `gbLiftMoving`: set by one-player scripts 4 times, every-game scripts 1 times, read 1 times
+- `gbLoadingBayRoofHybridsAndFbiShootOut`: set by one-player scripts 1 times, every-game scripts 2 times, read 2 times
+- `gbMidTentaclesAttackCheckingAlready`: set by one-player scripts 3 times, every-game scripts 1 times, read 1 times
+- `gbMidTentaclesDamageCheckAlready`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gbMovingConveyorForceEnabled`: set by one-player scripts 3 times, every-game scripts 1 times, read 1 times
+- `gbNextToShotCar`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gbNorthTentaclesAttackCheckingAlready`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gbOpenedMarshsOfficeAlready`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `gbPipeCrushOneSec3PartCrushed`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `gbPipeCrushOneSec4PartCrushed`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `gbPipeCrushOneSec5PartCrushed`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `gbPipeCrushOneSecBendPartCrushed`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `gbPipeCrushTwoSec3PartCrushed`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `gbPipeCrushTwoSec4PartCrushed`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `gbPipeCrushTwoSec5PartCrushed`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `gbPipeCrushTwoSec6PartCrushed`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `gbPipeCrushTwoSecBendPartCrushed`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `gbPlayerCurrentlyNearBuckets`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gbPlayerInBucketControlArea`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times
+- `gbPlayerInConversation`: set by one-player scripts 2 times, every-game scripts 1 times, read 3 times
+- `gbPlayerInConversationWithHoover`: set by one-player scripts 2 times, every-game scripts 3 times, read 3 times
+- `gbPlayerInMainConversationWithHoover`: set by one-player scripts 2 times, every-game scripts 3 times, read 2 times
+- `gbPlayerNearBuckets`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times
+- `gbPlayerShootAtLoadingBayDoorsComment`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gbPlayerStillInBucketControlArea`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gbPlayerTalkToHoover`: set by one-player scripts 2 times, every-game scripts 2 times, read 2 times
+- `gbRedJewelOverDoorwayInView`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gbRefineryExploding`: set by one-player scripts 1 times, every-game scripts 1 times, read 3 times
+- `gbScene4SanityCellAlreadyPlayed`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times; looks per-player
+- `gbShippingLiftMaintAccessSignCurrentlyActioned`: set by one-player scripts 2 times, every-game scripts 1 times, read 3 times
+- `gbShogGoldProcMindSwapTimerElapsed`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `gbShogGoldProcMindSwapTimerExists`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times
+- `gbShoggothInEastVat`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `gbShogLiftShaftMindSwapTimerExists`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times
+- `gbVatRoomElectrodesActive`: set by one-player scripts 3 times, every-game scripts 1 times, read 2 times
+- `gbVatRoomVatPumpActive`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times
+- `gbWithinLiftAccessCage`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gfDegreeOfShoggothSlime`: set by one-player scripts 3 times, every-game scripts 1 times, read 2 times
+- `gfDegreeOfSteamDamage`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times
+- `gfExplosionTimerStartTime`: set by one-player scripts 3 times, every-game scripts 3 times, read 3 times
+- `gfGasNonDamagePeriod`: set by one-player scripts 4 times, every-game scripts 1 times, read 3 times
+- `gfPreviousMaxGasNonDamagePeriod`: set by one-player scripts 5 times, every-game scripts 1 times, read 2 times
+- `gfRecoveryTimeFromGas`: set by one-player scripts 3 times, every-game scripts 1 times, read 2 times
+- `gfShogGoldProcMindSwapTimerStartTime`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gfShogGoldProcMindSwapTimerTotalTime`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times
+- `gfShogLiftShaftMindSwapTimerStartTime`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gfShogLiftShaftMindSwapTimerTotalTime`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times
+- `gnActionedFbiShoggothedStage`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times
+- `gnActionedHooverStage`: set by one-player scripts 3 times, every-game scripts 5 times, read 2 times
+- `gnActionedLiftAlready`: set by one-player scripts 5 times, every-game scripts 1 times, read 2 times
+- `gnActioningFakeDoor`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gnAlreadyCheckingSteamToBeHeard`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gnAlreadyCheckingSteamToNotBeHeard`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gnBucketActivatingCurrentlyActioned`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gnBucketActivationPannelShot`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `gnBucketGeneratorCurrentlyActioned`: set by one-player scripts 2 times, every-game scripts 1 times, read 3 times
+- `gnBucketGeneratorHandleCurrentlyActioned`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times; looks per-player
+- `gnBucketGeneratorLocked`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gnBucketGeneratorOn`: set by one-player scripts 3 times, every-game scripts 1 times, read 7 times
+- `gnBucketGeneratorPadlockRemoved`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times
+- `gnBucketGeneratorWithoutBeltOnAlready`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `gnCoverZone`: set by one-player scripts 5 times, every-game scripts 1 times, read 7 times
+- `gnCurrentFbiGrindedSpeechCode`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times; looks per-player
+- `gnCurrentFbiShoggothedSpeechCode`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times; looks per-player
+- `gnCurrentGoldLiftSceneSpeechCode`: set by one-player scripts 6 times, every-game scripts 1 times, read 1 times; looks per-player
+- `gnCurrentHooverSpeechCode`: set by one-player scripts 16 times, every-game scripts 5 times, read 7 times; looks per-player
+- `gnDriveBeltAttached`: set by one-player scripts 1 times, every-game scripts 1 times, read 6 times
+- `gnExitedShoggothLift`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times
+- `gnExplosionOccured`: set by one-player scripts 1 times, every-game scripts 1 times, read 10 times
+- `gnFbiShoggothedCurrentlyActioned`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gnFbiSteamedCurrentlyActioned`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gnFuseReplaced`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times
+- `gnGasAffectingPlayer`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times
+- `gnGasEffectEnabled`: set by one-player scripts 2 times, every-game scripts 1 times, read 3 times
+- `gnGemUnlocked`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times
+- `gnGoldLiftButtonAlreadyActioned`: set by one-player scripts 4 times, every-game scripts 1 times, read 1 times
+- `gnGoldVaultADoorOpen`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gnGoldVaultBDoorOpen`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gnGrinderOn`: set by one-player scripts 2 times, every-game scripts 1 times, read 9 times
+- `gnHooverCurrentlyActioned`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `gnHooverGoldLiftStage`: set by one-player scripts 4 times, every-game scripts 1 times, read 2 times
+- `gnHooverIsDead`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `gnHooverWillDie`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times
+- `gnHybridFloor1Active`: set by one-player scripts 4 times, every-game scripts 1 times, read 4 times
+- `gnHybridFloor1FirstStartup`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `gnHybridFloor2Active`: set by one-player scripts 4 times, every-game scripts 1 times, read 4 times
+- `gnHybridFloor2FirstStartup`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `gnHybridFloor3Active`: set by one-player scripts 4 times, every-game scripts 1 times, read 4 times
+- `gnHybridFloor3FirstStartup`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `gnHybridLoadingBayKilledFbiGunned`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times
+- `gnHybridR4OrTCOActivating`: set by one-player scripts 2 times, every-game scripts 1 times, read 4 times
+- `gnHybridR4OrTCODeactivating`: set by one-player scripts 2 times, every-game scripts 1 times, read 4 times
+- `gnHybridsFirstPatrolRoomDoor`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `gnHybridSpecificOfficeCorridorActive`: set by one-player scripts 6 times, every-game scripts 2 times, read 2 times
+- `gnHybridSpecificRoom4Active`: set by one-player scripts 6 times, every-game scripts 1 times, read 5 times
+- `gnHybridSpecificTrackControlOfficeActive`: set by one-player scripts 4 times, every-game scripts 1 times, read 3 times
+- `gnHybridUpper1Active`: set by one-player scripts 4 times, every-game scripts 1 times, read 4 times
+- `gnHybridUpper1FirstStartup`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `gnHybridUpper2Active`: set by one-player scripts 4 times, every-game scripts 1 times, read 4 times
+- `gnHybridUpper2FirstStartup`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `gnInHybridCombatZone`: set by one-player scripts 10 times, every-game scripts 1 times, read 4 times
+- `gnInSteamArea`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times
+- `gnJacobMarshRunAway`: set by one-player scripts 1 times, every-game scripts 1 times, read 5 times
+- `gnLeftPipeCrushOneArea`: set by one-player scripts 2 times, every-game scripts 1 times, read 11 times
+- `gnLeftPipeCrushTwoArea`: set by one-player scripts 1 times, every-game scripts 1 times, read 13 times
+- `gnLiftAtFoundryLevel`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times
+- `gnLiftFloorButton`: set by one-player scripts 1 times, every-game scripts 2 times, read 1 times
+- `gnLiftGeneratorCurrentlyActioned`: set by one-player scripts 2 times, every-game scripts 1 times, read 3 times
+- `gnLiftGeneratorCurrentlyCommenting`: set by one-player scripts 4 times, every-game scripts 1 times, read 2 times
+- `gnLiftGeneratorOn`: set by one-player scripts 1 times, every-game scripts 7 times, read 8 times
+- `gnLiftStatus`: set by one-player scripts 4 times, every-game scripts 11 times, read 2 times
+- `gnNextToHoover`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gnNorthGasValveOpen`: set by one-player scripts 2 times, every-game scripts 1 times, read 3 times
+- `gnNorthPassiveSwing`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times
+- `gnNorthWestGasValveOpen`: set by one-player scripts 2 times, every-game scripts 1 times, read 3 times
+- `gnNotActioningHatchResponse`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gnNumOfGasValvesOn`: set by one-player scripts 8 times, every-game scripts 1 times, read 11 times
+- `gnPipeCrushOneArea`: set by one-player scripts 6 times, every-game scripts 1 times, read 5 times
+- `gnPipeCrushTwoArea`: set by one-player scripts 7 times, every-game scripts 1 times, read 6 times
+- `gnPipeSectionNumShoggothOn`: set by one-player scripts 13 times, every-game scripts 1 times, read 1 times
+- `gnPlayerAreaInReceiving`: set by one-player scripts 5 times, every-game scripts 1 times, read 8 times
+- `gnPlayerInBucket`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gnPlayerInBucketNumber`: set by one-player scripts 10 times, every-game scripts 1 times, read 3 times
+- `gnPlayerNearShoggoth`: set by one-player scripts 2 times, every-game scripts 1 times, read 6 times
+- `gnPlayerSavedHoover`: set by one-player scripts 1 times, every-game scripts 1 times, read 6 times
+- `gnPreviousGasAffectChange`: set by one-player scripts 5 times, every-game scripts 1 times, read 4 times
+- `gnPreviousGasEffectStatus`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gnReceivingHybridsAlreadyRemoved`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `gnRemoveHooverStage`: set by one-player scripts 3 times, every-game scripts 15 times, read 1 times
+- `gnShippingLiftPadlockCurrentlyActioned`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `gnShoggothAttackArea`: set by one-player scripts 10 times, every-game scripts 1 times, read 4 times
+- `gnShoggothChasePlayer`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times
+- `gnShoggothLiftToShipping`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `gnShoggothOnPipe`: set by one-player scripts 4 times, every-game scripts 1 times, read 2 times
+- `gnShoggothRetreat`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times
+- `gnShoggothVatRoomPosition`: set by one-player scripts 3 times, every-game scripts 1 times, read 3 times
+- `gnSouthGasValveOpen`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times
+- `gnSouthWestGasValveOpen`: set by one-player scripts 2 times, every-game scripts 1 times, read 3 times
+- `gnSteamRerouteValveCurrentlyActioned`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `gnSteamStarted`: set by one-player scripts 3 times, every-game scripts 2 times, read 6 times
+- `gnVatRoomArmCameraAnimation`: set by one-player scripts 4 times, every-game scripts 1 times, read 1 times; looks per-player
+- `gnWaitForNorthPassiveAttack`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `Gold_Vault_Sanity_Hit_Status`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times; looks per-player
+- `Gold_Vault_Sanity_Timer_Enabled`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times; looks per-player
+- `GS_bGeneralConversationInProgress`: set by one-player scripts 2 times, every-game scripts 0 times, read 1 times
+- `GS_bSpecificConversationInProgress`: set by one-player scripts 2 times, every-game scripts 0 times, read 2 times
+- `GS_nFoundCharacterWillingToTalk`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `GS_nSpeechArrayConstructionResult`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times; looks per-player
+- `KillPlayer`: set by one-player scripts 4 times, every-game scripts 1 times, read 2 times
+- `nAleadyRaisedDeadTentacle`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `nAlreadyEnteredTentacleArea`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `nAlreadyEnteredVatPumpArea`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `nBlockingSoundHandle`: set by one-player scripts 4 times, every-game scripts 0 times, read 2 times; looks per-player
+- `nDead_Shog_Gold_Attack_Decider`: set by one-player scripts 2 times, every-game scripts 0 times, read 1 times
+- `nFastTentacleAbleToCauseDamage`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times
+- `nFastTentacleAttackingVatPump`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `nPassageUnderAttack`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times
+- `nPlayer_In_Dead_tent_Area`: set by one-player scripts 2 times, every-game scripts 1 times, read 8 times
+- `nPlayerDownStairsEVat`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `nPlayerEastVatPassageLocation`: set by one-player scripts 6 times, every-game scripts 1 times, read 2 times
+- `nPlayerFirstHide`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `nPlayerFirstMove`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `nPlayerInEastGantryTentacle`: set by one-player scripts 6 times, every-game scripts 1 times, read 4 times
+- `nPlayerInPreyingDangerArea`: set by one-player scripts 9 times, every-game scripts 1 times, read 3 times
+- `nPlayerInVatPumpArea`: set by one-player scripts 3 times, every-game scripts 1 times, read 1 times
+- `nShoggothBlocking`: set by one-player scripts 3 times, every-game scripts 0 times, read 2 times
+- `nShoggothTentacleRaised`: set by one-player scripts 6 times, every-game scripts 1 times, read 8 times
+- `nVatPumpAttackAlreadyRunning`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `P06_bPart3LoadedFromPart2` (persistent, carries to later levels): set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `P06_bPart5LoadedFromPart4` (persistent, carries to later levels): set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `P06_bPressureContDoorLocked` (persistent, carries to later levels): set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `P06_bPressureContDoorOpen` (persistent, carries to later levels): set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `P06_bReceivedHealthKitInShipping` (persistent, carries to later levels): set by one-player scripts 1 times, every-game scripts 4 times, read 3 times
+- `P06_bReceivedPistoAmmoInShipping` (persistent, carries to later levels): set by one-player scripts 1 times, every-game scripts 4 times, read 3 times
+- `P06_bReceivedPistoAmmoInSmelting` (persistent, carries to later levels): set by one-player scripts 1 times, every-game scripts 2 times, read 1 times
+- `P06_bReceivedPistoAmmoInSmeltingSteam` (persistent, carries to later levels): set by one-player scripts 1 times, every-game scripts 3 times, read 2 times
+- `P06_bRefineryAboutToExplode` (persistent, carries to later levels): set by one-player scripts 1 times, every-game scripts 2 times, read 0 times
+- `P06_bSeenFbiSteamed` (persistent, carries to later levels): set by one-player scripts 1 times, every-game scripts 3 times, read 2 times
+- `P06_bSeenSmeltSteam` (persistent, carries to later levels): set by one-player scripts 2 times, every-game scripts 4 times, read 3 times
+- `P06_bShippingMeshDoorOpen` (persistent, carries to later levels): set by one-player scripts 3 times, every-game scripts 4 times, read 3 times
+- `P06_bShotShippingPadlock` (persistent, carries to later levels): set by one-player scripts 1 times, every-game scripts 4 times, read 5 times
+- `P06_bTurnedPressureValve` (persistent, carries to later levels): set by one-player scripts 1 times, every-game scripts 4 times, read 2 times
+- `P06_fAccuracy` (persistent, carries to later levels): set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `P06_fCourage` (persistent, carries to later levels): set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `P06_fDodgeTime` (persistent, carries to later levels): set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `P06_fFriendly` (persistent, carries to later levels): set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `P06_fFullTimeLeftUntilRefineryExplosion` (persistent, carries to later levels): set by one-player scripts 2 times, every-game scripts 3 times, read 2 times
+- `P06_fGlancing` (persistent, carries to later levels): set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `P06_fHealth` (persistent, carries to later levels): set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `P06_fIntelligence` (persistent, carries to later levels): set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `P06_fLosingTrackTime` (persistent, carries to later levels): set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `P06_fSoundSensitivity` (persistent, carries to later levels): set by one-player scripts 1 times, every-game scripts 0 times, read 1 times; looks per-player
+- `P06_fTimeLeftUntilRefineryExplosion` (persistent, carries to later levels): set by one-player scripts 3 times, every-game scripts 3 times, read 2 times
+- `P06_fVisionRange` (persistent, carries to later levels): set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `P06_nAttackStatus` (persistent, carries to later levels): set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `P06_nHeardFbiSteamedScream` (persistent, carries to later levels): set by one-player scripts 1 times, every-game scripts 4 times, read 1 times
+- `P06_nHybridSpecificOfficeCorridorActive` (persistent, carries to later levels): set by one-player scripts 1 times, every-game scripts 2 times, read 3 times
+- `P06_ptHybridSpecificOfficeCorridorPosition` (persistent, carries to later levels): set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `Play_West_Tent_4_Attack`: set by one-player scripts 2 times, every-game scripts 1 times, read 6 times
+- `Player_Is_Still_Hiding_From_Shog`: set by one-player scripts 2 times, every-game scripts 0 times, read 1 times
+- `Player_Luring_Shoggoth`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times
+- `Player_Safe_From_Gold_Tent`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `Player_Under_Shog_Block`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times
+- `PlayerArea`: set by one-player scripts 22 times, every-game scripts 1 times, read 2 times
+- `PlayersLastSeenPosition`: set by one-player scripts 5 times, every-game scripts 1 times, read 1 times
+- `SH_nActiveBucketGenerator`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `SH_nActiveLiftGenerator`: set by one-player scripts 5 times, every-game scripts 1 times, read 4 times
+- `SH_nAirInCrushPipes`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `SH_nAmbientWeather`: set by one-player scripts 4 times, every-game scripts 5 times, read 2 times
+- `SH_nAmbientWeather1`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times
+- `SH_nAmbientWeather2`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times
+- `SH_nChantingSound1`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times; looks per-player
+- `SH_nCorridorChemicalSteam1`: set by one-player scripts 3 times, every-game scripts 1 times, read 2 times
+- `SH_nEastGantryTentacles`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `SH_nEastVatNorthTentacles`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `SH_nEastVatSouthTentacles`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `SH_nEastVatWestTentacles`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `SH_nElectrodePowerMachine`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times
+- `SH_nElectrodeSmallGenerator1`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times
+- `SH_nElectrodeSmallGenerator2`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times
+- `SH_nFastTentacleHead`: set by one-player scripts 6 times, every-game scripts 1 times, read 7 times
+- `SH_nFbiSlimedCrazyLoop`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `SH_nFbiSlimedTalkLoop`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `SH_nFifthBucketSound`: set by one-player scripts 2 times, every-game scripts 2 times, read 3 times; looks per-player
+- `SH_nFirstBucketSound`: set by one-player scripts 2 times, every-game scripts 2 times, read 3 times; looks per-player
+- `SH_nFloorMountedGunShot`: set by one-player scripts 3 times, every-game scripts 2 times, read 4 times
+- `SH_nForthBucketSound`: set by one-player scripts 2 times, every-game scripts 2 times, read 3 times; looks per-player
+- `SH_nFullBucketSound`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times; looks per-player
+- `SH_nGeneratorLargeCogSound`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times; looks per-player
+- `SH_nGeneratorSmallCogSound`: set by one-player scripts 4 times, every-game scripts 1 times, read 2 times; looks per-player
+- `SH_nGoldLift`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `SH_nGoldVaultEyeCluster`: set by one-player scripts 1 times, every-game scripts 2 times, read 1 times
+- `SH_nGoldVaultLeftTentacle`: set by one-player scripts 1 times, every-game scripts 2 times, read 1 times
+- `SH_nGoldVaultMidTentacle`: set by one-player scripts 1 times, every-game scripts 2 times, read 1 times
+- `SH_nGoldVaultRightTentacle`: set by one-player scripts 1 times, every-game scripts 2 times, read 1 times
+- `SH_nGoldVaultTopTentacle`: set by one-player scripts 1 times, every-game scripts 2 times, read 1 times
+- `SH_nGrinderConveyorMoving`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `SH_nGrinderRotating`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `SH_nMiddleGasPipe`: set by one-player scripts 6 times, every-game scripts 1 times, read 3 times
+- `SH_nNorthGasPipe`: set by one-player scripts 6 times, every-game scripts 1 times, read 3 times
+- `SH_nNorthWestGasPipe`: set by one-player scripts 6 times, every-game scripts 1 times, read 3 times
+- `SH_nRumbleSound1`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times; looks per-player
+- `SH_nSecondBucketSound`: set by one-player scripts 2 times, every-game scripts 2 times, read 3 times; looks per-player
+- `SH_nSeventhBucketSound`: set by one-player scripts 2 times, every-game scripts 2 times, read 3 times; looks per-player
+- `SH_nShoggothCrushRumble`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `SH_nShoggothLiftRising`: set by one-player scripts 3 times, every-game scripts 1 times, read 1 times
+- `SH_nShoggothOnLiftCrushing1`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `SH_nShoggothOnLiftCrushing2`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `SH_nShoggothRumble`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `SH_nShoggothSlime`: set by one-player scripts 11 times, every-game scripts 2 times, read 6 times
+- `SH_nShoggothSlime1`: set by one-player scripts 6 times, every-game scripts 1 times, read 3 times
+- `SH_nShoggothSlime2`: set by one-player scripts 4 times, every-game scripts 1 times, read 2 times
+- `SH_nShoggothSlime3`: set by one-player scripts 4 times, every-game scripts 1 times, read 2 times
+- `SH_nSixthBucketSound`: set by one-player scripts 2 times, every-game scripts 2 times, read 3 times; looks per-player
+- `SH_nSmeltingNLeakyCorridorPipe`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `SH_nSmeltingSquareCeilingVent`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `SH_nSouthGasPipe`: set by one-player scripts 6 times, every-game scripts 1 times, read 3 times
+- `SH_nSouthWestGasPipeNorth`: set by one-player scripts 6 times, every-game scripts 1 times, read 3 times
+- `SH_nSouthWestGasPipeSouth`: set by one-player scripts 6 times, every-game scripts 1 times, read 3 times
+- `SH_nStairsChemicalSteam1`: set by one-player scripts 3 times, every-game scripts 2 times, read 2 times
+- `SH_nThirdBucketSound`: set by one-player scripts 2 times, every-game scripts 2 times, read 3 times; looks per-player
+- `SH_nVatPumpSmallGenerator`: set by one-player scripts 4 times, every-game scripts 1 times, read 2 times
+- `SH_nWestGantryTentacles`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `SH_nWestVatNorthTentacles`: set by one-player scripts 2 times, every-game scripts 0 times, read 1 times
+- `SH_nWestVatWestTentacles`: set by one-player scripts 2 times, every-game scripts 0 times, read 1 times
+- `SH_nWhisperSound1`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times; looks per-player
+- `Shoggoth_Blocking_Damage`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times
+- `Shoggoth_Blocking_West_Gantry`: set by one-player scripts 4 times, every-game scripts 1 times, read 2 times
+- `Shoggoth_Lost_track_Of_Player`: set by one-player scripts 4 times, every-game scripts 0 times, read 3 times
+- `Shoggoth_Trapped`: set by one-player scripts 3 times, every-game scripts 1 times, read 2 times
+- `West_Shog_Should_Block`: set by one-player scripts 3 times, every-game scripts 1 times, read 4 times
+- `West_Shoggoth_High`: set by one-player scripts 5 times, every-game scripts 1 times, read 2 times
+
+## Scripts started by a name made at run time
+
+- AddCharacter with `szVar778` in g:respawning/receiving/respawnhybridreceiving.hfs
+- RunGameScript with `szVar766` in s:hybrids/sublevel1/hybriddeathscript.hfs
+- RunScript with `szVar775` in s:hybrids/sublevel1/hybridpatrolsmelting.hfs

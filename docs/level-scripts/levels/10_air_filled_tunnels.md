@@ -1,0 +1,895 @@
+# 10 Air Filled Tunnels level scripts
+
+Bundle `Scripts\10_air_filled_tunnels.bat`. Made by the level script survey on 2026-12-16 from the GOG game files. `dcotemod level logic` gives the same facts for tools.
+
+Sub-levels named here: 10_AIR_FILLED_TUNNELS, 10_AIR_FILLED_TUNNELS_PT2.
+
+## Who runs what
+
+535 scripts: 124 run in every game (level start and everything it starts), 323 run only in the game of the player who set them off (0 confirmed from the level file, 323 likely), 18 run in both ways, 29 nothing starts by name, 41 debug.
+
+"1P" below marks a change made by a one-player script: in co-op it happens only in that player's game unless the multiplayer layer shares it. "all" means every game does it by itself.
+
+## What co-op has to share in this level
+
+710 changes are made by one-player scripts: 479 world state changes, 185 one-time world actions (cutscenes, animations, level changes), 46 character changes. Each is listed in the sections below with **1P**.
+
+## Level changes
+
+- LoadLevel `MISC01_CITY_OF_DREAMS_03` from g:portal/teleporttoesotericorder.hfs (1P?)
+- LoadSubLevel `10_AIR_FILLED_TUNNELS_PT2` from g:waterfall/loadpart2.hfs (1P?)
+
+## Object hooks
+
+Not read yet: this level's .xbd file is not in Drive (the Drive connector stops at 10 MB). Scripts that nothing names are marked "1P?" because object hooks start them.
+
+## Collision barriers (static physics)
+
+- `BEGINNING_ROCK_PHYSICS` SetStaticPhysicsCollidable: 1/1 by g:part1start.hfs (all); 0/0 by g:part1start.hfs (all)
+- `BREAKINGPORTALROOM_FLOOR_01` SetStaticPhysicsCollidable: 0/0 by g:rocks/collapseportalhallwaypit.hfs (all)
+- **1P** `HUB_LEDGE_COLLAPSE_01` SetStaticPhysicsCollidable: 0/0 by g:rocks/collapsehubentranceaftervisitors.hfs (1P?)
+- **1P** `HYDRA_DEAD` SetStaticPhysicsCollidable: 1/1 by g:temple/killhydra.hfs (1P?); 0/0 by s:tunnelslevelsetup.hfs (all)
+- **1P** `HYDRA_FORCEFIELD_01` SetStaticPhysicsCollidable: 0/0 by g:temple/killhydra.hfs (1P?); 1/1 by s:tunnelslevelsetup.hfs (all); 0/0 by s:tunnelslevelsetup.hfs (all)
+- **1P** `HYDRA_SHIELD_HIT` SetStaticPhysicsCollidable: 0/0 by g:temple/killhydra.hfs (1P?); 1/1 by s:tunnelslevelsetup.hfs (all)
+- **1P** `PHYSICS_FORCEFIELD_PICK` SetStaticPhysicsCollidable: 0/0 by g:temple/killhydra.hfs (1P?); 1/1 by s:tunnelslevelsetup.hfs (all); 0/0 by s:tunnelslevelsetup.hfs (all)
+- **1P** `PLAYER_PHYSICS_STAGE_FOUR_EXIT_DOOR_CLOSE` SetStaticPhysicsCollidable: 1/1 by g:prison/hybridcelldoorclose.hfs (1P?); 0/0 by g:prison/hybridcelldooropen.hfs (1P?); 1/1 by s:tunnelslevelsetup.hfs (all)
+- **1P** `PLAYER_PHYSICS_STAGE_FOUR_EXIT_DOOR_OPEN` SetStaticPhysicsCollidable: 0/0 by g:prison/hybridcelldoorclose.hfs (1P?); 1/1 by g:prison/hybridcelldooropen.hfs (1P?); 0/0 by s:tunnelslevelsetup.hfs (all)
+- **1P** `PORTAL_CULLIS_01` SetStaticPhysicsCollidable: 1/1 by g:portal/startportculliscutscene.hfs (1P?); 0/0 by g:temple/prepareforescape.hfs (all+1P); 0/0 by s:tunnelslevelsetup.hfs (all)
+- **1P** `PORTAL_CULLIS_02` SetStaticPhysicsCollidable: 1/1 by g:portal/enteredportcullistrap.hfs (1P?); 0/0 by g:temple/prepareforescape.hfs (all+1P); 0/0 by s:tunnelslevelsetup.hfs (all)
+- **1P** `PRISON_LAB_GRATE_PHYSICS` SetStaticPhysicsCollidable: 0/0 by g:prison/chiseloutgrate.hfs (1P?)
+- `ROCKFALL_BIG_P_CENTRE_NEAR_DOOR_PHYSICS` SetStaticPhysicsCollidable: 1/1 by g:rocks/collapsevisitorscentreneardoor.hfs (all)
+- `ROCKFALL_DOORWAY_HYDRATEMPLE_PHYSICS` SetStaticPhysicsCollidable: 1/1 by g:rocks/collapsehallwaydoorway.hfs (all)
+- **1P** `ROCKFALL_ENTRANCE_HUB_AFTER_VISITORS_SECTION_PHYSICS` SetStaticPhysicsCollidable: 1/1 by g:rocks/collapsehubentranceaftervisitors.hfs (1P?)
+- `ROCKFALL_HALLWAY_STATUE_TOPPLING_PHYSICS` SetStaticPhysicsCollidable: 1/1 by g:rocks/collapsehallwaystatuetoppling.hfs (all)
+- `ROCKFALL_HALLWAY_TO_OFFICE_PHYSICS` SetStaticPhysicsCollidable: 1/1 by g:rocks/collapsehallwaytooffice.hfs (all)
+- `ROCKFALL_HALLWAY_TO_WINDOWHALLWAY_PHYSICS` SetStaticPhysicsCollidable: 1/1 by g:rocks/collapsehallwaytowindowhallway.hfs (all)
+- `ROCKFALL_HUB_LAB_PHYSICS` SetStaticPhysicsCollidable: 1/1 by g:rocks/collapsehublab.hfs (all)
+- `ROCKFALL_HUB_MAIN_ENTRANCE_DOORWAY_PHYSICS` SetStaticPhysicsCollidable: 1/1 by g:rocks/collapsehubmainentrance.hfs (all)
+- `ROCKFALL_HUB_MAIN_ENTRANCE_PHYSICS` SetStaticPhysicsCollidable: 1/1 by g:rocks/collapsehubmainentrance.hfs (all)
+- **1P** `ROCKFALL_HUB_PATH_A_PHYSICS` SetStaticPhysicsCollidable: 1/1 by g:rocks/collapsehubpatha.hfs (1P?)
+- `ROCKFALL_HUB_PATH_B_PHYSICS` SetStaticPhysicsCollidable: 1/1 by g:rocks/collapsehubpathb.hfs (all)
+- `ROCKFALL_PORTALHALWAY_TO_NARROWHALLWAY_PHYSICS` SetStaticPhysicsCollidable: 1/1 by g:rocks/collapseportalhallwaytonarrowhallway.hfs (all)
+- `ROCKFALL_PORTALLHALWAY_CENTER_PHYSICS` SetStaticPhysicsCollidable: 1/1 by g:rocks/collapseportalhallwaycentre.hfs (all)
+- `ROCKFALL_PORTALLHALWAY_PIT_PHYSICS` SetStaticPhysicsCollidable: 1/1 by g:rocks/collapseportalhallwaypit.hfs (all)
+- `ROCKFALL_PORTAL_TO_HALLWAY_PHYSICS` SetStaticPhysicsCollidable: 1/1 by g:rocks/collapseportaltohallway.hfs (all)
+- `ROCKFALL_PORTAL_TO_WINDTUNNEL_PHYSICS` SetStaticPhysicsCollidable: 1/1 by g:rocks/collapseportaltowindtunnel.hfs (all)
+- **1P** `ROCKFALL_P_BIG_CENTRAL_PILLAR_LEFT_PHYSICS` SetStaticPhysicsCollidable: 1/1 by g:rocks/collapsevisitorscentralpillarleft.hfs (1P?)
+- `ROCKFALL_VISITORS_EXIT_TO_HUB_PHYSICS` SetStaticPhysicsCollidable: 1/1 by g:rocks/collapsevisitorsexittohub.hfs (all)
+- **1P** `STARFISH_END_BLOCK` SetStaticPhysicsCollidable: 0/0 by g:waterfall/frystarfishwithlightning.hfs (1P?); 1/1 by s:tunnelslevelsetup.hfs (all)
+- **1P** `STARFISH_FALLING_ROCK_PHYSICS` SetStaticPhysicsCollidable: 0/0 by g:waterfall/rockbridgefall.hfs (1P?)
+- `falling_column_01` SetStaticPhysicsCollidable: 0/0 by s:tunnelslevelsetup.hfs (all)
+
+## Triggers
+
+- **1P** `PT_ESOTERIC_PORTAL_APPROACH` EnablePlanarTrigger: 0 by g:portal/approachingportalarea.hfs (1P?)
+- **1P** `PT_ESOTERIC_PORTAL_EXIT` EnablePlanarTrigger: 0 by g:portal/updatedeeponepackinportal.hfs (1P?)
+- **1P** `PT_ESOTERIC_PORTAL_FROM_WINDOW` EnablePlanarTrigger: 0 by g:portal/encounteringportalguard.hfs (1P?)
+- **1P** `PT_ESOTERIC_PORTAL_TELEPORT` EnablePlanarTrigger: 1 by g:portal/esotericportalchargeup.hfs (1P?); 0 by g:portal/teleporttoesotericorder.hfs (1P?)
+- **1P** `PT_GARDEN_TO_MAIN_VISITORS` EnablePlanarTrigger: 0 by g:visitors/gardentomainvisitors.hfs (1P?)
+- `PT_HALFWAY_DOWN_HALLWAY` EnablePlanarTrigger: 0 by g:hallway/leavingtempleaferhydra.hfs (all)
+- **1P** `PT_HALLWAY_CORRIDOR_TO_VISITORS` EnablePlanarTrigger: 0 by g:visitors/approachingvisitorsafteroffice.hfs (1P?)
+- **1P** `PT_HALLWAY_FROM_TEMPLE_STAIRS` EnablePlanarTrigger: 0 by g:hallway/leavingtempleaferhydra.hfs (all); 1 by g:temple/prepareforescape.hfs (all+1P)
+- **1P** `PT_HUB_FROM_ESOTERIC_PORTAL` EnablePlanarTrigger: 0 by g:portal/leavingportalintohub.hfs (1P?)
+- **1P** `PT_HUB_MIDDLE_APPROACH_VIS_ENT_GUARD` EnablePlanarTrigger: 0 by g:hub/approachingmiddlehub.hfs (1P?)
+- **1P** `PT_JOSIAH_CELL_CORRIDOR_TO_MAIN_PRISON` EnablePlanarTrigger: 0 by g:prison/leavingjosiahcell.hfs (1P?)
+- **1P** `PT_POLYP_CHAMBER_COLLAPSING_ROCKS` EnablePlanarTrigger: 0 by g:polyps/triggercollapsingrocks.hfs (1P?)
+- `PT_POLYP_EXIT_CLIMB_HALFWAY` EnablePlanarTrigger: 0 by g:polyps/polyplistenforplayer.hfs (all)
+- `PT_POLYP_EXIT_CLIMB_VINES` EnablePlanarTrigger: 0 by g:polyps/polyplistenforplayer.hfs (all)
+- `PT_POLYP_MAIN_PATH_TO_EXIT_CLIMB` EnablePlanarTrigger: 0 by g:polyps/polyplistenforplayer.hfs (all)
+- **1P** `PT_PORTCULLIS_TRAP_1` EnablePlanarTrigger: 0 by g:portal/enteredportcullistrap.hfs (1P?)
+- **1P** `PT_PORTCULLIS_TRAP_2` EnablePlanarTrigger: 0 by g:portal/startportculliscutscene.hfs (1P?)
+- **1P** `PT_PRISON_VINES_CLIMB` EnablePlanarTrigger: 0 by g:actionableobjects/useweedkilleronvine.hfs (1P?)
+- **1P** `PT_ROCK_BRIDGE_END` EnablePlanarTrigger: 0 by g:waterfall/rockbridgefall.hfs (1P?)
+- **1P** `PT_ROCK_BRIDGE_HALFWAY` EnablePlanarTrigger: 0 by g:waterfall/rockbridgecrack.hfs (1P?)
+- **1P** `PT_STARFISH_TUNNEL_BLOCKAGE` EnablePlanarTrigger: 0 by g:waterfall/attemptingtowalkpaststarfish.hfs (1P?); 1 by g:waterfall/attemptingtowalkpaststarfish.hfs (1P?); 0 by g:waterfall/frystarfishwithlightning.hfs (1P?)
+- **1P** `PT_TOP_OF_WATERFALL` EnablePlanarTrigger: 0 by g:waterfall/lookingovertopofwaterfall.hfs (1P?)
+- **1P** `PT_WINDOW_1` EnablePlanarTrigger: 0 by g:portal/subattackbarrierwindow1.hfs (1P?)
+- **1P** `PT_YITH_PORTAL` EnablePlanarTrigger: 1 by g:actionableobjects/actionyithportalswitch.hfs (1P?)
+- **1P** `WIND_CONTROL_PART2_1` EnablePlanarTrigger: 0 by g:polyps/polypmainchamberenter.hfs (1P?)
+- **1P** `CT_CELL_VINES` EnableCylinderTrigger: 0 by g:actionableobjects/useweedkilleronvine.hfs (1P?)
+- **1P** `CT_CELL_VINES_OUTER` EnableCylinderTrigger: 0 by g:actionableobjects/useweedkilleronvine.hfs (1P?)
+- **1P** `CT_CENTRAL_MEDITATION_POOL_OUTER` EnableCylinderTrigger: 1 by g:temple/attemptmeditation.hfs (1P?); 0 by g:temple/attemptmeditation.hfs (1P?)
+- `CT_DR_HALLWAY_STATUE_TOPPLING_DEATH_ROCK` EnableCylinderTrigger: 1 by g:rocks/collapsehallwaystatuetoppling.hfs (all); 0 by g:rocks/collapsehallwaystatuetoppling.hfs (all)
+- `CT_DR_HALLWAY_STATUE_TOPPLING_PUSH_STATUE` EnableCylinderTrigger: 1 by g:rocks/collapsehallwaystatuetoppling.hfs (all); 0 by g:rocks/collapsehallwaystatuetoppling.hfs (all)
+- `CT_DR_HALLWAY_TO_WINDOWHALLWAY_BIG_BLOCKAGE` EnableCylinderTrigger: 1 by g:rocks/collapsehallwaytowindowhallway.hfs (all); 0 by g:rocks/collapsehallwaytowindowhallway.hfs (all)
+- `CT_DR_HALLWAY_TO_WINDOWHALLWAY_BIG_ROCK` EnableCylinderTrigger: 1 by g:rocks/collapsehallwaytowindowhallway.hfs (all); 0 by g:rocks/collapsehallwaytowindowhallway.hfs (all)
+- `CT_DR_HUB_LAB` EnableCylinderTrigger: 1 by g:rocks/collapsehublab.hfs (all); 0 by g:rocks/collapsehublab.hfs (all)
+- **1P** `CT_DR_HUB_PATH_A` EnableCylinderTrigger: 1 by g:rocks/collapsehubpatha.hfs (1P?); 0 by g:rocks/collapsehubpatha.hfs (1P?)
+- `CT_DR_PORTALHALWAY_TO_NARROWHALLWAY` EnableCylinderTrigger: 1 by g:rocks/collapseportalhallwaytonarrowhallway.hfs (all); 0 by g:rocks/collapseportalhallwaytonarrowhallway.hfs (all)
+- `CT_DR_PORTAL_TO_HALLWAY` EnableCylinderTrigger: 1 by g:rocks/collapseportaltohallway.hfs (all); 0 by g:rocks/collapseportaltohallway.hfs (all); 1 by g:rocks/collapsevisitorsexittohub.hfs (all); 0 by g:rocks/collapsevisitorsexittohub.hfs (all)
+- `CT_DR_VISITORS_CENTRE_NEAR_DOOR_BIG_ROCK` EnableCylinderTrigger: 1 by g:rocks/collapsevisitorscentreneardoor.hfs (all); 0 by g:rocks/collapsevisitorscentreneardoor.hfs (all)
+- **1P** `CT_LAB_MUTANT` EnableCylinderTrigger: 0 by g:lab/disturblabmutant.hfs (1P?)
+- **1P** `CT_LAB_VINE_IN_GLASS_FAR` EnableCylinderTrigger: 0 by g:lab/leavinglabvines.hfs (1P?); 1 by g:lab/leavinglabvines.hfs (1P?)
+- **1P** `DEEP_ONES_IN_HUB` EnableVisibilityTrigger: 0 by g:hub/playerseesdeeponepack.hfs (1P?); 1 by g:portal/leavingportalintohub.hfs (1P?); 0 by g:portal/leavingportalintohub.hfs (1P?)
+- **1P** `ST_HYDRA_VALVE_LEFT` EnableShootTrigger: 0 by g:temple/breaksealleft.hfs (1P?)
+- **1P** `ST_HYDRA_VALVE_LEFT_FAR` EnableShootTrigger: 0 by g:temple/breaksealleftfar.hfs (1P?)
+- **1P** `ST_HYDRA_VALVE_RIGHT` EnableShootTrigger: 0 by g:temple/breaksealright.hfs (1P?)
+- **1P** `ST_HYDRA_VALVE_RIGHT_FAR` EnableShootTrigger: 0 by g:temple/breaksealrightfar.hfs (1P?)
+- **1P** `ST_TAINTED_MAN` EnableShootTrigger: 1 by g:lab/disturblabmutant.hfs (1P?); 0 by g:lab/shootlabmutant.hfs (1P?); 1 by g:lab/skiplabmutantconversation.hfs (1P?)
+- `0` EnableTriggers: set by s:tunnelslevelsetup.hfs (all)
+
+## Action nodes (things the player can use)
+
+- **1P** `AN_CRYSTAL_IN_ROCK` EnableActionNode: 0 by g:actionableobjects/breakcrystalfromrock.hfs (1P?)
+- **1P** `AN_ESOTERIC_PORTAL_MIDDLE` EnableActionNode: 0 by g:actionableobjects/activateesotericportal.hfs (1P?)
+- **1P** `AN_FOOD_HATCH` EnableActionNode: 0 by g:prison/foodhatchclosed.hfs (1P?); 1 by g:prison/foodhatchclosed.hfs (1P?)
+- **1P** `AN_GRATE_IN_JACKS_CELL` EnableActionNode: 0 by g:prison/chiseloutgrate.hfs (1P?)
+- **1P** `AN_HUB_PORTCULLIS` EnableActionNode: 1 by g:portal/captureplayerfinish.hfs (1P?)
+- `AN_JOSIAH_CELL_DOOR` EnableActionNode: 1 by s:tunnelslevelsetup.hfs (all)
+- **1P** `AN_LAB_MUTANT` EnableActionNode: 0 by g:lab/disturblabmutant.hfs (1P?)
+- **1P** `AN_PORTCULLIS_BEHIND_PLAYER` EnableActionNode: 1 by g:portal/enteredportcullistrap.hfs (1P?)
+- **1P** `AN_RESISTING_CELL_HYBRID` EnableActionNode: 1 by s:hybrids/prisonkeeper/prisonkeeperhithybrid.hfs (1P?); 0 by s:tunnelslevelsetup.hfs (all)
+- **1P** `AN_STAND_FOR_ESOTERIC_PORTAL` EnableActionNode: 0 by g:actionableobjects/activateesotericportal.hfs (1P?)
+- **1P** `AN_STAND_FOR_TEMPLE_DOORS` EnableActionNode: 0 by g:actionableobjects/usecharmontempledoorstand.hfs (1P?)
+- **1P** `AN_STARFISH_BLOCKAGE` EnableActionNode: 0 by g:waterfall/attemptingtowalkpaststarfish.hfs (1P?); 1 by g:waterfall/attemptingtowalkpaststarfish.hfs (1P?)
+- **1P** `AN_TEMPLE_DOORS_TO_HALLWAY` EnableActionNode: 0 by g:actionableobjects/usecharmontempledoorstand.hfs (1P?)
+- **1P** `AN_VALUE_PIPE_FAR_LEFT` EnableActionNode: 0 by g:temple/breaksealleftfar.hfs (1P?)
+- **1P** `AN_VALUE_PIPE_FAR_RIGHT` EnableActionNode: 0 by g:temple/breaksealrightfar.hfs (1P?)
+- **1P** `AN_VALUE_PIPE_LEFT` EnableActionNode: 0 by g:temple/breaksealleft.hfs (1P?)
+- **1P** `AN_VALUE_PIPE_RIGHT` EnableActionNode: 0 by g:temple/breaksealright.hfs (1P?)
+- **1P** `AN_VALVE_FOR_MIDDLE_POOL_PIPE_LEFT` EnableActionNode: 0 by g:temple/breaksealmiddle.hfs (1P?)
+- **1P** `AN_VALVE_FOR_MIDDLE_POOL_PIPE_RIGHT` EnableActionNode: 0 by g:temple/breaksealmiddle.hfs (1P?)
+- **1P** `AN_VINES_IN_CELL` EnableActionNode: 0 by g:actionableobjects/useweedkilleronvine.hfs (1P?); 1 by g:actionableobjects/useweedkilleronvine.hfs (1P?)
+- **1P** `PT_LAB_OUTSIDE_DOORWAY_TOWARDS_HUB` EnableActionNode: 0 by g:lab/lookingintolab.hfs (1P?)
+- **1P** `$szVar763` EnableActionNodePlayerAction: 0 by g:actionableobjects/actiongong.hfs (1P?)
+
+## Doors
+
+- **1P** `CELL_DOOR_HYBRID` SetDoorLocked: 1 by g:waterfall/approachingwaterfall.hfs (1P?); 0 by s:hybrids/prisonkeeper/prisonkeeperhithybrid.hfs (1P?)
+- **1P** `DL_VISITORS_DOOR` SetDoorLocked: 0 by g:$debug/standard/ls_unlockalldoors.hfs (dbg); 0 by g:visitors/enteringuppervisitors.hfs (1P?); 0 by s:tunnelslevelsetup.hfs (all)
+- **1P** `LAB_FROM_HUB` SetDoorLocked: 0 by g:$debug/standard/ls_unlockalldoors.hfs (dbg); 0 by g:actionableobjects/unlocklab.hfs (1P?); 0 by s:tunnelslevelsetup.hfs (all)
+- `LAB_FROM_PRISON` SetDoorLocked: 0 by g:$debug/standard/ls_unlockalldoors.hfs (dbg); 0 by s:tunnelslevelsetup.hfs (all)
+- **1P** `MARSH_OFFICE` SetDoorLocked: 0 by g:$debug/standard/ls_unlockalldoors.hfs (dbg); 0 by s:sorcerers/robert/robertdeath.hfs (1P?); 0 by s:tunnelslevelsetup.hfs (all)
+- `PRISON_CELL_MAIN` SetDoorLocked: 0 by g:$debug/standard/ls_unlockalldoors.hfs (dbg); 0 by s:tunnelslevelsetup.hfs (all)
+- `PRISON_CELL_VINES` SetDoorLocked: 0 by g:$debug/standard/ls_unlockalldoors.hfs (dbg)
+- `PRISON_FROM_KEEPERS_ROOM` SetDoorLocked: 0 by g:$debug/standard/ls_unlockalldoors.hfs (dbg); 0 by s:tunnelslevelsetup.hfs (all)
+- `VISITORS_FROM_HALLWAY` SetDoorLocked: 0 by g:$debug/standard/ls_unlockalldoors.hfs (dbg); 0 by s:tunnelslevelsetup.hfs (all)
+- **1P** `CELL_DOOR_HYBRID` SetDoorOpen: 0 by g:waterfall/approachingwaterfall.hfs (1P?); 0 by s:hybrids/prisonkeeper/prisonkeeperhithybrid.hfs (1P?)
+- `VISITORS_FROM_HALLWAY` ForceDoorOpen: set by g:hallway/leavingtempleaferhydra.hfs (all)
+- **1P** `LAB_FROM_HUB` SetDoorOpenPlayer: 1 by g:lab/actionlabdoorwhenlocked.hfs (1P?)
+- **1P** `BOLTPRISON_JOSIAH` SetDoorBoltLock: 1 by g:prison/triggerjosiahattack.hfs (1P?); 1 by s:tunnelslevelsetup.hfs (all)
+- **1P** `BOLTPRISON` SetDoorBoltEnable: 1 by g:prison/centreroomdoorboltareaenter.hfs (1P?); 0 by g:prison/centreroomdoorboltarealeave.hfs (1P?); 0 by s:tunnelslevelsetup.hfs (all)
+- **1P** `BOLTPRISON_JOSIAH` SetDoorBoltEnable: 1 by g:prison/foodhatchclosed.hfs (1P?); 0 by g:prison/triggerjosiahattack.hfs (1P?)
+- **1P** `PRISON_CELL_MAIN` SetDoorReachTargetsEnabled: 1 by g:prison/foodhatchclosed.hfs (1P?); 0 by s:tunnelslevelsetup.hfs (all)
+
+## Ladders
+
+- **1P** `POLYP_CAVE_VINES` SetLadderEnable: 0 by g:polyps/approachingvineshalfway.hfs (1P?); 1 by g:polyps/approachingvineshalfway.hfs (1P?)
+- **1P** `PRISON_VINE_LADDER_01` SetLadderEnable: 0 by g:prison/vineclimbattempt.hfs (1P?); 1 by g:prison/vineclimbattempt.hfs (1P?)
+- **1P** `PRISON_VINE_LADDER_02` SetLadderEnable: 0 by g:prison/vineclimbattempt.hfs (1P?); 1 by g:prison/vineclimbattempt.hfs (1P?)
+
+## Geometry shown or hidden
+
+- `$arch_light` CullGeometry: 1 by s:tunnelslevelsetup.hfs (all)
+- `$magical_streams` CullGeometry: 1 by s:tunnelslevelsetup.hfs (all)
+- `$spiral_light` CullGeometry: 1 by s:tunnelslevelsetup.hfs (all)
+- **1P** `*DOB(ANIMATEDREACHTARGET){ANIM_RT_BRIEFCASE_MAIN}` CullGeometry: 0 by g:office/gratecutsceneskip.hfs (1P?); 0 by s:sorcerers/robert/roberttalktosebastian.hfs (1P?); 1 by s:tunnelslevelsetup.hfs (all); 0 by s:tunnelslevelsetup.hfs (all)
+- **1P** `*DOB(ANIMATEDUV){$arch_light}` CullGeometry: 0 by g:portal/encounteringportalguard.hfs (1P?); 1 by g:portal/encounteringportalguard.hfs (1P?); 0 by g:portal/esotericportalchargeup.hfs (1P?); 1 by g:portal/skipportalguardconversation.hfs (1P?)
+- **1P** `*DOB(ANIMATEDUV){$magical_streams}` CullGeometry: 0 by g:portal/encounteringportalguard.hfs (1P?); 1 by g:portal/encounteringportalguard.hfs (1P?); 0 by g:portal/esotericportalchargeup.hfs (1P?); 1 by g:portal/skipportalguardconversation.hfs (1P?)
+- `*DOB(ANIMATEDUV){FORCEFIELD_02}` CullGeometry: 1 by g:part2start.hfs (all)
+- **1P** `*DOB(ANIMATEDUV){NV_HYDRA_FORCEFIELD_01}` CullGeometry: 1 by g:temple/killhydra.hfs (1P?); 0 by g:temple/killhydra.hfs (1P?); 1 by s:tunnelslevelsetup.hfs (all)
+- **1P** `*DOB(DOOR){PRISON_CELL_MAIN}` CullGeometry: 1 by g:prison/triggerjosiahattack.hfs (1P?); 0 by g:prison/triggerjosiahattack.hfs (1P?)
+- **1P** `*DOB(SCENERYMORPH){$spiral_light}` CullGeometry: 0 by g:portal/encounteringportalguard.hfs (1P?); 1 by g:portal/encounteringportalguard.hfs (1P?); 0 by g:portal/esotericportalchargeup.hfs (1P?); 1 by g:portal/skipportalguardconversation.hfs (1P?)
+- **1P** `*DOB(SCENERYMORPH){$volumetric_light}` CullGeometry: 0 by g:portal/encounteringportalguard.hfs (1P?); 1 by g:portal/encounteringportalguard.hfs (1P?); 0 by g:portal/esotericportalchargeup.hfs (1P?); 1 by g:portal/skipportalguardconversation.hfs (1P?)
+- `*DOB(SCENERYMORPH){DROP_WIND_FX}` CullGeometry: 1 by g:part1start.hfs (all)
+- **1P** `*DOB(SCENERYMORPH){STARFISHPATCH01}` CullGeometry: 1 by g:waterfall/frystarfishwithlightning.hfs (1P?); 0 by s:tunnelslevelsetup.hfs (all)
+- `*DOB(SCENERYMORPH){WINDFX_EAST_01}` CullGeometry: 1 by s:tunnelslevelsetup.hfs (all)
+- `*DOB(SCENERYMORPH){WINDFX_EAST_02}` CullGeometry: 1 by s:tunnelslevelsetup.hfs (all)
+- `*DOB(SCENERYMORPH){WINDFX_EAST_03}` CullGeometry: 1 by s:tunnelslevelsetup.hfs (all)
+- `*DOB(SCENERYMORPH){WINDFX_EAST_04}` CullGeometry: 1 by s:tunnelslevelsetup.hfs (all)
+- `*DOB(SCENERYMORPH){WINDFX_EAST_05}` CullGeometry: 1 by s:tunnelslevelsetup.hfs (all)
+- **1P** `*DOB(SCENERYMORPH){WINDFX_POLYP_CHAMBER}` CullGeometry: 0 by g:polyps/activatepolyps.hfs (all+1P); 1 by g:polyps/polyplistenforplayer.hfs (all); 1 by s:tunnelslevelsetup.hfs (all)
+- `*DOB(SCENERYMORPH){WINDFX_WEST_01}` CullGeometry: 1 by s:tunnelslevelsetup.hfs (all)
+- `*DOB(SCENERYMORPH){WINDFX_WEST_02}` CullGeometry: 1 by s:tunnelslevelsetup.hfs (all)
+- `*DOB(SCENERYMORPH){WINDFX_WEST_03}` CullGeometry: 1 by s:tunnelslevelsetup.hfs (all)
+- `*DOB(SCENERYMORPH){WINDFX_WEST_04}` CullGeometry: 1 by s:tunnelslevelsetup.hfs (all)
+- `*DOB(SCENERYMORPH){WINDFX_WEST_05}` CullGeometry: 1 by s:tunnelslevelsetup.hfs (all)
+- **1P** `*DOB(SCENERYMORPH){WIND_CONE_suck}` CullGeometry: 1 by g:part1start.hfs (all); 0 by s:sorcerers/hubguard/hubguardinterrogateplayer.hfs (1P?); 1 by s:sorcerers/hubguard/hubguardinterrogateplayer.hfs (1P?); 1 by s:sorcerers/robert/robertcastspell.hfs (1P?) (+1 more)
+- **1P** `*DOB(SCENERYMORPH){WIND_CONE}` CullGeometry: 1 by g:part1start.hfs (all); 0 by s:sorcerers/hubguard/hubguardinterrogateplayer.hfs (1P?); 1 by s:sorcerers/hubguard/hubguardinterrogateplayer.hfs (1P?); 1 by s:sorcerers/robert/robertcastspell.hfs (1P?) (+1 more)
+- **1P** `*REMOVEINSTATIC_$BGANIM_BGANIM_BRIEFCASE` CullGeometry: 1 by g:office/gratecutsceneskip.hfs (1P?); 0 by s:hybrids/sebastian/sebastiantalktorobert.hfs (1P?); 1 by s:sorcerers/robert/roberttalktosebastian.hfs (1P?); 1 by s:tunnelslevelsetup.hfs (all)
+- **1P** `*REMOVEINSTATIC_$BGANIM_PORTCULLIS_NODE_01` CullGeometry: 1 by g:temple/prepareforescape.hfs (all+1P)
+- **1P** `*REMOVEINSTATIC_$BGANIM_PORTCULLIS_NODE_02` CullGeometry: 1 by g:temple/prepareforescape.hfs (all+1P)
+- **1P** `*REMOVEINSTATIC_ANIMATED_CRYSTAL` CullGeometry: 1 by g:actionableobjects/breakcrystalfromrock.hfs (1P?)
+- **1P** `*REMOVEINSTATIC_STARFISH_FALLING_ROCK_BRIDGE` CullGeometry: 1 by g:waterfall/rockbridgefall.hfs (1P?)
+- **1P** `AFT_FORCEFIELDS_06` CullGeometry: 1 by g:part2start.hfs (all); 1 by g:temple/prepareforescape.hfs (all+1P)
+- **1P** `AFT_FORCEFIELDS_07` CullGeometry: 1 by g:part2start.hfs (all); 1 by g:temple/prepareforescape.hfs (all+1P)
+- **1P** `Hydra_lightning` CullGeometry: 0 by g:temple/shootmeditationpool.hfs (1P?); 1 by g:temple/shootmeditationpool.hfs (1P?); 1 by s:tunnelslevelsetup.hfs (all)
+- **1P** `Lightning_pool_1_effects` CullGeometry: 0 by g:temple/shootmeditationpool.hfs (1P?)
+- **1P** `Lightning_pool_a_effects` CullGeometry: 1 by g:temple/shootmeditationpool.hfs (1P?); 1 by s:tunnelslevelsetup.hfs (all)
+- **1P** `Lightning_pool_b_effects` CullGeometry: 0 by g:temple/shootmeditationpool.hfs (1P?); 1 by g:temple/shootmeditationpool.hfs (1P?); 1 by s:tunnelslevelsetup.hfs (all)
+- **1P** `Lightning_pool_c_effects` CullGeometry: 0 by g:temple/shootmeditationpool.hfs (1P?); 1 by g:temple/shootmeditationpool.hfs (1P?); 1 by s:tunnelslevelsetup.hfs (all)
+- **1P** `Lightning_pool_d_effects` CullGeometry: 0 by g:temple/shootmeditationpool.hfs (1P?); 1 by g:temple/shootmeditationpool.hfs (1P?); 1 by s:tunnelslevelsetup.hfs (all)
+- **1P** `Lightning_pool_e_effects` CullGeometry: 0 by g:temple/shootmeditationpool.hfs (1P?); 1 by g:temple/shootmeditationpool.hfs (1P?); 1 by s:tunnelslevelsetup.hfs (all)
+- **1P** `Lightning_pool_inner` CullGeometry: 0 by g:temple/shootmeditationpool.hfs (1P?); 1 by g:temple/shootmeditationpool.hfs (1P?); 1 by s:tunnelslevelsetup.hfs (all)
+- `backgrounds\10_air_filled_tunnels\pa_chisel_crystal.nif` CullGeometry: 1 by s:tunnelslevelsetup.hfs (all)
+- `*REMOVEINSTATIC_CHARM_OF_DAGON_CHANT_HYDRA_CORRIDOR` TaggedGeomCull: 0 by s:tunnelslevelsetup.hfs (all)
+- `*REMOVEINSTATIC_CHARM_OF_DAGON_CHANT_PORTALROOM` TaggedGeomCull: 0 by s:tunnelslevelsetup.hfs (all)
+- **1P** `ANIM_RT_BRIEFCASE` TaggedGeomCull: 0 by g:office/gratecutsceneskip.hfs (1P?); 0 by s:sorcerers/robert/roberttalktosebastian.hfs (1P?); 1 by s:tunnelslevelsetup.hfs (all); 0 by s:tunnelslevelsetup.hfs (all)
+- **1P** `BURNT_STARFISH` TaggedGeomCull: 0 by g:waterfall/frystarfishwithlightning.hfs (1P?); 1 by s:tunnelslevelsetup.hfs (all)
+- **1P** `DEAD_TAINTED_NODE` TaggedGeomCull: 0 by s:labmutant/labmutantdeath.hfs (1P?); 1 by s:tunnelslevelsetup.hfs (all)
+- `HATCH_FOODBAD` TaggedGeomCull: 1 by s:tunnelslevelsetup.hfs (all)
+- **1P** `HATCH_FOODFULL` TaggedGeomCull: 0 by g:actionableobjects/usefoodonhatch.hfs (1P?); 1 by g:prison/foodhatchclosed.hfs (1P?); 1 by s:tunnelslevelsetup.hfs (all)
+- **1P** `HATCH_FOODLOW` TaggedGeomCull: 0 by g:prison/foodhatchclosed.hfs (1P?); 1 by s:tunnelslevelsetup.hfs (all)
+- `HYDRA_COR_GLASS_SMASHED` TaggedGeomCull: 0 by g:hallway/leavingtempleaferhydra.hfs (all); 1 by s:tunnelslevelsetup.hfs (all)
+- `HYDRA_COR_GLASS_UNSMASHED` TaggedGeomCull: 1 by g:hallway/leavingtempleaferhydra.hfs (all); 0 by s:tunnelslevelsetup.hfs (all)
+- **1P** `Hydra_Temple_ElecFX_MAIN` TaggedGeomCull: 0 by g:temple/shootwaterbottomtemple.hfs (1P?); 1 by g:temple/shootwaterbottomtemple.hfs (1P?); 1 by s:tunnelslevelsetup.hfs (all)
+- **1P** `JACK_MEDITATING` TaggedGeomCull: 1 by g:deeponemodeoff.hfs (1P?); 0 by g:deeponemodeonex.hfs (1P?); 0 by g:yithmindswaps/ms_hydraviewpool.hfs (1P?); 1 by g:yithmindswaps/ms_hydraviewpool.hfs (1P?) (+1 more)
+- **1P** `JOSIAH_VARIANT_01` TaggedGeomCull: 0 by g:prison/foodhatchclosed.hfs (1P?); 1 by s:tunnelslevelsetup.hfs (all)
+- **1P** `MACHINE_BUTTON_PORTAL_ACTIVATE_00` TaggedGeomCull: 1 by g:actionableobjects/actionyithportalswitch.hfs (1P?); 0 by s:tunnelslevelsetup.hfs (all)
+- **1P** `MACHINE_BUTTON_PORTAL_ACTIVATE_01` TaggedGeomCull: 0 by g:actionableobjects/actionyithportalswitch.hfs (1P?); 1 by g:actionableobjects/actionyithportalswitch.hfs (1P?); 1 by s:tunnelslevelsetup.hfs (all)
+- **1P** `MACHINE_BUTTON_PORTAL_ACTIVATE_02` TaggedGeomCull: 0 by g:actionableobjects/actionyithportalswitch.hfs (1P?); 1 by g:actionableobjects/actionyithportalswitch.hfs (1P?); 1 by s:tunnelslevelsetup.hfs (all)
+- **1P** `MACHINE_BUTTON_PORTAL_ACTIVATE_03` TaggedGeomCull: 0 by g:actionableobjects/actionyithportalswitch.hfs (1P?); 1 by g:actionableobjects/actionyithportalswitch.hfs (1P?); 1 by s:tunnelslevelsetup.hfs (all)
+- **1P** `MACHINE_BUTTON_PORTAL_ACTIVATE_04` TaggedGeomCull: 0 by g:actionableobjects/actionyithportalswitch.hfs (1P?); 1 by g:actionableobjects/actionyithportalswitch.hfs (1P?); 1 by s:tunnelslevelsetup.hfs (all)
+- **1P** `MACHINE_BUTTON_PORTAL_ACTIVATE_05` TaggedGeomCull: 0 by g:actionableobjects/actionyithportalswitch.hfs (1P?); 1 by g:actionableobjects/actionyithportalswitch.hfs (1P?); 1 by s:tunnelslevelsetup.hfs (all)
+- **1P** `MACHINE_BUTTON_PORTAL_ACTIVATE_06` TaggedGeomCull: 0 by g:actionableobjects/actionyithportalswitch.hfs (1P?); 1 by s:tunnelslevelsetup.hfs (all)
+- **1P** `POISONOUS_PLANT_IN_HATCH` TaggedGeomCull: 0 by g:actionableobjects/useplantonhatch.hfs (1P?); 1 by g:prison/foodhatchclosed.hfs (1P?); 1 by s:tunnelslevelsetup.hfs (all)
+- `REEF_ROCK_01` TaggedGeomCull: 0 by g:part1start.hfs (all); 1 by g:part1start.hfs (all)
+- **1P** `TELEPORT_CRYSTAL` TaggedGeomCull: 0 by g:actionableobjects/usecrystalinslot.hfs (1P?); 1 by s:tunnelslevelsetup.hfs (all)
+- **1P** `UNBURNT_STARFISH_01` TaggedGeomCull: 1 by g:waterfall/frystarfishwithlightning.hfs (1P?); 0 by s:tunnelslevelsetup.hfs (all)
+- **1P** `WaterElectricalFX_BOTTOM` TaggedGeomCull: 0 by g:waterfall/shootwaterfallbottom.hfs (1P?); 1 by g:waterfall/shootwaterfallbottom.hfs (1P?); 1 by g:waterfall/shootwaterfalltop.hfs (1P?); 1 by s:tunnelslevelsetup.hfs (all)
+- **1P** `WaterElectricalFX_MIDDLE` TaggedGeomCull: 0 by g:waterfall/shootwaterfallbottom.hfs (1P?); 1 by g:waterfall/shootwaterfallbottom.hfs (1P?); 1 by g:waterfall/shootwaterfalltop.hfs (1P?); 1 by s:tunnelslevelsetup.hfs (all)
+- **1P** `WaterElectricalFX_TOP` TaggedGeomCull: 1 by g:waterfall/shootwaterfallbottom.hfs (1P?); 0 by g:waterfall/shootwaterfalltop.hfs (1P?); 1 by g:waterfall/shootwaterfalltop.hfs (1P?); 1 by s:tunnelslevelsetup.hfs (all)
+
+## Scenery morphs, animated physics and reach targets
+
+- **1P** `$Corona_01` SceneryMorphEnable: 1 by g:$debug/custom/playesotericteleporteranim.hfs (dbg); 1 by g:portal/esotericportalchargeup.hfs (1P?)
+- **1P** `$Corona_02` SceneryMorphEnable: 1 by g:$debug/custom/playesotericteleporteranim.hfs (dbg); 1 by g:portal/esotericportalchargeup.hfs (1P?)
+- **1P** `$Corona_03` SceneryMorphEnable: 1 by g:$debug/custom/playesotericteleporteranim.hfs (dbg); 1 by g:portal/esotericportalchargeup.hfs (1P?)
+- **1P** `$Corona_04` SceneryMorphEnable: 1 by g:$debug/custom/playesotericteleporteranim.hfs (dbg); 1 by g:portal/esotericportalchargeup.hfs (1P?)
+- **1P** `$Corona_06` SceneryMorphEnable: 1 by g:$debug/custom/playesotericteleporteranim.hfs (dbg); 1 by g:portal/esotericportalchargeup.hfs (1P?)
+- **1P** `$Corona_07` SceneryMorphEnable: 1 by g:$debug/custom/playesotericteleporteranim.hfs (dbg); 1 by g:portal/esotericportalchargeup.hfs (1P?)
+- **1P** `$Corona_08` SceneryMorphEnable: 1 by g:$debug/custom/playesotericteleporteranim.hfs (dbg); 1 by g:portal/esotericportalchargeup.hfs (1P?)
+- **1P** `$Corona_09` SceneryMorphEnable: 1 by g:$debug/custom/playesotericteleporteranim.hfs (dbg); 1 by g:portal/esotericportalchargeup.hfs (1P?)
+- **1P** `$spiral_light` SceneryMorphEnable: 1 by g:$debug/custom/playesotericteleporteranim.hfs (dbg); 1 by g:portal/encounteringportalguard.hfs (1P?); 0 by g:portal/encounteringportalguard.hfs (1P?); 1 by g:portal/esotericportalchargeup.hfs (1P?)
+- `$szVar804` SceneryMorphEnable: 1 by s:deepones/deepspawned/deepspawnedstartup.hfs (?); 0 by s:deepones/deepspawned/deepspawnedstartup.hfs (?)
+- **1P** `$volumetric_light` SceneryMorphEnable: 1 by g:$debug/custom/playesotericteleporteranim.hfs (dbg); 1 by g:portal/encounteringportalguard.hfs (1P?); 0 by g:portal/encounteringportalguard.hfs (1P?); 1 by g:portal/esotericportalchargeup.hfs (1P?)
+- `DROP_WIND_FX` SceneryMorphEnable: 1 by g:part1start.hfs (all)
+- `SPAWNPOINT_MEMBRANE_HYDRAS_TEMPLE_01` SceneryMorphEnable: 1 by g:$debug/custom/playallkfanims.hfs (dbg)
+- `SPAWNPOINT_MEMBRANE_HYDRAS_TEMPLE_04` SceneryMorphEnable: 1 by g:$debug/custom/playallkfanims.hfs (dbg)
+- **1P** `STARFISHPATCH01` SceneryMorphEnable: 1 by g:waterfall/enterstarfishtunnel.hfs (1P?); 0 by g:waterfall/frystarfishwithlightning.hfs (1P?); 0 by g:waterfall/leavestarfishtunnel.hfs (1P?)
+- **1P** `WINDFX_POLYP_CHAMBER` SceneryMorphEnable: 1 by g:polyps/activatepolyps.hfs (all+1P); 0 by g:polyps/polyplistenforplayer.hfs (all)
+- **1P** `PICKMESH_STAGE_FOUR_EXIT_DOOR_CLOSE01` AnimatedPhysicsEnableCollision: 1 by g:prison/hybridcelldoorclose.hfs (1P?); 0 by g:prison/hybridcelldooropen.hfs (1P?); 1 by s:tunnelslevelsetup.hfs (all)
+- **1P** `PICKMESH_STAGE_FOUR_EXIT_DOOR_OPEN` AnimatedPhysicsEnableCollision: 0 by g:prison/hybridcelldoorclose.hfs (1P?); 1 by g:prison/hybridcelldooropen.hfs (1P?); 0 by s:tunnelslevelsetup.hfs (all)
+- **1P** `WATER_DEATH_BOTTOM` AnimatedPhysicsEnableScript: 1 by g:waterfall/enteredwaterfallbottompool.hfs (1P?)
+- **1P** `WATER_DEATH_TOP` AnimatedPhysicsEnableScript: 1 by g:waterfall/enteredwaterfalltoppool.hfs (1P?)
+- **1P** `ANIM_RT_BRIEFCASE_MAIN` EnableAnimatedReachTarget: 0 by g:office/openbriefcase.hfs (1P?); 1 by s:sorcerers/robert/robertdeath.hfs (1P?); 1 by s:tunnelslevelsetup.hfs (all)
+- **1P** `FOODHATCH` EnableAnimatedReachTargetMulti: 0 by g:prison/foodhatchclosed.hfs (1P?); 1 by g:prison/foodhatchclosed.hfs (1P?)
+- **1P** `YITH_PORTAL_PRESS_BUTTON_PARENT_01` EnableAnimatedReachTargetMulti: 0 by g:actionableobjects/actionyithportalswitch.hfs (1P?); 1 by g:actionableobjects/usecrystalinslot.hfs (1P?)
+- `1` EnablePhysics: set by g:tunnelsteleportex.hfs (all); set by s:tunnelsstartup.hfs (all)
+
+## Pickups placed in the level
+
+- **1P** `LAB_KEY` DobPickUpShow: 1 by g:office/openbriefcase.hfs (1P?); 0 by s:tunnelslevelsetup.hfs (all)
+- **1P** `CHARM_OF_DAGON` DobPickUpEnable: 1 by g:temple/killhydra.hfs (1P?)
+- **1P** `FOOD_BUCKET` DobPickUpEnable: 1 by g:prison/approachsatchelandfood.hfs (1P?); 0 by g:prison/leavesatchelandfood.hfs (1P?); 0 by s:tunnelslevelsetup.hfs (all)
+- **1P** `JACK_SATCHEL` DobPickUpEnable: 1 by g:prison/approachsatchelandfood.hfs (1P?); 0 by g:prison/leavesatchelandfood.hfs (1P?); 0 by s:tunnelslevelsetup.hfs (all)
+- **1P** `LAB_KEY` DobPickUpEnable: 1 by g:office/openbriefcase.hfs (1P?); 0 by s:tunnelslevelsetup.hfs (all)
+
+## Other world state (lights, particles, water, weather, insanity emitters)
+
+- **1P** `$arch_light` AnimatedUVEnable: 1 by g:$debug/custom/playesotericteleporteranim.hfs (dbg); 1 by g:portal/encounteringportalguard.hfs (1P?); 0 by g:portal/encounteringportalguard.hfs (1P?); 1 by g:portal/esotericportalchargeup.hfs (1P?)
+- **1P** `$magical_streams` AnimatedUVEnable: 1 by g:$debug/custom/playesotericteleporteranim.hfs (dbg); 1 by g:portal/encounteringportalguard.hfs (1P?); 0 by g:portal/encounteringportalguard.hfs (1P?); 1 by g:portal/esotericportalchargeup.hfs (1P?)
+- **1P** `*NDLRM_YITH_PORTAL_ROOM01` SetRoomFogData: 10F/2000F/0.5F/1F/1F/1F/1 by g:actionableobjects/actionyithportalswitch.hfs (1P?)
+- **1P** `eldersign_temple_02` EnableElderSign: 1 by g:actionableobjects/pickupcharm.hfs (1P?)
+- **1P** `SUB_EXPLOSION` PsSetParticleSystemTrackNode: ExplodeDummyAreaB01 by g:office/subattackbarrierwindow2.hfs (1P?); ExplodeDummyAreaB02 by g:office/subattackbarrierwindow2.hfs (1P?); ExplodeDummyAreaB03 by g:office/subattackbarrierwindow2.hfs (1P?); ExplodeDummyAreaA01 by g:portal/subattackbarrierwindow1.hfs (1P?) (+2 more)
+- **1P** `WEEDKILLER_SPRAY` PsSetParticleSystemTrackNode: spray_poison_dum by g:actionableobjects/useweedkilleronvine.hfs (1P?)
+- `HUB_OPEN_FIRE` PsSetActive: 1 by g:torches_all.hfs (all)
+- **1P** `HYDRA_FLAMES_05` PsSetActive: $nVar824 by g:torches_3.hfs (all+1P); 0 by g:torches_all.hfs (all)
+- **1P** `HYDRA_FLAMES_06` PsSetActive: $nVar824 by g:torches_3.hfs (all+1P); 0 by g:torches_all.hfs (all)
+- **1P** `HYDRA_FLAMES_07` PsSetActive: $nVar824 by g:torches_3.hfs (all+1P); 0 by g:torches_all.hfs (all)
+- **1P** `POISON_VINE_01` PsSetActive: 3 by g:prison/vineclimbattempt.hfs (1P?); 0 by g:prison/vineclimbattempt.hfs (1P?)
+- **1P** `POISON_VINE_02` PsSetActive: 3 by g:prison/vineclimbattempt.hfs (1P?); 0 by g:prison/vineclimbattempt.hfs (1P?)
+- **1P** `POISON_VINE_03` PsSetActive: 3 by g:prison/vineclimbattempt.hfs (1P?); 0 by g:prison/vineclimbattempt.hfs (1P?)
+- **1P** `STARFISH_SMOKE01` PsSetActive: 1 by g:waterfall/shootstarfishwater.hfs (1P?); 0 by g:waterfall/shootstarfishwater.hfs (1P?)
+- **1P** `STARFISH_SMOKE02` PsSetActive: 1 by g:waterfall/shootstarfishwater.hfs (1P?); 0 by g:waterfall/shootstarfishwater.hfs (1P?)
+- **1P** `STARFISH_SMOKE03` PsSetActive: 1 by g:waterfall/shootstarfishwater.hfs (1P?); 0 by g:waterfall/shootstarfishwater.hfs (1P?)
+- **1P** `STARFISH_SMOKE04` PsSetActive: 1 by g:waterfall/shootstarfishwater.hfs (1P?); 0 by g:waterfall/shootstarfishwater.hfs (1P?)
+- **1P** `STATUE_WATER_HYDRA_VALVE_LEFT` PsSetActive: 2 by g:temple/breaksealleft.hfs (1P?)
+- **1P** `STATUE_WATER_HYDRA_VALVE_LEFT_FAR` PsSetActive: 2 by g:temple/breaksealleftfar.hfs (1P?)
+- **1P** `STATUE_WATER_HYDRA_VALVE_RIGHT` PsSetActive: 2 by g:temple/breaksealright.hfs (1P?)
+- **1P** `STATUE_WATER_HYDRA_VALVE_RIGHT_FAR` PsSetActive: 2 by g:temple/breaksealrightfar.hfs (1P?)
+- **1P** `SUB_EXPLOSION` PsSetActive: 3 by g:office/subattackbarrierwindow2.hfs (1P?); 3 by g:portal/subattackbarrierwindow1.hfs (1P?)
+- `SUB_TORPEDO_EXPLODE` PsSetActive: 3 by g:hallway/leavingtempleaferhydra.hfs (all)
+- **1P** `TEMPLE_BOTTOM_FLAMES_01` PsSetActive: $nVar824 by g:torches_3.hfs (all+1P); 0 by g:torches_all.hfs (all)
+- **1P** `TEMPLE_BOTTOM_FLAMES_02` PsSetActive: $nVar824 by g:torches_3.hfs (all+1P); 0 by g:torches_all.hfs (all)
+- **1P** `TEMPLE_BOTTOM_FLAMES_03` PsSetActive: $nVar824 by g:torches_3.hfs (all+1P); 0 by g:torches_all.hfs (all)
+- **1P** `TEMPLE_BOTTOM_FLAMES_04` PsSetActive: $nVar824 by g:torches_3.hfs (all+1P); 0 by g:torches_all.hfs (all)
+- **1P** `TEMPLE_BOTTOM_FLAMES_05` PsSetActive: $nVar824 by g:torches_3.hfs (all+1P); 0 by g:torches_all.hfs (all)
+- **1P** `TORCH_DROP_01` PsSetActive: $nVar869 by g:torches_1.hfs (all+1P); 1 by g:torches_all.hfs (all)
+- **1P** `TORCH_DROP_02` PsSetActive: $nVar869 by g:torches_1.hfs (all+1P); 1 by g:torches_all.hfs (all)
+- **1P** `TORCH_DROP_03` PsSetActive: $nVar869 by g:torches_1.hfs (all+1P); 1 by g:torches_all.hfs (all)
+- **1P** `TORCH_DROP_04` PsSetActive: $nVar869 by g:torches_1.hfs (all+1P); 1 by g:torches_all.hfs (all)
+- **1P** `TORCH_DROP_05` PsSetActive: $nVar869 by g:torches_1.hfs (all+1P); 1 by g:torches_all.hfs (all)
+- **1P** `TORCH_HALL_01` PsSetActive: $nVar845 by g:torches_2.hfs (all+1P)
+- **1P** `TORCH_HALL_02` PsSetActive: $nVar845 by g:torches_2.hfs (all+1P)
+- **1P** `TORCH_HALL_04` PsSetActive: $nVar845 by g:torches_2.hfs (all+1P)
+- **1P** `TORCH_HALL_05` PsSetActive: $nVar845 by g:torches_2.hfs (all+1P)
+- **1P** `TORCH_HALL_06` PsSetActive: $nVar845 by g:torches_2.hfs (all+1P)
+- **1P** `TORCH_HALL_07` PsSetActive: $nVar845 by g:torches_2.hfs (all+1P)
+- **1P** `TORCH_HALL_08` PsSetActive: $nVar845 by g:torches_2.hfs (all+1P)
+- **1P** `TORCH_HALL_09` PsSetActive: $nVar845 by g:torches_2.hfs (all+1P)
+- **1P** `TORCH_HALL_10` PsSetActive: $nVar845 by g:torches_2.hfs (all+1P)
+- **1P** `TORCH_HALL_11` PsSetActive: $nVar845 by g:torches_2.hfs (all+1P)
+- **1P** `TORCH_HALL_12` PsSetActive: $nVar845 by g:torches_2.hfs (all+1P)
+- **1P** `TORCH_HALL_13` PsSetActive: $nVar845 by g:torches_2.hfs (all+1P)
+- **1P** `TORCH_HALL_14` PsSetActive: $nVar845 by g:torches_2.hfs (all+1P)
+- **1P** `TORCH_HALL_15` PsSetActive: $nVar845 by g:torches_2.hfs (all+1P)
+- **1P** `TORCH_HALL_16` PsSetActive: $nVar845 by g:torches_2.hfs (all+1P)
+- **1P** `TORCH_HALL_17` PsSetActive: $nVar845 by g:torches_2.hfs (all+1P)
+- **1P** `TORCH_HALL_18` PsSetActive: $nVar845 by g:torches_2.hfs (all+1P); $nVar824 by g:torches_3.hfs (all+1P); 0 by g:torches_all.hfs (all)
+- **1P** `TORCH_HALL_19` PsSetActive: $nVar824 by g:torches_3.hfs (all+1P); 0 by g:torches_all.hfs (all)
+- **1P** `TORCH_HALL_20` PsSetActive: $nVar824 by g:torches_3.hfs (all+1P); 0 by g:torches_all.hfs (all)
+- **1P** `TORCH_HALL_21` PsSetActive: $nVar824 by g:torches_3.hfs (all+1P); 0 by g:torches_all.hfs (all)
+- **1P** `TORCH_HALL_22` PsSetActive: $nVar845 by g:torches_2.hfs (all+1P)
+- **1P** `TORCH_HUBTOPRISON_01` PsSetActive: $nVar869 by g:torches_1.hfs (all+1P); 1 by g:torches_all.hfs (all)
+- **1P** `TORCH_HUBTOPRISON_02` PsSetActive: $nVar869 by g:torches_1.hfs (all+1P); 1 by g:torches_all.hfs (all)
+- **1P** `TORCH_HUBTUN_01` PsSetActive: $nVar869 by g:torches_1.hfs (all+1P); 1 by g:torches_all.hfs (all)
+- `TORCH_HUBTUN_02` PsSetActive: 1 by g:torches_all.hfs (all)
+- **1P** `TORCH_HUB_01` PsSetActive: $nVar869 by g:torches_1.hfs (all+1P); 1 by g:torches_all.hfs (all)
+- **1P** `TORCH_HUB_02` PsSetActive: $nVar869 by g:torches_1.hfs (all+1P); 1 by g:torches_all.hfs (all)
+- **1P** `TORCH_HUB_03` PsSetActive: $nVar869 by g:torches_1.hfs (all+1P); 1 by g:torches_all.hfs (all)
+- **1P** `TORCH_HUB_04` PsSetActive: $nVar869 by g:torches_1.hfs (all+1P); 1 by g:torches_all.hfs (all)
+- **1P** `TORCH_HUB_05` PsSetActive: $nVar869 by g:torches_1.hfs (all+1P); 1 by g:torches_all.hfs (all)
+- **1P** `TORCH_HUB_06` PsSetActive: $nVar869 by g:torches_1.hfs (all+1P); 1 by g:torches_all.hfs (all)
+- **1P** `TORCH_HUB_07` PsSetActive: $nVar869 by g:torches_1.hfs (all+1P); 1 by g:torches_all.hfs (all)
+- **1P** `TORCH_HUB_08` PsSetActive: 1 by g:torches_1.hfs (all+1P); 0 by g:torches_1.hfs (all+1P); $nVar869 by g:torches_1.hfs (all+1P); 1 by g:torches_all.hfs (all)
+- `TORCH_HUB_09` PsSetActive: 1 by g:torches_all.hfs (all)
+- `TORCH_HUB_10` PsSetActive: 1 by g:torches_all.hfs (all)
+- `TORCH_HUB_11` PsSetActive: 1 by g:torches_all.hfs (all)
+- `TORCH_HUB_12` PsSetActive: 1 by g:torches_all.hfs (all)
+- `TORCH_HUB_13` PsSetActive: 1 by g:torches_all.hfs (all)
+- **1P** `TORCH_HYDRA_01` PsSetActive: $nVar824 by g:torches_3.hfs (all+1P); 0 by g:torches_all.hfs (all)
+- **1P** `TORCH_HYDRA_02` PsSetActive: $nVar824 by g:torches_3.hfs (all+1P); 0 by g:torches_all.hfs (all)
+- **1P** `TORCH_HYDRA_03` PsSetActive: $nVar824 by g:torches_3.hfs (all+1P); 0 by g:torches_all.hfs (all)
+- **1P** `TORCH_HYDRA_04` PsSetActive: $nVar824 by g:torches_3.hfs (all+1P); 0 by g:torches_all.hfs (all)
+- **1P** `TORCH_HYDRA_05` PsSetActive: $nVar824 by g:torches_3.hfs (all+1P); 0 by g:torches_all.hfs (all)
+- **1P** `TORCH_HYDRA_06` PsSetActive: $nVar824 by g:torches_3.hfs (all+1P); 0 by g:torches_all.hfs (all)
+- **1P** `TORCH_HYDRA_07` PsSetActive: $nVar824 by g:torches_3.hfs (all+1P); 0 by g:torches_all.hfs (all)
+- **1P** `TORCH_HYDRA_08` PsSetActive: $nVar824 by g:torches_3.hfs (all+1P); 0 by g:torches_all.hfs (all)
+- **1P** `TORCH_HYDRA_09` PsSetActive: $nVar824 by g:torches_3.hfs (all+1P); 0 by g:torches_all.hfs (all)
+- **1P** `TORCH_HYDRA_10` PsSetActive: $nVar824 by g:torches_3.hfs (all+1P); 0 by g:torches_all.hfs (all)
+- **1P** `TORCH_LAB_01` PsSetActive: $nVar869 by g:torches_1.hfs (all+1P)
+- **1P** `TORCH_LAB_02` PsSetActive: $nVar869 by g:torches_1.hfs (all+1P)
+- **1P** `TORCH_OFFICE_01` PsSetActive: $nVar845 by g:torches_2.hfs (all+1P)
+- **1P** `TORCH_OFFICE_02` PsSetActive: $nVar845 by g:torches_2.hfs (all+1P)
+- **1P** `TORCH_OFFICE_03` PsSetActive: $nVar845 by g:torches_2.hfs (all+1P)
+- **1P** `TORCH_OFFICE_04` PsSetActive: $nVar845 by g:torches_2.hfs (all+1P)
+- **1P** `TORCH_OFFICE_05` PsSetActive: $nVar845 by g:torches_2.hfs (all+1P)
+- **1P** `TORCH_PORTAL_01` PsSetActive: $nVar869 by g:torches_1.hfs (all+1P); 1 by g:torches_all.hfs (all)
+- **1P** `TORCH_PORTAL_01A` PsSetActive: $nVar869 by g:torches_1.hfs (all+1P); 1 by g:torches_all.hfs (all)
+- **1P** `TORCH_PORTAL_02` PsSetActive: $nVar869 by g:torches_1.hfs (all+1P); 1 by g:torches_all.hfs (all)
+- **1P** `TORCH_PORTAL_03` PsSetActive: $nVar869 by g:torches_1.hfs (all+1P); 1 by g:torches_all.hfs (all)
+- **1P** `TORCH_PORTAL_04` PsSetActive: $nVar869 by g:torches_1.hfs (all+1P); 1 by g:torches_all.hfs (all)
+- **1P** `TORCH_PORTAL_TUN_01` PsSetActive: $nVar869 by g:torches_1.hfs (all+1P); 1 by g:torches_all.hfs (all)
+- **1P** `TORCH_PORTCULLIS_01` PsSetActive: $nVar869 by g:torches_1.hfs (all+1P); 1 by g:torches_all.hfs (all)
+- **1P** `TORCH_PORTCULLIS_02` PsSetActive: $nVar869 by g:torches_1.hfs (all+1P); 1 by g:torches_all.hfs (all)
+- **1P** `TORCH_PRISON_04` PsSetActive: $nVar869 by g:torches_1.hfs (all+1P)
+- **1P** `TORCH_PRISON_05` PsSetActive: $nVar869 by g:torches_1.hfs (all+1P)
+- **1P** `TORCH_PRISON_06` PsSetActive: $nVar869 by g:torches_1.hfs (all+1P)
+- **1P** `TORCH_PRISON_07` PsSetActive: $nVar869 by g:torches_1.hfs (all+1P)
+- **1P** `TORCH_PRISON_08` PsSetActive: $nVar869 by g:torches_1.hfs (all+1P)
+- **1P** `TORCH_PRISON_09` PsSetActive: $nVar869 by g:torches_1.hfs (all+1P)
+- **1P** `TORCH_PRISON_10` PsSetActive: $nVar869 by g:torches_1.hfs (all+1P)
+- **1P** `TORCH_PRISON_11` PsSetActive: $nVar869 by g:torches_1.hfs (all+1P)
+- **1P** `TORCH_PRISON_12` PsSetActive: $nVar869 by g:torches_1.hfs (all+1P)
+- **1P** `TORCH_PRISON_13` PsSetActive: $nVar869 by g:torches_1.hfs (all+1P)
+- **1P** `TORCH_PRISON_14` PsSetActive: $nVar869 by g:torches_1.hfs (all+1P)
+- **1P** `TORCH_PRISON_15` PsSetActive: $nVar869 by g:torches_1.hfs (all+1P)
+- **1P** `TORCH_PRISON_16` PsSetActive: $nVar869 by g:torches_1.hfs (all+1P)
+- **1P** `TORCH_PRISON_17` PsSetActive: $nVar869 by g:torches_1.hfs (all+1P)
+- **1P** `TORCH_PRISON_18` PsSetActive: $nVar869 by g:torches_1.hfs (all+1P)
+- **1P** `TORCH_PRISON_TUN_01` PsSetActive: $nVar869 by g:torches_1.hfs (all+1P)
+- **1P** `TORCH_PRISON_TUN_02` PsSetActive: $nVar869 by g:torches_1.hfs (all+1P)
+- **1P** `TORCH_TEMPLEBASE_01` PsSetActive: $nVar824 by g:torches_3.hfs (all+1P); 0 by g:torches_all.hfs (all)
+- **1P** `TORCH_TEMPLEBASE_02` PsSetActive: $nVar824 by g:torches_3.hfs (all+1P); 0 by g:torches_all.hfs (all)
+- **1P** `TORCH_TEMPLEBASE_03` PsSetActive: $nVar824 by g:torches_3.hfs (all+1P); 0 by g:torches_all.hfs (all)
+- **1P** `TORCH_TEMPLEBASE_04` PsSetActive: $nVar824 by g:torches_3.hfs (all+1P); 0 by g:torches_all.hfs (all)
+- **1P** `TORCH_TEMPLEBASE_05` PsSetActive: $nVar824 by g:torches_3.hfs (all+1P); 0 by g:torches_all.hfs (all)
+- **1P** `TORCH_TEMPLEBASE_06` PsSetActive: $nVar824 by g:torches_3.hfs (all+1P); 0 by g:torches_all.hfs (all)
+- **1P** `TORCH_VISIT_01` PsSetActive: $nVar845 by g:torches_2.hfs (all+1P); 1 by g:torches_all.hfs (all)
+- **1P** `TORCH_VISIT_02` PsSetActive: $nVar845 by g:torches_2.hfs (all+1P); 1 by g:torches_all.hfs (all)
+- **1P** `TORCH_VISIT_03` PsSetActive: $nVar845 by g:torches_2.hfs (all+1P); 1 by g:torches_all.hfs (all)
+- **1P** `TORCH_VISIT_04` PsSetActive: $nVar845 by g:torches_2.hfs (all+1P); 1 by g:torches_all.hfs (all)
+- **1P** `TORCH_VISIT_05` PsSetActive: $nVar845 by g:torches_2.hfs (all+1P); 1 by g:torches_all.hfs (all)
+- **1P** `TORCH_VISIT_06` PsSetActive: $nVar845 by g:torches_2.hfs (all+1P); 1 by g:torches_all.hfs (all)
+- **1P** `TORCH_VISIT_07` PsSetActive: $nVar845 by g:torches_2.hfs (all+1P); 1 by g:torches_all.hfs (all)
+- **1P** `TORCH_VISIT_08` PsSetActive: $nVar845 by g:torches_2.hfs (all+1P); 1 by g:torches_all.hfs (all)
+- **1P** `TORCH_VISIT_09` PsSetActive: $nVar845 by g:torches_2.hfs (all+1P); 1 by g:torches_all.hfs (all)
+- **1P** `TORCH_VISIT_10` PsSetActive: $nVar845 by g:torches_2.hfs (all+1P); 1 by g:torches_all.hfs (all)
+- **1P** `TORCH_VISIT_11` PsSetActive: $nVar845 by g:torches_2.hfs (all+1P); 1 by g:torches_all.hfs (all)
+- `TORCH_VISIT_12` PsSetActive: 1 by g:torches_all.hfs (all)
+- `TORCH_VISIT_13` PsSetActive: 1 by g:torches_all.hfs (all)
+- `TORCH_VISIT_14` PsSetActive: 1 by g:torches_all.hfs (all)
+- **1P** `TORCH_VISIT_DOOR_01` PsSetActive: $nVar845 by g:torches_2.hfs (all+1P); 1 by g:torches_all.hfs (all)
+- **1P** `TORCH_VISIT_DOOR_02` PsSetActive: $nVar845 by g:torches_2.hfs (all+1P); 1 by g:torches_all.hfs (all)
+- **1P** `TORCH_VISIT_DOOR_03` PsSetActive: $nVar845 by g:torches_2.hfs (all+1P); 1 by g:torches_all.hfs (all)
+- **1P** `TORCH_VISIT_DOOR_04` PsSetActive: $nVar845 by g:torches_2.hfs (all+1P); 1 by g:torches_all.hfs (all)
+- **1P** `TORCH_VISIT_ENT_01` PsSetActive: $nVar869 by g:torches_1.hfs (all+1P); $nVar845 by g:torches_2.hfs (all+1P); 1 by g:torches_all.hfs (all)
+- **1P** `TORCH_VISIT_ENT_02` PsSetActive: $nVar869 by g:torches_1.hfs (all+1P); $nVar845 by g:torches_2.hfs (all+1P); 1 by g:torches_all.hfs (all)
+- **1P** `TORCH_VISIT_ENT_03` PsSetActive: $nVar869 by g:torches_1.hfs (all+1P); $nVar845 by g:torches_2.hfs (all+1P); 1 by g:torches_all.hfs (all)
+- **1P** `TORCH_VISIT_ENT_04` PsSetActive: $nVar869 by g:torches_1.hfs (all+1P); $nVar845 by g:torches_2.hfs (all+1P); 1 by g:torches_all.hfs (all)
+- **1P** `TORCH_WINDOW_01` PsSetActive: $nVar869 by g:torches_1.hfs (all+1P); 1 by g:torches_all.hfs (all)
+- **1P** `TORCH_WINDOW_02` PsSetActive: $nVar869 by g:torches_1.hfs (all+1P); 1 by g:torches_all.hfs (all)
+- **1P** `TORCH_WINDOW_03` PsSetActive: $nVar869 by g:torches_1.hfs (all+1P); 1 by g:torches_all.hfs (all)
+- **1P** `WEEDKILLER_SPRAY` PsSetActive: 3 by g:actionableobjects/useweedkilleronvine.hfs (1P?); 0 by g:actionableobjects/useweedkilleronvine.hfs (1P?)
+- **1P** `IE_SCARY_ENTITY_BUILD_UP_POLYPS_RISE` SmInsanityEmitterActivate: 1 by g:polyps/activatepolyps.hfs (all+1P)
+- **1P** `IE_SCARY_ENTITY_HYDRA_FIRST_IN_VIEW` SmInsanityEmitterActivate: 1 by g:temple/entertoptemplearea.hfs (1P?)
+- **1P** `IE_SHOCK_KILL_TAINTED_MAN` SmInsanityEmitterActivate: 1 by s:labmutant/labmutantdeath.hfs (1P?)
+- **1P** `IE_SHOCK_REAL_FALL_INTO_MARSH_OFFICE` SmInsanityEmitterActivate: 1 by g:office/gratecutscenefinish.hfs (1P?)
+- **1P** `IE_SHOCK_REAL_JOSIAH_BURST_FROM_ROOM` SmInsanityEmitterActivate: 1 by g:prison/triggerjosiahattack.hfs (1P?)
+- ... 19 more in the JSON file
+
+## Cutscenes and one-time world actions
+
+- AnimatedReachTargetMultiPlayIndex: **1P** `FOODHATCH` in g:actionableobjects/usefoodonhatch.hfs (1P?); **1P** `FOODHATCH` in g:actionableobjects/useplantonhatch.hfs (1P?)
+- AnimatedUVResetTime: **1P** `$magical_streams` in g:portal/encounteringportalguard.hfs (1P?); **1P** `$arch_light` in g:portal/encounteringportalguard.hfs (1P?)
+- AnimatedUVSetStartTime: **1P** `$magical_streams` in g:portal/encounteringportalguard.hfs (1P?); **1P** `$arch_light` in g:portal/encounteringportalguard.hfs (1P?)
+- CullCutScene: `CELL_CREATURE_OPEN_DOOR` in g:$debug/custom/playallcutscenes.hfs (dbg); `GRATE_APPROACH` in g:$debug/custom/playallcutscenes.hfs (dbg); `BREAKING_VENT_PRISON` in g:$debug/custom/playallcutscenes.hfs (dbg); `CHISEL_CRYSTAL_FROM_ROCK` in g:$debug/custom/playallcutscenes.hfs (dbg); `PLAYER_DROP_START` in g:$debug/custom/playallcutscenes.hfs (dbg); **1P** `YITHIAN_TELEPORT` in g:actionableobjects/actionyithportalswitch.hfs (1P?); **1P** `CELL_CREATURE_OPEN_DOOR` in g:prison/triggerjosiahattack.hfs (1P?); **1P** `CS_TEMPLE_LOWER_WATER_ELEC_FX` in g:temple/shootwaterbottomtemple.hfs (1P?); **1P** `SHOOT_STARFISH` in g:waterfall/shootstarfishwater.hfs (1P?); **1P** `CS_WATERFALL_ELEC_FX` in g:waterfall/shootwaterfallbottom.hfs (1P?); **1P** `CS_WATERFALL_ELEC_FX` in g:waterfall/shootwaterfalltop.hfs (1P?); `CS_TEMPLE_LOWER_WATER_ELEC_FX` in s:tunnelslevelsetup.hfs (all); `CS_WATERFALL_ELEC_FX` in s:tunnelslevelsetup.hfs (all); `CELL_CREATURE_OPEN_DOOR` in s:tunnelslevelsetup.hfs (all); `GRATE_APPROACH` in s:tunnelslevelsetup.hfs (all); `BREAKING_VENT_PRISON` in s:tunnelslevelsetup.hfs (all); `CHISEL_CRYSTAL_FROM_ROCK` in s:tunnelslevelsetup.hfs (all); `PLAYER_DROP_START` in s:tunnelslevelsetup.hfs (all); `YITHIAN_TELEPORT` in s:tunnelslevelsetup.hfs (all); `SHOOT_STARFISH` in s:tunnelslevelsetup.hfs (all)
+- LoadLevel: **1P** `MISC01_CITY_OF_DREAMS_03` in g:portal/teleporttoesotericorder.hfs (1P?)
+- LoadSubLevel: **1P** `10_AIR_FILLED_TUNNELS_PT2` in g:waterfall/loadpart2.hfs (1P?)
+- PlayDobCutScene: `GRATE_APPROACH` in g:$debug/custom/playallcutscenes.hfs (dbg); `GRATE_FALL` in g:$debug/custom/playallcutscenes.hfs (dbg); `ESOTERIC_PORTAL_TELEPORT` in g:$debug/custom/playallcutscenes.hfs (dbg); `CHISEL_CRYSTAL_FROM_ROCK` in g:$debug/custom/playallcutscenes.hfs (dbg); `HYDRA_MEDITATION` in g:$debug/custom/playallcutscenes.hfs (dbg); `RESISTING_HYBRID_STRUGGLE` in g:$debug/custom/playallcutscenes.hfs (dbg); `HYDRA_SUMMON` in g:$debug/custom/playallcutscenes.hfs (dbg); `RESISTING_HYBRID_HIT` in g:$debug/custom/playallcutscenes.hfs (dbg); `HYDRA_DEATH` in g:$debug/custom/playallcutscenes.hfs (dbg); `RESISTING_HYBRID_PASSIVE` in g:$debug/custom/playallcutscenes.hfs (dbg); `LIGHTNING_GUN_SHOOT_HYDRA_WATER` in g:$debug/custom/playallcutscenes.hfs (dbg); `YITHIAN_TELEPORT` in g:$debug/custom/playallcutscenes.hfs (dbg); `PLAYER_DROP_START` in g:$debug/custom/playallcutscenes.hfs (dbg); `BREAKING_VENT_PRISON` in g:$debug/custom/playallcutscenes.hfs (dbg); `ACID_VINES_PASSIVE` in g:$debug/custom/playvines.hfs (dbg); `ACID_VINES_FLOWER_OUT` in g:$debug/custom/playvines.hfs (dbg); `ACID_VINES_SQUIRT` in g:$debug/custom/playvines.hfs (dbg); `ACID_VINES_FLOWER_IN` in g:$debug/custom/playvines.hfs (dbg); `ACID_VINES_DIE` in g:$debug/custom/playvines.hfs (dbg); **1P** `YITHIAN_TELEPORT` in g:actionableobjects/actionyithportalswitch.hfs (1P?); **1P** `ACID_VINES_DIE` in g:actionableobjects/useweedkilleronvine.hfs (1P?); `SEALIFE_PART_02` in g:hallway/approachinghallway.hfs (all); `SUBMARINE_ATTACK_CITY_NO_BARRIER` in g:hallway/leavingtempleaferhydra.hfs (all); **1P** `SEALIFE_PART_02` in g:office/dropintoofficefromwaterfall.hfs (1P?); **1P** `SUBMARINE_2` in g:office/subattackbarrierwindow2.hfs (1P?); **1P** `SEALIFE_PART_01` in g:portal/subattackbarrierwindow1.hfs (1P?); **1P** `SUBMARINE_1` in g:portal/subattackbarrierwindow1.hfs (1P?); **1P** `ESOTERIC_PORTAL_TELEPORT` in g:portal/teleporttoesotericorder.hfs (1P?); **1P** `ACID_VINES_PASSIVE` in g:prison/approachingvines.hfs (1P?); **1P** `RESISTING_HYBRID_STRUGGLE` in g:prison/madhybridcellholeleave.hfs (1P?); **1P** `RESISTING_HYBRID_PASSIVE` in g:prison/playerwakeinprison.hfs (all+1P); **1P** `CELL_CREATURE_OPEN_DOOR` in g:prison/triggerjosiahattack.hfs (1P?); **1P** `ACID_VINES_FLOWER_OUT` in g:prison/vinealertareaenter.hfs (1P?); **1P** `ACID_VINES_FLOWER_IN` in g:prison/vinealertarealeave.hfs (1P?); **1P** `ACID_VINES_SQUIRT` in g:prison/vineclimbattempt.hfs (1P?); **1P** `ACID_VINES_FLOWER_OUT_PASSIVE` in g:prison/vineclimbattempt.hfs (1P?); **1P** `HYDRA_MEDITATION` in g:temple/entergongchamber.hfs (1P?); **1P** `HYDRA_SUMMON` in g:temple/hydraattack.hfs (1P?); **1P** `HYDRA_DEATH` in g:temple/killhydra.hfs (1P?); **1P** `LIGHTNING_GUN_SHOOT_HYDRA_WATER` in g:temple/shootmeditationpool.hfs (1P?) (+9 more)
+- PlayKfAnimation: `R_HUB_CENTER_PILLAR` in g:$debug/custom/playrockanims.hfs (dbg); `R_HALLWAY_DOORWAY` in g:$debug/custom/playrockanims.hfs (dbg); `R_PORTAL_RIGHT` in g:$debug/custom/playrockanims.hfs (dbg); `R_VISITORS_CENTRAL_PILLAR_LEFT` in g:$debug/custom/playrockanims.hfs (dbg); `R_HUB_LAB` in g:$debug/custom/playrockanims.hfs (dbg); `R_HALLWAY_STATUE_TOPPLING` in g:$debug/custom/playrockanims.hfs (dbg); `R_PORTAL_TO_HALLWAY` in g:$debug/custom/playrockanims.hfs (dbg); `R_VISITORS_CENTRE_NEAR_DOOR` in g:$debug/custom/playrockanims.hfs (dbg); `R_HUB_EXIT_ENTRANCE_TUNNEL` in g:$debug/custom/playrockanims.hfs (dbg); `R_HALLWAY_TO_OFFICE` in g:$debug/custom/playrockanims.hfs (dbg); `R_PORTAL_TO_WINDTUNNEL` in g:$debug/custom/playrockanims.hfs (dbg); `R_VISITORS_TO_GARDEN` in g:$debug/custom/playrockanims.hfs (dbg); `R_HUB_ENTRANCE_AFTER_VISITORS` in g:$debug/custom/playrockanims.hfs (dbg); `R_HALLWAY_TO_VISITORS_END` in g:$debug/custom/playrockanims.hfs (dbg); `R_PORTALHALWAY_TO_NARROWHALLWAY` in g:$debug/custom/playrockanims.hfs (dbg); `R_VISITORS_TOPFLOOR_NEAR_EDGE` in g:$debug/custom/playrockanims.hfs (dbg); `R_HUB_MAIN_ENTRANCE` in g:$debug/custom/playrockanims.hfs (dbg); `R_HALLWAY_TO_WINDOWHALLWAY` in g:$debug/custom/playrockanims.hfs (dbg); `R_PORTALLHALWAY_CENTER` in g:$debug/custom/playrockanims.hfs (dbg); `R_VISITORS_EXIT_TO_HUB` in g:$debug/custom/playrockanims.hfs (dbg); `R_HUB_PATH_A` in g:$debug/custom/playrockanims.hfs (dbg); `R_PORTALLHALWAY_PIT` in g:$debug/custom/playrockanims.hfs (dbg); `R_HUB_PATH_B` in g:$debug/custom/playrockanims.hfs (dbg); **1P** `BG_CHISEL_CRYSTAL` in g:actionableobjects/breakcrystalfromrock.hfs (1P?); **1P** `BG_BREAK_OFFICE_GRATE` in g:office/fallthroughgrate.hfs (1P?); **1P** `BG_BREAK_OFFICE_GRATE` in g:office/gratecutsceneskip.hfs (1P?); **1P** `BG_ROCKS_THAT_WAKE_POLYPS` in g:polyps/triggercollapsingrocks.hfs (1P?); **1P** `PORTCULLIS_FALL_DOWN_2` in g:portal/enteredportcullistrap.hfs (1P?); **1P** `PORTCULLIS_FALL_DOWN_1` in g:portal/startportculliscutscene.hfs (1P?); **1P** `BG_CHISEL_OPEN_GRATE` in g:prison/chiseloutgrate.hfs (1P?); **1P** `BG_JOSIAH_ATTACK` in g:prison/triggerjosiahattack.hfs (1P?); `R_HALLWAY_DOORWAY` in g:rocks/collapsehallwaydoorway.hfs (all); `R_HALLWAY_STATUE_TOPPLING` in g:rocks/collapsehallwaystatuetoppling.hfs (all); `R_HALLWAY_TO_OFFICE` in g:rocks/collapsehallwaytooffice.hfs (all); `R_HALLWAY_TO_VISITORS_END` in g:rocks/collapsehallwaytovisitorsend.hfs (all); `R_HALLWAY_TO_WINDOWHALLWAY` in g:rocks/collapsehallwaytowindowhallway.hfs (all); **1P** `R_HUB_CENTER_PILLAR` in g:rocks/collapsehubcenterpillar.hfs (1P?); **1P** `R_HUB_ENTRANCE_AFTER_VISITORS` in g:rocks/collapsehubentranceaftervisitors.hfs (1P?); `R_HUB_LAB` in g:rocks/collapsehublab.hfs (all); `R_HUB_MAIN_ENTRANCE` in g:rocks/collapsehubmainentrance.hfs (all) (+24 more)
+- PlayKfAnimationMulti: `GONG_IMPACT` in g:$debug/custom/playallkfanims.hfs (dbg); **1P** `GONG_IMPACT` in g:actionableobjects/actiongong.hfs (1P?); **1P** `KF_TEMPLE_DOORS` in g:actionableobjects/usecharmontempledoorstand.hfs (1P?); **1P** `LAB_PLANT` in g:lab/approachingclosetolabvines.hfs (1P?); **1P** `LAB_PLANT` in g:lab/approachinglabvines.hfs (1P?); **1P** `LAB_PLANT` in g:lab/leavinglabvines.hfs (1P?); `BG_POLYP_PLANT_01` in g:polyps/polypplantssway.hfs (?); `BG_POLYP_PLANT_15` in g:polyps/polypplantssway.hfs (?); `BG_POLYP_PLANT_02` in g:polyps/polypplantssway.hfs (?); `BG_POLYP_PLANT_14` in g:polyps/polypplantssway.hfs (?); `BG_POLYP_PLANT_03` in g:polyps/polypplantssway.hfs (?); `BG_POLYP_PLANT_13` in g:polyps/polypplantssway.hfs (?); `BG_POLYP_PLANT_04` in g:polyps/polypplantssway.hfs (?); `BG_POLYP_PLANT_12` in g:polyps/polypplantssway.hfs (?); `BG_POLYP_PLANT_05` in g:polyps/polypplantssway.hfs (?); `BG_POLYP_PLANT_11` in g:polyps/polypplantssway.hfs (?); `BG_POLYP_PLANT_06` in g:polyps/polypplantssway.hfs (?); `BG_POLYP_PLANT_10` in g:polyps/polypplantssway.hfs (?); `BG_POLYP_PLANT_07` in g:polyps/polypplantssway.hfs (?); `BG_POLYP_PLANT_09` in g:polyps/polypplantssway.hfs (?); `BG_POLYP_PLANT_08` in g:polyps/polypplantssway.hfs (?); **1P** `TEMPLE_WATER_LEVEL_OUTER` in g:temple/raisehydrapool.hfs (1P?); **1P** `GONG_IMPACT` in g:temple/shootgong.hfs (1P?); **1P** `BG_ROCK_BRIDGE` in g:waterfall/rockbridgecrack.hfs (1P?); **1P** `BG_ROCK_BRIDGE` in g:waterfall/rockbridgefall.hfs (1P?); **1P** `BRIEFCASE_PLACE_THEN_SLIDE` in s:hybrids/sebastian/sebastiantalktorobert.hfs (1P?); **1P** `BRIEFCASE_PLACE_THEN_SLIDE` in s:sorcerers/robert/roberttalktosebastian.hfs (1P?)
+- PolypWindEffectPlay: `PWE_BLAST` in s:polyps/polypattackblast.hfs (all); `PWE_BLAST` in s:polyps/polypattackblow.hfs (all); **1P** `PWE_SUCK` in s:polyps/polypattacksuck.hfs (all+1P); **1P** `PWE_ROBERT_SUCK` in s:sorcerers/robert/robertcastspell.hfs (1P?); **1P** `PWE_WIND_TUNNEL` in s:sorcerers/robert/robertwindblastspell.hfs (1P?)
+- PolypWindEffectPlayScenery: `PWE_WIND_TUNNEL` in g:part1start.hfs (all); **1P** `PWE_ROBERT_SUCK` in s:sorcerers/hubguard/hubguardinterrogateplayer.hfs (1P?)
+- PolypWindEffectSetMaxOpacity: `PWE_WIND_TUNNEL` in g:part1start.hfs (all); `PWE_BLAST` in s:polyps/polypattackblast.hfs (all); `PWE_BLAST` in s:polyps/polypattackblow.hfs (all); **1P** `PWE_SUCK` in s:polyps/polypattacksuck.hfs (all+1P); **1P** `PWE_ROBERT_SUCK` in s:sorcerers/hubguard/hubguardinterrogateplayer.hfs (1P?); **1P** `PWE_ROBERT_SUCK` in s:sorcerers/robert/robertcastspell.hfs (1P?); **1P** `PWE_WIND_TUNNEL` in s:sorcerers/robert/robertwindblastspell.hfs (1P?)
+- PolypWindEffectStop: `PWE_WIND_TUNNEL` in g:part1start.hfs (all); `PWE_BLAST` in s:polyps/polypattackblast.hfs (all); `PWE_BLAST` in s:polyps/polypattackblow.hfs (all); **1P** `PWE_SUCK` in s:polyps/polypattacksuck.hfs (all+1P); **1P** `PWE_BLAST` in s:polyps/polypdeath.hfs (1P?); **1P** `PWE_SUCK` in s:polyps/polypdeath.hfs (1P?); `PWE_BLAST` in s:polyps/polypmakeinvisible.hfs (all); `PWE_SUCK` in s:polyps/polypmakeinvisible.hfs (all); `PWE_BLAST` in s:polyps/polypshotbyplayer.hfs (?); `PWE_SUCK` in s:polyps/polypshotbyplayer.hfs (?); **1P** `PWE_ROBERT_SUCK` in s:sorcerers/hubguard/hubguardinterrogateplayer.hfs (1P?); **1P** `PWE_ROBERT_SUCK` in s:sorcerers/robert/robertcastspell.hfs (1P?); **1P** `PWE_ROBERT_SUCK` in s:sorcerers/robert/robertdeath.hfs (1P?); **1P** `PWE_ROBERT_SUCK` in s:sorcerers/robert/robertlevitationspell.hfs (1P?); `PWE_ROBERT_SUCK` in s:sorcerers/robert/robertshotbyplayer.hfs (?); `PWE_WIND_TUNNEL` in s:sorcerers/robert/robertshotbyplayer.hfs (?); **1P** `PWE_WIND_TUNNEL` in s:sorcerers/robert/robertwindblastspell.hfs (1P?)
+- SceneMotionControllerSetMagnitudeMultiplier: `SMC_ROCK_RUMBLINGS` in g:rocks/escapesequencestart.hfs (all)
+- SceneryMorphResetTime: **1P** `$volumetric_light` in g:portal/encounteringportalguard.hfs (1P?); **1P** `$spiral_light` in g:portal/encounteringportalguard.hfs (1P?); `$szVar804` in s:deepones/deepspawned/deepspawnedstartup.hfs (?)
+- SceneryMorphSetStartTime: **1P** `$volumetric_light` in g:portal/encounteringportalguard.hfs (1P?); **1P** `$spiral_light` in g:portal/encounteringportalguard.hfs (1P?)
+- SetSkipCutScene: **1P** `1` in g:lab/disturblabmutant.hfs (1P?); **1P** `0` in g:lab/disturblabmutant.hfs (1P?); **1P** `0` in g:lab/skiplabmutantconversation.hfs (1P?); **1P** `1` in g:office/approachinggrate.hfs (1P?); **1P** `0` in g:office/fallthroughgrate.hfs (1P?); **1P** `0` in g:office/gratecutsceneskip.hfs (1P?); **1P** `0` in g:portal/captureplayer.hfs (1P?); **1P** `1` in g:portal/encounteringportalguard.hfs (1P?); **1P** `0` in g:portal/skipportalguardconversation.hfs (1P?); **1P** `0` in g:portal/skipportculliscutscene.hfs (1P?); **1P** `0` in s:hybrids/sebastian/sebastianteleportedin.hfs (1P?); **1P** `1` in s:sorcerers/hubguard/hubguardinterrogateplayer.hfs (1P?)
+- StopDobCutScene: `GRATE_APPROACH` in g:$debug/custom/playallcutscenes.hfs (dbg); `GRATE_WATCH_LOOP` in g:$debug/custom/playallcutscenes.hfs (dbg); **1P** `ACID_VINES_FLOWER_OUT` in g:actionableobjects/useweedkilleronvine.hfs (1P?); **1P** `ACID_VINES_FLOWER_OUT_PASSIVE` in g:actionableobjects/useweedkilleronvine.hfs (1P?); **1P** `ACID_VINES_SQUIRT` in g:actionableobjects/useweedkilleronvine.hfs (1P?); **1P** `ACID_VINES_PASSIVE` in g:actionableobjects/useweedkilleronvine.hfs (1P?); **1P** `ACID_VINES_FLOWER_IN` in g:actionableobjects/useweedkilleronvine.hfs (1P?); `SUBMARINE_ATTACK_CITY_NO_BARRIER` in g:hallway/leavingtempleaferhydra.hfs (all); **1P** `MS_OFFICE_GUARD_APPROACH_ROBERT` in g:office/gratecutsceneskip.hfs (1P?); **1P** `SUBMARINE_1` in g:office/subattackbarrierwindow2.hfs (1P?); **1P** `SUBMARINE_2` in g:office/subattackbarrierwindow2.hfs (1P?); **1P** `SEALIFE_PART_01` in g:portal/captureplayerfinish.hfs (1P?); **1P** `SUBMARINE_1` in g:portal/captureplayerfinish.hfs (1P?); **1P** `SUBMARINE_1` in g:portal/subattackbarrierwindow1.hfs (1P?); **1P** `ESOTERIC_PORTAL_TELEPORT` in g:portal/teleporttoesotericorder.hfs (1P?); **1P** `ACID_VINES_PASSIVE` in g:prison/leavingvines.hfs (1P?); **1P** `ACID_VINES_FLOWER_OUT` in g:prison/leavingvines.hfs (1P?); **1P** `ACID_VINES_SQUIRT` in g:prison/leavingvines.hfs (1P?); **1P** `ACID_VINES_FLOWER_IN` in g:prison/leavingvines.hfs (1P?); **1P** `RESISTING_HYBRID_PASSIVE` in g:prison/madhybridcellholeleave.hfs (1P?); **1P** `ACID_VINES_PASSIVE` in g:prison/vinealertareaenter.hfs (1P?); **1P** `ACID_VINES_FLOWER_OUT` in g:prison/vinealertarealeave.hfs (1P?); **1P** `ACID_VINES_FLOWER_OUT_PASSIVE` in g:prison/vinealertarealeave.hfs (1P?); **1P** `ACID_VINES_FLOWER_OUT` in g:prison/vineclimbattempt.hfs (1P?); **1P** `ACID_VINES_FLOWER_OUT_PASSIVE` in g:prison/vineclimbattempt.hfs (1P?); **1P** `ACID_VINES_SQUIRT` in g:prison/vineclimbattempt.hfs (1P?); **1P** `HYDRA_MEDITATION` in g:temple/hydraattack.hfs (1P?); **1P** `HYDRA_SUMMON` in g:temple/killhydra.hfs (1P?); **1P** `HYDRA_MEDITATION` in g:temple/killhydra.hfs (1P?); **1P** `HYDRA_DEATH` in g:temple/killhydra.hfs (1P?); **1P** `LIGHTNING_GUN_SHOOT_HYDRA_WATER` in g:temple/shootmeditationpool.hfs (1P?); **1P** `CS_TEMPLE_LOWER_WATER_ELEC_FX` in g:temple/shootwaterbottomtemple.hfs (1P?); **1P** `SEALIFE_PART_02` in g:visitors/approachingvisitors.hfs (all+1P); **1P** `RESISTING_HYBRID_PASSIVE` in g:waterfall/approachingwaterfall.hfs (1P?); **1P** `RESISTING_HYBRID_STRUGGLE` in g:waterfall/approachingwaterfall.hfs (1P?); **1P** `SHOOT_STARFISH` in g:waterfall/shootstarfishwater.hfs (1P?); **1P** `CS_WATERFALL_ELEC_FX` in g:waterfall/shootwaterfallbottom.hfs (1P?); **1P** `CS_WATERFALL_ELEC_FX` in g:waterfall/shootwaterfalltop.hfs (1P?); **1P** `WATERFALL_LOOP` in g:waterfall/waterfallinsidestop.hfs (1P?); **1P** `WATERFALL_LOOP` in g:waterfall/waterfallsound_0_0.hfs (1P?) (+16 more)
+- StopKfAnimationMulti: **1P** `LAB_PLANT` in g:lab/leavinglabvines.hfs (1P?); **1P** `BG_POLYP_PLANT_01` in g:polyps/polypplantsswaystop.hfs (1P?); **1P** `BG_POLYP_PLANT_15` in g:polyps/polypplantsswaystop.hfs (1P?); **1P** `BG_POLYP_PLANT_02` in g:polyps/polypplantsswaystop.hfs (1P?); **1P** `BG_POLYP_PLANT_14` in g:polyps/polypplantsswaystop.hfs (1P?); **1P** `BG_POLYP_PLANT_03` in g:polyps/polypplantsswaystop.hfs (1P?); **1P** `BG_POLYP_PLANT_13` in g:polyps/polypplantsswaystop.hfs (1P?); **1P** `BG_POLYP_PLANT_04` in g:polyps/polypplantsswaystop.hfs (1P?); **1P** `BG_POLYP_PLANT_12` in g:polyps/polypplantsswaystop.hfs (1P?); **1P** `BG_POLYP_PLANT_05` in g:polyps/polypplantsswaystop.hfs (1P?); **1P** `BG_POLYP_PLANT_11` in g:polyps/polypplantsswaystop.hfs (1P?); **1P** `BG_POLYP_PLANT_06` in g:polyps/polypplantsswaystop.hfs (1P?); **1P** `BG_POLYP_PLANT_10` in g:polyps/polypplantsswaystop.hfs (1P?); **1P** `BG_POLYP_PLANT_07` in g:polyps/polypplantsswaystop.hfs (1P?); **1P** `BG_POLYP_PLANT_09` in g:polyps/polypplantsswaystop.hfs (1P?); **1P** `BG_POLYP_PLANT_08` in g:polyps/polypplantsswaystop.hfs (1P?)
+- UnlockContent: **1P** `2` in g:temple/killhydra.hfs (1P?)
+
+## Characters
+
+- **1P** `$szVar786` model `DeepModelDark`, starts `10_AIR_FILLED_TUNNELS/DeepOnes/DeepSpawned/DeepSpawnedStartup.hfs`, added by g:deepones/spawndeeponesex.hfs (all+1P)
+- `HubGuard` model `SorcererModel`, starts `10_AIR_FILLED_TUNNELS/Sorcerers/HubGuard/HubGuardStartup.hfs`, added by s:tunnelslevelsetup.hfs (all)
+- `HubFireLeft` model `HybridCommonModel1`, starts `10_AIR_FILLED_TUNNELS\Hybrids\HubFireLeft\HubFireLeftStartup.hfs`, added by s:tunnelslevelsetup.hfs (all)
+- `HubFireRight` model `HybridCommonModel2`, starts `10_AIR_FILLED_TUNNELS\Hybrids\HubFireRight\HubFireRightStartup.hfs`, added by s:tunnelslevelsetup.hfs (all)
+- `HubVisEntLeft` model `HybridCommonModel1`, starts `10_AIR_FILLED_TUNNELS\Hybrids\HubVisEntLeft\HubVisEntLeftStartup.hfs`, added by s:tunnelslevelsetup.hfs (all)
+- `HubVisEntRight` model `HybridCommonModel2`, starts `10_AIR_FILLED_TUNNELS\Hybrids\HubVisEntRight\HubVisEntRightStartup.hfs`, added by s:tunnelslevelsetup.hfs (all)
+- `HubFirst` model `DeepModelMedium`, starts `10_AIR_FILLED_TUNNELS\DeepOnes\HubFirst\HubFirstStartup.hfs`, added by s:tunnelslevelsetup.hfs (all)
+- `HubSecond` model `DeepModelMedium`, starts `10_AIR_FILLED_TUNNELS\DeepOnes\HubSecond\HubSecondStartup.hfs`, added by s:tunnelslevelsetup.hfs (all)
+- `PortalGuard` model `HybridCommonModel1`, starts `10_AIR_FILLED_TUNNELS/Hybrids/PortalGuard/PortalGuardStartup.hfs`, added by s:tunnelslevelsetup.hfs (all)
+- `PortalLeft` model `HybridCommonModel2`, starts `10_AIR_FILLED_TUNNELS/Hybrids/PortalLeft/PortalLeftStartup.hfs`, added by s:tunnelslevelsetup.hfs (all)
+- `PortalRight` model `HybridCommonModel1`, starts `10_AIR_FILLED_TUNNELS/Hybrids/PortalRight/PortalRightStartup.hfs`, added by s:tunnelslevelsetup.hfs (all)
+- `PackLeader` model `DeepModelDark`, starts `10_AIR_FILLED_TUNNELS/DeepOnes/PackLeader/PackLeaderStartup.hfs`, added by s:tunnelslevelsetup.hfs (all)
+- `PackSecond` model `DeepModelMedium`, starts `10_AIR_FILLED_TUNNELS/DeepOnes/PackSecond/PackSecondStartup.hfs`, added by s:tunnelslevelsetup.hfs (all)
+- `PackThird` model `DeepModelMedium`, starts `10_AIR_FILLED_TUNNELS/DeepOnes/PackThird/PackThirdStartup.hfs`, added by s:tunnelslevelsetup.hfs (all)
+- `PrisonKeeper` model `HybridCommonModel1`, starts `10_AIR_FILLED_TUNNELS/Hybrids/PrisonKeeper/PrisonKeeperStartup.hfs`, added by s:tunnelslevelsetup.hfs (all)
+- `PrisonTender` model `HybridCommonModel2`, starts `10_AIR_FILLED_TUNNELS/Hybrids/PrisonTender/PrisonTenderStartup.hfs`, added by s:tunnelslevelsetup.hfs (all)
+- `PrisonGuard` model `HybridCommonModel2`, starts `10_AIR_FILLED_TUNNELS/Hybrids/PrisonGuard/PrisonGuardStartup.hfs`, added by s:tunnelslevelsetup.hfs (all)
+- `PrisonDoorman` model `HybridCommonModel1`, starts `10_AIR_FILLED_TUNNELS/Hybrids/PrisonDoorman/PrisonDoormanStartup.hfs`, added by s:tunnelslevelsetup.hfs (all)
+- `LabMutant` model `LabMutantModel`, starts `10_AIR_FILLED_TUNNELS/LabMutant/LabMutantStartup.hfs`, added by s:tunnelslevelsetup.hfs (all)
+- `VisitorsGardener` model `HybridCommonModel1`, starts `10_AIR_FILLED_TUNNELS/Hybrids/VisitorsGardener/VisitorsGardenerStartup.hfs`, added by s:tunnelslevelsetup.hfs (all)
+- `VisitorsDoorman` model `HybridCommonModel2`, starts `10_AIR_FILLED_TUNNELS/Hybrids/VisitorsDoorman/VisitorsDoormanStartup.hfs`, added by s:tunnelslevelsetup.hfs (all)
+- `VisitorsGuard` model `HybridCommonModel1`, starts `10_AIR_FILLED_TUNNELS/Hybrids/VisitorsGuard/VisitorsGuardStartup.hfs`, added by s:tunnelslevelsetup.hfs (all)
+- `VisitorsSentry` model `HybridCommonModel2`, starts `10_AIR_FILLED_TUNNELS\Hybrids\VisitorsSentry\VisitorsSentryStartup.hfs`, added by s:tunnelslevelsetup.hfs (all)
+- `VisUpperOne` model `HybridCommonModel1`, starts `10_AIR_FILLED_TUNNELS\Hybrids\VisUpperOne\VisUpperOneStartup.hfs`, added by s:tunnelslevelsetup.hfs (all)
+- `VisUpperTwo` model `HybridCommonModel2`, starts `10_AIR_FILLED_TUNNELS\Hybrids\VisUpperTwo\VisUpperTwoStartup.hfs`, added by s:tunnelslevelsetup.hfs (all)
+- `VisLowerOne` model `HybridCommonModel1`, starts `10_AIR_FILLED_TUNNELS\Hybrids\VisLowerOne\VisLowerOneStartup.hfs`, added by s:tunnelslevelsetup.hfs (all)
+- `VisLowerTwo` model `HybridCommonModel2`, starts `10_AIR_FILLED_TUNNELS\Hybrids\VisLowerTwo\VisLowerTwoStartup.hfs`, added by s:tunnelslevelsetup.hfs (all)
+- `MobFirst` model `DeepModelDark`, starts `10_AIR_FILLED_TUNNELS/DeepOnes/MobFirst/MobFirstStartup.hfs`, added by s:tunnelslevelsetup.hfs (all)
+- `MobSecond` model `DeepModelMedium`, starts `10_AIR_FILLED_TUNNELS/DeepOnes/MobSecond/MobSecondStartup.hfs`, added by s:tunnelslevelsetup.hfs (all)
+- `MobThird` model `DeepModelMedium`, starts `10_AIR_FILLED_TUNNELS/DeepOnes/MobThird/MobThirdStartup.hfs`, added by s:tunnelslevelsetup.hfs (all)
+- `Robert` model `RobertModel`, starts `10_AIR_FILLED_TUNNELS/Sorcerers/Robert/RobertStartup.hfs`, added by s:tunnelslevelsetup.hfs (all)
+- `Sebastian` model `SebastianModel`, starts `10_AIR_FILLED_TUNNELS/Hybrids/Sebastian/SebastianStartup.hfs`, added by s:tunnelslevelsetup.hfs (all)
+- `Messenger` model `HybridCommonModel1`, starts `10_AIR_FILLED_TUNNELS/Hybrids/Messenger/MessengerStartup.hfs`, added by s:tunnelslevelsetup.hfs (all)
+- `TempleGuardLeft` model `SorcererModel`, starts `10_AIR_FILLED_TUNNELS/Sorcerers/TempleGuardLeft/TempleGuardLeftStartup.hfs`, added by s:tunnelslevelsetup.hfs (all)
+- `TempleGuardRight` model `SorcererModel`, starts `10_AIR_FILLED_TUNNELS/Sorcerers/TempleGuardRight/TempleGuardRightStartup.hfs`, added by s:tunnelslevelsetup.hfs (all)
+- `MainHallGuard` model `HybridCommonModel2`, starts `10_AIR_FILLED_TUNNELS\Hybrids\MainHallGuard\MainHallGuardStartup.hfs`, added by s:tunnelslevelsetup.hfs (all)
+- `Polythena` model `PolypModel`, starts `10_AIR_FILLED_TUNNELS/Polyps/Polythena/PolythenaStartup.hfs`, added by s:tunnelslevelsetup.hfs (all)
+- `Polygraph` model `PolypModel`, starts `10_AIR_FILLED_TUNNELS/Polyps/Polygraph/PolygraphStartup.hfs`, added by s:tunnelslevelsetup.hfs (all)
+- `TempleOne` model `SorcererModel`, starts `10_AIR_FILLED_TUNNELS\Sorcerers\TempleOne\TempleOneStartup.hfs`, added by s:tunnelslevelsetup.hfs (all)
+- `TempleTwo` model `SorcererModel`, starts `10_AIR_FILLED_TUNNELS\Sorcerers\TempleTwo\TempleTwoStartup.hfs`, added by s:tunnelslevelsetup.hfs (all)
+- `TempleThree` model `SorcererModel`, starts `10_AIR_FILLED_TUNNELS\Sorcerers\TempleThree\TempleThreeStartup.hfs`, added by s:tunnelslevelsetup.hfs (all)
+- `TempleFour` model `SorcererModel`, starts `10_AIR_FILLED_TUNNELS\Sorcerers\TempleFour\TempleFourStartup.hfs`, added by s:tunnelslevelsetup.hfs (all)
+
+Models made with CreateModel(name, type, variant): `DeepModelDark` 42/0, `DeepModelMedium` 4/0, `HybridCommonModel1` $nVar765/0, `HybridCommonModel2` $nVar765/1, `LabMutantModel` 44/0, `PolypModel` 48/0, `RobertModel` 36/0, `SebastianModel` 45/0, `SorcererModel` 43/0
+
+Character changes made by one-player scripts: ActivateCharacter $cVar770 (x1), AddCharacter $szVar786 (x1), CullCharacter Messenger (x3), CullCharacter PrisonGuard (x2), CullCharacter PrisonKeeper (x4), CullCharacter PrisonTender (x2), CullCharacter VisitorsGardener (x2), CullCharacter VisitorsGuard (x2), DeactivateCharacter $cVar768 (x1), DeleteCharacter $Me (x2), DeleteCharacter $cVar766 (x1), DeleteCharacter $cVar768 (x1), DeleteCharacter $cVar769 (x1), DeleteCharacter Sebastian (x1), Kill $Me (x4), TeleportToPosition $ptVar763 (x9), TeleportToPosition $ptVar764 (x2), TeleportToPosition $ptVar766 (x5), TeleportToPosition $ptVar767 (x1), TeleportToPositionEx Messenger (x1)
+
+## Inventory, weapons and journal
+
+- AddPlayerWeaponItem: `coltrevolver` (all), `coltrevolver` (1P?), `coltsemi` (all), `coltsemi` (1P?), `crowbar` (all), `crowbar` (1P?), `knife` (all), `knife` (1P?), `lightninggun` (all), `shotgundouble` (all), `shotgundouble` (1P?), `springfieldrifle` (all), `springfieldrifle` (1P?), `tommygun` (all), `tommygun` (1P?)
+- AddToInventory: `BOOK_OF_DAGON` (all), `BOOK_OF_DAGON` (1P?), `CHARM_OF_DAGON` (dbg), `CHISEL` (dbg), `HAMMER` (dbg), `POISONOUS_PLANT` (dbg), `POISONOUS_PLANT_FULL_DESC` (1P?), `PRISONER_FOOD` (dbg), `TUNNELS_LAB_KEY` (dbg), `WEEDKILLER` (dbg), `YITHIANCRYSTAL` (dbg), `YITHIANCRYSTAL` (1P?)
+- IncrementMythosScore: `10F` (1P?), `1F` (1P?), `2F` (1P?)
+- JournalAddEntry: `0` (all), `1` (1P?), `2` (1P?)
+- JournalEntryDisplaySuspend: `1` (1P?)
+- RemoveAllOfItem: `BOOK_OF_DAGON` (1P?), `CHISEL` (1P?), `HAMMER` (1P?), `POISONOUS_PLANT` (1P?), `POISONOUS_PLANT_FULL_DESC` (1P?), `PRISONER_FOOD` (1P?), `TUNNELS_LAB_KEY` (1P?), `WEEDKILLER` (1P?), `YITHIANCRYSTAL` (1P?)
+- RemovePlayerWeaponEx: `coltrevolver` (1P?), `coltsemi` (1P?), `crowbar` (1P?), `knife` (1P?), `shotgundouble` (1P?), `springfieldrifle` (1P?), `tommygun` (1P?)
+
+## Events (D_GenerateEvent, D_GenerateAiEvent, SendEvent → SetEventResponse)
+
+An answer runs in the game that raised the event.
+
+- `ActionLabMutant` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:labmutant/labmutantinteract.hfs
+- `Death` runs in every game or one, depending on who started the raiser: raised by g:$debug/debugyellow.hfs, g:lab/shootlabmutant.hfs → s:deepones/deeponedeath.hfs, s:deepones/deepspawned/deepspawneddeath.hfs, s:hybrids/hybriddeath.hfs, s:labmutant/labmutantdeath.hfs
+- `DeepOneLookForPlayer` runs in one player: raised by g:portal/updatedeeponepackinportal.hfs, s:deepones/deeplosttrackofplayer.hfs, s:deepones/deeppatrolhub.hfs → s:deepones/deepsearchzone.hfs
+- `DeepPatrolHubInitial` runs in one player: raised by g:visitors/leavingvisitorsreturningtohub.hfs → s:deepones/hubfirst/hubfirstpatrol.hfs, s:deepones/hubsecond/hubsecondpatrol.hfs
+- `DeepSearchTimeElapsed` runs in one player: raised by g:deepones/deeponessearchtimer.hfs → s:deepones/deepstopsearch.hfs
+- `FinishedIntialPrisonConversations` runs in every game or one, depending on who started the raiser: raised by s:hybrids/prisontender/prisontenderinitialchat.hfs, s:hybrids/prisontender/prisontenderstartup.hfs → s:hybrids/prisonkeeper/prisonkeeperguardcell.hfs, s:hybrids/prisontender/prisontenderpatrol.hfs
+- `GeneralConversationRequest` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:general/behaviour/willingtotalk.hfs
+- `HeardSuspiciousSound` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:deepones/deepheardsuspicious.hfs, s:hybrids/hybridheardsuspicious.hfs, s:polyps/polypheardsuspicious.hfs, s:sorcerers/sorcererheardsuspicious.hfs
+- `HeardUrgentSound` runs in every game or one, depending on who started the raiser: raised by g:polyps/approachingvineshalfway.hfs, s:deepones/deeponealertedtoplayer.hfs → s:deepones/deepheardurgent.hfs, s:hybrids/hybridheardurgent.hfs, s:polyps/polypheardurgent.hfs, s:sorcerers/sorcererheardurgent.hfs
+- `HubFireGuardsPatrol` runs in every game: raised by s:hybrids/hubfireleft/hubfireleftstartup.hfs, s:hybrids/hubfireright/hubfirerightstartup.hfs → s:hybrids/hubfireleft/hubfireleftpatrol.hfs, s:hybrids/hubfireright/hubfirerightpatrol.hfs
+- `HubGuardStartPatrol` runs in one player: raised by g:portal/skipportculliscutscene.hfs, s:sorcerers/hubguard/hubguardfinishinterrogation.hfs → s:sorcerers/hubguard/hubguardpatrol.hfs
+- `HubPatrolsRepositionAfterHallway2` runs in one player: raised by g:waterfall/approachingwaterfall.hfs → s:hybrids/hubfireleft/hubfireleftpatrol2.hfs, s:hybrids/hubfireright/hubfirerightpatrol2.hfs
+- `HubVisEntPatrolsReposition2` runs in one player: raised by g:visitors/pickuppoisonousplant.hfs → s:hybrids/hubvisentleft/hubvisentleftpatrol2.hfs, s:hybrids/hubvisentright/hubvisentrightpatrol2.hfs
+- `HybridDeafnessOff` runs in one player: raised by s:hybrids/prisonkeeper/prisonkeeperhithybrid.hfs → s:hybrids/hybridswitchdeafnessoff.hfs
+- `HybridDeafnessOn` runs in every game or one, depending on who started the raiser: raised by g:prison/playerwakeinprison.hfs → s:hybrids/hybridswitchdeafnesson.hfs
+- `KeeperPrepareForChat` runs in every game or one, depending on who started the raiser: raised by g:prison/playerwakeinprison.hfs → s:hybrids/prisonkeeper/prisonkeepergotocell.hfs
+- `LabMutantFinishedConversation` runs in one player: raised by g:lab/skiplabmutantconversation.hfs, s:labmutant/labmutantfirstdisturbed.hfs → s:labmutant/labmutantpassiveloop.hfs
+- `LostTrackOfPlayer` runs in one player: raised by g:deactivatecharacterex.hfs, g:deeponemodeoff.hfs → s:deepones/deeplosttrackofplayer.hfs, s:hybrids/hybridlosttrackofplayer.hfs, s:sorcerers/sorcererlosttrackofplayer.hfs
+- `MadHybridSubdued` runs in every game or one, depending on who started the raiser: raised by s:hybrids/prisonkeeper/prisonkeeperhithybrid.hfs, s:hybrids/prisonkeeper/prisonkeeperstartup.hfs → s:hybrids/prisonkeeper/prisonkeeperpatrol.hfs
+- `MessengerLeftRobert` runs in one player: raised by s:hybrids/messenger/messengertalktorobert.hfs → s:hybrids/sebastian/sebastiantalktorobert.hfs
+- `MessengerStartedSpeaking` runs in one player: raised by s:hybrids/messenger/messengertalktorobert.hfs → no answer found
+- `MessengerWalkedUpToRobert` runs in one player: raised by s:hybrids/messenger/messengertalktorobert.hfs → s:sorcerers/robert/roberttalktomessenger.hfs
+- `PlayerAlertRaised` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:deepones/deeponealertedtoplayer.hfs
+- `PlayerApproachedLabMutant` runs in one player: raised by g:lab/disturblabmutant.hfs → s:labmutant/labmutantfirstdisturbed.hfs
+- `PlayerApproachEsotericPortal` runs in one player: raised by g:portal/encounteringportalguard.hfs → s:hybrids/portalguard/portalguardinitialconversation.hfs, s:hybrids/portalleft/portalleftinitialconversation.hfs, s:hybrids/sebastian/sebastianteleportedin.hfs
+- `PlayerDisturbedMadHybrid` runs in one player: raised by g:prison/madhybridcellholeleave.hfs → s:hybrids/prisonkeeper/prisonkeeperhithybrid.hfs
+- `PlayerDisturbedPolyps` runs in every game or one, depending on who started the raiser: raised by g:polyps/activatepolyps.hfs, g:tunnelssceneskipex.hfs → s:polyps/polygraph/polygraphrise.hfs, s:polyps/polythena/polythenarise.hfs
+- `PlayerEnteredHubForFirstTime` runs in one player: raised by g:portal/leavingportalintohub.hfs → s:deepones/packleader/packleaderpatrolhub.hfs, s:deepones/packsecond/packsecondpatrolhub.hfs, s:deepones/packthird/packthirdpatrolhub.hfs
+- `PlayerEnteredTempleUpperFirstTime` runs in one player: raised by g:temple/entertoptemplearea.hfs → s:sorcerers/templetwo/templetworeacttoplayer.hfs
+- `PlayerEnteredView` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:deepones/deeponeattackplayer.hfs, s:hybrids/hybridattackplayer.hfs, s:sorcerers/sorcererattackplayer.hfs, s:sorcerers/templefour/templefourattack.hfs
+- `PlayerLockedForPortalGuardConversation` runs in one player: raised by g:portal/encounteringportalguard.hfs → s:deepones/packleader/packleadergotoportalguard.hfs
+- `PlayerOpenedTopVisitorsDoor` runs in one player: raised by g:visitors/openinguppervisitorsdoor.hfs → s:deepones/mobfirst/mobfirstpatrol.hfs, s:deepones/mobsecond/mobsecondpatrol.hfs, s:deepones/mobthird/mobthirdpatrol.hfs, s:hybrids/visuppertwo/visuppertwopatrol.hfs
+- `PlayerReachedOfficeGrate` runs in one player: raised by g:office/approachinggrate.hfs → s:hybrids/messenger/messengertalktorobert.hfs, s:hybrids/sebastian/sebastianstartinoffice.hfs
+- `PlayerTrappedInPortcullis` runs in one player: raised by g:portal/startportculliscutscene.hfs → s:hybrids/sebastian/sebastianinterrogateplayer.hfs, s:sorcerers/hubguard/hubguardinterrogateplayer.hfs
+- `PolypAttack` runs in every game: raised by g:polyps/polyplistenforplayer.hfs → s:polyps/polypattack.hfs
+- `PolypAttackBlast` runs in every game: raised by s:polyps/polypattack.hfs → s:polyps/polypattackblast.hfs
+- `PolypAttackBlow` runs in every game: raised by g:polyps/polyplistenforplayer.hfs → s:polyps/polypattackblow.hfs
+- `PolypAttackSuck` runs in every game or one, depending on who started the raiser: raised by g:polyps/approachingvineshalfway.hfs, s:polyps/polypattack.hfs → s:polyps/polypattacksuck.hfs
+- `PolypGoToSound` runs in every game: raised by s:polyps/polypinvestigate.hfs → s:polyps/polypgotosound.hfs
+- `PolypInvestigate` runs in every game: raised by g:polyps/polyplistenforplayer.hfs → s:polyps/polypinvestigate.hfs
+- `PolypLookAround` runs in every game: raised by s:polyps/polypattack.hfs, s:polyps/polypgotosound.hfs, s:polyps/polyplookatsound.hfs → s:polyps/polyplookaround.hfs
+- `PolypLookAtSound` runs in every game: raised by g:polyps/polyplistenforplayer.hfs → s:polyps/polyplookatsound.hfs
+- `PolypMakeInvisible` runs in every game: raised by s:polyps/polypattack.hfs → s:polyps/polypmakeinvisible.hfs
+- `PolypSearch` runs in every game: raised by s:polyps/polygraph/polygraphrise.hfs, s:polyps/polythena/polythenarise.hfs → s:polyps/polypsearch.hfs
+- `PortalGuardFinishConversation` runs in one player: raised by g:portal/skipportalguardconversation.hfs, s:hybrids/sebastian/sebastianteleportedin.hfs → s:hybrids/portalguard/portalguardfinishconversation.hfs, s:hybrids/portalright/portalrightpatrol.hfs
+- `PortalGuardFinishedSpeaking` runs in one player: raised by s:hybrids/portalguard/portalguardfinishconversation.hfs → s:deepones/packleader/packleaderleaveportal.hfs, s:deepones/packsecond/packsecondleaveportal.hfs, s:deepones/packthird/packthirdleaveportal.hfs
+- `PortalLeftLeaveConversationArea` runs in one player: raised by g:portal/skipportalguardconversation.hfs, s:hybrids/sebastian/sebastianteleportedin.hfs → s:hybrids/portalleft/portalleftpatrol.hfs
+- `RepositionPackToHub` runs in one player: raised by g:portal/updatedeeponepackinportal.hfs → s:deepones/packleader/packleaderrepositiontohub.hfs, s:deepones/packsecond/packsecondrepositiontohub.hfs, s:deepones/packthird/packthirdrepositiontohub.hfs
+- `RepositionPrisonPatrolsAfterLab` runs in one player: raised by g:prison/enterprisontopareaafterlab.hfs → s:hybrids/prisondoorman/prisondoormanguardupper.hfs, s:hybrids/prisonguard/prisonguardpatrol.hfs, s:hybrids/prisonkeeper/prisonkeeperpatrol2.hfs
+- `ResumeDeepOneSpawnedAsPlayerStartup` runs in one player: raised by g:deeponemodeoff.hfs → no answer found
+- `ResumeEndMindSwap` runs in every game or one, depending on who started the raiser: raised by g:deeponemodeoff.hfs, g:office/gratecutsceneskip.hfs, g:yithmindswaps/ms_esotericportalguard.hfs, g:yithmindswaps/ms_hydraviewpool.hfs → no answer found
+- `ResumeLabMutantConversation` runs in one player: raised by s:labmutant/labmutantfirstdisturbed.hfs → no answer found
+- `ResumeScriptControlAfterMindswap` runs in every game or one, depending on who started the raiser: raised by g:sanity/attempjosiahmindswapex.hfs, g:sanity/attemptnextlabmutantmindswap.hfs, g:yithmindswaps/ms_esotericportalguard.hfs, g:yithmindswaps/ms_hydraviewpool.hfs → no answer found
+- `ResumeSorcererFinishedSpell` runs in one player: raised by s:sorcerers/hubguard/hubguardinterrogateplayer.hfs → no answer found
+- `ResumeTalkingToMessenger` runs in one player: raised by s:hybrids/messenger/messengertalktorobert.hfs → no answer found
+- `ResumeTalkingToRobert` runs in one player: raised by s:sorcerers/robert/roberttalktosebastian.hfs → no answer found
+- `ResumeTalkingToSebastian` runs in one player: raised by s:hybrids/sebastian/sebastianchoketodeath.hfs, s:hybrids/sebastian/sebastiantalktorobert.hfs → no answer found
+- `RobertAttackLoop` runs in one player: raised by s:sorcerers/robert/robertpreparetoattack.hfs → s:sorcerers/robert/robertattack.hfs
+- `RobertBlastSpell` runs in one player: raised by g:office/robertattackloop.hfs, s:sorcerers/robert/robertcastspell.hfs → s:sorcerers/robert/robertwindblastspell.hfs
+- `RobertCastSpell` runs in one player: raised by g:office/robertattackloop.hfs → s:sorcerers/robert/robertcastspell.hfs
+- `RobertHitPlayer` runs in every game or one, depending on who started the raiser: raised by g:office/robertattackloop.hfs, s:sorcerers/robert/robertshotbyplayer.hfs → s:sorcerers/robert/roberthitplayer.hfs
+- `RobertLevitationSpell` runs in one player: raised by s:sorcerers/robert/robertcastspell.hfs → s:sorcerers/robert/robertlevitationspell.hfs
+- `RobertPrepareForAttack` runs in one player: raised by g:office/gratecutsceneskip.hfs, s:sorcerers/robert/roberttalktosebastian.hfs → s:sorcerers/robert/robertpreparetoattack.hfs
+- `SebastianFinishedInterogation` runs in one player: raised by s:hybrids/sebastian/sebastianinterrogateplayer.hfs → s:sorcerers/hubguard/hubguardfinishinterrogation.hfs
+- `SebastianFinishedPortalConversation` runs in every game or one, depending on who started the raiser: raised by g:portal/skipportalguardconversation.hfs, g:tunnelssceneskipex.hfs, s:hybrids/sebastian/sebastianteleportedin.hfs → s:hybrids/sebastian/sebastianleaveportalarea.hfs
+- `SebastianShootRobert` runs in one player: raised by s:sorcerers/robert/roberttalktosebastian.hfs → s:hybrids/sebastian/sebastianchoketodeath.hfs
+- `SebastianSlammedBreifcaseOnDesk` runs in one player: raised by s:hybrids/sebastian/sebastiantalktorobert.hfs → s:sorcerers/robert/roberttalktosebastian.hfs
+- `ShotByPlayer` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:polyps/polypshotbyplayer.hfs, s:sorcerers/robert/robertshotbyplayer.hfs
+- `StartFirstPrisonConversation` runs in every game or one, depending on who started the raiser: raised by s:hybrids/prisontender/prisontendergotokeeper.hfs → s:hybrids/prisontender/prisontenderinitialchat.hfs
+- `StartMainHallGuardPatrol` runs in every game: raised by s:hybrids/mainhallguard/mainhallguardstartup.hfs → s:hybrids/mainhallguard/mainhallguardpatrol.hfs
+- `StartMessengerPatrol` runs in every game: raised by g:hallway/approachinghallway.hfs → s:hybrids/messenger/messengerpatrol.hfs
+- `StopForConversation` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:general/behaviour/stopforconversation.hfs
+- `TenderApproachKeeperForChat` runs in every game or one, depending on who started the raiser: raised by g:prison/playerwakeinprison.hfs → s:hybrids/prisontender/prisontendergotokeeper.hfs
+- `VisitorsEntranceGuardsPatrol` runs in every game: raised by s:hybrids/hubvisentleft/hubvisentleftstartup.hfs, s:hybrids/hubvisentright/hubvisentrightstartup.hfs → s:hybrids/hubvisentleft/hubvisentleftpatrol.hfs, s:hybrids/hubvisentright/hubvisentrightpatrol.hfs
+- `VisitorsGuardPatrolsAfterHallway2` runs in one player: raised by g:visitors/approachingvisitorsafteroffice.hfs → s:hybrids/visitorsdoorman/visitorsdoormanpatrol2.hfs, s:hybrids/visitorsgardener/visitorsgardenerpatrol2.hfs, s:hybrids/visitorssentry/visitorssentrypatrol2.hfs
+- `VisitorsGuardPatrolsInitial` runs in every game: raised by s:hybrids/visitorsdoorman/visitorsdoormanstartup.hfs, s:hybrids/visitorsgardener/visitorsgardenerstartup.hfs, s:hybrids/visitorsguard/visitorsguardstartup.hfs, s:hybrids/visitorssentry/visitorssentrystartup.hfs → s:hybrids/visitorsdoorman/visitorsdoormanpatrol.hfs, s:hybrids/visitorsgardener/visitorsgardenerpatrol.hfs, s:hybrids/visitorsguard/visitorsguardpatrol.hfs, s:hybrids/visitorssentry/visitorssentrypatrol.hfs
+- `VisitorsLowerGuardPatrolsInitial` runs in every game: raised by s:hybrids/vislowerone/visloweronestartup.hfs, s:hybrids/vislowertwo/vislowertwostartup.hfs, s:hybrids/visupperone/visupperonestartup.hfs → s:hybrids/visitorsdoorman/visitorsdoormanpatrol.hfs, s:hybrids/vislowerone/visloweronepatrol.hfs, s:hybrids/vislowertwo/vislowertwopatrol.hfs
+
+## Globals that one player's scripts change and other scripts read
+
+These are the candidates for sharing. Names that look per-player (speech, sound, camera, skip, sanity) probably stay local.
+
+- `aszPatrolLeaders` (array): set by one-player scripts 1 times, every-game scripts 2 times, read 1 times
+- `bActioningYithPortalTeleporter`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `bActivatedHubPatrolsAfterPrison`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bAddedJournalEntryForTabletsOfDagon`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bApproachedTempleEntrancePT1`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bCreatureMunchedOnAnyFoodYet`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times
+- `bCreatureMunchedOnPoisonedFood`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bCreatureNowIgnoringHatch`: set by one-player scripts 1 times, every-game scripts 1 times, read 3 times
+- `bDeepOneSirenAmbushInProgress`: set by one-player scripts 4 times, every-game scripts 1 times, read 3 times
+- `bDropSanityOnBeingSpotted`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times; looks per-player
+- `bExecuteWindAttack`: set by one-player scripts 1 times, every-game scripts 4 times, read 6 times
+- `bFoodHatchOpen`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times
+- `bGrateCutscenePlayed`: set by one-player scripts 2 times, every-game scripts 1 times, read 5 times
+- `bHasColtRevolver`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bHasColtSemi`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bHasCrowbar`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bHasKnife`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bHasShotgunDouble`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bHasSpringfieldRifle`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bHasTommygun`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bHatchHasSomeFoodIn`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times
+- `bHubCenterPillarCollapsed`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bHubEntranceAfterVisitorsCollapsed`: set by one-player scripts 1 times, every-game scripts 2 times, read 1 times
+- `bHubFirePlaying`: set by one-player scripts 3 times, every-game scripts 1 times, read 3 times; looks per-player
+- `bHubPathACollapsed`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bHubPatrolsReactivatedAfterOffice`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bHydraActive`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bHydraAttackSequenceStarted`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bHydraKilled`: set by one-player scripts 1 times, every-game scripts 2 times, read 15 times
+- `bHydraSealBrokenLeft`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bHydraSealBrokenLeftFar`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bHydraSealBrokenMiddle`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times
+- `bHydraSealBrokenRight`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bHydraSealBrokenRightFar`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bJosiahAttackedPlayer`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bJosiahDealingWithHatch`: set by one-player scripts 8 times, every-game scripts 1 times, read 5 times
+- `bJosiahMindSwap1Played`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times
+- `bJosiahMindSwap2Played`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times
+- `bJosiahMindSwapPlaying`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times; looks per-player
+- `bJosiahMindSwapTimerEnabled`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bJosiahPassiveSoundsStarted`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times; looks per-player
+- `bLabMutantMindSwapTimerEnabled`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bMakeHydraPlaySummonAnim`: set by one-player scripts 3 times, every-game scripts 1 times, read 1 times
+- `bPlayedHydraSirenOnEnteringStarfishArea`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bPlayedHydraSirenOnKillingStarfish`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bPlayerAttemptedToClimbCellVines`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times
+- `bPlayerAttemptingToMeditate`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `bPlayerCapturedBySebastian`: set by one-player scripts 1 times, every-game scripts 3 times, read 2 times
+- `bPlayerChiselledOutAndCollectedCrystal`: set by one-player scripts 1 times, every-game scripts 1 times, read 3 times
+- `bPlayerDeafened`: set by one-player scripts 2 times, every-game scripts 1 times, read 10 times
+- `bPlayerDisturbedMadHybrid`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bPlayerEncounteringPortalGuard`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bPlayerEnteredTopVisitorsSection`: set by one-player scripts 1 times, every-game scripts 1 times, read 3 times
+- `bPlayerEnteredVisitorsForFirstTime`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times
+- `bPlayerHalfwayUpPolypExitClimb`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `bPlayerInCentralPrisonRoom`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `bPlayerInGongRoom`: set by one-player scripts 4 times, every-game scripts 1 times, read 2 times
+- `bPlayerInLabMutantRoom`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times
+- `bPlayerInMeditationPool`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `bPlayerInTopTempleArea`: set by one-player scripts 2 times, every-game scripts 1 times, read 4 times
+- `bPlayerInYithPortalRoom`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times
+- `bPlayerIsDeepOne`: set by one-player scripts 2 times, every-game scripts 1 times, read 12 times
+- `bPlayerNearToWindow1`: set by one-player scripts 2 times, every-game scripts 1 times, read 4 times
+- `bPlayerOnPolypExitClimb`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `bPlayerOpenedTopVisitorsDoor`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bPlayerPickedUpFood`: set by one-player scripts 1 times, every-game scripts 1 times, read 3 times
+- `bPlayerPickedUpHammer`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bPlayerPickedUpSatchel`: set by one-player scripts 1 times, every-game scripts 1 times, read 3 times
+- `bPlayerReachedMiddleOfHub`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bPlayerReadEsthersLabNotes`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bPlayerReturnedToPrisonViaLab`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bPlayerSeenLab`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bPlayingSeaLife2`: set by one-player scripts 2 times, every-game scripts 2 times, read 3 times; looks per-player
+- `bPoisonPlantPutIntoHatch`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bPolypWindAttackInProgress`: set by one-player scripts 2 times, every-game scripts 6 times, read 3 times
+- `bPoolLightningEffectsRunning`: set by one-player scripts 2 times, every-game scripts 1 times, read 3 times
+- `bRobertCastingSpell`: set by one-player scripts 2 times, every-game scripts 1 times, read 5 times
+- `bRobertDoingBlastSpell`: set by one-player scripts 2 times, every-game scripts 1 times, read 4 times
+- `bS2LabMutantDisturbed`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bS2LabMutantFinishedSpeaking`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times
+- `bSirenSongAmbientPlaying`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times; looks per-player
+- `bSirenSongPositionalPlaying`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times; looks per-player
+- `bSpawnDeepOnes`: set by one-player scripts 4 times, every-game scripts 1 times, read 4 times
+- `bSpawnedDeepOneBehaviourMode`: set by one-player scripts 4 times, every-game scripts 1 times, read 1 times
+- `bStarfishElectricalEffectsPlaying`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times; looks per-player
+- `bStarfishFriedByLightning`: set by one-player scripts 2 times, every-game scripts 1 times, read 4 times
+- `bStartedStealthMusicOnEscapeFromCell`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times; looks per-player
+- `bStartedStealthMusicTimerForJourneyToLab`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times; looks per-player
+- `bStealthSectionsMusicTimerEnabled`: set by one-player scripts 10 times, every-game scripts 1 times, read 6 times; looks per-player
+- `bSubCutscene2Playing`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times; looks per-player
+- `bTempleBottomElectricalEffectsPlaying`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times; looks per-player
+- `bTranslated_AN_STAND_FOR_ESOTERIC_PORTAL`: set by one-player scripts 1 times, every-game scripts 2 times, read 1 times
+- `bTranslated_AN_TABLETS_OF_DAGON`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bUnlockedLabs`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times
+- `bVinesKilled`: set by one-player scripts 1 times, every-game scripts 1 times, read 3 times
+- `bVisitorsCentralPillarLeftCollapsed`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bWaterfallBottomElectricalEffectsPlaying`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times; looks per-player
+- `bWaterfallInsideSoundPlaying`: set by one-player scripts 2 times, every-game scripts 1 times, read 4 times; looks per-player
+- `bWaterfallSoundPlaying`: set by one-player scripts 3 times, every-game scripts 1 times, read 3 times; looks per-player
+- `bWaterfallTopElectricalEffectsPlaying`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times; looks per-player
+- `bWhisperingWindVoicePlaying`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times; looks per-player
+- `bWhisperingWindVoicesTimerEnabled`: set by one-player scripts 2 times, every-game scripts 1 times, read 3 times; looks per-player
+- `bYithCrystalPutInPlace`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times
+- `bYithPortalPoweredUp`: set by one-player scripts 1 times, every-game scripts 1 times, read 3 times
+- `fLabMutantTimeTakenForLyingDownAnim`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `fPositionOfPlayerBeforeMindSwapW`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `fPositionOfPlayerBeforeMindSwapX`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `fPositionOfPlayerBeforeMindSwapY`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `fPositionOfPlayerBeforeMindSwapZ`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `fRobertTimeWhenNextSpellCast`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `fS1TimePortalGuardFinishedConversation`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `fTimeHearingWillFullyReturn`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `fTimeLastFinishedSpawningDeepOnes`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `nCheckpointAimingFor`: set by one-player scripts 1 times, every-game scripts 8 times, read 1 times
+- `nColtRevolverAmmo`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `nColtSemiAmmo`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `nHintCountForFoodHatch`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times; looks per-player
+- `nHydraPoolWaterLevel`: set by one-player scripts 1 times, every-game scripts 0 times, read 9 times
+- `nLabVineAlertness`: set by one-player scripts 3 times, every-game scripts 1 times, read 3 times
+- `nLastAreaCharactersLoadedFor`: set by one-player scripts 2 times, every-game scripts 8 times, read 9 times
+- `nLastAreaEntered`: set by one-player scripts 15 times, every-game scripts 9 times, read 15 times
+- `nLastAreaUsedWhenLoadingTorches1`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `nLastAreaUsedWhenLoadingTorches2`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `nLastTempleSubsectionLoadedTorchesFor`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `nNumDeepOnesActive`: set by one-player scripts 2 times, every-game scripts 2 times, read 11 times
+- `nNumDeepOnesActiveDesired`: set by one-player scripts 1 times, every-game scripts 2 times, read 1 times
+- `nNumLabMutantMindSwapsRan`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times
+- `nNumPolypsAlive`: set by one-player scripts 1 times, every-game scripts 1 times, read 5 times
+- `nNumTimesTurnedIntoDeepOne`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times
+- `nShotgunDoubleAmmo`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `nSpawnNextDeepOneAsPlayerInTemple`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times
+- `nSpringfieldRifleAmmo`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `nTempleSubsection`: set by one-player scripts 11 times, every-game scripts 1 times, read 2 times
+- `nTommyGunAmmo`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `P10_bRobertMarshDead` (persistent, carries to later levels): set by one-player scripts 1 times, every-game scripts 0 times, read 0 times
+- `PERSIS_bTranslated_AN_STAND_FOR_ESOTERIC_PORTAL` (persistent, carries to later levels): set by one-player scripts 2 times, every-game scripts 0 times, read 1 times
+- `ptPlayerLastPositionAsDeepOne`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `ptPositionOfPlayerBeforeMindSwap`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times
+- `SH_nAmbientSirenSong`: set by one-player scripts 2 times, every-game scripts 1 times, read 8 times
+- `SH_nCampfire`: set by one-player scripts 2 times, every-game scripts 0 times, read 1 times
+- `SH_nCrawlToGrate`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `SH_nGenerator`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nHubGuardSound`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times; looks per-player
+- `SH_nHybridScreaming1`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nHydraAmbient`: set by one-player scripts 9 times, every-game scripts 0 times, read 9 times
+- `SH_nHydraBreathing`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times; looks per-player
+- `SH_nHydraChanting`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `SH_nHydraPool`: set by one-player scripts 5 times, every-game scripts 0 times, read 5 times
+- `SH_nHydraSummon`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times
+- `SH_nInsideWaterFall_1`: set by one-player scripts 1 times, every-game scripts 1 times, read 3 times
+- `SH_nInsideWaterFall_2`: set by one-player scripts 1 times, every-game scripts 1 times, read 3 times
+- `SH_nJosiahPassiveSound`: set by one-player scripts 3 times, every-game scripts 1 times, read 4 times; looks per-player
+- `SH_nLeftBottomWater`: set by one-player scripts 5 times, every-game scripts 0 times, read 5 times
+- `SH_nLeftTopWater`: set by one-player scripts 5 times, every-game scripts 0 times, read 5 times
+- `SH_nLittleWindAtCrack`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nMeditationPoolCalling`: set by one-player scripts 1 times, every-game scripts 1 times, read 4 times
+- `SH_nPolypChamberPassiveAmbientWind`: set by one-player scripts 3 times, every-game scripts 2 times, read 4 times
+- `SH_nPolypScream`: set by one-player scripts 1 times, every-game scripts 3 times, read 3 times
+- `SH_nPolypWindBlast`: set by one-player scripts 1 times, every-game scripts 3 times, read 3 times
+- `SH_nPortalNoise_1`: set by one-player scripts 1 times, every-game scripts 0 times, read 2 times
+- `SH_nPortalNoise_2`: set by one-player scripts 1 times, every-game scripts 0 times, read 2 times
+- `SH_nPortalNoise_3`: set by one-player scripts 3 times, every-game scripts 0 times, read 4 times
+- `SH_nPortalNoise_4`: set by one-player scripts 1 times, every-game scripts 0 times, read 2 times
+- `SH_nPortalNoise_5`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nPositionalSirenSong`: set by one-player scripts 2 times, every-game scripts 1 times, read 8 times
+- `SH_nPositionalTempleChant1`: set by one-player scripts 1 times, every-game scripts 1 times, read 4 times
+- `SH_nPositionalTempleChant2`: set by one-player scripts 1 times, every-game scripts 1 times, read 4 times
+- `SH_nPositionalTempleChant3`: set by one-player scripts 1 times, every-game scripts 1 times, read 4 times
+- `SH_nPositionalTempleChant4`: set by one-player scripts 1 times, every-game scripts 1 times, read 4 times
+- `SH_nResistingHybridSound`: set by one-player scripts 3 times, every-game scripts 0 times, read 2 times; looks per-player
+- `SH_nRightBottomWater`: set by one-player scripts 5 times, every-game scripts 0 times, read 5 times
+- `SH_nRightTopWater`: set by one-player scripts 5 times, every-game scripts 0 times, read 5 times
+- `SH_nRinging`: set by one-player scripts 1 times, every-game scripts 0 times, read 2 times
+- `SH_nRobertKnackeredBreathing`: set by one-player scripts 1 times, every-game scripts 0 times, read 2 times; looks per-player
+- `SH_nRobertSpeechWhilstAttacking`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times; looks per-player
+- `SH_nSealBottomWater`: set by one-player scripts 5 times, every-game scripts 0 times, read 5 times
+- `SH_nSealTopWater`: set by one-player scripts 5 times, every-game scripts 0 times, read 5 times
+- `SH_nSmallPool`: set by one-player scripts 5 times, every-game scripts 0 times, read 5 times
+- `SH_nSpellCastSound`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times; looks per-player
+- `SH_nSpellChantSound`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times; looks per-player
+- `SH_nStarfishPassive1`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times
+- `SH_nStarfishPassive2`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times
+- `SH_nTempleAmbience`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `SH_nTempleChantAsSeePlayer`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times
+- `SH_nTorch1`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch10`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch100`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch101`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch102`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch103`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch104`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch105`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch106`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch107`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch108`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch109`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch11`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch110`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch111`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch112`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch113`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch114`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch115`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch12`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch13`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch14`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch15`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch16`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch17`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch18`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch19`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch2`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch20`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch21`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch22`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch23`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch24`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch25`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch26`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch27`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch28`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch29`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch3`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch30`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch31`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch32`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch33`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch34`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch35`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch36`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch37`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch38`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch39`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch4`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch40`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch41`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch42`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch43`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch44`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch45`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch46`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch47`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch48`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch48Ex`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch49`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch5`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch50`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch51`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch52`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch53`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch54`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch55`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch56`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch57`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch58`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch59`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch6`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch60`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch61`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch62`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch63`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch64`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch65`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch66`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch67`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch68`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch69`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch7`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch70`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch71`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch72`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch73`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch74`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch75`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch76`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch77`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch78`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch79`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch8`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch80`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch81`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch82`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch83`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch84`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch85`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch86`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch87`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch88`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch89`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch9`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch90`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch91`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch92`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch93`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch94`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch95`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch96`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch97`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch98`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nTorch99`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nVinesFlowerOutPassive`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times
+- `SH_nWaterFall_1`: set by one-player scripts 5 times, every-game scripts 2 times, read 7 times
+- `SH_nWaterFall_2`: set by one-player scripts 5 times, every-game scripts 1 times, read 7 times
+- `SH_nWaterFall_3`: set by one-player scripts 5 times, every-game scripts 1 times, read 7 times
+- `SH_nWaterFall_4`: set by one-player scripts 5 times, every-game scripts 1 times, read 7 times
+- `SH_nWhisperingWindVoices`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times; looks per-player

@@ -1,0 +1,641 @@
+# DCotE script commands and how co-op should treat them
+
+All 588 commands the shipped level scripts call, with how often they appear across every level and one example. Grouped by what co-op must do with them. Made by the level script survey on 2026-12-16. The DCoTE Launcher's list of muted player-only functions comes from this grouping.
+
+## World state (74 commands, 7616 calls)
+
+Share. Idempotent world state keyed by object name: keep a host table of (command, name) → last value, send changes, replay on every game, and send the whole table to a late joiner or after a level load.
+
+- `D_EnablePlanarTrigger` x1099: `D_EnablePlanarTrigger("JAIL_BATHROOM", 0);`
+- `D_PsSetActive` x1002: `D_PsSetActive("BUBBLES", 0);`
+- `D_EnableActionNode` x1001: `D_EnableActionNode("HENRY_CURLED", 1);`
+- `D_CullGeometry` x736: `D_CullGeometry("POLYP_MAIN_BODY", 0);`
+- `D_TaggedGeomCull` x557: `D_TaggedGeomCull("CULL_SHUTTER_PARENT_01", 1);`
+- `D_SetLadderEnable` x303: `D_SetLadderEnable("JAIL_EXTERIOR_TO_SEWER_02", 0);`
+- `D_SetStaticPhysicsCollidable` x297: `D_SetStaticPhysicsCollidable("SHIPPING_SMELTING_GATES_CLOSED", 1, 1);`
+- `D_EnableCylinderTrigger` x295: `D_EnableCylinderTrigger("CYL_JAIL_WAKE_MARTIN", 0);`
+- `D_AnimatedPhysicsEnableCollision` x239: `D_AnimatedPhysicsEnableCollision("LIFT_PHYSICS_CRUSH_LIFT", 0);`
+- `D_SetDoorLocked` x222: `D_SetDoorLocked("WOOD_DOOR_BREAKABLE_PARENT", 0);`
+- `D_SetDoorOpen` x192: `D_SetDoorOpen("JAILHOUSE_EXIT_01", 1);`
+- `D_SceneryMorphEnable` x159: `D_SceneryMorphEnable("DC_DOOR_ICE_FULL", 1);`
+- `D_EnableActionNodePlayerAction` x129: `D_EnableActionNodePlayerAction("NORTH_WEST_VALVE", 0);`
+- `D_SetDoorReachTargetsEnabled` x126: `D_SetDoorReachTargetsEnabled("SAFEDOOR_JAIL_INTERIOR", 0);`
+- `D_EnableVisibilityTrigger` x124: `D_EnableVisibilityTrigger("VISTTRIG_SMELTTOPCOR2_FBISTEAMED_DEAD", 0);`
+- `D_EnableAnimatedReachTargetMulti` x120: `D_EnableAnimatedReachTargetMulti("LIFT_HATCH_SHIPPING_PARENT", 0);`
+- `D_SmInsanityEmitterActivate` x115: `D_SmInsanityEmitterActivate("SL_SCR_GARRISON_BRAINS", 1);`
+- `D_AnimatedUVEnable` x109: `D_AnimatedUVEnable("GRINDER_CONVEYOR_01", 1);`
+- `D_DobPickUpEnable` x67: `D_DobPickUpEnable("RED_GEM", 0);`
+- `D_DOBCoronaEnable` x64: `D_DOBCoronaEnable("BLUE_LIGHT_03", 1);`
+- `D_RainEnable` x42: `D_RainEnable("ASYLUM_RAIN", 1);`
+- `D_SetDoorOpeningSpeed` x40: `D_SetDoorOpeningSpeed("SMELTING_PRESSURE_CONTROL_DOOR_01", 1F);`
+- `D_SetDoorBoltLock` x40: `D_SetDoorBoltLock("BOLT_BACK02", 0);`
+- `D_DobPickUpShow` x37: `D_DobPickUpShow("cells_Rifle", 0);`
+- `D_SmInsanityEmitterEnableTrigger` x34: `D_SmInsanityEmitterEnableTrigger("SL_TRI_FBISTEAMED_DEAD", 0);`
+- `D_SetStarfishActive` x34: `D_SetStarfishActive("STARFISH", 1);`
+- `D_AnimatedPhysicsEnableScript` x34: `D_AnimatedPhysicsEnableScript("PHYSICS_REP_SHOG_GOO_LIFT", 1);`
+- `D_SetLightOn` x32: `D_SetLightOn("CAVE_LIGHT", 1);`
+- `D_SetShadowCastingNode` x30: `D_SetShadowCastingNode("#LOD[0]{0}", 0);`
+- `D_SetDoorBoltEnable` x29: `D_SetDoorBoltEnable("BOLT_BACK04", 0);`
+- `D_EnableShootTrigger` x29: `D_EnableShootTrigger("LIFT_MAINTENANCE_ACCESS_LOCK", 0);`
+- `D_SetDoorAutoClose` x23: `D_SetDoorAutoClose("JAILHOUSE_EXIT_01", 1);`
+- `D_SetDoorOpenPlayer` x19: `D_SetDoorOpenPlayer("WH_ENTRANCE_TO_STAIRS_DOOR", 1);`
+- `D_EnableMovingObjectForce` x18: `D_EnableMovingObjectForce("MOVEOBJFORCE_LIFT_UP", 0);`
+- `D_SmInsanityEmitterReset` x16: `D_SmInsanityEmitterReset("SL_SCR_LOCKED_IN_SHRINE");`
+- `D_ForceDoorOpen` x16: `D_ForceDoorOpen("HOTEL_INTERIOR_OPEN_WINDOW_PARENT_02");`
+- `D_EnableBonusPickup` x13: `D_EnableBonusPickup("HEALTH_SHIP_CRATES_NEAR_LIFT_MAINT", 0);`
+- `D_PsSetParticleSystemTrackNode` x10: `D_PsSetParticleSystemTrackNode("BUBBLES_SEA_4", "shdw2drown_Cam");`
+- `D_EnableTriggers` x10: `D_EnableTriggers(0);`
+- `D_EnableElderSign` x10: `D_EnableElderSign("DW_ZADOC_ELDER_SIGN", 1);`
+- `D_EnableSafeDOB` x9: `D_EnableSafeDOB("SAFE", 0);`
+- `D_EnablePhysics` x9: `D_EnablePhysics(1);`
+- `D_SetWaterPatchEnabled` x8: `D_SetWaterPatchEnabled("$CULL_CLEAN_EMPTY", 0);`
+- `D_SetDoorNextBreakStage` x8: `D_SetDoorNextBreakStage("WOOD_DOOR_BREAKABLE_PARENT");`
+- `D_PsSetParticleSystemTrackNodeById` x8: `D_PsSetParticleSystemTrackNodeById("JOSIAH_SPRAY", nVar763);`
+- `D_InitaliseInventoryUseDOB` x7: `D_InitaliseInventoryUseDOB("INVENTORY_USE_LIST");`
+- `D_SetRoomFogData` x6: `D_SetRoomFogData("*NDLRM_PORTAL_PRISON", 1500F, 2000F, 0.5F, 0.6F, 0.6F, 0.6F, 1);`
+- `D_SetDoorIotOpen` x6: `D_SetDoorIotOpen(szVar767, "iofiles\common\doors\DoorSmashOpen90.iot");`
+- `D_SetDoorDegreesToOpen` x6: `D_SetDoorDegreesToOpen(szVar767, 97F);`
+- `D_SetDoorBreakStage` x6: `D_SetDoorBreakStage("SHIP_MESS_DOOR_PARENT_01", 2);`
+- `D_RigidBodyShow` x6: `D_RigidBodyShow("HR_04_CUB_A", 0);`
+- `D_EnableLaserBeam` x6: `D_EnableLaserBeam("LASER_SHRINE_EYE_BEAM_EMITTER", 0);`
+- `D_DOBParticleSystemEnable` x6: `D_DOBParticleSystemEnable("*NOFOG_explo_flare", 1);`
+- `D_PsSetStartPosition` x5: `D_PsSetStartPosition("CRAWLING_HYBRID3_BLOOD_SPLAT", ptVar794);`
+- `D_EnableAnimatedReachTarget` x5: `D_EnableAnimatedReachTarget("$HATCH_WINCH", 0);`
+- `D_SetDoorIotPassive` x4: `D_SetDoorIotPassive("SHIP_WINDOW_DOOR_PARENT_03", "iofiles\common\doors\doorpassiveboatroll.iot");`
+- `D_PsSetLookAtPosition` x4: `D_PsSetLookAtPosition("REEF_TORCH_31", ptVar763);`
+- `D_EnableGroundFog` x4: `D_EnableGroundFog(0);`
+- `D_BreakDoorOpen` x4: `D_BreakDoorOpen(0F);`
+- `D_SetWaterPatchHeight` x3: `D_SetWaterPatchHeight("$CULL_CLEAN_EMPTY", -1203.15F);`
+- `D_SetInsanityEmitterTrackNodeById` x3: `D_SetInsanityEmitterTrackNodeById("SL_TRI_JOSIAH", nVar763);`
+- `D_RattleBreakableDoor` x3: `D_RattleBreakableDoor(szVar765);`
+- `D_RainReset` x3: `D_RainReset("ASYLUM_RAIN");`
+- `D_SetDoorPhysicsEnabled` x2: `D_SetDoorPhysicsEnabled("SMELTING_BOTTOM_CORRIDOR_TWO_FAKE_DOOR_01", 0);`
+- `D_LockRigidBody` x2: `D_LockRigidBody("EXIT_BLOCKER", 1);`
+- `D_EnableClingTarget` x2: `D_EnableClingTarget("AUTOPSY_PRESS_FLAME_THROWER", 0);`
+- `D_AddItemToBonusDob` x2: `D_AddItemToBonusDob("MEDICAL_PICKUP", "BANDAGES", 6);`
+- `D_SetStaticPhysicsVisible` x1: `D_SetStaticPhysicsVisible("SAILOR_THROWN_FLESH_PHYSICS", 1);`
+- `D_SetSnowLimit` x1: `D_SetSnowLimit(-20F);`
+- `D_SetSkyDomeEnabled` x1: `D_SetSkyDomeEnabled(0);`
+- `D_PsSetVisibility` x1: `D_PsSetVisibility("SHELL_TRAIL", 0);`
+- `D_LitterEnable` x1: `D_LitterEnable("HOUSE_LITTER", 0);`
+- `D_FadeSnow` x1: `D_FadeSnow(0, 1F);`
+- `D_EnableLightCone` x1: `D_EnableLightCone("RESCUE_TORCH", 0);`
+
+## Globals (25 commands, 14456 calls)
+
+Share world globals (host table keyed by name, plus array index); keep per-player ones local (speech and sound handles, skip flags, camera and input state, sanity).
+
+- `D_SetGlobalInt` x7356: `D_SetGlobalInt("GS_nLevelNumber", -1);`
+- `D_SetGlobalIntArrayEntry` x1954: `D_SetGlobalIntArrayEntry("anBrianOpenDoorPhrases", 0, 1674);`
+- `D_GetNextItemGlobalIntArray` x961: `D_GetNextItemGlobalIntArray("anTwoOptionsArray", 0);`
+- `D_CreateGlobalIntArray` x907: `D_CreateGlobalIntArray("anDownstairsCellsResponseIndex", 5);`
+- `D_SetGlobalFloat` x831: `D_SetGlobalFloat("fTimeBeforeFullAlertToBrianEscape", 90F);`
+- `D_SetGlobalFloatArrayEntry` x617: `D_SetGlobalFloatArrayEntry("gfaMaxGasNonDamagePeriod", 0, 0F);`
+- `D_SetGlobalStringArrayEntry` x546: `D_SetGlobalStringArrayEntry("aszGarageSoundName", 0, "Sound/SFX/03095.wav");`
+- `D_SetGlobalPointArrayEntry` x432: `D_SetGlobalPointArrayEntry("aptDownstairsCellsResponsePoints", 0, ptVar771);`
+- `D_RandomizeGlobalIntArray` x216: `D_RandomizeGlobalIntArray("anDownstairsCellsResponseIndex");`
+- `D_SetGlobalPoint` x142: `D_SetGlobalPoint("ptSewerMoanPoint", ptVar771);`
+- `D_PopulateGlobalIntArray` x138: `D_PopulateGlobalIntArray("anDownstairsCellsResponseIndex", 0, 4);`
+- `D_SetGlobalIntPersistent` x81: `D_SetGlobalIntPersistent("P10_bRobertMarshDead", 0);`
+- `D_CreateGlobalStringArray` x81: `D_CreateGlobalStringArray("aszGarageSoundName", 1);`
+- `D_CreateGlobalPointArray` x63: `D_CreateGlobalPointArray("aptDownstairsCellsResponsePoints", 5);`
+- `D_SetAllGlobalIntArrayEntries` x27: `D_SetAllGlobalIntArrayEntries("abDeadRatPickedUp", 0);`
+- `D_ResetIndexGlobalIntArray` x26: `D_ResetIndexGlobalIntArray(szVar770);`
+- `D_SetGlobalFloatPersistent` x25: `D_SetGlobalFloatPersistent("P06_fFullTimeLeftUntilRefineryExplosion", fVar773);`
+- `D_CreateGlobalFloatArray` x22: `D_CreateGlobalFloatArray("gfStage1HybridModelsToUse", 3);`
+- `D_SetAllGlobalFloatArrayEntries` x10: `D_SetAllGlobalFloatArrayEntries("gfStage1HybridModelsToUse", 0F);`
+- `D_DeleteGlobalIntArray` x9: `D_DeleteGlobalIntArray(szVar776);`
+- `D_SetAllGlobalStringArrayEntries` x5: `D_SetAllGlobalStringArrayEntries("gszaWaveNames", "NULL");`
+- `D_DeleteGlobalStringArray` x4: `D_DeleteGlobalStringArray("gszaCharacterNames");`
+- `D_SetGlobalPointPersistent` x1: `D_SetGlobalPointPersistent("P06_ptHybridSpecificOfficeCorridorPosition", ptVar781);`
+- `D_DeleteGlobalPointArray` x1: `D_DeleteGlobalPointArray("gptaDodgePositions");`
+- `D_DeleteAllGlobalsPersistent` x1: `D_DeleteAllGlobalsPersistent();`
+
+## One-time world actions (49 commands, 3127 calls)
+
+Share once. Send as a one-time event with the level time; the other games play it if they have not already. Events (D_GenerateEvent and friends) are better shared at the script level: run the answer script on every game, or on the host only, by event policy.
+
+- `D_GenerateAiEvent` x493: `D_GenerateAiEvent("RopesInitial");`
+- `D_StopDobCutScene` x433: `D_StopDobCutScene("SHADOW_OUT_OF_TIME2_04");`
+- `D_PlayDobCutScene` x325: `D_PlayDobCutScene("INTRO_00");`
+- `D_PlayKfAnimationMulti` x260: `D_PlayKfAnimationMulti("BIRCH_CHAIR", 0);`
+- `D_SetSkipCutScene` x250: `D_SetSkipCutScene(1, "MISC03_ASYLUM_CUTSCENE/Skip.hfs");`
+- `D_CullCutScene` x208: `D_CullCutScene("RAMONA_SEWER_SCENE", 1);`
+- `D_GenerateEvent` x192: `D_GenerateEvent("ResumeEndMindSwap");`
+- `SendEvent` x188: `SendEvent(Me, "HeardNoisePhrase");`
+- `D_PlayKfAnimation` x118: `D_PlayKfAnimation("CONVEYOR_LEVER");`
+- `D_SetNextCutScene` x100: `D_SetNextCutScene(szVar768, szVar769);`
+- `D_AnimatedPhysicsPlay` x69: `D_AnimatedPhysicsPlay("MOVEBOXPARENT");`
+- `D_RigidBodyApplyImpulse` x64: `D_RigidBodyApplyImpulse("EXIT_BLOCKER", ptVar767, ptVar769);`
+- `D_PolypWindEffectSetMaxOpacity` x43: `D_PolypWindEffectSetMaxOpacity("PWE_WIND_TUNNEL", 0.2F, 0F);`
+- `D_FireTracerBullet` x40: `D_FireTracerBullet(ptVar773, ptVar777, "springfieldrifle");`
+- `D_StopKfAnimationMulti` x35: `D_StopKfAnimationMulti("FRONT_EXTERIOR_FIRE_GUN");`
+- `D_LoadLevel` x27: `D_LoadLevel("01_HOUSE");`
+- `D_FireTracerBulletNoNPC` x27: `D_FireTracerBulletNoNPC(ptVar766, ptVar768, szVar769);`
+- `D_PolypWindEffectStop` x26: `D_PolypWindEffectStop("PWE_ROBERT_SUCK", 0.2F);`
+- `D_SceneryMorphSetEndTime` x22: `D_SceneryMorphSetEndTime("CRUSH_PIPE_TWO_STRAIGHT_06", 0.45F);`
+- `D_GenerateAiEventInRange` x20: `D_GenerateAiEventInRange(Me, "HeardUrgentSound", fVar778);`
+- `D_EnableAttractMode` x19: `D_EnableAttractMode(0);`
+- `D_SceneryMorphSetStartTime` x15: `D_SceneryMorphSetStartTime("CABLE_01", 6.6F);`
+- `D_SkipDobCutScene` x14: `D_SkipDobCutScene(szVar768);`
+- `D_SetLevelName` x14: `D_SetLevelName("MISC01_CITY_OF_DREAMS_02");`
+- `D_UnlockContent` x12: `D_UnlockContent(2, 6412);`
+- `D_AnimatedReachTargetMultiPlayIndex` x12: `D_AnimatedReachTargetMultiPlayIndex("DIRTY_SWITCH", 0, 0, 0);`
+- `D_StopKfAnimation` x11: `D_StopKfAnimation("Engine");`
+- `D_LoadSubLevel` x11: `D_LoadSubLevel("05_STREETS_THREE_PT2");`
+- `D_AnimatedReachTargetMultiSetNextIndex` x11: `D_AnimatedReachTargetMultiSetNextIndex("DIRTY_SWITCH", 1);`
+- `D_FireBullet` x10: `D_FireBullet(ptVar773, ptVar775, "shotgundouble");`
+- `D_FireBulletNoNPC` x9: `D_FireBulletNoNPC(ptVar768, ptVar775, "coltrevolver");`
+- `D_SceneMotionControllerSetMagnitudeMultiplier` x7: `D_SceneMotionControllerSetMagnitudeMultiplier("BoatMotion", 1.9F);`
+- `D_PolypWindEffectPlayScenery` x6: `D_PolypWindEffectPlayScenery("PWE_ROBERT_SUCK", "HUB_WIND_NODE", 0.5F);`
+- `D_PolypWindEffectPlay` x6: `D_PolypWindEffectPlay("PWE_WIND_TUNNEL", "Robert", 0.2F);`
+- `D_SceneryMorphResetTime` x5: `D_SceneryMorphResetTime(szVar804);`
+- `D_SceneryMorphSetFrequencyMultiplier` x4: `D_SceneryMorphSetFrequencyMultiplier("WIND_CONE", 2F);`
+- `D_SceneMotionControllerSetFrequencyMultiplier` x3: `D_SceneMotionControllerSetFrequencyMultiplier("BoatMotion", 2.4F);`
+- `D_SaveMenu` x2: `D_SaveMenu();`
+- `D_RemoveEvent` x2: `D_RemoveEvent("LiftCollapse");`
+- `D_QuitToGameCompleteDisplay` x2: `D_QuitToGameCompleteDisplay();`
+- `D_AnimatedUVSetStartTime` x2: `D_AnimatedUVSetStartTime("$magical_streams", 10F);`
+- `D_AnimatedUVResetTime` x2: `D_AnimatedUVResetTime("$magical_streams");`
+- `D_AnimatedReachTargetMultiSimulateAction` x2: `D_AnimatedReachTargetMultiSimulateAction("WINCH");`
+- `D_TriggerMuzzleFlashEx` x1: `D_TriggerMuzzleFlashEx(cVar763);`
+- `D_ResetRigidBody` x1: `D_ResetRigidBody("STORE_SHELF");`
+- `D_CreateTidalWave` x1: `D_CreateTidalWave("BOAT_TIDAL_WAVE");`
+- `D_CompleteGame` x1: `D_CompleteGame();`
+- `D_AutoSave` x1: `D_AutoSave();`
+- `D_AddEvent` x1: `D_AddEvent("LiftCollapse", "06_REFINERY/FromScript/Lift/LiftCollapse.hfs");`
+
+## Characters (NPCs) (96 commands, 14481 calls)
+
+Owned by whoever runs the NPC. Shared through the character layer (deaths, spawns, activation, teleports); talk and animation follow the script that runs.
+
+- `SetExperience` x2402: `SetExperience(cVar806, "Active", 0F);`
+- `SetStatus` x1312: `SetStatus(Me, "VisionRange", fVar764);`
+- `MoveToPosition` x1023: `MoveToPosition(ptVar766, 0);`
+- `Say` x742: `Say(Me, nVar766, 0);`
+- `D_StopSay` x640: `D_StopSay(nVar774);`
+- `SetExperienceString` x489: `SetExperienceString(Me, "AttackTarget", "None");`
+- `PlayPreCannedAnimationWithoutSuspend` x474: `PlayPreCannedAnimationWithoutSuspend(Me, "PC_Anim2", 0);`
+- `SayWithoutSuspend` x459: `SayWithoutSuspend(Me, nVar763, 0);`
+- `SetExperienceInt` x452: `SetExperienceInt(Me, "nVoiceVariation", 1);`
+- `TeleportToPosition` x436: `TeleportToPosition(ptVar762);`
+- `AddCharacter` x409: `AddCharacter("Brian", "BrianModel", "04_JAIL_BREAK/Brian/BrianStartup.hfs");`
+- `SetZone` x351: `SetZone(Me, "Downstairs", 1);`
+- `SelectWeapon` x335: `SelectWeapon(Me, "shotgundouble");`
+- `PlayAnim` x294: `PlayAnim(szVar774, 0);`
+- `ActivateCharacter` x292: `ActivateCharacter(cVar765);`
+- `CreateModel` x286: `CreateModel("RopesModel", 3, 0);`
+- `TerminateMotion` x274: `TerminateMotion(Me);`
+- `SetAlertStatus` x274: `SetAlertStatus(Me, 1);`
+- `ClearViewMemory` x221: `ClearViewMemory(Me, cVar783);`
+- `SetStatusInt` x210: `SetStatusInt(Me, "ResourceID", 2302);`
+- `Aim` x189: `Aim(Me, 1, 0);`
+- `ClearZones` x163: `ClearZones(Me);`
+- `DeactivateCharacter` x159: `DeactivateCharacter(cVar768);`
+- `TeleportToPositionEx` x149: `TeleportToPositionEx(cVar771, ptVar769);`
+- `ExcludeZone` x146: `ExcludeZone(Me, "AlleyExclusionArea", 1);`
+- `ShowTorch` x139: `ShowTorch(Me, 0);`
+- `AddWeapon` x127: `AddWeapon(Me, "shotgundouble", 20);`
+- `FireWeaponAtCharacter` x120: `FireWeaponAtCharacter(Me, Player, "FIRE_HIGH", 1, 0, "RANDOM", 1F);`
+- `StopAllAnimations` x112: `StopAllAnimations(Me);`
+- `SetVoiceRange` x91: `SetVoiceRange(Me, fVar763);`
+- `MoveToPositionWithoutSuspend` x86: `MoveToPositionWithoutSuspend(ptVar770, 0);`
+- `ResumeAllEnemies` x84: `ResumeAllEnemies();`
+- `D_CutsceneCharacterBlink` x81: `D_CutsceneCharacterBlink("#LOD[0]{1}", 2);`
+- `PauseAllEnemies` x77: `PauseAllEnemies();`
+- `LockCharacter` x74: `LockCharacter(Me, 1);`
+- `SetCharacterPhysicsEnabled` x71: `SetCharacterPhysicsEnabled(Me, 0);`
+- `SetActionableRange` x61: `SetActionableRange(Me, fVar764);`
+- `Attack` x61: `Attack(cVar763, 2F);`
+- `ForceSeeingCharacter` x56: `ForceSeeingCharacter(Me, Player);`
+- `MoveToPositionEx` x53: `MoveToPositionEx(cVar765, ptVar763, 1);`
+- `Search` x52: `Search(Player, 0.5F);`
+- `SayCutsceneCharacterWithoutSuspend` x52: `SayCutsceneCharacterWithoutSuspend("#LOD[0]{1}_HOOVER@", "HOOV_Bip01 Head", 2318, 1, 3000F, 2309);`
+- `SayCutsceneCharacter` x52: `SayCutsceneCharacter("#LOD[0]{1}_HOOVER@", "HOOV_Bip01 Head", 2372, 1, 1000F, 2308);`
+- `CreateGlancePoint` x51: `CreateGlancePoint("HotelGlance1", ptVar763, 400F, 0.7F);`
+- `SetPolypParam` x49: `SetPolypParam(Me, 0, 200F);`
+- `DeleteCharacter` x46: `DeleteCharacter(Me);`
+- `SetStatusString` x42: `SetStatusString(Me, "Name", "Player");`
+- `PlayPreCannedAnimation` x39: `PlayPreCannedAnimation(Me, "PC_Anim9", 0);`
+- `Kill` x39: `Kill(Me);`
+- `CullCharacter` x39: `CullCharacter(Me, 1);`
+- `PlayAnimEx` x36: `PlayAnimEx(Me, "Stand", 2);`
+- `AttackEnemies` x36: `AttackEnemies(0.7F);`
+- `Investigate` x34: `Investigate(Me, ptVar773, 1, 1.6F);`
+- `SetDebug` x33: `SetDebug(Me, 1, "");`
+- `LocationSay` x33: `LocationSay(ptVar869, 2258, 2000F, 3200);`
+- `Follow` x30: `Follow(Player, 0.8F, 1);`
+- `FireWeaponAtPoint` x29: `FireWeaponAtPoint(Me, ptVar764, "FIRE_HIGH", 0);`
+- `Reload` x28: `Reload(Me);`
+- `ChooseDeathAnimation` x26: `ChooseDeathAnimation(Me);`
+- `AddToWatchList` x23: `AddToWatchList(cVar818, cVar806);`
+- `MoveToPositionExWithoutSuspend` x19: `MoveToPositionExWithoutSuspend(Me, ptVar770, 0);`
+- `EnableCrustaceans` x19: `EnableCrustaceans("CRUSTYS", 0);`
+- `MoveToPositionForPreCannedAnimation` x17: `MoveToPositionForPreCannedAnimation(Me, "PC_Anim1", 0);`
+- `ClearExcludeZones` x17: `ClearExcludeZones(Me);`
+- `SayOverrideSubtitles` x15: `SayOverrideSubtitles(Me, 5718, 1, 0);`
+- `RestrictToRadius` x13: `RestrictToRadius(Me, ptVar768, -300F);`
+- `FollowAtDistance` x12: `FollowAtDistance(Player, 0.45F, 1, 20F);`
+- `SetMovementAnimation` x11: `SetMovementAnimation(Me, 1, "Specific_ShoulderCharge2");`
+- `ListenToSoundGroup` x11: `ListenToSoundGroup(Me, "QUIET", 0);`
+- `ApplyDamageTexture` x10: `ApplyDamageTexture(Me, "Head", "Bruise");`
+- `StartDeathFade` x9: `StartDeathFade(Me);`
+- `LocationSayWithoutSuspend` x9: `LocationSayWithoutSuspend(ptVar869, 2252, 2000F, 2387);`
+- `CullAllCharacters` x9: `CullAllCharacters("fVolumeMusicHeavyInsanity", 0.5F);`
+- `D_AiCharacterCloseEyes` x7: `D_AiCharacterCloseEyes(cVar784, 1);`
+- `SayAmbient` x6: `SayAmbient(cVar763, 2640, 1);`
+- `FireWeaponAtLocation` x6: `FireWeaponAtLocation(Me, "FIRE_HIGH", 1F);`
+- `Damage` x5: `Damage(Me, 1, fVar763);`
+- `D_SetStarfishParams` x5: `D_SetStarfishParams("REEF_STARFISH_01", fVar780, fVar781, fVar782, fVar783, nVar784, fVar785, fVar786);`
+- `D_CannonEnd` x5: `D_CannonEnd();`
+- `SayWithoutSuspendOverrideSubtitles` x4: `SayWithoutSuspendOverrideSubtitles(cVar766, 6433, 1, 0);`
+- `LocationSayWithoutSuspendOverrideSubtitles` x4: `LocationSayWithoutSuspendOverrideSubtitles(ptVar795, 2403, 1000000F, 3203, 1);`
+- `LocationSayOverrideSubtitles` x4: `LocationSayOverrideSubtitles(ptVar846, 3205, 50000F, 6378, 1);`
+- `SetVisibility` x3: `SetVisibility(Me, 0, 1F);`
+- `SetHiding` x3: `SetHiding(Me, "HidingRight", 1);`
+- `ListenToTeam` x2: `ListenToTeam(cVar765, 0, 0);`
+- `D_SetCannonMode` x2: `D_SetCannonMode(1);`
+- `D_EnableAiListener` x2: `D_EnableAiListener(1);`
+- `StartSanityCellSequenceEx` x1
+- `SetViewAngle` x1: `SetViewAngle(Me, 50F);`
+- `SetCharacterPhysicsRadius` x1: `SetCharacterPhysicsRadius(Me, 300F);`
+- `SetAutoGlance` x1: `SetAutoGlance(Me, 1);`
+- `SearchZone` x1: `SearchZone(Player, fVar767, szVar769);`
+- `EnableSanityEffectsEx` x1
+- `D_FlockMakeStaticRCBoid` x1: `D_FlockMakeStaticRCBoid("STOREROOM_RAT_FLOCK_01", 1, 908F, 627.5F, 39.4F);`
+- `D_CannonStart` x1: `D_CannonStart("BIGGUN");`
+- `D_CannonReloaded` x1: `D_CannonReloaded("BIGGUN");`
+
+## Inventory, weapons and journal (8 commands, 482 calls)
+
+Per player, but story items, weapons a script hands out and journal entries should go to every player, so nobody is locked out later.
+
+- `D_AddPlayerWeaponItem` x132: `D_AddPlayerWeaponItem("coltsemi", 40, 1);`
+- `D_AddToInventory` x125: `D_AddToInventory("BRIAN_PHOTO", 1);`
+- `D_RemoveAllOfItem` x65: `D_RemoveAllOfItem("BRIAN_PHOTO");`
+- `D_IncrementMythosScore` x62: `D_IncrementMythosScore(1F);`
+- `D_JournalAddEntry` x45: `D_JournalAddEntry(0, 8);`
+- `D_RemovePlayerWeaponEx` x34: `D_RemovePlayerWeaponEx("coltsemi");`
+- `D_JournalEntryDisplaySuspend` x16: `D_JournalEntryDisplaySuspend(0, 8);`
+- `D_JournalEntryRead` x3: `D_JournalEntryRead(0, 2);`
+
+## Player-only effects (128 commands, 6205 calls)
+
+Local. Acts on the player of the game that runs it (camera, input, screen effects, sanity, player moves). Never replay on other games; a world script that does these on one game must not drag other players.
+
+- `PlayerSay` x1205: `PlayerSay(4494, 1);`
+- `D_FadeScreen` x744: `D_FadeScreen(0F, 0F, 0F, 1F, 0F);`
+- `D_SetInputMode` x365: `D_SetInputMode(1, 2F, 1);`
+- `D_PlayCameraShake` x261: `D_PlayCameraShake("OUTSIDE_THUNDER");`
+- `D_PlayerUnlock` x227: `D_PlayerUnlock();`
+- `PlayerSayWithoutSuspend` x206: `PlayerSayWithoutSuspend(2214, 1);`
+- `D_SetCameraShakeMagnitudeMultiplier` x186: `D_SetCameraShakeMagnitudeMultiplier("HYBRID_CHARGE_HTL2COR1_SHAKE", 0.9F, 0F);`
+- `D_ForceEffect` x184: `D_ForceEffect("Blurred Vision", 0F, 0.4F);`
+- `D_PlayerReleaseWatch` x162: `D_PlayerReleaseWatch();`
+- `D_EnableFallingDamage` x146: `D_EnableFallingDamage(1);`
+- `D_PlayerWatchNpc` x140: `D_PlayerWatchNpc("Henry", 1, "WatchRateResponsiveMedium");`
+- `D_CloseLoadingScreen` x138: `D_CloseLoadingScreen();`
+- `D_PlayerTeleport` x126: `D_PlayerTeleport(ptVar1911, 1F, 1F, 1F, 1F);`
+- `D_PlayerLockMove` x123: `D_PlayerLockMove();`
+- `D_PlayerApplyDamage` x99: `D_PlayerApplyDamage("any", "ballistic", 10F);`
+- `D_DisableInterface` x98: `D_DisableInterface(1);`
+- `D_PlayerMoveExt` x97: `D_PlayerMoveExt("easeineaseout", ptVar775, 60F);`
+- `D_ReleaseEffect` x81: `D_ReleaseEffect("Blurred Vision");`
+- `D_StopCameraShake` x79: `D_StopCameraShake("ELECTRIC_SHOCK");`
+- `D_PlayerLockMoveAndRotate` x78: `D_PlayerLockMoveAndRotate();`
+- `D_EnablePlayerFootsteps` x54: `D_EnablePlayerFootsteps(1);`
+- `D_DisplayLoadingScreen` x54: `D_DisplayLoadingScreen();`
+- `D_PlayerKill` x53: `D_PlayerKill("ballistic");`
+- `D_PlayerArmsAndCameraPlay` x49: `D_PlayerArmsAndCameraPlay("SHOGGOTH_WAKE_PASSIVE_VATRM");`
+- `D_SetYithEffectEyesFocus` x47: `D_SetYithEffectEyesFocus(1F, 0F);`
+- `D_PlayerTeleportXb` x47: `D_PlayerTeleportXb(ptVar768, -0.0206F, -0.0223F, 0.6777F, 0.7347F);`
+- `D_PlayerForceSetMagnitude` x45: `D_PlayerForceSetMagnitude("WIND_EFFECT_SUCK", 60000F);`
+- `D_SetTimeCompression` x41: `D_SetTimeCompression(0.5F);`
+- `D_PlayerLookAtPoint` x41: `D_PlayerLookAtPoint(ptVar769, 0.55F);`
+- `D_PlayerEmptyHands` x41: `D_PlayerEmptyHands(2, 1F);`
+- `D_PlayerRotateExt` x38: `D_PlayerRotateExt("easeineaseout", qVar771, 11F, 1);`
+- `D_EnableVertigo` x38: `D_EnableVertigo(0);`
+- `D_SetCameraShakeOrigin` x37: `D_SetCameraShakeOrigin("CAMSHAKE_PIPECRUSH_HALF_FROM_SHOGGOTH", ptVar766);`
+- `D_GammaFlashWhite` x34: `D_GammaFlashWhite(0.4F, 0);`
+- `D_SetVertigoSeverity` x33: `D_SetVertigoSeverity(0.8F);`
+- `D_HeartSetRate` x31: `D_HeartSetRate(120F, 1F, 0);`
+- `D_PlayerForceStop` x30: `D_PlayerForceStop("POLYP_WIND_FORCE_BLAST");`
+- `D_PlayerArmsAndCameraSkip` x29: `D_PlayerArmsAndCameraSkip("JACK_KNOCK_OUT");`
+- `D_SetPlayerMovementSpeedMultiplier` x27: `D_SetPlayerMovementSpeedMultiplier(1F);`
+- `D_RestorePlayerCamera` x27: `D_RestorePlayerCamera();`
+- `D_PlayerWatchObject` x25: `D_PlayerWatchObject("JAIL_BREAK_CELLS_N_CORRI_60", 1, "WatchRateResponsiveMedium");`
+- `D_SmEnableEffectInManager` x24: `D_SmEnableEffectInManager("HEARING_LOSS_EFFECT", 1);`
+- `D_SmAddMarker` x24: `D_SmAddMarker("L04_S1");`
+- `D_SetFovOverride` x24: `D_SetFovOverride(1, -1F, 73.74F, 0.1F);`
+- `D_StopTimeCompression` x22: `D_StopTimeCompression();`
+- `D_PlayerApplyTimedForce` x21: `D_PlayerApplyTimedForce(ptVar841, 5.5F, 0.1F);`
+- `D_AddScreenDrop` x21: `D_AddScreenDrop("Blood");`
+- `D_SmReduceSanity` x20: `D_SmReduceSanity(fVar779);`
+- `D_EnablePlayerShiver` x20: `D_EnablePlayerShiver(1);`
+- `D_SmSetSanity` x18: `D_SmSetSanity(fVar767);`
+- `D_PlayerForceStart` x18: `D_PlayerForceStart("PLAYER_FORCE_RECEIVING_CONVEYOR");`
+- `D_SetFogInterpolateTime` x17: `D_SetFogInterpolateTime(0F);`
+- `D_EnableInsanityShock` x17: `D_EnableInsanityShock("TOM_WAITES_SHOCK", 0);`
+- `D_SmStopAllEffects` x15: `D_SmStopAllEffects(0);`
+- `D_PlayerForceSetDirection` x15: `D_PlayerForceSetDirection("WIND_EFFECT_SUCK", ptVar767);`
+- `D_PlayerApplyForce` x15: `D_PlayerApplyForce(ptVar770, fVar769);`
+- `D_DisplayTip` x14: `D_DisplayTip(6513);`
+- `D_StartTimeCompression` x13: `D_StartTimeCompression(0.4F, 0, 0, 0.2F, 0F);`
+- `D_SetConstrainPlayerToPlaneEnablePlane` x13: `D_SetConstrainPlayerToPlaneEnablePlane("CONSTRAIN_SMELTING_BUCKETS_01", 3, 0);`
+- `D_RainSetPlayerInside` x13: `D_RainSetPlayerInside("ASYLUM_RAIN", 0);`
+- `D_SetConstrainPlayerToPlaneEnable` x12: `D_SetConstrainPlayerToPlaneEnable("CONSTPLANE_GRINDER_BLADES", 1);`
+- `D_PlayerGlideXb` x11: `D_PlayerGlideXb(ptVar782, -0.0264F, 0.0026F, 0.9947F, -0.0989F, 1.5F);`
+- `D_EnablePlayerSoundsUrgent` x11: `D_EnablePlayerSoundsUrgent(1);`
+- `D_EnablePlayerSoundsSuspicious` x11: `D_EnablePlayerSoundsSuspicious(1);`
+- `D_SetCameraShakeTrackNodeID` x10: `D_SetCameraShakeTrackNodeID("CS_WIND_TUNNEL_RUMBLE", nVar768);`
+- `D_PlayerGlideNoPhysicsXb` x10: `D_PlayerGlideNoPhysicsXb(ptVar785, fVar778, fVar779, fVar780, fVar781, fVar766);`
+- `D_SmEnableSanityLoss` x9: `D_SmEnableSanityLoss(nVar767);`
+- `D_PlayerInterpolateCancel` x9: `D_PlayerInterpolateCancel();`
+- `D_SetPlayerDeepOneMode` x8: `D_SetPlayerDeepOneMode(1);`
+- `D_PlayerLockToNode` x8: `D_PlayerLockToNode("Camera_NODE");`
+- `D_WatchAction` x7: `D_WatchAction("03_STREETS_TWO\ActionNodes\CryptPlaqueWatchActionPress.hfs", 0);`
+- `D_SmGetSanity` x7: `D_SmGetSanity();`
+- `D_SetWeaponHand` x7: `D_SetWeaponHand("rat", 1);`
+- `D_RemoveAllBloodFromScreen` x7: `D_RemoveAllBloodFromScreen();`
+- `D_EndFogOverride` x7: `D_EndFogOverride(0F);`
+- `D_EnableScreenRain` x7: `D_EnableScreenRain(1);`
+- `D_BeginFogOverride` x7: `D_BeginFogOverride(-1000F, 4000F, 0F);`
+- `D_RestrictViewAngle` x6: `D_RestrictViewAngle(qVar809, 20F);`
+- `D_PlayerHealthGet` x6: `D_PlayerHealthGet();`
+- `D_WatchActionStop` x5: `D_WatchActionStop();`
+- `D_SuspendInsanityIndicatorEffects` x5: `D_SuspendInsanityIndicatorEffects(1);`
+- `D_SetNextFallFatal` x5: `D_SetNextFallFatal(1);`
+- `D_PlayerCrouchImmediate` x5: `D_PlayerCrouchImmediate("Sound\SFX\03617.wav", 1F, 0);`
+- `D_PlayScreenRippleEffect` x5: `D_PlayScreenRippleEffect(ptVar788, 0.7F);`
+- `D_EnablePlayerDamage` x5: `D_EnablePlayerDamage(0);`
+- `D_SuspendMorphineVisualEffect` x4: `D_SuspendMorphineVisualEffect(1);`
+- `D_SetPlayerHealthLossMultiplier` x4: `D_SetPlayerHealthLossMultiplier(0.3F);`
+- `D_SetPlayerForceTrackNodeID` x4: `D_SetPlayerForceTrackNodeID("WIND_EFFECT_SUCK", nVar768);`
+- `D_SetDeathScreenTitle` x4: `D_SetDeathScreenTitle(5643);`
+- `D_PlayerReleaseClingTarget` x4: `D_PlayerReleaseClingTarget();`
+- `D_PlayerGlideNoRotate` x4: `D_PlayerGlideNoRotate(ptVar774, 2F);`
+- `D_HidePoisonScreenEffect` x4: `D_HidePoisonScreenEffect(1);`
+- `D_EnableStaminaLoss` x4: `D_EnableStaminaLoss(nVar766);`
+- `D_EnablePlayerJump` x4: `D_EnablePlayerJump(1);`
+- `D_SmSuspendAllEffects` x3: `D_SmSuspendAllEffects(1);`
+- `D_SetStaminaRateOfChangeModifier` x3: `D_SetStaminaRateOfChangeModifier(1F);`
+- `D_SetScreenColour` x3: `D_SetScreenColour(0.24F, 0.28F, 0.22F, 1F);`
+- `D_SetSanityLossScale` x3: `D_SetSanityLossScale(1F);`
+- `D_SetNextPlayerArmsAndCamera` x3: `D_SetNextPlayerArmsAndCamera("SHOGGOTH_WAKE_PASSIVE_VATRM", "");`
+- `D_ReleaseViewRestriction` x3: `D_ReleaseViewRestriction();`
+- `D_PlayerApplyImpulse` x3: `D_PlayerApplyImpulse(ptVar775, 500F);`
+- `D_HeartRelease` x3: `D_HeartRelease(0);`
+- `D_EnableSanityLoss` x3: `D_EnableSanityLoss(1);`
+- `D_EnablePlayerMirror` x3: `D_EnablePlayerMirror("LIBRARY_MIRROR", 0);`
+- `D_AbortHealing` x3: `D_AbortHealing();`
+- `D_SetPlayerVisionMode` x2: `D_SetPlayerVisionMode(1);`
+- `D_SetClearBackbuffer` x2: `D_SetClearBackbuffer(1);`
+- `D_PoisonPlayer` x2: `D_PoisonPlayer(szVar769, 1F);`
+- `D_PlayerStandImmediate` x2: `D_PlayerStandImmediate();`
+- `D_PlayerStand` x2: `D_PlayerStand();`
+- `D_PlayerCrouch` x2: `D_PlayerCrouch();`
+- `D_InitaliseScreenRain` x2: `D_InitaliseScreenRain();`
+- `D_HeartEnable` x2: `D_HeartEnable(1, 0);`
+- `D_EnablePlayerSneak` x2: `D_EnablePlayerSneak(0);`
+- `D_EnablePlayerCrouch` x2: `D_EnablePlayerCrouch(1);`
+- `D_EnablePlayerAction` x2: `D_EnablePlayerAction(1);`
+- `D_DisableInjuryMovementEffects` x2: `D_DisableInjuryMovementEffects(1);`
+- `D_AddScreenDrops` x2: `D_AddScreenDrops("Blood", 1, 50, 0.1F);`
+- `D_WoundPlayer` x1: `D_WoundPlayer("head", "lightbleed");`
+- `D_SmSetMinSanity` x1: `D_SmSetMinSanity(fVar771);`
+- `D_SmSetEffectDurationAtMinSanity` x1: `D_SmSetEffectDurationAtMinSanity(szVar769, fVar767);`
+- `D_SmSetEffectDurationAtMaxSanity` x1: `D_SmSetEffectDurationAtMaxSanity(szVar769, fVar766);`
+- `D_SetCameraYonderDist` x1: `D_SetCameraYonderDist(1000000F);`
+- `D_PlayerForceSetPosition` x1: `D_PlayerForceSetPosition("ROCK_COLLAPSE_FORCE", ptVar763);`
+- `D_PlayStandardCameraAnimation` x1: `D_PlayStandardCameraAnimation(8, 1);`
+- `D_EnableShockEffect` x1: `D_EnableShockEffect("SHIPPING_SHOCK_FBISHOGGOTHED_SLIMED", 1);`
+- `D_EnableMorphine` x1: `D_EnableMorphine(0);`
+- `D_EnableEffect` x1: `D_EnableEffect(szVar765, 0);`
+
+## Sound and music (29 commands, 7001 calls)
+
+Follows the script that plays it. Positional sounds from a shared world action should play on every game; ambient player sounds stay local.
+
+- `D_PlaySoundPositional` x2027: `D_PlaySoundPositional("Sound/SFX/04001.wav", ptVar783, 0.2F, 700F, 1);`
+- `D_PlaySoundAmbient` x1541: `D_PlaySoundAmbient("Sound/SFX/03708.wav", 0.8F, 1);`
+- `D_StopSound` x1314: `D_StopSound(nVar766, 0.5F);`
+- `D_FadeSound` x564: `D_FadeSound(nVar774, 1F, 1F, 0);`
+- `D_PlaySoundObject` x494: `D_PlaySoundObject("Sound\SFX\02051.wav", "*DOB(DOOR){FOUNDRY_MAIN_CORRIDOR_DOOR_01}", 1F, 2000F, 1);`
+- `D_AddWhisperingVoice` x134: `D_AddWhisperingVoice("Sound/Voice/GLOBAL/005930.wav");`
+- `D_EnableRoomSounds` x122: `D_EnableRoomSounds(0);`
+- `D_MusicPlayOverlayIndex` x116: `D_MusicPlayOverlayIndex(0, 0.4F, 1F);`
+- `D_PlaySoundPositionalFade` x111: `D_PlaySoundPositionalFade("Sound\SFX\03601.wav", ptVar771, 0F, 1F, 0.1F, 0, 3000F);`
+- `D_StopSoundsInGroup` x98: `D_StopSoundsInGroup(0, 1.5F);`
+- `D_PlaySoundAmbientFade` x70: `D_PlaySoundAmbientFade("Sound/SFX/03706.wav", 1F, 0.3F, 10F, 1);`
+- `D_MusicPlayBase` x68: `D_MusicPlayBase(0.6F, 3F);`
+- `D_PlaySoundPositionalWait` x61: `D_PlaySoundPositionalWait("Sound/SFX/02048.wav", ptVar771, 1F, 100000F, 1);`
+- `D_AddMutteringVoice` x57: `D_AddMutteringVoice("Sound/Voice/GLOBAL/005906.wav");`
+- `D_ClearSoundGroup` x54: `D_ClearSoundGroup(0);`
+- `D_PlaySoundAmbientWait` x39: `D_PlaySoundAmbientWait("Sound/SFX/01224.wav", 1F, 1);`
+- `D_PlaySoundFadeObject` x27: `D_PlaySoundFadeObject("Sound\SFX\02188.wav", "$REFINERY_LIFT", 0F, 1F, 0.1F, 1, 6100F);`
+- `D_StartSoundGroup` x26: `D_StartSoundGroup(0);`
+- `D_EnableRoomSoundsImmediate` x25: `D_EnableRoomSoundsImmediate(1);`
+- `D_EndSoundGroup` x19: `D_EndSoundGroup();`
+- `D_ChangeSoundVolume` x18: `D_ChangeSoundVolume(nVar764, 0F, 0.1F);`
+- `D_PlaySoundObjectWait` x4: `D_PlaySoundObjectWait("Sound\SFX\03099.wav", "$str3esa_NV_CAR", 1F, 10000F, 1);`
+- `D_PlaySoundObjectById` x2: `D_PlaySoundObjectById("Sound/SFX/04125.wav", nVar765, 1F, 8000F, 0);`
+- `D_PlaySoundFadeObjectWait` x2: `D_PlaySoundFadeObjectWait("Sound\SFX\02190.wav", "$REFINERY_LIFT", 0F, 1F, 0.1F, 1, 6100F);`
+- `D_PlaySoundAmbientFadeWait` x2: `D_PlaySoundAmbientFadeWait("Sound\sfx\03873.wav", 0F, 1F, 2F, 1);`
+- `D_MusicChangeBank` x2: `D_MusicChangeBank("03_Streets_Two_Sewers");`
+- `D_ClearMutteringVoices` x2: `D_ClearMutteringVoices();`
+- `D_PlaySoundPositionalFadeWait` x1: `D_PlaySoundPositionalFadeWait("Sound\sfx\01817.wav", ptVar766, 0F, 0.5F, 5F, 1, 200F);`
+- `D_ClearWhisperingVoices` x1: `D_ClearWhisperingVoices();`
+
+## Script flow (27 commands, 21087 calls)
+
+Script plumbing (run, stop, wait, timers, event answers). Sharing happens one level up: which scripts run where.
+
+- `Wait` x6617: `Wait(3F);`
+- `D_WaitUntilCutSceneFrame` x1822: `D_WaitUntilCutSceneFrame("INTRO_00", 50);`
+- `BeginSafeBlock` x1539: `BeginSafeBlock();`
+- `SetEventResponse` x1468: `SetEventResponse("Death", "04_JAIL_BREAK/Police/PoliceDeath.hfs", 100F);`
+- `RunGameScriptEx` x1368: `RunGameScriptEx("04_JAIL_BREAK/PlayMusicEx.hfs", 1, 0, 2F, 5);`
+- `EndSafeBlock` x1365: `EndSafeBlock();`
+- `RunScript` x1163: `RunScript("GENERAL/GeneralPreLevelSetup.hfs", 0.5F, 3);`
+- `Exit` x893: `Exit();`
+- `RunGameScript` x849: `RunGameScript("MISC03_ASYLUM_CUTSCENE/AsylumVoiceOver.hfs");`
+- `DOB` x491
+- `StopAllScripts` x447: `StopAllScripts(Me);`
+- `D_StopGameScript` x355: `D_StopGameScript("MISC03_ASYLUM_CUTSCENE/OutsideWeather.hfs");`
+- `D_RunGameScript` x320: `D_RunGameScript("04_JAIL_BREAK/SpawnHybrid.hfs");`
+- `RemoveEventResponse` x308: `RemoveEventResponse("MartinSleep");`
+- `D_SetScriptTimer` x297: `D_SetScriptTimer("Fail_Safe", "misc03_asylum_cutscene\House_Loading_FailSafe.hfs", 120F, 1);`
+- `StopScript` x295: `StopScript("HC_Investigate");`
+- `D_KillScriptTimer` x280: `D_KillScriptTimer("WeatherTimer");`
+- `RemoveEventResponseEx` x252: `RemoveEventResponseEx(cVar769, "Htl3ClimbStairs");`
+- `D_AddResumeEvent` x188: `D_AddResumeEvent("ResumeJailbreakInitialSetup");`
+- `D_WaitForResume` x187: `D_WaitForResume();`
+- `StopScriptEx` x176: `StopScriptEx(Me, "04_JAIL_BREAK/Police/PoliceFidgetEx.hfs");`
+- `RunScriptEx` x144: `RunScriptEx(Player, "06_REFINERY/Jack/JackShoutHybridLoadingBayIsDead.hfs", 1F, 4);`
+- `D_RemoveResumeEvent` x130: `D_RemoveResumeEvent("ResumeJailbreakInitialSetup");`
+- `SetEventResponseEx` x109: `SetEventResponseEx(cVar771, "Mover", "02_Streets_One/Hybrid/Generic/Hybrid1/Hybrid1MoveToPos.hfs", 0.2F);`
+- `D_KillAllScriptTimers` x15: `D_KillAllScriptTimers();`
+- `D_StopAllGameScripts` x5: `D_StopAllGameScripts();`
+- `AlreadyRunning` x4: `AlreadyRunning("03_STREETS_TWO/HybridGeneral/HybridGeneralHeardNoiseUrgent.hfs");`
+
+## Queries (137 commands, 27323 calls)
+
+Reads state. Gives different answers on different games when state is not shared, so a shared script must read shared state.
+
+- `D_GetGlobalInt` x5203: `D_GetGlobalInt("SH_nOutsideWeather_Handle1");`
+- `MakePoint` x4890: `MakePoint(-18.12F, -444.35F, 27.78F);`
+- `GetCharacterByName` x1676: `GetCharacterByName(szVar784);`
+- `D_AppendToString` x1592: `D_AppendToString(": dying using ChooseDeathAnimation(): ", szVar774);`
+- `D_GetGlobalFloat` x1584: `D_GetGlobalFloat("GS_fCharacterVisionRange");`
+- `PointAtLocation` x903: `PointAtLocation(Me, ptVar766, 1F, 2);`
+- `GetExperience` x856: `GetExperience(Me, "LeapType");`
+- `PointAtCharacter` x753: `PointAtCharacter(Me, Player, 2F, 0);`
+- `RandomInt` x747: `RandomInt(4, 6);`
+- `Random` x660: `Random(3F, 7F);`
+- `IsCharacterAliveAndActive` x623: `IsCharacterAliveAndActive(szVar784);`
+- `DoesCharacterExist` x514: `DoesCharacterExist(szVar784);`
+- `PlayerInView` x372: `PlayerInView();`
+- `D_PointSubtract` x346: `D_PointSubtract(ptVar792, ptVar790);`
+- `GetPositionOfCharacter` x325: `GetPositionOfCharacter(Me);`
+- `GetPositionOfCharacterHead` x324: `GetPositionOfCharacterHead(Me);`
+- `D_ToStringInt` x309: `D_ToStringInt(nVar763);`
+- `DoesCharacterExistEx` x303: `DoesCharacterExistEx("Ropes");`
+- `D_GetGameTime` x288: `D_GetGameTime();`
+- `IsCharacterDead` x260: `IsCharacterDead(cVar771);`
+- `D_ToStringFloat` x252: `D_ToStringFloat(fVar766, 3);`
+- `GetStatus` x249: `GetStatus(Me, "DeathAnim");`
+- `PointLength` x229: `PointLength(ptVar791);`
+- `D_GetGlobalStringArrayEntry` x185: `D_GetGlobalStringArrayEntry("aszAlleyHybrid", 0);`
+- `D_GetGlobalPoint` x182: `D_GetGlobalPoint("ptWhistlePoint");`
+- `GetDistanceFromCharacterToCharacter` x164: `GetDistanceFromCharacterToCharacter(Me, Player);`
+- `GetCharacterName` x153: `GetCharacterName(Me);`
+- `GetRoomWithin` x121: `GetRoomWithin(Me);`
+- `D_GetCurrentLevel` x121: `D_GetCurrentLevel();`
+- `ConvertIntToFloat` x120: `ConvertIntToFloat(nVar764);`
+- `GetExperienceString` x117: `GetExperienceString(Me, "PreferredWeapon");`
+- `D_GetGlobalIntArrayEntry` x116: `D_GetGlobalIntArrayEntry("FbiOutOfCover", nVar766);`
+- `D_GetPositionOfObject` x113: `D_GetPositionOfObject("*DOB(ANIMATEDPHYSICS){$BLACK_BREAKING_ICE_47}");`
+- `GetLastReturned` x112: `GetLastReturned();`
+- `D_GetGlobalPointArrayEntry` x111: `D_GetGlobalPointArrayEntry(szVar769, nVar763);`
+- `D_PointGetY` x109: `D_PointGetY(ptVar766);`
+- `UsingTorch` x107: `UsingTorch(Me);`
+- `GetArgInt` x102: `GetArgInt();`
+- `D_GetDoorOpen` x101: `D_GetDoorOpen("JAILHOUSE_ENTRANCE_01");`
+- `D_PointGetX` x99: `D_PointGetX(ptVar771);`
+- `D_GetDoorLocked` x99: `D_GetDoorLocked("GARAGE_BACK_DOOR_01");`
+- `GetNumEnemiesAttacking` x88: `GetNumEnemiesAttacking(Player);`
+- `GetArgString` x85: `GetArgString();`
+- `IsCharInView` x84: `IsCharInView(Me, Player);`
+- `D_CancelSubtitle` x82: `D_CancelSubtitle();`
+- `GetnextActiveCharacter` x80: `GetnextActiveCharacter("nGamePart", 0);`
+- `GetExperienceInt` x77: `GetExperienceInt(Me, "bProceedWithAttack");`
+- `DoesCharacterExistIncInactiveEx` x73: `DoesCharacterExistIncInactiveEx(szVar766);`
+- `D_GetLastActionedActionNodeDobName` x67: `D_GetLastActionedActionNodeDobName();`
+- `D_GetInventoryItem` x64: `D_GetInventoryItem("JAILKEYS");`
+- `GetArgFloat` x54: `GetArgFloat();`
+- `D_GetGlobalFloatArrayEntry` x54: `D_GetGlobalFloatArrayEntry("gfStage2HybridModelsToUse", nVar769);`
+- `D_GetAngleForCameraToFacePoint` x51: `D_GetAngleForCameraToFacePoint(ptVar770);`
+- `D_GetLastLoadMode` x50: `D_GetLastLoadMode();`
+- `D_PointGetZ` x49: `D_PointGetZ(ptVar774);`
+- `D_QuaternionGetComponent` x44: `D_QuaternionGetComponent(qVar777, 0);`
+- `D_GetGlobalIntPersistent` x44: `D_GetGlobalIntPersistent("P06_bSeenFbiSteamed");`
+- `D_PointSetZ` x42: `D_PointSetZ(ptVar771, fVar767);`
+- `RandomlyAffectPosition` x41: `RandomlyAffectPosition(ptVar772, fVar766);`
+- `GetPositionOfObject` x37: `GetPositionOfObject("*DOB(RIGIDBODY){HR_01_CUB_A}");`
+- `GetMode` x37: `GetMode(cVar782);`
+- `D_GetPlayerCrouch` x37: `D_GetPlayerCrouch();`
+- `GetClosestPointTo` x32: `GetClosestPointTo(ptVar772);`
+- `D_GetPlayerWeaponAvailable` x30: `D_GetPlayerWeaponAvailable("coltsemi");`
+- `ConvertFloatToInt` x28: `ConvertFloatToInt(fVar767);`
+- `IsCharacterMoving` x24: `IsCharacterMoving(Me);`
+- `GetRandomPointInZone` x24: `GetRandomPointInZone("SmeltingRoomOneFloor");`
+- `GetArgPoint` x21: `GetArgPoint();`
+- `D_PointAdd` x20: `D_PointAdd(ptVar774, ptVar775);`
+- `PointAtAngle` x19: `PointAtAngle(Me, fVar763, 1F, 2);`
+- `D_PointSetY` x19: `D_PointSetY(ptVar769, fVar765);`
+- `GetLastPointPlayerInViewMemory` x18: `GetLastPointPlayerInViewMemory(Me);`
+- `GetNumFriendliesInRange` x16: `GetNumFriendliesInRange(Me, fVar766);`
+- `D_GetGlobalFloatPersistent` x16: `D_GetGlobalFloatPersistent("P06_fFullTimeLeftUntilRefineryExplosion");`
+- `D_IsEven` x15: `D_IsEven(nVar764);`
+- `GetStatusString` x14: `GetStatusString(Me, "Name");`
+- `D_GetPlayerMovementSpeed` x14: `D_GetPlayerMovementSpeed();`
+- `D_GetPlayerHoldingClingTarget` x14: `D_GetPlayerHoldingClingTarget();`
+- `D_GetCameraLocationVector` x14: `D_GetCameraLocationVector();`
+- `IsCharacterInZone` x12: `IsCharacterInZone(Me, "Upstairs");`
+- `GetNodeIDFromName` x12: `GetNodeIDFromName(Me, "Bip01 Spine1");`
+- `D_GetGameTipsEnabled` x12: `D_GetGameTipsEnabled();`
+- `D_GetDoorWillJam` x12: `D_GetDoorWillJam("HOTEL_ROOM_DOOR_08", 1);`
+- `D_GetPlayerWeaponHeld` x11: `D_GetPlayerWeaponHeld();`
+- `D_GetDoorBreakStage` x11: `D_GetDoorBreakStage("HOTEL_BREAKABLE_DOOR_04");`
+- `D_GetPlayerAmmoAvailableForWeapon` x9: `D_GetPlayerAmmoAvailableForWeapon("springfieldrifle");`
+- `D_GetCurrentPlayerNoiseLevel` x9: `D_GetCurrentPlayerNoiseLevel();`
+- `D_GetCameraRotation` x9: `D_GetCameraRotation();`
+- `D_IsPointWithinViewAngle` x8: `D_IsPointWithinViewAngle(ptVar777, 50F);`
+- `D_IsPlayerOnGround` x8: `D_IsPlayerOnGround();`
+- `D_GetRigidBodyPosition` x8: `D_GetRigidBodyPosition("EXIT_BLOCKER");`
+- `IsPlayerSafe` x7: `IsPlayerSafe();`
+- `GetLoudestUrgentSound` x7: `GetLoudestUrgentSound(Me, fVar779);`
+- `GetLoudestSuspiciousSound` x7: `GetLoudestSuspiciousSound(Me, fVar778);`
+- `IsModelInUse` x6: `IsModelInUse("DeepModelDark");`
+- `D_PointSetX` x6: `D_PointSetX(ptVar764, fVar776 + 20F);`
+- `D_IsPlayerInLadderZone` x6: `D_IsPlayerInLadderZone();`
+- `D_GetNodeID` x6: `D_GetNodeID("WAVE_TRACK_VISIBLE_NODE_01");`
+- `ScalePoint` x5: `ScalePoint(ptVar776, fVar770);`
+- `D_GetInsanityShockTriggered` x5: `D_GetInsanityShockTriggered("TOM_WAITES_SHOCK");`
+- `D_GetDifficultyLevel` x5: `D_GetDifficultyLevel();`
+- `PointInView` x4: `PointInView("06_REFINERY_EXPLOSION/Activation/ActivateCharacterEx.hfs", "Hoover", 3);`
+- `MakeQuaternionXb` x4: `MakeQuaternionXb(0.5998F, -0.22F, 0.3646F, -0.6086F);`
+- `MakeQuaternion` x4: `MakeQuaternion(0.9924F, -0.0025F, -0.0202F, 0.1213F);`
+- `D_ToStringPoint` x4: `D_ToStringPoint(ptVar785, 1);`
+- `D_CannonGetInUse` x4: `D_CannonGetInUse();`
+- `D_ReturnPlayerLockedStatus` x3: `D_ReturnPlayerLockedStatus();`
+- `D_GetViewAngleToPoint` x3: `D_GetViewAngleToPoint(ptVar765);`
+- `D_GetTimeCompression` x3: `D_GetTimeCompression();`
+- `D_GetScreenPositionOfPoint` x3: `D_GetScreenPositionOfPoint(ptVar787);`
+- `D_GetIndexGlobalIntArray` x3: `D_GetIndexGlobalIntArray(szVar800);`
+- `D_CannonGetNumberOfSorcerers` x3: `D_CannonGetNumberOfSorcerers();`
+- `CanPlayerSeeEnemies` x3: `CanPlayerSeeEnemies(3000F);`
+- `time` x2
+- `GetTarget` x2: `GetTarget(Me);`
+- `GetCharacterOrientation` x2: `GetCharacterOrientation(Me);`
+- `D_GetLightningGunPower` x2: `D_GetLightningGunPower();`
+- `D_GetInputMode` x2: `D_GetInputMode();`
+- `D_GetGlobalIntArrayExists` x2: `D_GetGlobalIntArrayExists(szVar765);`
+- `D_GetCameraRightVector` x2: `D_GetCameraRightVector();`
+- `D_GetCameraFacingVector` x2: `D_GetCameraFacingVector();`
+- `D_DotProduct` x2: `D_DotProduct(ptVar784, ptVar771, 1);`
+- `IsFullRelease` x1: `IsFullRelease();`
+- `GetMuzzleLocation` x1: `GetMuzzleLocation(Me);`
+- `GetFreeModelOfType` x1: `GetFreeModelOfType(nVar766);`
+- `GetArgCharacter` x1: `GetArgCharacter();`
+- `GetActionableRange` x1: `GetActionableRange(Me);`
+- `DoesCharacterHaveTarget` x1: `DoesCharacterHaveTarget(cVar763);`
+- `D_ToStringQuaternion` x1: `D_ToStringQuaternion(qVar793, 2);`
+- `D_MakeVectorWithLength` x1: `D_MakeVectorWithLength(ptVar779, fVar771);`
+- `D_MakeAnimatedReachTargetMultiIndexDummy` x1: `D_MakeAnimatedReachTargetMultiIndexDummy("YITH_DOOR_PRESS_BUTTON_PARENT_01", 0, 1);`
+- `D_GetGlobalPointPersistent` x1: `D_GetGlobalPointPersistent("P06_ptHybridSpecificOfficeCorridorPosition");`
+- `D_GetDoorJammed` x1: `D_GetDoorJammed("HOTEL_ROOM_DOOR_04");`
+- `D_FindGroundUnderPoint` x1: `D_FindGroundUnderPoint(ptVar780);`
+- `D_DagonGetLastLocationHit` x1: `D_DagonGetLastLocationHit();`
+- `D_CannonGetLastDeepOneKilled` x1: `D_CannonGetLastDeepOneKilled();`
+- `D_CancelArmReach` x1: `D_CancelArmReach();`
+
+## Debug (15 commands, 9757 calls)
+
+Debug only. Ignore.
+
+- `Print` x9719: `Print("MISC03_ASYLUM");`
+- `D_EnableDebugger` x10: `D_EnableDebugger(1);`
+- `Debug_SetCustomText` x9: `Debug_SetCustomText(0, szVar768);`
+- `ReportRunningScriptsEx` x4: `ReportRunningScriptsEx(Me);`
+- `D_ReportRunningGamescripts` x3: `D_ReportRunningGamescripts();`
+- `D_RegisterIoModule` x2: `D_RegisterIoModule("EaseIn", "../IOFILES/CameraMovement/EaseIn.iom");`
+- `D_Message` x2: `D_Message("Move onto scene 11 script shouldn't be being used");`
+- `D_Unknown` x1: `D_Unknown("gfaActiveWavesTime");`
+- `D_SetNifPriority` x1: `D_SetNifPriority("02_STREETS_ONE/02_st01_waites_romana_dead.NIF", 3);`
+- `D_SetDebugRadioOnScreenMode` x1: `D_SetDebugRadioOnScreenMode(0);`
+- `D_SetDebugRadioFrequency` x1: `D_SetDebugRadioFrequency(3.14F);`
+- `D_ReportRunningGameScripts` x1
+- `D_Print` x1: `D_Print("+++++++++++++++++++++++++++++PLAY CUTSCENE+++++++++++++++++++");`
+- `D_OutputToDebugRadio` x1: `D_OutputToDebugRadio(3.14F, "RADIO TUNED");`
+- `D_DebugMessage` x1: `D_DebugMessage("Warning: Only removing 2 sailors when there are more than 2 active");`
