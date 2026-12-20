@@ -1433,6 +1433,50 @@ static func group_of(work: String, level: String, rel: String) -> Dictionary:
 	return {}
 
 
+# ---- written by an older Studio --------------------------------------------------------------------
+
+## Why a thing added differs from what this version of the Studio writes for the same settings ("" when it doesn't,
+## or when it can't be written again: one made before settings were kept, a full copy, Bodies After Death). An older
+## Studio wrote it (a fix since changes what it writes), or its scripts were changed by hand. change() with its own
+## settings writes it again.
+static func stale_reason(work: String, level: String, g: Dictionary) -> String:
+	var s: Dictionary = (g["settings"] as Dictionary).duplicate(true)
+	var kind := String(s.get("kind", ""))
+	if s.is_empty() or not kind in ORDER or String(s.get("clone", "")) == "1" or String(s.get("playhere", "")) == "1":
+		return ""
+	if kind == "spawn" and (g["at"] == null or is_full_copy(work, s)):
+		return ""
+	var rels: Array = (g["files"] as Array).duplicate()
+	if kind == "spawn" and rels.size() < 2:
+		return "its start script is missing"
+	var part := part_of(work, level)
+	if part != "":
+		s["part"] = part
+	else:
+		s.erase("part")
+	var texts := build(work, s, rels, g["at"] if g["at"] != null else Vector3.ZERO)
+	for rel: String in texts:
+		if _plain(text_of(work, rel)) != _plain("\n".join(texts[rel])):
+			return "%s differs" % rel.get_file()
+	var line := run_line(s, rels[0])
+	var starts: Array = g["starts"]
+	var target := String(s.get("target", ""))
+	if target != "" and starts.size() < insert_points(work, target, String(s.get("when", "script"))).size():
+		return "%s starts it in fewer places" % target.get_file()
+	for st: Array in starts:
+		if String(st[2]).strip_edges() != line.strip_edges() and not String(st[2]).strip_edges().begins_with("//"):
+			return "the line that starts it differs"
+	return ""
+
+
+## A script's text for comparing: no \r, no spaces at line ends, no empty lines at the end.
+static func _plain(text: String) -> String:
+	var lines := Array(text.replace("\r", "").split("\n")).map(func(l: String) -> String: return l.strip_edges(false, true))
+	while not lines.is_empty() and lines[-1] == "":
+		lines.pop_back()
+	return "\n".join(lines)
+
+
 # ---- Play from Here ----------------------------------------------------------------------------------
 
 ## The seconds Play from Here waits after the level starts before it moves the player, so the level's own start
