@@ -73,6 +73,14 @@ func _test() -> void:
 	var none: Array = LevelProblems.air(spawn, INF)
 	if none.size() != 1 or not String(none[0]["text"]).contains("nothing under it"):
 		return _fail("A spawn with nothing under it should be listed, got %s." % [none])
+	var orig := Vector3(100, 200, 0)
+	if not LevelProblems.moved("Walks here: Police", "path", orig + Vector3(900, 0, 0), orig, lvl + "main.hfs", 4).is_empty():
+		return _fail("A walk point moved 9 m is fine.")
+	var far: Array = LevelProblems.moved("Walks here: Police", "path", orig + Vector3(1500, 0, 0), orig, lvl + "main.hfs", 4)
+	if far.size() != 1 or String(far[0]["text"]) != "Walks here: Police: moved 15 m from where the game has it" or far[0]["orig"] != orig or int(far[0]["line"]) != 4:
+		return _fail("A walk point moved 15 m should be listed with where the game has it, got %s." % [far])
+	if not LevelProblems.moved("Sound", "sound", orig + Vector3(5000, 0, 0), orig, "", 0).is_empty():
+		return _fail("A moved sound leans on no other script logic: not listed.")
 	_rm(work)
 	print("PASS level-problems")
 	quit(0)
