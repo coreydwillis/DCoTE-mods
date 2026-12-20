@@ -64,9 +64,9 @@ starts, and every timer it sets, runs only there too.
 
 ## What the launcher shares
 
-> Newer launchers share more than this table: what scripts set to the level's objects (barriers, triggers, use
-> points, ladders, door bolts, lights) and whole-number globals since 0.6.12, and a first set of one player's
-> triggered scripts played in every game since 0.7.1. The launcher's
+> Newer launchers share more than this table: since 0.6.12, 43 of the 74 world-state commands (barriers, triggers,
+> use points, ladders, door bolts, lights and more) and whole-number globals other than a player's own (speech,
+> sound, camera and the like); since 0.7.1, a first set of one player's triggered scripts played in every game. The launcher's
 > [co-op level scripts page](https://github.com/coreydwillis/DCotE-Launcher/blob/main/docs/co-op-level-scripts.md)
 > has the current list.
 
