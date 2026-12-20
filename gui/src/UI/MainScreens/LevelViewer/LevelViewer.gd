@@ -5090,6 +5090,11 @@ func find_problems() -> Array:
 	var se := get_tree().get_first_node_in_group("script_editor")
 	var names := _script_names(_removed_now().keys())
 	r.append_array(LevelProblems.removed(work, level, names, Callable(se, "open_text") if se else Callable()))
+	for n: Node3D in moved_markers():
+		var p: Dictionary = n.get_meta("marker")
+		var src: Array = (p.get("sources", []) as Array)
+		r.append_array(LevelProblems.moved(marker_label(p), String(p.get("kind", "")), p["pos"], p["orig"],
+			String(src[0][0]) if not src.is_empty() else "", int(src[0][1]) if not src.is_empty() else 0))
 	return r
 
 
@@ -5150,6 +5155,13 @@ func _go_to_problem(i: int) -> void:
 	if i < 0 or i >= _problems.size():
 		return
 	var p: Dictionary = _problems[i]
+	if p.has("orig"):   # a moved script point: its marker
+		for n: Node3D in moved_markers():
+			if ((n.get_meta("marker") as Dictionary)["orig"] as Vector3).distance_to(p["orig"]) < 0.5:
+				_problems_dialog.hide()
+				_select_marker_node(n)
+				frame_selected()
+				return
 	var main := String(p["main"])
 	if main != "" and markers_node():
 		for n in markers_node().find_children("*", "Node3D", true, false):
