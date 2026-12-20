@@ -15,7 +15,10 @@ How a level's scripts start and how that decides which players' games run them i
 
 For the same facts in a form tools can read, or for a level of your own, run `dcotemod level logic <LEVEL>` (add
 `--json` for tools). It reads one level file a run, so for a bundle with sub-levels, run it for each of them
-(`02_STREETS_ONE_PT1`, `02_STREETS_ONE_PT2` and so on) to see every object hook. Mod Studio shows it under **View > Level Logic** ([Levels](../studio/levels.md#level-logic)). See [Use the report](../multiplayer-script-logic.md#use-the-report).
+(`02_STREETS_ONE_PT1`, `02_STREETS_ONE_PT2` and so on) to see every object hook. It reads the scripts from your
+project and the object hooks from the installed game's level file. For scripts elsewhere, pass `--scripts DIR`; for
+a level whose objects you changed, pass that level file's raw `DOBS` chunk with `--dobs FILE`. With `--scripts`, the
+hooks come only from `--dobs`. Mod Studio shows it under **View > Level Logic** ([Levels](../studio/levels.md#level-logic)). See [Use the report](../multiplayer-script-logic.md#use-the-report).
 
 ## What a level page holds
 
@@ -46,9 +49,10 @@ mark in brackets after a script says who runs that script:
 
 `s:` and `g:` before a path mean a script under `scripts/<bundle>/` or `gamescripts/<bundle>/`.
 
-"1P" describes the game's own behaviour. The DCoTE Launcher now shares much of it: what scripts set to the level's
-objects (barriers, triggers, use points, ladders, door bolts, lights) since 0.6.12, whole-number globals since
-0.6.12, and a first set of one player's triggered scripts played in every game since 0.7.1. Its
+"1P" describes the game's own behaviour. The DCoTE Launcher now shares part of it: since 0.6.12, 43 of the 74
+world-state commands (barriers, triggers, use points, ladders, door bolts, lights and more) and whole-number globals
+other than the ones that are a player's own (speech, sound, camera and the like); since 0.7.1, a first set of one
+player's triggered scripts played in every game. Its
 [co-op level scripts page](https://github.com/coreydwillis/DCotE-Launcher/blob/main/docs/co-op-level-scripts.md)
 says what is shared and what is left.
 
