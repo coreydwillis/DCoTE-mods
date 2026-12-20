@@ -77,7 +77,7 @@ static func describe(s: Dictionary) -> String:
 		"sound":
 			return "%s %s" % ["loop" if String(s.get("loop", "0")) == "1" else "play", String(s.get("sound", "")).get_file()]
 		"player":
-			return "teleport the player"
+			return "Play from Here start" if String(s.get("playhere", "")) == "1" else "teleport the player"
 		"look":
 			return "turn the player to look"
 		"path":
@@ -123,7 +123,7 @@ static func base_names(s: Dictionary) -> Array:
 		"sound":
 			return ["Sound" + safe(String(s.get("sound", "")).get_file().get_basename().capitalize().replace(" ", ""), "Here")]
 		"player":
-			return ["PlayerTeleport"]
+			return ["PlayFromHere" if String(s.get("playhere", "")) == "1" else "PlayerTeleport"]
 		"look":
 			return ["PlayerLook"]
 		"path":
@@ -312,6 +312,10 @@ static func build(work: String, s: Dictionary, rels: Array, at: Vector3) -> Dict
 					"    nStop = D_GetGlobalInt(\"%s\");" % loop_stop(s), "}"])
 		"player":
 			main.append_array(["Point ptTo;", "ptTo = %s;" % point(at), "D_PlayerTeleport(ptTo, 0F, 0F, 0F, 0F);"])
+			var look := String(s.get("look", "")).split(",")
+			if look.size() == 3:   # Play from Here: the player faces the way the view did
+				main.append_array(["Point ptLook;", "ptLook = %s;" % point(Vector3(float(look[0]), float(look[1]), float(look[2]))),
+					"D_PlayerLookAtPoint(ptLook, 0F);"])
 		"look":
 			main.append_array(["Point ptLook;", "ptLook = %s;" % point(at),
 				"D_PlayerLookAtPoint(ptLook, %sF);" % ScriptMarkers._num(_f(s, "time", 0.0))])
@@ -1427,6 +1431,35 @@ static func group_of(work: String, level: String, rel: String) -> Dictionary:
 			if f.to_lower() == rel:
 				return g
 	return {}
+
+
+# ---- Play from Here ----------------------------------------------------------------------------------
+
+## The seconds Play from Here waits after the level starts before it moves the player, so the level's own start
+## (the scripts that put the player at its start) has run first.
+const PLAY_HERE_DELAY := 1.0
+
+## The settings of the temporary start Play from Here writes: the player is moved to its point a moment after the
+## level starts and turns to look at look_cm (the game's centimetres).
+static func play_here_settings(look_cm: Vector3) -> Dictionary:
+	return {"kind": "player", "playhere": "1", "delay": ScriptMarkers._num(PLAY_HERE_DELAY),
+		"look": "%s,%s,%s" % [ScriptMarkers._num(snappedf(look_cm.x, 0.01)), ScriptMarkers._num(snappedf(look_cm.y, 0.01)),
+			ScriptMarkers._num(snappedf(look_cm.z, 0.01))]}
+
+
+## The temporary starts Play from Here wrote in a level (normally none: each is taken out when the game closes).
+static func play_here_groups(work: String, level: String) -> Array:
+	return groups(work, level).filter(func(g: Dictionary) -> bool:
+		return String((g["settings"] as Dictionary).get("playhere", "")) == "1")
+
+
+## Takes every Play from Here start out of a level. Returns the errors.
+static func remove_play_here(work: String, level: String) -> Array:
+	var errors := []
+	for g: Dictionary in play_here_groups(work, level):
+		errors.append_array(remove(work, g))
+	ScriptMarkers.clear_cache(level)
+	return errors
 
 
 # ---- changing and removing ---------------------------------------------------------------------------
