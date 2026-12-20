@@ -6,6 +6,8 @@ All 588 commands the shipped level scripts call, with how often they appear acro
 
 Share. Idempotent world state keyed by object name: keep a host table of (command, name) → last value, send changes, replay on every game, and send the whole table to a late joiner or after a level load.
 
+A few commands in this group aren't plain setters of a named object, so a table of last values doesn't fit them: `D_EnableTriggers` sets every trigger of the level at once and has no object name (keep it as one level-wide entry, and apply it before the per-object entries), and `D_SetDoorNextBreakStage` moves a door on by one break stage each call (share the door's stage, not the call). Check the others in this group for the same before sharing them.
+
 - `D_EnablePlanarTrigger` x1099: `D_EnablePlanarTrigger("JAIL_BATHROOM", 0);`
 - `D_PsSetActive` x1002: `D_PsSetActive("BUBBLES", 0);`
 - `D_EnableActionNode` x1001: `D_EnableActionNode("HENRY_CURLED", 1);`

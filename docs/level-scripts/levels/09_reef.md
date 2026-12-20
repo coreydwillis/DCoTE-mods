@@ -283,7 +283,7 @@ Not read yet: this level's .xbd file is not in Drive (the Drive connector stops 
 - `*DOB(ANIMATEDUV){GLOW_EYES_02` AnimatedUVEnable: 1 by g:scene3/activatemap.hfs (?)
 - `*DOB(ANIMATEDUV){GLOW_EYES_03` AnimatedUVEnable: 1 by g:scene3/activatemap.hfs (?)
 - `*DOB(ANIMATEDUV){GLOW_EYES_04` AnimatedUVEnable: 1 by g:scene3/activatemap.hfs (?)
-- ... 2 more in the JSON file
+- ... 2 more; `dcotemod level logic` lists every entry
 
 ## Cutscenes and one-time world actions
 

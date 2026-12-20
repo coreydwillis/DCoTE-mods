@@ -14,7 +14,8 @@ How a level's scripts start and how that decides which players' games run them i
 - `levels/<bundle>.md`: one page per bundle, listed below.
 
 For the same facts in a form tools can read, or for a level of your own, run `dcotemod level logic <LEVEL>` (add
-`--json` for tools). Mod Studio shows it under **View > Level Logic** ([Levels](../studio/levels.md#level-logic)). See [Use the report](../multiplayer-script-logic.md#use-the-report).
+`--json` for tools). It reads one level file a run, so for a bundle with sub-levels, run it for each of them
+(`02_STREETS_ONE_PT1`, `02_STREETS_ONE_PT2` and so on) to see every object hook. Mod Studio shows it under **View > Level Logic** ([Levels](../studio/levels.md#level-logic)). See [Use the report](../multiplayer-script-logic.md#use-the-report).
 
 ## What a level page holds
 
@@ -27,14 +28,23 @@ Each page has these sections, as far as the level has them:
   **ladders**, **geometry**, **cutscenes**, **characters**, **items**, **events** and the **globals** that one player's
   scripts set and other scripts read.
 
-Marks on each line:
+A bold **1P** at the start of a line means the change is made by at least one script that runs in only one game. The
+mark in brackets after a script says who runs that script:
 
-- **1P**: made by a script that runs only in the game of the player who set it off (an object hook, or something one
-  starts).
-- **1P?**: made by a game script that nothing names. It is most likely an object hook, but the level file that would
-  confirm it wasn't read (see [What's not covered yet](#whats-not-covered-yet)).
-- **all**: every game does it by itself, so nothing needs sharing.
-- `s:` and `g:` before a path: a script under `scripts/<bundle>/` or `gamescripts/<bundle>/`.
+- **(all)**: every game, because the level's start runs it or something every game runs starts it. Nothing needs
+  sharing.
+- **(1P)**: only the game of the player who set it off: an object hook read from the level file, or a script such a
+  hook starts.
+- **(1P?)**: most likely only one player's game. Nothing names the script, which is what an object hook looks like,
+  but no level file read for this survey has a hook that starts it (see
+  [What's not covered yet](#whats-not-covered-yet)). Reading a level file confirms only the scripts its hooks name;
+  others can stay **(1P?)**.
+- **(all+1P)**: both. Something every game runs starts it, and so does something only one game runs.
+- **(?)**: not known: a character script that nothing names, or a script started only by scripts whose runner isn't
+  known.
+- **(dbg)**: a debug script, left out of the counts.
+
+`s:` and `g:` before a path mean a script under `scripts/<bundle>/` or `gamescripts/<bundle>/`.
 
 "1P" describes the game's own behaviour. The DCoTE Launcher now shares much of it: what scripts set to the level's
 objects (barriers, triggers, use points, ladders, door bolts, lights) since 0.6.12, whole-number globals since
@@ -44,8 +54,8 @@ says what is shared and what is left.
 
 ## Levels
 
-"Level files read" says whether the object hooks in the level's `.xbd` files were read, which turns **1P?** lines into
-**1P** and adds the Object hooks section.
+"Level files read" says whether the object hooks in the level's `.xbd` files were read, which turns **(1P?)** marks into
+**(1P)** and adds the Object hooks section.
 
 | Level | Scripts | 1P changes | Events | Characters added | Barrier calls | Level files read |
 |---|---|---|---|---|---|---|
@@ -96,8 +106,8 @@ PT3), City of Dreams 1, 03 Streets Two (PT1 to PT3), 04 Jail Break, 05 Streets T
 - **Object hooks for 19 level files.** The survey read 12 of the 31 level `.xbd` files. The others (02 Streets One
   PT2, PT3 and the combined file; 03 Streets Two PT1 to PT3; 05 Streets Three PT2; 06 Refinery PT1 to PT5; 07 Esoteric
   Order, PT1 and PT2; 09 Reef; 10 Air Filled Tunnels PT1 and PT2; the Asylum cutscene with the feds) weren't
-  available to it. In those levels a script that nothing names is marked **1P?**. `dcotemod level logic` reads every
-  level file from an installed game, so it has no such gap.
+  available to it. In those levels a script that nothing names is marked **(1P?)**. `dcotemod level logic` reads the
+  level files from an installed game, one a run, so running it for each level and sub-level fills the gap.
 - **Locked doors' "it's locked" script.** Level Logic reads hooks numbered 1 to 99. Locked doors also carry a script
   under 397 (usually `GENERAL/GenericActionLockedDoor.hfs`), which isn't listed. It runs only in the game of the player
   who tried the door.
