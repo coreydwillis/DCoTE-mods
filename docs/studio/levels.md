@@ -119,6 +119,8 @@ green and removed things red. A copy has no collision of its own.
 - Things made with **Add** that nothing starts, or whose starting line is turned off. They never happen in the game.
 - Lines the Studio wrote that start a script that is missing.
 - Script lines that name something you removed from the level.
+- Points of the game's scripts that you moved more than 10 m, when a scripted walk, a distance trigger or another
+  script uses them. **Put Back** in the Inspector returns one to where the game has it.
 
 Each row says what to do. Press **Check Again** after a fix.
 
