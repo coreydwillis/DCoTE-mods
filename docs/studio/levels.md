@@ -121,6 +121,9 @@ green and removed things red. A copy has no collision of its own.
 - Script lines that name something you removed from the level.
 - Points of the game's scripts that you moved more than 10 m, when a scripted walk, a distance trigger or another
   script uses them. **Put Back** in the Inspector returns one to where the game has it.
+- Things made with **Add** that an older version of the Studio wrote differently, before a fix. Select one and
+  click **Write Again** to write it as this version does, with the same settings and place. Changes you made by
+  hand to its scripts are lost. Opening a level says in **Output** when it has any.
 
 Each row says what to do. Press **Check Again** after a fix.
 

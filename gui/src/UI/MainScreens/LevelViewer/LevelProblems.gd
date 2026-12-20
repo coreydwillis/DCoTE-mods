@@ -108,3 +108,20 @@ static func moved(label: String, kind: String, pos: Vector3, orig: Vector3, rel:
 	r["orig"] = orig
 	return [r]
 
+
+## Things made with Add that this version of the Studio would write differently (LevelMade.stale_reason): an older
+## Studio wrote them, before a fix, or their scripts were changed by hand. The row's fix writes them again.
+static func stale(work: String, level: String, groups: Array) -> Array:
+	var r := []
+	for g: Dictionary in groups:
+		var why := LevelMade.stale_reason(work, level, g)
+		if why == "":
+			continue
+		var what := String(g.get("what", String(g["main"]).get_file()))
+		var p := row("%s: written by an older Studio (%s)" % [what, why],
+			"This version of the Studio writes it differently: an older version wrote it, and a fix may have changed it since, or its scripts were changed by hand. Write Again writes it as this version does, with the same settings and place (changes made by hand to its scripts are lost).",
+			String(g["main"]))
+		p["fix"] = "write"
+		r.append(p)
+	return r
+

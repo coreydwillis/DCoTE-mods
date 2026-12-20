@@ -3822,6 +3822,9 @@ func open_level(name: String, reconvert := false) -> void:
 		if not left.is_empty() and LevelMade.remove_play_here(Global.work_dir(), name).is_empty():
 			Global.log_message("Took out a Play from Here start left in %s from an earlier run. Install to take it out of the game too." % name, Global.LogKind.SCRIPT)
 			Global.refresh_script_status()
+		var older := LevelProblems.stale(Global.work_dir(), name, LevelMade.groups(Global.work_dir(), name))
+		if not older.is_empty():
+			Global.log_message("%d thing(s) added to %s were written by an older version of the Studio. Props > Check for Problems lists them, and Write Again writes them as this version does." % [older.size(), name])
 	for i in level_list.item_count:
 		if String(level_list.get_item_metadata(i)).nocasecmp_to(name) == 0:
 			level_list.select(i)
@@ -5067,6 +5070,7 @@ func _exit_tree() -> void:
 var _problems_dialog: AcceptDialog
 var _problems_list: ItemList
 var _problems_why: Label
+var _problems_fix: Button
 var _problems: Array = []
 
 
@@ -5086,6 +5090,7 @@ func find_problems() -> Array:
 		var d := _ray_level(from, Vector3.DOWN)
 		r.append_array(LevelProblems.air(g, INF if d > 30.0 else maxf(d - 0.3, 0.0) * 100.0))
 	r.append_array(LevelProblems.added(groups))
+	r.append_array(LevelProblems.stale(work, level, groups))
 	r.append_array(LevelProblems.missing_scripts(work, LevelProblems.level_texts(work, level)))
 	var se := get_tree().get_first_node_in_group("script_editor")
 	var names := _script_names(_removed_now().keys())
@@ -5118,7 +5123,9 @@ func check_problems() -> void:
 		var box := VBoxContainer.new()
 		_problems_list = ItemList.new()
 		_problems_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		_problems_list.item_selected.connect(func(i: int) -> void: _problems_why.text = String(_problems[i]["why"]))
+		_problems_list.item_selected.connect(func(i: int) -> void:
+			_problems_why.text = String(_problems[i]["why"])
+			_problems_fix.disabled = not _problems[i].has("fix"))
 		_problems_list.item_activated.connect(_go_to_problem)
 		box.add_child(_problems_list)
 		_problems_why = Label.new()
@@ -5127,10 +5134,14 @@ func check_problems() -> void:
 		box.add_child(_problems_why)
 		_problems_dialog.add_child(box)
 		_problems_dialog.add_button("Go to It", false, "go")
+		_problems_fix = _problems_dialog.add_button("Write Again", false, "fix")
+		_problems_fix.tooltip_text = "For a thing added by an older Studio: write its scripts as this version does, with the same settings and place"
 		_problems_dialog.add_button("Check Again", false, "again")
 		_problems_dialog.custom_action.connect(func(action: StringName) -> void:
 			if action == &"go" and not _problems_list.get_selected_items().is_empty():
 				_go_to_problem(_problems_list.get_selected_items()[0])
+			elif action == &"fix" and not _problems_list.get_selected_items().is_empty():
+				_fix_problem(_problems_list.get_selected_items()[0])
 			elif action == &"again":
 				_problems = find_problems()
 				_fill_problems())
@@ -5141,6 +5152,7 @@ func check_problems() -> void:
 
 func _fill_problems() -> void:
 	_problems_list.clear()
+	_problems_fix.disabled = true
 	for p: Dictionary in _problems:
 		_problems_list.add_item(String(p["text"]))
 	if _problems.is_empty():
@@ -5148,6 +5160,24 @@ func _fill_problems() -> void:
 	else:
 		_problems_why.text = "%d possible problem(s) in %s. Pick one to see what to do; double-click or Go to It to see it." % [_problems.size(), level]
 	Global.log_message("Check for Problems in %s: %s." % [level, "none found" if _problems.is_empty() else "%d found" % _problems.size()])
+
+
+## Write Again on a row of Check for Problems: a thing added by an older Studio, written as this version does.
+func _fix_problem(i: int) -> void:
+	if i < 0 or i >= _problems.size() or not _problems[i].has("fix") or Global.is_busy() or Workflow.game_running:
+		return
+	var work := Global.work_dir()
+	for g: Dictionary in LevelMade.groups(work, level):
+		if String(g["main"]) == String(_problems[i]["main"]):
+			var errors := LevelMade.change(work, level, g, (g["settings"] as Dictionary).duplicate(true))
+			if not errors.is_empty():
+				Global.log_error("Writing it again: " + "; ".join(errors))
+			else:
+				Global.log_message("Wrote %s again as this version of the Studio does. Build to try it in the game." % g["what"], Global.LogKind.SCRIPT)
+			_refresh_added([])
+			break
+	_problems = find_problems()
+	_fill_problems()
 
 
 ## Selects the marker of a thing made with Add, or opens the script at the line.
