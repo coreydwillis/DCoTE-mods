@@ -52,7 +52,7 @@ func _test() -> void:
 	var rel := String(g["main"])
 	_write(work, rel, Array(_read(work, rel).replace("\r", "").split("\n")).filter(func(l: String) -> bool: return not l.begins_with("Print(")))
 	g = _group(work)
-	var why := LevelMade.stale_reason(work, "01_HOUSE", g)
+	var why: String = LevelMade.stale_reason(work, "01_HOUSE", g)
 	if not why.contains("differs"):
 		return _fail("A script without the Print line should differ, got '%s'." % why)
 	var rows: Array = LevelProblems.stale(work, "01_HOUSE", [g])
