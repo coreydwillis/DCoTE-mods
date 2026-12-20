@@ -417,7 +417,7 @@ Not read yet: this level's .xbd file is not in Drive (the Drive connector stops 
 - **1P** `IE_SHOCK_KILL_TAINTED_MAN` SmInsanityEmitterActivate: 1 by s:labmutant/labmutantdeath.hfs (1P?)
 - **1P** `IE_SHOCK_REAL_FALL_INTO_MARSH_OFFICE` SmInsanityEmitterActivate: 1 by g:office/gratecutscenefinish.hfs (1P?)
 - **1P** `IE_SHOCK_REAL_JOSIAH_BURST_FROM_ROOM` SmInsanityEmitterActivate: 1 by g:prison/triggerjosiahattack.hfs (1P?)
-- ... 19 more in the JSON file
+- ... 19 more; `dcotemod level logic` lists every entry
 
 ## Cutscenes and one-time world actions
 
