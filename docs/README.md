@@ -44,6 +44,8 @@ New here? Start with [Getting started](getting-started.md). To play mods rather 
 ## Reference
 
 - [Command reference](commands.md): every `dcotemod` command and option.
+- [Level scripts](level-scripts/README.md): every level's scripts, who runs them, what they change, and what
+  multiplayer has to share, level by level.
 - [Game files](game-files.md): what is in the game folder and what each part is for.
 - [Sound catalog](sound-catalog/README.md): every sound file, with what is known about it.
 - File formats:

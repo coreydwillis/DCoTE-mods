@@ -1,0 +1,972 @@
+# 02 Streets One level scripts
+
+Bundle `Scripts\02_streets_one.bat`. Made by the level script survey on 2026-12-16 from the GOG game files. `dcotemod level logic` gives the same facts for tools.
+
+Sub-levels named here: 02_STREETS_ONE, 02_STREETS_ONE_PT2, 02_STREETS_ONE_PT3.
+
+## Who runs what
+
+465 scripts: 51 run in every game (level start and everything it starts), 325 run only in the game of the player who set them off (140 confirmed from the level file, 185 likely), 9 run in both ways, 50 nothing starts by name, 30 debug.
+
+"1P" below marks a change made by a one-player script: in co-op it happens only in that player's game unless the multiplayer layer shares it. "all" means every game does it by itself.
+
+## What co-op has to share in this level
+
+796 changes are made by one-player scripts: 554 world state changes, 120 one-time world actions (cutscenes, animations, level changes), 122 character changes. Each is listed in the sections below with **1P**.
+
+## Level changes
+
+- LoadLevel `MISC01_CITY_OF_DREAMS_01` from g:gilmanhotel/jack_goes_to_bed.hfs (1P)
+- LoadLevel `MISC01_CITY_OF_DREAMS_01` from g:gilmanhotel/jack_goes_to_bed.hfs (1P)
+- LoadSubLevel `02_STREETS_ONE_PT2` from g:level_loading/load_part2.hfs (1P)
+- LoadSubLevel `02_STREETS_ONE_PT3` from g:level_loading/load_part3.hfs (1P?)
+
+## Object hooks (from the level file)
+
+Every hook runs only in the game of the player who set it off.
+
+- 02_STREETS_ONE_PT1 `$SECRET_FLOOR_BOARDS` animatedreachtarget reached → g:courier/activate_papers.hfs
+- 02_STREETS_ONE_PT1 `*NDLRM_COURIERS_ARCHIVE_01` trigger inside → g:courier/start_hanging_sound.hfs
+- 02_STREETS_ONE_PT1 `*NDLRM_COURIERS_ARCHIVE_01` trigger left → g:courier/stop_hanging_woman_sound.hfs
+- 02_STREETS_ONE_PT1 `*NDLRM_COURIERS_BACK_CORRIDOR_01` trigger inside → g:sound/room_checker/player_inside.hfs
+- 02_STREETS_ONE_PT1 `*NDLRM_COURIERS_CELLAR_STEPS_02` trigger inside → g:sound/room_checker/player_in_cellar.hfs
+- 02_STREETS_ONE_PT1 `*NDLRM_COURIERS_DEVELOP_01` trigger inside → g:sound/room_checker/player_inside.hfs
+- 02_STREETS_ONE_PT1 `*NDLRM_COURIER_ALLEY_08` trigger inside → g:sound/room_checker/player_in_alley.hfs
+- 02_STREETS_ONE_PT1 `*NDLRM_COURIER_ALLEY_12` trigger inside → g:sound/room_checker/player_in_alley.hfs
+- 02_STREETS_ONE_PT1 `*NDLRM_GENERAL_STORE_02` trigger inside → g:sound/room_checker/player_inside.hfs
+- 02_STREETS_ONE_PT1 `*NDLRM_GENERAL_STORE_CELLAR` trigger inside → g:sound/room_checker/player_in_cellar.hfs
+- 02_STREETS_ONE_PT1 `*NDLRM_GILMAN_HOTEL_CORRIDOR_01` trigger inside → g:sound/room_checker/player_inside.hfs
+- 02_STREETS_ONE_PT1 `*NDLRM_NORTHWEST_FALLST_TUNNEL_01` trigger inside → g:sound/room_checker/player_in_alley.hfs
+- 02_STREETS_ONE_PT1 `*NDLRM_SOUTH_STREET_01` trigger inside → g:sound/room_checker/player_in_street.hfs
+- 02_STREETS_ONE_PT1 `*NDLRM_SOUTH_STREET_02` trigger inside → g:sound/room_checker/player_in_street.hfs
+- 02_STREETS_ONE_PT1 `*NDLRM_SOUTH_STREET_ALLEY_01` trigger inside → g:sound/room_checker/player_in_alley.hfs
+- 02_STREETS_ONE_PT1 `*NDLRM_SOUTH_STREET_ALLEY_02` trigger inside → g:sound/room_checker/player_in_alley.hfs
+- 02_STREETS_ONE_PT1 `*NDLRM_SOUTH_STREET_TUNNEL_2_BAR_01` trigger inside → g:sound/room_checker/player_in_alley.hfs
+- 02_STREETS_ONE_PT1 `*NDLRM_TOWN_SQUARE_2_COURIER_ALLEY` trigger inside → g:sound/room_checker/player_in_alley.hfs
+- 02_STREETS_ONE_PT1 `*NDLRM_TOWN_SQUARE_MAIN` trigger inside → g:sound/room_checker/player_in_street.hfs
+- 02_STREETS_ONE_PT1 `ACTION_SITTING_HYBRID` trigger used → g:poorhouse/actionsittinghybrid.hfs
+- 02_STREETS_ONE_PT1 `ACTIVATE_ALLEY_REBBECCA_01` trigger walked into → g:loading_s:character_loading/human/rebecca/rebeccaactivate.hfs
+- 02_STREETS_ONE_PT1 `ACTIVATE_ALLEY_REBBECCA_01` trigger walked out of → g:loading_s:character_loading/human/rebecca/rebeccadeactivate.hfs
+- 02_STREETS_ONE_PT1 `ACTIVATE_ALLEY_REBBECCA_02` trigger walked into → g:loading_s:character_loading/human/rebecca/rebeccaactivate.hfs
+- 02_STREETS_ONE_PT1 `ACTIVATE_ALLEY_REBBECCA_02` trigger walked out of → g:loading_s:character_loading/human/rebecca/rebeccadeactivate.hfs
+- 02_STREETS_ONE_PT1 `ACTIVATE_CELLAR_INSANITY` trigger walked into → g:insanity/cellar/start_cellar_madness.hfs
+- 02_STREETS_ONE_PT1 `ACTIVATE_CELLAR_INSANITY` trigger walked out of → g:insanity/cellar/stop_cellar_madness.hfs
+- 02_STREETS_ONE_PT1 `ACTIVATE_DRAG_VIS` trigger walked into → g:south_street/activatedragvistrig.hfs
+- 02_STREETS_ONE_PT1 `ACTIVATE_DRAG_VIS` trigger walked out of → g:south_street/deactivatedragvistrig.hfs
+- 02_STREETS_ONE_PT1 `ACTIVATE_DRAG_VIS1` trigger walked into → g:south_street/activatedragvistrig.hfs
+- 02_STREETS_ONE_PT1 `ACTIVATE_DRAG_VIS1` trigger walked out of → g:south_street/deactivatedragvistrig.hfs
+- 02_STREETS_ONE_PT1 `ACTIVATE_GILMAN` trigger walked into → g:loading_s:character_loading/hybrid/gilman/gilmanactivate.hfs
+- 02_STREETS_ONE_PT1 `ACTIVATE_GILMAN` trigger walked out of → g:loading_s:character_loading/hybrid/gilman/gilmandeactivate.hfs
+- 02_STREETS_ONE_PT1 `ACTIVATE_MACKEY` trigger walked into → g:loading_s:character_loading/human/mackey/mackeyactivate.hfs
+- 02_STREETS_ONE_PT1 `ACTIVATE_MACKEY` trigger walked out of → g:loading_s:character_loading/human/mackey/mackeydeactivate.hfs
+- 02_STREETS_ONE_PT1 `ACTIVATE_ZADOK` trigger walked into → g:loading_s:character_loading/human/zadok/zadokactivate.hfs
+- 02_STREETS_ONE_PT1 `ACTIVATE_ZADOK` trigger walked out of → g:loading_s:character_loading/human/zadok/zadokdeactivate.hfs
+- 02_STREETS_ONE_PT1 `AIR` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `AMMO_TIP` trigger walked into → g:display_tip/ammo_tip.hfs
+- 02_STREETS_ONE_PT1 `BED_SEPERATOR` trigger walked into → g:gilmanhotel/player_on_right_side_of_bed.hfs
+- 02_STREETS_ONE_PT1 `BED_SEPERATOR` trigger walked out of → g:gilmanhotel/player_on_left_side_of_bed.hfs
+- 02_STREETS_ONE_PT1 `BENCH1` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `BENCH2` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `BENCH3` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `BENCH4` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `BIRCH_BREAKS_IN` trigger walked into → g:generalstore/putbirchinstore.hfs
+- 02_STREETS_ONE_PT1 `BIRCH_SNEAK_TIP` trigger walked into → g:display_tip/sneak_tip.hfs
+- 02_STREETS_ONE_PT1 `BOLT_TIP` trigger walked into → g:display_tip/bolt_tip.hfs
+- 02_STREETS_ONE_PT1 `BRIANS_DIARY` maxpickup picked up → g:grocerycellar/pickup_brians_diary.hfs
+- 02_STREETS_ONE_PT1 `BRIDGE` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `BROKEN_DOOR` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `BROKEN_WALL` trigger used → g:actionnodes/cellar/action_broken_wall.hfs
+- 02_STREETS_ONE_PT1 `BROKEN_WINDOW` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `BUILD01_SIDE_FAKEDOOR` fakedoor tried → g:general/genericactionfakedoor.hfs
+- 02_STREETS_ONE_PT1 `BUILD02A_FAKEDOOR` fakedoor tried → g:general/genericactionfakedoor.hfs
+- 02_STREETS_ONE_PT1 `BUST_CAR` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `BUS_BACK` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `BUS_FRONT` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `BUS_RIDE` playerarmsandcamera starts → g:bus_conversation/play_bus_dob.hfs
+- 02_STREETS_ONE_PT1 `BUS_SIDE` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `BUS_SIDE2` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `CELLAR_FALL` playerarmsandcamera ends → g:restore_camera/restore_camera.hfs
+- 02_STREETS_ONE_PT1 `CELLAR_OPEN_HATCH` playerarmsandcamera starts → g:generalstore/opentrapdoor.hfs
+- 02_STREETS_ONE_PT1 `CELLAR_OPEN_HATCH` playerarmsandcamera ends → g:generalstore/activate_escape_trigger.hfs
+- 02_STREETS_ONE_PT1 `CELLAR_SHELF1` trigger used → g:actionnodes/cellar/action_foods_and_shelves.hfs
+- 02_STREETS_ONE_PT1 `CELLAR_SHELF2` trigger used → g:actionnodes/cellar/action_foods_and_shelves.hfs
+- 02_STREETS_ONE_PT1 `CELLAR_WAKEUP` playerarmsandcamera ends → g:restore_camera/restore_camera.hfs
+- 02_STREETS_ONE_PT1 `CHANGE_PATROLS` trigger walked into → g:south_street/patrol_southstreet.hfs
+- 02_STREETS_ONE_PT1 `CHANGE_PATROLS` trigger walked out of → g:south_street/patrol_town_square.hfs
+- 02_STREETS_ONE_PT1 `CHECKRIGIDSTATUS` trigger walked into → g:generalstore/checkrigidstatus.hfs
+- 02_STREETS_ONE_PT1 `CHECK_BIRCH` trigger walked into → g:generalstore/playercanseeentrypoint.hfs
+- 02_STREETS_ONE_PT1 `CHECK_BIRCH` trigger walked out of → g:generalstore/playernotseeentrypoint.hfs
+- 02_STREETS_ONE_PT1 `COLLAPSED STAIRS` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `COLLAPSED_CEILING` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `CONNECTING_ROOM_RANGE_CHECK` trigger walked into → g:gilmanhotel/hotel_door_connecting_blocked.hfs
+- 02_STREETS_ONE_PT1 `CONNECTING_ROOM_RANGE_CHECK` trigger walked out of → g:gilmanhotel/hotel_door_connecting_blocked.hfs
+- 02_STREETS_ONE_PT1 `COURIERALLEY01_END_FAKEDOOR` fakedoor tried → g:general/genericactionfakedoor.hfs
+- 02_STREETS_ONE_PT1 `COURIERALLEY10_END_FAKEDOOR` fakedoor tried → g:general/genericactionfakedoor.hfs
+- 02_STREETS_ONE_PT1 `COURIERALLEY_ACTIVATE_TOWNSFOLK` trigger walked into → g:square/stopsquarecontroller.hfs
+- 02_STREETS_ONE_PT1 `COURIERALLEY_ACTIVATE_TOWNSFOLK` trigger walked out of → g:square/squarecontroller.hfs
+- 02_STREETS_ONE_PT1 `COURIER_FRONT_FAKEDOOR` fakedoor tried → g:general/genericactionfakedoor.hfs
+- 02_STREETS_ONE_PT1 `COURIER_OFFICECLOSED_FAKEDOOR` fakedoor tried → g:general/genericactionfakedoor.hfs
+- 02_STREETS_ONE_PT1 `COURIER_TRUCK` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `CROUCHPOINT1` trigger walked into → g:courieralley/reducevisionrange.hfs
+- 02_STREETS_ONE_PT1 `CROUCHPOINT1` trigger walked out of → g:courieralley/restorevisionrange.hfs
+- 02_STREETS_ONE_PT1 `CROUCHPOINT2` trigger walked into → g:courieralley/reducevisionrange.hfs
+- 02_STREETS_ONE_PT1 `CROUCHPOINT2` trigger walked out of → g:courieralley/restorevisionrange.hfs
+- 02_STREETS_ONE_PT1 `DEACTIVATE_BIRCH` trigger walked into → g:loading_s:character_loading/hybrid/birch/birchdeactivate.hfs
+- 02_STREETS_ONE_PT1 `DEACTIVATE_BIRCH` trigger walked out of → g:loading_s:character_loading/hybrid/birch/birchactivate.hfs
+- 02_STREETS_ONE_PT1 `DEVELOPMENT_FLUIDS` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `DEV_ROOM_WINDOW` trigger used → g:actionnodes/courier_alley/action_dev_window.hfs
+- 02_STREETS_ONE_PT1 `DOCK_STREET_BLOCKADE` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `DOOR_LOCKED_01` trigger used → g:actionnodes/actiondoor.hfs
+- 02_STREETS_ONE_PT1 `DOOR_LOCKED_02` trigger used → g:actionnodes/actiondoor.hfs
+- 02_STREETS_ONE_PT1 `DOOR_LOCKED_03` trigger used → g:actionnodes/actiondoor.hfs
+- 02_STREETS_ONE_PT1 `DOOR_LOCKED_04` trigger used → g:actionnodes/actiondoor.hfs
+- 02_STREETS_ONE_PT1 `DOOR_LOCKED_05` trigger used → g:actionnodes/actiondoor.hfs
+- 02_STREETS_ONE_PT1 `DOOR_LOCKED_06` trigger used → g:actionnodes/actiondoor.hfs
+- 02_STREETS_ONE_PT1 `DOOR_LOCKED_07` trigger used → g:actionnodes/actiondoor.hfs
+- 02_STREETS_ONE_PT1 `DOOR_LOCKED_08` trigger used → g:actionnodes/actiondoor.hfs
+- 02_STREETS_ONE_PT1 `DOOR_LOCKED_09` trigger used → g:actionnodes/actiondoor.hfs
+- 02_STREETS_ONE_PT1 `DOOR_LOCKED_10` trigger used → g:actionnodes/actiondoor.hfs
+- 02_STREETS_ONE_PT1 `DOOR_LOCKED_11` trigger used → g:actionnodes/actiondoor.hfs
+- 02_STREETS_ONE_PT1 `DOOR_LOCKED_13` trigger used → g:actionnodes/actiondoor.hfs
+- 02_STREETS_ONE_PT1 `DOOR_LOCKED_14` trigger used → g:actionnodes/actiondoor.hfs
+- 02_STREETS_ONE_PT1 `DOOR_LOCKED_15` trigger used → g:actionnodes/actiondoor.hfs
+- 02_STREETS_ONE_PT1 `DOOR_LOCKED_16` trigger used → g:actionnodes/actiondoor.hfs
+- 02_STREETS_ONE_PT1 `DOOR_LOCKED_17` trigger used → g:actionnodes/actiondoor.hfs
+- 02_STREETS_ONE_PT1 `DOOR_LOCKED_18` trigger used → g:actionnodes/actiondoor.hfs
+- 02_STREETS_ONE_PT1 `DOOR_LOCKED_19` trigger used → g:actionnodes/actiondoor.hfs
+- 02_STREETS_ONE_PT1 `DOOR_LOCKED_20` trigger used → g:actionnodes/actiondoor.hfs
+- 02_STREETS_ONE_PT1 `DOOR_LOCKED_21` trigger used → g:actionnodes/actiondoor.hfs
+- 02_STREETS_ONE_PT1 `DOOR_LOCKED_22` trigger used → g:actionnodes/actiondoor.hfs
+- 02_STREETS_ONE_PT1 `DOOR_LOCKED_HOTEL_01` trigger used → g:actionnodes/actiondoor.hfs
+- 02_STREETS_ONE_PT1 `DOOR_LOCKED_HOTEL_02` trigger used → g:actionnodes/actiondoor.hfs
+- 02_STREETS_ONE_PT1 `DOOR_LOCKED_HOTEL_03` trigger used → g:actionnodes/actiondoor.hfs
+- 02_STREETS_ONE_PT1 `DOOR_LOCKED_NEAR_ZADOK` trigger used → g:actionnodes/actiondoor.hfs
+- 02_STREETS_ONE_PT1 `DRAG_THE_BODY` trigger comes into view → g:south_street/playdragginganim.hfs
+- 02_STREETS_ONE_PT1 `EMPTY_DRAW` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `EMPTY_SAFE` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `ENDHOUSE_SIDE_FAKEDOOR` fakedoor tried → g:general/genericactionfakedoor.hfs
+- 02_STREETS_ONE_PT1 `ENDSTORE_FAKEDOOR` fakedoor tried → g:general/genericactionfakedoor.hfs
+- 02_STREETS_ONE_PT1 `EORDER_SIDEBUILD_FAKEDOOR` fakedoor tried → g:general/genericactionfakedoor.hfs
+- 02_STREETS_ONE_PT1 `ESCORT_PAUSE_ONE` trigger walked into → g:gilmanhotel/stopgilmanwaiting1.hfs
+- 02_STREETS_ONE_PT1 `ESCORT_PAUSE_THREE` trigger walked into → g:gilmanhotel/stopgilmanwaiting3.hfs
+- 02_STREETS_ONE_PT1 `ESCORT_PAUSE_TWO` trigger walked into → g:gilmanhotel/stopgilmanwaiting3.hfs
+- 02_STREETS_ONE_PT1 `ESOTERIC_ORDER_ORNATE_PULL_DOOR_EXTERIOR_01` fakedoor tried → g:general/genericactionfakedoor.hfs
+- 02_STREETS_ONE_PT1 `ESOTERIC_WATERIDE_FAKEDOOR` fakedoor tried → g:general/genericactionfakedoor.hfs
+- 02_STREETS_ONE_PT1 `FALL_STREET` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `FEDERAL_STREET` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `FEDERAL_STREET2` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `FEDERAL_STREET3` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `FIRST_NATIONAL` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `FN_BLOCKADE` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `FRONT_DOOR` trigger used → g:actionnodes/general_store/action_front_door.hfs
+- 02_STREETS_ONE_PT1 `GARAGE_DOOR_IN_LOCKED` trigger used → g:actionnodes/actiondoor.hfs
+- 02_STREETS_ONE_PT1 `GARAGE_DOOR_LOCKED` trigger used → g:actionnodes/actiondoor.hfs
+- 02_STREETS_ONE_PT1 `GARDEN_BAR_ALLEY` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `GBAR_ALLEY_BASERAMP_FAKEDOOR` fakedoor tried → g:general/genericactionfakedoor.hfs
+- 02_STREETS_ONE_PT1 `GBAR_ALLEY_TOPBANK_FAKEDOOR` fakedoor tried → g:general/genericactionfakedoor.hfs
+- 02_STREETS_ONE_PT1 `GBAR_ALLEY_TOPRAMP_FAKEDOOR` fakedoor tried → g:general/genericactionfakedoor.hfs
+- 02_STREETS_ONE_PT1 `GBAR_ALLEY_TOPSTEP_FAKEDOOR` fakedoor tried → g:general/genericactionfakedoor.hfs
+- 02_STREETS_ONE_PT1 `GBAR_PUB_FRONT_FAKEDOOR` fakedoor tried → g:general/genericactionfakedoor.hfs
+- 02_STREETS_ONE_PT1 `GENERAL_NOTICE1` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `GENERAL_NOTICE2` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `GILMANLOCKFIRSTDOOR` trigger walked into → g:gilmanhotel/stopgilmanwaiting2.hfs
+- 02_STREETS_ONE_PT1 `GILMANLOCKSECONDDOOR` trigger walked into → g:gilmanhotel/stopgilmanwaiting6.hfs
+- 02_STREETS_ONE_PT1 `GILMANLOCKSECONDDOOR` trigger walked out of → g:gilmanhotel/stopgilmanwaiting6.hfs
+- 02_STREETS_ONE_PT1 `GILMAN_HOTEL_STOP_TOWNSFOLK` trigger walked into → g:square/stopsquarecontroller.hfs
+- 02_STREETS_ONE_PT1 `GILMAN_HOTEL_STOP_TOWNSFOLK` trigger walked out of → g:square/squarecontroller.hfs
+- 02_STREETS_ONE_PT1 `GO_TO_BED` trigger used → g:gilmanhotel/jack_goes_to_bed.hfs
+- 02_STREETS_ONE_PT1 `GRANDFATHER_CLOCK` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `GSTORE_FAKEDOOR_01` fakedoor tried → g:general/genericactionfakedoor.hfs
+- 02_STREETS_ONE_PT1 `GSTORE_FAKEDOOR_02` fakedoor tried → g:general/genericactionfakedoor.hfs
+- 02_STREETS_ONE_PT1 `HABER` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `HAULAGE` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `HIDDEN_PAPERS` maxpickup picked up → g:courier/pickup_last_issue.hfs
+- 02_STREETS_ONE_PT1 `HOLE_IN_FLOOR` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `HOLY_SHIT` trigger comes into view → g:insanity/speech/holy_shit.hfs
+- 02_STREETS_ONE_PT1 `HOTEL_BALCONY_FAKEDOOR` fakedoor tried → g:general/genericactionfakedoor.hfs
+- 02_STREETS_ONE_PT1 `HOTEL_BALCONY_FAKEDOOR_TOP_END` fakedoor tried → g:general/genericactionfakedoor.hfs
+- 02_STREETS_ONE_PT1 `HOTEL_FAKE_DOOR_15` fakedoor tried → g:general/genericactionfakedoor.hfs
+- 02_STREETS_ONE_PT1 `HOTEL_FOYER_TO_STORE_DOOR` door tried → g:gilmanhotel/gilmanstopplayer.hfs
+- 02_STREETS_ONE_PT1 `HOTEL_SIDEGATE_FAKEDOOR` fakedoor tried → g:general/genericactionfakedoor.hfs
+- 02_STREETS_ONE_PT1 `HUNG_WOMAN_ACTION` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `INNS_COURIER1` trigger used → g:actionnodes/town_square/action_courier.hfs
+- 02_STREETS_ONE_PT1 `INNS_COURIER2` trigger used → g:actionnodes/town_square/action_courier.hfs
+- 02_STREETS_ONE_PT1 `INNS_COURIER3` trigger used → g:actionnodes/town_square/action_courier.hfs
+- 02_STREETS_ONE_PT1 `INNS_COURIER4` trigger used → g:actionnodes/town_square/action_courier.hfs
+- 02_STREETS_ONE_PT1 `INTERUPT_ROPES_SARG` trigger walked into → g:square/interupt_ropes_sargent.hfs
+- 02_STREETS_ONE_PT1 `JACK_ENTERS_CELLAR` trigger walked into → g:grocerycellar/jackescapesintocellar.hfs
+- 02_STREETS_ONE_PT1 `JACK_ESCAPES_BIRCH` trigger walked into → g:birch/increasebirchvisionrange.hfs
+- 02_STREETS_ONE_PT1 `JACK_ESCAPES_BIRCH` trigger walked out of → g:square/jackescapesintosquare.hfs
+- 02_STREETS_ONE_PT1 `JON_BROS` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `LADDER_ACTION` trigger used → g:actionnodes/cellar/action_cellar_ladder.hfs
+- 02_STREETS_ONE_PT1 `LADDER_BOTTOM` trigger walked into → g:grocerycellar/player_in_ladder_physics.hfs
+- 02_STREETS_ONE_PT1 `LADDER_BOTTOM` trigger walked out of → g:grocerycellar/player_not_ladder_physics.hfs
+- 02_STREETS_ONE_PT1 `LADDER_SIDE` trigger walked into → g:grocerycellar/player_in_ladder_physics.hfs
+- 02_STREETS_ONE_PT1 `LADDER_SIDE` trigger walked out of → g:grocerycellar/player_not_ladder_physics.hfs
+- 02_STREETS_ONE_PT1 `LADDER_TOP` trigger walked into → g:grocerycellar/player_in_ladder_physics.hfs
+- 02_STREETS_ONE_PT1 `LADDER_TOP` trigger walked out of → g:grocerycellar/player_not_ladder_physics.hfs
+- 02_STREETS_ONE_PT1 `LANDING_RANGE_CHECK` trigger walked into → g:gilmanhotel/hotel_door_landing_blocked.hfs
+- 02_STREETS_ONE_PT1 `LANDING_RANGE_CHECK` trigger walked out of → g:gilmanhotel/hotel_door_landing_blocked.hfs
+- 02_STREETS_ONE_PT1 `LARGE_BOOKCASE` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `LITTLE_CLOCK` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `LOAD_PART_2` trigger walked into → g:level_loading/load_part2.hfs
+- 02_STREETS_ONE_PT1 `MAKE_PLAYER_WATCH_ZADOK` trigger walked into → g:zadok/force_player_watch_zadok.hfs
+- 02_STREETS_ONE_PT1 `MAKE_PLAYER_WATCH_ZADOK` trigger walked out of → g:zadok/start_rebecca_following.hfs
+- 02_STREETS_ONE_PT1 `MEDICAL_TIP` trigger walked out of → g:display_tip/medical_tip.hfs
+- 02_STREETS_ONE_PT1 `METHODIST_POSTER` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `MONITOR_MACKEY_DISTANCE` trigger walked into → g:mackey/monitor_mackey_distance.hfs
+- 02_STREETS_ONE_PT1 `MONITOR_MACKEY_DISTANCE` trigger walked out of → g:mackey/disablemackey_monitor.hfs
+- 02_STREETS_ONE_PT1 `MONITOR_REBECCA_DISTANCE` trigger walked into → g:rebecca/monitor_rebecca_distance.hfs
+- 02_STREETS_ONE_PT1 `MONITOR_REBECCA_DISTANCE` trigger walked out of → g:rebecca/disablerebecca_monitor.hfs
+- 02_STREETS_ONE_PT1 `NEWSPAPER` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `NOTICE_BOARD` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `NO_INTEREST_01` trigger used → g:actionnodes/actionnothinginteresting.hfs
+- 02_STREETS_ONE_PT1 `NO_INTEREST_02` trigger used → g:actionnodes/actionnothinginteresting.hfs
+- 02_STREETS_ONE_PT1 `NO_INTEREST_03` trigger used → g:actionnodes/actionnothinginteresting.hfs
+- 02_STREETS_ONE_PT1 `NO_INTEREST_04` trigger used → g:actionnodes/actionnothinginteresting.hfs
+- 02_STREETS_ONE_PT1 `NO_INTEREST_05` trigger used → g:actionnodes/actionnothinginteresting.hfs
+- 02_STREETS_ONE_PT1 `NO_INTEREST_06` trigger used → g:actionnodes/actionnothinginteresting.hfs
+- 02_STREETS_ONE_PT1 `NO_INTEREST_07` trigger used → g:actionnodes/actionnothinginteresting.hfs
+- 02_STREETS_ONE_PT1 `NO_INTEREST_08` trigger used → g:actionnodes/actionnothinginteresting.hfs
+- 02_STREETS_ONE_PT1 `NO_INTEREST_09` trigger used → g:actionnodes/actionnothinginteresting.hfs
+- 02_STREETS_ONE_PT1 `NO_INTEREST_10` trigger used → g:actionnodes/actionnothinginteresting.hfs
+- 02_STREETS_ONE_PT1 `NO_INTEREST_11` trigger used → g:actionnodes/actionnothinginteresting.hfs
+- 02_STREETS_ONE_PT1 `NO_INTEREST_12` trigger used → g:actionnodes/actionnothinginteresting.hfs
+- 02_STREETS_ONE_PT1 `NO_INTEREST_13` trigger used → g:actionnodes/actionnothinginteresting.hfs
+- 02_STREETS_ONE_PT1 `NO_INTEREST_14` trigger used → g:actionnodes/actionnothinginteresting.hfs
+- 02_STREETS_ONE_PT1 `NO_INTEREST_15` trigger used → g:actionnodes/actionnothinginteresting.hfs
+- 02_STREETS_ONE_PT1 `NO_INTEREST_16` trigger used → g:actionnodes/actionnothinginteresting.hfs
+- 02_STREETS_ONE_PT1 `NO_INTEREST_17` trigger used → g:actionnodes/actionnothinginteresting.hfs
+- 02_STREETS_ONE_PT1 `NO_INTEREST_18` trigger used → g:actionnodes/actionnothinginteresting.hfs
+- 02_STREETS_ONE_PT1 `NO_INTEREST_19` trigger used → g:actionnodes/actionnothinginteresting.hfs
+- 02_STREETS_ONE_PT1 `NO_INTEREST_20` trigger used → g:actionnodes/actionnothinginteresting.hfs
+- 02_STREETS_ONE_PT1 `NO_INTEREST_21` trigger used → g:actionnodes/actionnothinginteresting.hfs
+- 02_STREETS_ONE_PT1 `NO_INTEREST_22` trigger used → g:actionnodes/actionnothinginteresting.hfs
+- 02_STREETS_ONE_PT1 `NO_INTEREST_23` trigger used → g:actionnodes/actionnothinginteresting.hfs
+- 02_STREETS_ONE_PT1 `NO_INTEREST_24` trigger used → g:actionnodes/actionnothinginteresting.hfs
+- 02_STREETS_ONE_PT1 `NO_INTEREST_25` trigger used → g:actionnodes/actionnothinginteresting.hfs
+- 02_STREETS_ONE_PT1 `NO_INTEREST_26` trigger used → g:actionnodes/actionnothinginteresting.hfs
+- 02_STREETS_ONE_PT1 `NO_INTEREST_27` trigger used → g:actionnodes/actionnothinginteresting.hfs
+- 02_STREETS_ONE_PT1 `NO_INTEREST_28` trigger used → g:actionnodes/actionnothinginteresting.hfs
+- 02_STREETS_ONE_PT1 `NO_INTEREST_29` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `NO_INTEREST_30` trigger used → g:actionnodes/actionnothinginteresting.hfs
+- 02_STREETS_ONE_PT1 `NO_INTEREST_31` trigger used → g:actionnodes/actionnothinginteresting.hfs
+- 02_STREETS_ONE_PT1 `NO_INTEREST_32` trigger used → g:actionnodes/actionnothinginteresting.hfs
+- 02_STREETS_ONE_PT1 `NO_INTEREST_BACK_OF_TRUCK` trigger used → g:actionnodes/actionnothinginteresting.hfs
+- 02_STREETS_ONE_PT1 `NO_INTEREST_HOTEL_01` trigger used → g:actionnodes/actionnothinginteresting.hfs
+- 02_STREETS_ONE_PT1 `NO_INTEREST_HOTEL_02` trigger used → g:actionnodes/actionnothinginteresting.hfs
+- 02_STREETS_ONE_PT1 `NO_INTEREST_HOTEL_03` trigger used → g:actionnodes/actionnothinginteresting.hfs
+- 02_STREETS_ONE_PT1 `NO_INTEREST_HOTEL_04` trigger used → g:actionnodes/actionnothinginteresting.hfs
+- 02_STREETS_ONE_PT1 `NO_INTEREST_HOTEL_05` trigger used → g:actionnodes/actionnothinginteresting.hfs
+- 02_STREETS_ONE_PT1 `NO_INTEREST_HOTEL_06` trigger used → g:actionnodes/actionnothinginteresting.hfs
+- 02_STREETS_ONE_PT1 `NO_INTEREST_HOTEL_11` trigger used → g:actionnodes/actionnothinginteresting.hfs
+- 02_STREETS_ONE_PT1 `NO_PURPOSE_01` trigger used → g:actionnodes/actionnopurpose.hfs
+- 02_STREETS_ONE_PT1 `NO_PURPOSE_02` trigger used → g:actionnodes/actionnopurpose.hfs
+- 02_STREETS_ONE_PT1 `NO_PURPOSE_03` trigger used → g:actionnodes/actionnopurpose.hfs
+- 02_STREETS_ONE_PT1 `NO_PURPOSE_04` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `NO_PURPOSE_05` trigger used → g:actionnodes/actionnopurpose.hfs
+- 02_STREETS_ONE_PT1 `NO_PURPOSE_06` trigger used → g:actionnodes/actionnopurpose.hfs
+- 02_STREETS_ONE_PT1 `NO_PURPOSE_HOTEL_01` trigger used → g:actionnodes/actionnopurpose.hfs
+- 02_STREETS_ONE_PT1 `NO_PURPOSE_HOTEL_02` trigger used → g:actionnodes/actionnopurpose.hfs
+- 02_STREETS_ONE_PT1 `ORDER_SIGN` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `PAPERWORK` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `PETROL_FRONT1` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `PETROL_FRONT2` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `PICTURES` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `PLAYER_BEEN_TO_STORE` trigger walked into → g:courieralley/player_been_by_grocery_store.hfs
+- 02_STREETS_ONE_PT1 `PLAYER_ENTERED_ORDER` trigger walked into → g:square/player_entered_order.hfs
+- 02_STREETS_ONE_PT1 `PLAYER_SAT_ON_TRAPDOOR` trigger walked into → g:birch/player_on_trapdoor.hfs
+- 02_STREETS_ONE_PT1 `PLAYER_SAT_ON_TRAPDOOR` trigger walked out of → g:birch/player_not_on_trapdoor.hfs
+- 02_STREETS_ONE_PT1 `PLAYER_SEE_MACKEY` trigger walked into → g:mackey/launchmackeycourierscene.hfs
+- 02_STREETS_ONE_PT1 `PLAYER_SHOULD_BLOCK_DOOR` trigger walked into → g:generalstore/player_should_block_door.hfs
+- 02_STREETS_ONE_PT1 `PLAY_CARRY_BODY` trigger walked into → g:south_street/play_body_carry.hfs
+- 02_STREETS_ONE_PT1 `PLAY_CARRY_BODY1` trigger walked into → g:south_street/play_body_carry.hfs
+- 02_STREETS_ONE_PT1 `PLAY_CLOCK_SOUND` trigger walked into → g:sound/gilman_hotel/clock/start_hotel_clocks.hfs
+- 02_STREETS_ONE_PT1 `PLAY_CLOCK_SOUND` trigger walked out of → g:sound/gilman_hotel/clock/stop_hotel_clocks.hfs
+- 02_STREETS_ONE_PT1 `PLAY_MACKEY_CUTSCENE` trigger walked into → g:mackey/launchmackeycourierscene.hfs
+- 02_STREETS_ONE_PT1 `PLAY_MACKEY_CUTSCENE_EXTERNAL` trigger walked into → g:mackey/launchmackeycourierscene_external.hfs
+- 02_STREETS_ONE_PT1 `PLAY_PIPES_SOUND` trigger walked into → g:sound/gilman_hotel/pipes/start_hotel_ambient.hfs
+- 02_STREETS_ONE_PT1 `PLAY_PIPES_SOUND` trigger walked out of → g:sound/gilman_hotel/pipes/stop_hotel_ambient.hfs
+- 02_STREETS_ONE_PT1 `PLAY_ZADOK_STAGGER` trigger walked into → g:zadok/start_zadok_stagger.hfs
+- 02_STREETS_ONE_PT1 `POSITION_MACKEY` trigger walked into → g:mackey/positionmackey_redundant.hfs
+- 02_STREETS_ONE_PT1 `POSITION_MACKEY` trigger walked out of → g:mackey/disable_mackey_cyl_trig.hfs
+- 02_STREETS_ONE_PT1 `POSITION_MACKEY_EXTERNAL` trigger walked into → g:mackey/positionmackey_external.hfs
+- 02_STREETS_ONE_PT1 `PRINTING_PRESS` trigger used → g:actionnodes/courier/action_printing_press.hfs
+- 02_STREETS_ONE_PT1 `PRINTING_PRESS01` trigger used → g:actionnodes/courier/action_printing_press.hfs
+- 02_STREETS_ONE_PT1 `PUMP1` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `PUMP2` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `PUSH_SHELF` trigger used → g:actionnodes/general_store/action_shelf.hfs
+- 02_STREETS_ONE_PT1 `RADIATOR` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `RADIATOR1` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `RADIATOR2` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `RADIATOR3` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `REESE_FAKEDOOR` fakedoor tried → g:general/genericactionfakedoor.hfs
+- 02_STREETS_ONE_PT1 `REMOVE_TIMER` trigger walked into → g:gilmanhotel/removetimer.hfs
+- 02_STREETS_ONE_PT1 `REMOVE_TIMER` trigger walked out of → g:gilmanhotel/activateslamtrigger.hfs
+- 02_STREETS_ONE_PT1 `ROOM_401_RANGE_BLOCK_CHECK` trigger walked into → g:gilmanhotel/hotel_door_401_blocked.hfs
+- 02_STREETS_ONE_PT1 `ROOM_401_RANGE_BLOCK_CHECK` trigger walked out of → g:gilmanhotel/hotel_door_401_blocked.hfs
+- 02_STREETS_ONE_PT1 `ROOM_402_RANGE_BLOCK_CHECK` trigger walked into → g:gilmanhotel/hotel_door_402_blocked.hfs
+- 02_STREETS_ONE_PT1 `ROOM_402_RANGE_BLOCK_CHECK` trigger walked out of → g:gilmanhotel/hotel_door_402_blocked.hfs
+- 02_STREETS_ONE_PT1 `SACKS` trigger used → g:actionnodes/cellar/action_foods_and_shelves.hfs
+- 02_STREETS_ONE_PT1 `SACKS_2` trigger used → g:actionnodes/cellar/action_foods_and_shelves.hfs
+- 02_STREETS_ONE_PT1 `SALES_CHART` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `SHUT_DOOR` trigger walked out of → g:gilmanhotel/slamdoor.hfs
+- 02_STREETS_ONE_PT1 `SKELETON1` trigger used → g:actionnodes/cellar/action_skeletons.hfs
+- 02_STREETS_ONE_PT1 `SKELETON2` trigger used → g:actionnodes/cellar/action_skeletons.hfs
+- 02_STREETS_ONE_PT1 `SKELETON3` trigger used → g:actionnodes/cellar/action_skeletons.hfs
+- 02_STREETS_ONE_PT1 `SMALL_BOOKCASE` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `SMALL_BOOKCASE_02` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `SOLVE_CELLAR_PUZZLE` trigger walked into → g:grocerycellar/solvecellarpuzzle.hfs
+- 02_STREETS_ONE_PT1 `SOLVE_CELLAR_PUZZLE2` trigger walked into → g:grocerycellar/solvecellarpuzzle.hfs
+- 02_STREETS_ONE_PT1 `SOUTHSTREET_ACTIVATE_TOWNSFOLK` trigger walked into → g:square/stopsquarecontrollerextended.hfs
+- 02_STREETS_ONE_PT1 `SOUTHSTREET_ACTIVATE_TOWNSFOLK` trigger walked out of → g:square/squarecontroller.hfs
+- 02_STREETS_ONE_PT1 `SQUARE_KNOCK_CHECK_04` trigger walked into → g:square/allow_knocking_anim.hfs
+- 02_STREETS_ONE_PT1 `SQUARE_KNOCK_CHECK_04` trigger walked out of → g:square/not_allow_knocking_anim.hfs
+- 02_STREETS_ONE_PT1 `START_BIRCH_TIMER` trigger walked into → g:generalstore/starttimer.hfs
+- 02_STREETS_ONE_PT1 `START_BIRCH_TIMER` trigger walked out of → g:generalstore/stoptimer.hfs
+- 02_STREETS_ONE_PT1 `START_ROOF_DEEPONE_MINDSWAP` trigger walked into → g:mindswaps/deepone_on_hotelroof/deepone_on_hotelroof_mindswap.hfs
+- 02_STREETS_ONE_PT1 `START_ROPES_MOVE` trigger walked into → g:square/launchropessargentcon.hfs
+- 02_STREETS_ONE_PT1 `START_ROPES_SAR_CON` trigger walked into → g:square/startropessargentcon.hfs
+- 02_STREETS_ONE_PT1 `STATUE` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `STOP_CELLAR_INSANITY` trigger walked into → g:insanity/cellar/stop_cellar_madness.hfs
+- 02_STREETS_ONE_PT1 `STOP_CELLAR_INSANITY` trigger walked out of → g:insanity/cellar/start_cellar_madness.hfs
+- 02_STREETS_ONE_PT1 `STOP_MUSIC` trigger walked into → g:courier/stop_music.hfs
+- 02_STREETS_ONE_PT1 `STORAGE_WINDOW` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `STORAGE_WINDOW2` trigger used → g:actionnodes/town_square/storage_window_glide.hfs
+- 02_STREETS_ONE_PT1 `STORE_OF_THE_YEAR` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `STORE_SHELVES_01` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `STORE_SHELVES_02` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `STORE_SHELVES_03` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `STORE_SHELVES_04` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `STORE_SHELVES_05` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `STORE_SHELVES_06` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `TILL` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `TONIC1` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `TONIC2` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `TONIC3` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `TONIC4` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `TONIC5` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `TONIC6` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `TONIC7A` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `TONIC8A` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `TRAPDOOR_ACTIONNODE` trigger used → g:actionnodes/general_store/action_trapdoor.hfs
+- 02_STREETS_ONE_PT1 `TRAPDOOR_NO_OPEN` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `TRASH_CAN_01` trigger used → g:general/playerspeech/actionnodeliddedtrashcan.hfs
+- 02_STREETS_ONE_PT1 `TRASH_CAN_02` trigger used → g:general/playerspeech/actionnodefulltrashcan.hfs
+- 02_STREETS_ONE_PT1 `TRASH_CAN_03` trigger used → g:general/playerspeech/actionnodefulltrashcan.hfs
+- 02_STREETS_ONE_PT1 `TRASH_CAN_04` trigger used → g:general/playerspeech/actionnodeliddedtrashcan.hfs
+- 02_STREETS_ONE_PT1 `TRASH_CAN_05` trigger used → g:general/playerspeech/actionnodeliddedtrashcan.hfs
+- 02_STREETS_ONE_PT1 `TRASH_CAN_06` trigger used → g:general/playerspeech/actionnodeliddedtrashcan.hfs
+- 02_STREETS_ONE_PT1 `TRASH_CAN_07` trigger used → g:general/playerspeech/actionnodeliddedtrashcan.hfs
+- 02_STREETS_ONE_PT1 `TRUCK` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `TRUCK_DOOR` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `TUNNEL_SIDE_FAKEDOOR` fakedoor tried → g:general/genericactionfakedoor.hfs
+- 02_STREETS_ONE_PT1 `TYPEWRITER` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `WAITES_STORE_FRONT` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `WAITES_STORE_FRONT1` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `WAITES_STORE_FRONT2` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `WAITES_STORE_FRONT_FAKEDOOR` fakedoor tried → g:general/genericactionfakedoor.hfs
+- 02_STREETS_ONE_PT1 `WASHINGTON_STREET` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `WASHINGTON_STREET1` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `WHISKEY_BOTTLE_01` maxpickup picked up → g:generalstore/pickup_whiskey.hfs
+- 02_STREETS_ONE_PT1 `WINDOW_HYBRID_WALK_PAST` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 02_STREETS_ONE_PT1 `ZADOK_COULD_BE_SWAYED` trigger walked into → g:zadok/zadok_could_be_swayed.hfs
+- 02_STREETS_ONE_PT1 `ZADOK_FIELD_OF_VIEW` trigger walked into → g:zadok/zadok_see_player.hfs
+- 02_STREETS_ONE_PT1 `ZADOK_FIELD_OF_VIEW` trigger walked out of → g:zadok/zadok_see_player.hfs
+- 02_STREETS_ONE_PT1 `ZADOK_STRUGGLE` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+
+## Collision barriers (static physics)
+
+- **1P** `ATTIC_DOOR_OPEN_01` SetStaticPhysicsCollidable: 1/1 by g:waiteshouse/playwifeescapes.hfs (1P?)
+- **1P** `COURIER_ALLEY_POLICE_BLOCKADE_PHYSICS` SetStaticPhysicsCollidable: 0/0 by g:grocerycellar/jackescapesintocellar.hfs (1P)
+- **1P** `DOCKSTTUNNEL_BAIRRIER` SetStaticPhysicsCollidable: 0/0 by g:waiteshouse/playwaitescutscene.hfs (1P?)
+- **1P** `DOCKSTTUNNEL_BARRIER` SetStaticPhysicsCollidable: 0/0 by g:waiteshouse/playwifeescapes.hfs (1P?)
+- **1P** `FALLEN_LADDER_PHYSICS` SetStaticPhysicsCollidable: 1/1 by g:grocerycellar/reactivate_ladder_physics.hfs (1P?); 1/1 by g:grocerycellar/solvecellarpuzzle.hfs (1P)
+- **1P** `GROCERY_CELLAR_WALL` SetStaticPhysicsCollidable: 0/0 by g:grocerycellar/solvecellarpuzzle.hfs (1P)
+- `HOTEL_COUNTER_01` SetStaticPhysicsCollidable: 0/0 by s:hybrid/gilman/gilmanmovetodoor.hfs (all)
+- **1P** `SHELF_PHYSICS` SetStaticPhysicsCollidable: 1/1 by g:generalstore/putbirchinstore.hfs (1P); 1/1 by g:grocerycellar/jackescapesintocellar.hfs (1P); 0/0 by s:hybrid/birch/birchcatchesplayer.hfs (1P)
+- **1P** `TOWN_SQUARE_BARRIERS_01` SetStaticPhysicsCollidable: 0/0 by g:waiteshouse/playwaitescutscene.hfs (1P?)
+- **1P** `TRAPDOOR_01` SetStaticPhysicsCollidable: 0/0 by g:generalstore/activate_escape_trigger.hfs (1P); 1/1 by g:grocerycellar/jackescapesintocellar.hfs (1P); 1/1 by s:hybrid/birch/birchcatchesplayer.hfs (1P)
+
+## Triggers
+
+- **1P** `ACTIVATE_DEAD_BODIES_VIS` EnablePlanarTrigger: 0 by g:waiteshouse/playwaitescutscene.hfs (1P?)
+- **1P** `ACTIVATE_DOCKSTREET_HYBRIDS` EnablePlanarTrigger: 0 by g:poorhouse/activate_dockstreet_hybrids.hfs (1P?)
+- `ACTIVATE_GILMAN` EnablePlanarTrigger: 0 by s:hybrid/gilman/gilmanmovetodoor.hfs (all)
+- **1P** `ACTIVATE_MACKEY` EnablePlanarTrigger: 0 by g:mackey/launchmackeycourierscene_external.hfs (1P); 1 by s:human/mackey/mackeygivesplayerescapepapers.hfs (?); 1 by s:human/mackey/mackeygivesplayerescapepapers_external.hfs (1P)
+- **1P** `ACTIVATE_RAMONA` EnablePlanarTrigger: 0 by g:waiteshouse/playwaitescutscene.hfs (1P?)
+- **1P** `ACTIVATE_RUTH` EnablePlanarTrigger: 0 by g:waitesstore/playercatchesruth.hfs (1P?); 0 by s:streets1.hfs (all)
+- **1P** `ACTIVATE_ZADOK` EnablePlanarTrigger: 0 by g:zadok/zadok_vanish/check_if_zadok_should_vanish.hfs (1P?)
+- **1P** `AMMO_TIP` EnablePlanarTrigger: 0 by g:display_tip/ammo_tip.hfs (1P)
+- **1P** `BIRCH_BREAKS_IN` EnablePlanarTrigger: 1 by g:generalstore/pickup_whiskey.hfs (1P); 0 by g:generalstore/putbirchinstore.hfs (1P)
+- **1P** `BIRCH_SNEAK_TIP` EnablePlanarTrigger: 0 by g:display_tip/sneak_tip.hfs (1P)
+- **1P** `CHECKRIGIDSTATUS` EnablePlanarTrigger: 0 by g:generalstore/checkrigidstatus.hfs (1P); 0 by g:grocerycellar/jackescapesintocellar.hfs (1P); 1 by s:hybrid/birch/birchcatchesplayer.hfs (1P)
+- **1P** `CHECK_BIRCH` EnablePlanarTrigger: 1 by g:generalstore/pickup_whiskey.hfs (1P); 0 by g:generalstore/putbirchinstore.hfs (1P); 0 by g:grocerycellar/jackescapesintocellar.hfs (1P)
+- **1P** `CROUCHPOINT1` EnablePlanarTrigger: 1 by g:birch/launchbirchpatrol.hfs (all+1P); 0 by g:grocerycellar/jackescapesintocellar.hfs (1P); 1 by g:square/jackescapesintosquare.hfs (1P); 0 by s:hybrid/birch/birchchasesplayer.hfs (1P)
+- **1P** `CROUCHPOINT2` EnablePlanarTrigger: 1 by g:birch/launchbirchpatrol.hfs (all+1P); 0 by g:grocerycellar/jackescapesintocellar.hfs (1P); 1 by g:square/jackescapesintosquare.hfs (1P); 0 by s:hybrid/birch/birchchasesplayer.hfs (1P)
+- **1P** `DEACTIVATE_BIRCH` EnablePlanarTrigger: 0 by g:loading_s:character_loading/hybrid/birch/expand_hybrid5_route.hfs (1P)
+- **1P** `DEEPONE_ON_ROOF_SWAP` EnablePlanarTrigger: 0 by g:mindswaps/deep_one_watches_poorhouse/deep_one_watches_poorhouse.hfs (1P?)
+- **1P** `DEEP_ONE_DROP` EnablePlanarTrigger: 1 by g:mindswaps/deep_one_watches_poorhouse/deep_one_watches_poorhouse.hfs (1P?); 0 by g:poorhouse/play_deepone_drop.hfs (1P?)
+- **1P** `DISPERSE_CROWD` EnablePlanarTrigger: 1 by g:waiteshouse/playwaitescutscene.hfs (1P?)
+- **1P** `DROP_DOWN_FROM_ROOF_SWAP_P1` EnablePlanarTrigger: 0 by g:mindswaps/drop_down_from_roof_swap/drop_down_from_roof_swap.hfs (1P?); 1 by g:waitesstore/pickup_book_of_dagon.hfs (1P?)
+- **1P** `ENABLE_BILLINGHAM_TRIGGER` EnablePlanarTrigger: 0 by g:waitesstore/playercatchesruth.hfs (1P?); 0 by s:streets1.hfs (all)
+- **1P** `ESCORT_PAUSE_FOUR` EnablePlanarTrigger: 0 by g:gilmanhotel/stopgilmanwaiting5.hfs (1P?)
+- **1P** `ESCORT_PAUSE_ONE` EnablePlanarTrigger: 0 by g:gilmanhotel/stopgilmanwaiting1.hfs (1P)
+- **1P** `ESCORT_PAUSE_THREE` EnablePlanarTrigger: 0 by g:gilmanhotel/stopgilmanwaiting4.hfs (1P?)
+- **1P** `ESCORT_PAUSE_TWO` EnablePlanarTrigger: 0 by g:gilmanhotel/stopgilmanwaiting3.hfs (1P)
+- **1P** `FALLSTREET_TUN_THREATEN` EnablePlanarTrigger: 0 by g:fallstreet/threaten_female.hfs (1P?)
+- **1P** `GILMANLOCKFIRSTDOOR` EnablePlanarTrigger: 0 by g:gilmanhotel/stopgilmanwaiting2.hfs (1P)
+- `INTERUPT_GILMAN_BIRCH` EnablePlanarTrigger: 1 by s:hybrid/gilman/gilmanaction.hfs (all)
+- **1P** `JACK_ENTERS_CELLAR` EnablePlanarTrigger: 1 by g:generalstore/activate_escape_trigger.hfs (1P); 0 by g:grocerycellar/jackescapesintocellar.hfs (1P); 0 by s:hybrid/birch/birchcatchesplayer.hfs (1P)
+- **1P** `JACK_ESCAPES_BIRCH` EnablePlanarTrigger: 0 by g:grocerycellar/jackescapesintocellar.hfs (1P); 0 by s:hybrid/birch/birchcatchesplayer.hfs (1P); 1 by s:hybrid/birch/birchcatchesplayer.hfs (1P); 0 by s:streets1.hfs (all)
+- **1P** `LEAVING_STORE` EnablePlanarTrigger: 0 by g:actionnodes/waites_store/player_leaves_store.hfs (1P?); 1 by g:waitesstore/pickup_book_of_dagon.hfs (1P?)
+- **1P** `LEAVING_WAITES_STORE_CORRIDOR` EnablePlanarTrigger: 0 by g:insanity/waitesstore/waites_store_set_to_normal.hfs (1P?); 0 by g:insanity/waitesstore/waites_store_set_to_normal_disable.hfs (1P?); 1 by g:insanity/waitesstore/waites_store_set_to_scary.hfs (1P?)
+- **1P** `LOAD_PART_3` EnablePlanarTrigger: 1 by g:waiteshouse/playwaitescutscene.hfs (1P?)
+- **1P** `LOCK_PLAYER_IN_BEDROOM` EnablePlanarTrigger: 0 by g:gilmanhotel/gilmanlocksfinaldoor.hfs (1P?)
+- **1P** `MAKE_PLAYER_WATCH_ZADOK` EnablePlanarTrigger: 1 by g:skip_cutscenes/skip_cutscene.hfs (1P?); 0 by g:skip_cutscenes/skip_cutscene.hfs (1P?); 0 by g:zadok/force_player_watch_zadok.hfs (1P); 0 by g:zadok/start_rebecca_following.hfs (1P) (+5 more)
+- **1P** `MEDICAL_TIP` EnablePlanarTrigger: 0 by g:display_tip/medical_tip.hfs (1P)
+- **1P** `MONITOR_MACKEY_DISTANCE` EnablePlanarTrigger: 1 by s:human/mackey/mackeygivesplayerescapepapers.hfs (?); 1 by s:human/mackey/mackeygivesplayerescapepapers_external.hfs (1P)
+- **1P** `MOVE_OLDMAN2` EnablePlanarTrigger: 0 by g:poorhouse/move_oldman2.hfs (1P?)
+- **1P** `PLAYER_BEEN_TO_STORE` EnablePlanarTrigger: 1 by g:courieralley/player_been_by_grocery_store.hfs (1P)
+- **1P** `PLAYER_ENTERED_ORDER` EnablePlanarTrigger: 0 by g:square/player_entered_order.hfs (1P)
+- **1P** `PLAYER_HEARS_G_AND_S_CONVERSATION` EnablePlanarTrigger: 0 by g:gilmanhotel/player_close_enough_to hear.hfs (1P?); 0 by g:gilmanhotel/stop_gilman_sargent_conversation.hfs (1P?); 1 by g:waitesstore/open_safe.hfs (1P?); 0 by s:hybrid/sargent/sargent_talks_to_gilman.hfs (1P?)
+- **1P** `PLAYER_TOO_FAR_FROM_CON` EnablePlanarTrigger: 1 by g:gilmanhotel/player_close_enough_to hear.hfs (1P?); 0 by g:gilmanhotel/stop_gilman_sargent_conversation.hfs (1P?); 0 by s:hybrid/sargent/sargent_talks_to_gilman.hfs (1P?)
+- **1P** `PLAY_CARRY_BODY` EnablePlanarTrigger: 0 by g:south_street/play_body_carry.hfs (1P); 1 by g:south_street/playdragginganim.hfs (1P)
+- **1P** `PLAY_CARRY_BODY1` EnablePlanarTrigger: 0 by g:south_street/play_body_carry.hfs (1P); 1 by g:south_street/playdragginganim.hfs (1P)
+- **1P** `PLAY_END_MOAN` EnablePlanarTrigger: 0 by g:gilmanhotel/escort_sound/end_moan/end_moan.hfs (1P?)
+- **1P** `PLAY_HUMMING` EnablePlanarTrigger: 0 by g:gilmanhotel/escort_sound/play_humming.hfs (1P?)
+- **1P** `PLAY_MACKEY_CUTSCENE` EnablePlanarTrigger: 0 by g:mackey/launchmackeycourierscene.hfs (1P); 0 by g:mackey/launchmackeycourierscene_external.hfs (1P); 1 by s:human/mackey/mackeygivesplayerescapepapers.hfs (?)
+- **1P** `PLAY_MACKEY_CUTSCENE_EXTERNAL` EnablePlanarTrigger: 1 by g:mackey/positionmackey_external.hfs (1P); 0 by s:human/mackey/mackeygivesplayerescapepapers.hfs (?); 0 by s:human/mackey/mackeygivesplayerescapepapers_external.hfs (1P)
+- **1P** `PLAY_RAMONA` EnablePlanarTrigger: 0 by g:waiteshouse/play_knocking_arms.hfs (1P?)
+- **1P** `PLAY_RAMONA_CUTSCENE` EnablePlanarTrigger: 1 by g:temp/moveontoscene11.hfs (1P?); 0 by g:waiteshouse/playwaitescutscene.hfs (1P?); 1 by g:waiteshouse/playwifeescapes.hfs (1P?); 0 by g:waiteshouse/waites_wife_pov/play_waites_wife_pov.hfs (1P?)
+- **1P** `PLAY_SOBBING` EnablePlanarTrigger: 0 by g:gilmanhotel/escort_sound/sobbing/man_sobbing.hfs (1P?)
+- **1P** `PLAY_WAITES_WIFE_ESCAPES` EnablePlanarTrigger: 0 by g:waiteshouse/playwaiteswife_player_arms.hfs (1P?); 0 by g:waiteshouse/playwifeescapes.hfs (1P?)
+- **1P** `PLAY_ZADOK_STAGGER` EnablePlanarTrigger: 0 by g:zadok/start_zadok_stagger.hfs (1P); 0 by g:zadok/zadok_vanish/check_if_zadok_should_vanish.hfs (1P?)
+- **1P** `POSITION_MACKEY` EnablePlanarTrigger: 0 by g:mackey/launchmackeycourierscene.hfs (1P); 0 by g:mackey/launchmackeycourierscene_external.hfs (1P); 1 by s:human/mackey/mackeygivesplayerescapepapers.hfs (?)
+- **1P** `POSITION_MACKEY_EXTERNAL` EnablePlanarTrigger: 1 by g:grocerycellar/jackescapesintocellar.hfs (1P); 0 by s:human/mackey/mackeygivesplayerescapepapers.hfs (?); 0 by s:human/mackey/mackeygivesplayerescapepapers_external.hfs (1P)
+- **1P** `RAMONA` EnablePlanarTrigger: 0 by g:gilmanhotel/escort_sound/ramona/ramona.hfs (1P?)
+- **1P** `REMOVE_TIMER` EnablePlanarTrigger: 0 by g:gilmanhotel/slamdoor.hfs (1P)
+- **1P** `ROAR` EnablePlanarTrigger: 0 by g:gilmanhotel/escort_sound/roar/roar.hfs (1P?)
+- **1P** `SILENCE_BIRCH_GILMAN` EnablePlanarTrigger: 0 by g:gilmanhotel/gilmanreturn.hfs (all); 0 by g:gilmanhotel/interuptconversation.hfs (1P?); 0 by g:gilmanhotel/interuptconversationsilent.hfs (1P?); 1 by g:gilmanhotel/startgilmanbirchcon.hfs (1P?) (+1 more)
+- **1P** `SOLVE_CELLAR_PUZZLE` EnablePlanarTrigger: 1 by g:grocerycellar/jackescapesintocellar.hfs (1P); 0 by g:grocerycellar/solvecellarpuzzle.hfs (1P); 1 by s:streets1.hfs (all)
+- **1P** `SOLVE_CELLAR_PUZZLE2` EnablePlanarTrigger: 1 by g:grocerycellar/jackescapesintocellar.hfs (1P); 0 by g:grocerycellar/solvecellarpuzzle.hfs (1P); 1 by s:streets1.hfs (all)
+- `START_BIRCH_MOVE` EnablePlanarTrigger: 1 by s:streets1.hfs (all)
+- **1P** `START_BIRCH_TIMER` EnablePlanarTrigger: 0 by g:grocerycellar/jackescapesintocellar.hfs (1P)
+- **1P** `START_GILMAN_BIRCH_CON` EnablePlanarTrigger: 0 by g:gilmanhotel/gilmanreturn.hfs (all); 0 by g:gilmanhotel/slamdoor.hfs (1P); 0 by g:gilmanhotel/startgilmanbirchcon.hfs (1P?); 1 by s:hybrid/gilman/gilmanaction.hfs (all)
+- **1P** `START_REBECCA_HEAL` EnablePlanarTrigger: 0 by g:rebecca/launchrebeccasecondsearch.hfs (1P?)
+- **1P** `START_ROOF_DEEPONE_MINDSWAP` EnablePlanarTrigger: 1 by g:grocerycellar/jackescapesintocellar.hfs (1P); 0 by g:mindswaps/deepone_on_hotelroof/deepone_on_hotelroof_mindswap.hfs (1P)
+- **1P** `START_SARGENT_MOVE` EnablePlanarTrigger: 0 by g:square/launchgilmansargentcon.hfs (1P?); 1 by g:waitesstore/open_safe.hfs (1P?)
+- **1P** `START_WAITES_WIFE_AMBIENT` EnablePlanarTrigger: 0 by g:waiteshouse/playwifeescapes.hfs (1P?)
+- **1P** `STOP_MUSIC` EnablePlanarTrigger: 0 by g:courier/stop_music.hfs (1P)
+- **1P** `STOP_S_G_CON` EnablePlanarTrigger: 1 by g:gilmanhotel/player_close_enough_to hear.hfs (1P?); 0 by g:gilmanhotel/stop_gilman_sargent_conversation.hfs (1P?); 1 by g:waitesstore/open_safe.hfs (1P?); 0 by s:hybrid/sargent/sargent_talks_to_gilman.hfs (1P?)
+- **1P** `STOP_S_G_CON2` EnablePlanarTrigger: 0 by g:gilmanhotel/stop_gilman_sargent_conversation.hfs (1P?); 0 by s:hybrid/sargent/sargent_talks_to_gilman.hfs (1P?)
+- **1P** `WAITES_HOUSE_SET_STATUS_NORMAL` EnablePlanarTrigger: 0 by g:insanity/waiteshouse/waite_house_set_to_normal.hfs (1P?); 1 by g:insanity/waiteshouse/waite_house_set_to_scary.hfs (1P?); 0 by g:waiteshouse/playwaitescutscene.hfs (1P?)
+- **1P** `WAITES_HOUSE_SET_STATUS_SCARY` EnablePlanarTrigger: 1 by g:insanity/waiteshouse/waite_house_set_to_normal.hfs (1P?); 0 by g:insanity/waiteshouse/waite_house_set_to_scary.hfs (1P?)
+- **1P** `WAITES_STORE_NORMAL_FINISH` EnablePlanarTrigger: 0 by g:insanity/waitesstore/waites_store_set_to_normal_disable.hfs (1P?)
+- **1P** `WAITES_STORE_SCARY` EnablePlanarTrigger: 1 by g:insanity/waitesstore/waites_store_set_to_normal.hfs (1P?); 0 by g:insanity/waitesstore/waites_store_set_to_normal_disable.hfs (1P?); 0 by g:insanity/waitesstore/waites_store_set_to_scary.hfs (1P?)
+- **1P** `ZADOK_COULD_BE_SWAYED` EnablePlanarTrigger: 0 by g:zadok/zadok_could_be_swayed.hfs (1P); 1 by s:human/zadok/zadokaction.hfs (?); 0 by s:human/zadok/zadokgivenbooze.hfs (1P?)
+- **1P** `ZADOK_FIELD_OF_VIEW` EnablePlanarTrigger: 0 by g:skip_cutscenes/skip_cutscene.hfs (1P?); 0 by g:zadok/zadok_vanish/check_if_zadok_should_vanish.hfs (1P?); 0 by s:human/zadok/zadokgivenbooze.hfs (1P?)
+- **1P** `ACTIVATE_DRAG_VIS` EnableCylinderTrigger: 0 by g:south_street/playdragginganim.hfs (1P)
+- **1P** `ACTIVATE_DRAG_VIS1` EnableCylinderTrigger: 0 by g:south_street/playdragginganim.hfs (1P)
+- **1P** `BOLT_TIP` EnableCylinderTrigger: 0 by g:display_tip/bolt_tip.hfs (1P); 1 by g:grocerycellar/jackescapesintocellar.hfs (1P)
+- **1P** `INTERUPT_BIRCH_SARG` EnableCylinderTrigger: 0 by g:square/interupt_birch_sargent.hfs (1P?); 0 by g:square/startbirchsargentcon.hfs (1P?); 1 by s:streets1.hfs (all)
+- **1P** `PLAYER_SEE_MACKEY` EnableCylinderTrigger: 0 by g:mackey/disable_mackey_cyl_trig.hfs (1P); 0 by g:mackey/launchmackeycourierscene.hfs (1P); 0 by g:mackey/launchmackeycourierscene_external.hfs (1P); 1 by s:human/mackey/mackeygivesplayerescapepapers.hfs (?)
+- **1P** `PLAYER_SHOULD_BLOCK_DOOR` EnableCylinderTrigger: 0 by g:generalstore/player_should_block_door.hfs (1P); 0 by g:grocerycellar/jackescapesintocellar.hfs (1P)
+- **1P** `SCENE_10` EnableCylinderTrigger: 0 by g:temp/moveontoscene10.hfs (1P?)
+- **1P** `SHUT_DOOR` EnableCylinderTrigger: 1 by g:gilmanhotel/activateslamtrigger.hfs (1P); 0 by g:gilmanhotel/removetimer.hfs (1P); 0 by g:gilmanhotel/slamdoor.hfs (1P)
+- **1P** `START_BILLINGHAM` EnableCylinderTrigger: 0 by g:waitesstore/disablebillinghamtrigger.hfs (1P?); 1 by g:waitesstore/enablebillinghamtrigger.hfs (1P?); 0 by g:waitesstore/playercatchesruth.hfs (1P?); 0 by s:streets1.hfs (all)
+- **1P** `START_BIRCH_SAR_CON` EnableCylinderTrigger: 0 by g:square/startbirchsargentcon.hfs (1P?); 1 by s:streets1.hfs (all)
+- **1P** `ALLEY_DEAD_BODIES_INSANITY` EnableVisibilityTrigger: 0 by g:insanity/dead_alley_bodies/disable_alley_dead_bodies_vis.hfs (1P?); 1 by g:insanity/dead_alley_bodies/enable_alley_dead_bodies_vis.hfs (1P?)
+- **1P** `BALCONY_HYBRID` EnableVisibilityTrigger: 1 by g:poorhouse/starthybridwatching.hfs (1P?); 0 by g:poorhouse/stophybridwatching.hfs (1P?)
+- **1P** `DRAG_THE_BODY` EnableVisibilityTrigger: 1 by g:south_street/activatedragvistrig.hfs (1P); 0 by g:south_street/activatedragvistrig.hfs (1P); 0 by g:south_street/deactivatedragvistrig.hfs (1P); 0 by g:south_street/playdragginganim.hfs (1P)
+- **1P** `HOLY_SHIT` EnableVisibilityTrigger: 0 by g:courier/start_hanging_sound.hfs (1P); 0 by g:courier/stop_hanging_woman_sound.hfs (1P); 0 by g:insanity/speech/holy_shit.hfs (1P)
+
+## Action nodes (things the player can use)
+
+- **1P** `ACTION_401_BOLT` EnableActionNode: 0 by g:actionnodes/gilman_hotel/action_401_bolt.hfs (1P?); 1 by g:actionnodes/gilman_hotel/action_401_bolt.hfs (1P?); 0 by s:hybrid/gilman/gilmanescortsplayer.hfs (all+1P)
+- **1P** `ACTION_402_BOLT` EnableActionNode: 0 by g:actionnodes/gilman_hotel/action_402_bolt.hfs (1P?); 1 by g:actionnodes/gilman_hotel/action_402_bolt.hfs (1P?); 0 by s:hybrid/gilman/gilmanescortsplayer.hfs (all+1P)
+- **1P** `ACTION_INTER_BOLT` EnableActionNode: 0 by g:actionnodes/gilman_hotel/action_interconnecting_bolt.hfs (1P?); 1 by g:actionnodes/gilman_hotel/action_interconnecting_bolt.hfs (1P?); 0 by s:hybrid/gilman/gilmanescortsplayer.hfs (all+1P)
+- **1P** `ACTION_SITTING_HYBRID` EnableActionNode: 0 by g:poorhouse/actionsittinghybrid.hfs (1P); 1 by g:poorhouse/actionsittinghybrid.hfs (1P); 1 by g:poorhouse/activate_sitting_hybrid_action.hfs (1P?); 0 by g:poorhouse/deactivate_sitting_hybrid_action.hfs (1P?)
+- **1P** `BENCH1` EnableActionNode: 1 by g:square/stopsquarecontroller.hfs (1P); 1 by g:square/stopsquarecontrollerextended.hfs (1P); 0 by s:hybrid/generic/hybrid2/hybrid2movetopos.hfs (1P); 1 by s:hybrid/generic/hybrid2/hybrid2movetopos.hfs (1P)
+- **1P** `BENCH2` EnableActionNode: 1 by g:square/stopsquarecontroller.hfs (1P); 1 by g:square/stopsquarecontrollerextended.hfs (1P); 0 by s:human/generic/human1/human1movetopos.hfs (1P); 1 by s:human/generic/human1/human1movetopos.hfs (1P)
+- **1P** `BENCH4` EnableActionNode: 1 by g:square/stopsquarecontroller.hfs (1P); 1 by g:square/stopsquarecontrollerextended.hfs (1P); 0 by s:human/generic/human1/human1movetopos.hfs (1P); 1 by s:human/generic/human1/human1movetopos.hfs (1P)
+- **1P** `BROKEN_WALL` EnableActionNode: 0 by g:actionnodes/cellar/action_broken_wall.hfs (1P); 1 by g:actionnodes/cellar/action_broken_wall.hfs (1P)
+- **1P** `CELLAR_SHELF1` EnableActionNode: 0 by g:actionnodes/cellar/action_foods_and_shelves.hfs (1P); 1 by g:actionnodes/cellar/action_foods_and_shelves.hfs (1P)
+- **1P** `CELLAR_SHELF2` EnableActionNode: 0 by g:actionnodes/cellar/action_foods_and_shelves.hfs (1P); 1 by g:actionnodes/cellar/action_foods_and_shelves.hfs (1P)
+- **1P** `DEV_ROOM_WINDOW` EnableActionNode: 0 by g:actionnodes/courier_alley/action_dev_window.hfs (1P); 1 by g:actionnodes/courier_alley/action_dev_window.hfs (1P)
+- **1P** `DOOR_LOCKED_11` EnableActionNode: 1 by g:square/stopsquarecontroller.hfs (1P); 1 by g:square/stopsquarecontrollerextended.hfs (1P); 0 by s:hybrid/generic/hybrid2/hybrid2movetopos.hfs (1P); 1 by s:hybrid/generic/hybrid2/hybrid2movetopos.hfs (1P)
+- **1P** `EMPTY_SAFE` EnableActionNode: 1 by g:generalstore/pickup_whiskey.hfs (1P); 0 by s:hybrid/birch/birchcatchesplayer.hfs (1P)
+- **1P** `FORCE_PLAYER_PICKUP_DIARY` EnableActionNode: 0 by g:waiteshouse/pickup_waites_diary.hfs (1P?); 1 by g:waiteshouse/playwaitescutscene.hfs (1P?); 0 by g:waiteshouse/prevent_player_leaving_waites_house.hfs (1P?); 1 by g:waiteshouse/prevent_player_leaving_waites_house.hfs (1P?)
+- **1P** `FRONT_DOOR` EnableActionNode: 0 by g:actionnodes/general_store/action_front_door.hfs (1P); 1 by g:actionnodes/general_store/action_front_door.hfs (1P)
+- `GILMAN_PAPERS` EnableActionNode: 1 by s:hybrid/gilman/gilmanaction.hfs (all)
+- **1P** `GO_TO_BED` EnableActionNode: 1 by g:gilmanhotel/gilmanlocksfinaldoor.hfs (1P?); 0 by g:gilmanhotel/jack_goes_to_bed.hfs (1P); 1 by g:gilmanhotel/jack_goes_to_bed.hfs (1P); 1 by s:hybrid/gilman/gilmanescortsplayer.hfs (all+1P) (+1 more)
+- **1P** `HOUSE_NUM_803` EnableActionNode: 0 by g:actionnodes/waites_house/waites_house_num.hfs (1P?); 1 by g:actionnodes/waites_house/waites_house_num.hfs (1P?)
+- **1P** `INNS_COURIER1` EnableActionNode: 0 by g:actionnodes/town_square/action_courier.hfs (1P); 1 by g:actionnodes/town_square/action_courier.hfs (1P)
+- **1P** `INNS_COURIER2` EnableActionNode: 0 by g:actionnodes/town_square/action_courier.hfs (1P); 1 by g:actionnodes/town_square/action_courier.hfs (1P)
+- **1P** `INNS_COURIER3` EnableActionNode: 0 by g:actionnodes/town_square/action_courier.hfs (1P); 1 by g:actionnodes/town_square/action_courier.hfs (1P)
+- **1P** `INNS_COURIER4` EnableActionNode: 0 by g:actionnodes/town_square/action_courier.hfs (1P); 1 by g:actionnodes/town_square/action_courier.hfs (1P)
+- **1P** `LADDER_ACTION` EnableActionNode: 0 by g:actionnodes/cellar/action_cellar_ladder.hfs (1P); 1 by g:actionnodes/cellar/action_cellar_ladder.hfs (1P); 0 by g:grocerycellar/solvecellarpuzzle.hfs (1P)
+- **1P** `LOOK_AT_WAITES_PIC` EnableActionNode: 0 by g:waiteshouse/action_picture.hfs (1P?)
+- **1P** `METHODIST_POSTER` EnableActionNode: 0 by s:human/rebecca/rebecca_convers1.hfs (1P)
+- **1P** `OFFICE_DOOR` EnableActionNode: 1 by s:hybrid/gilman/gilmanreturns.hfs (all+1P); 0 by s:hybrid/gilman/gilmanreturns.hfs (all+1P)
+- **1P** `POORHOUSE_SIGN` EnableActionNode: 0 by g:actionnodes/town_square/poorhouse_sign_action.hfs (1P?); 1 by g:actionnodes/town_square/poorhouse_sign_action.hfs (1P?)
+- **1P** `POOR_BED1` EnableActionNode: 0 by g:actionnodes/poor_house/poor_house_beds.hfs (1P?); 1 by g:actionnodes/poor_house/poor_house_beds.hfs (1P?)
+- **1P** `POOR_BED2` EnableActionNode: 0 by g:actionnodes/poor_house/poor_house_beds.hfs (1P?); 1 by g:actionnodes/poor_house/poor_house_beds.hfs (1P?)
+- **1P** `POOR_BED3` EnableActionNode: 0 by g:actionnodes/poor_house/poor_house_beds.hfs (1P?); 1 by g:actionnodes/poor_house/poor_house_beds.hfs (1P?)
+- **1P** `PRINTING_PRESS` EnableActionNode: 0 by g:actionnodes/courier/action_printing_press.hfs (1P); 1 by g:actionnodes/courier/action_printing_press.hfs (1P)
+- **1P** `PRINTING_PRESS01` EnableActionNode: 0 by g:actionnodes/courier/action_printing_press.hfs (1P); 1 by g:actionnodes/courier/action_printing_press.hfs (1P)
+- **1P** `PUSH_SHELF` EnableActionNode: 0 by g:actionnodes/general_store/action_shelf.hfs (1P); 1 by g:actionnodes/general_store/action_shelf.hfs (1P); 0 by g:generalstore/putbirchinstore.hfs (1P); 0 by g:generalstore/starttimer.hfs (1P) (+3 more)
+- **1P** `SACKS` EnableActionNode: 0 by g:actionnodes/cellar/action_foods_and_shelves.hfs (1P); 1 by g:actionnodes/cellar/action_foods_and_shelves.hfs (1P)
+- **1P** `SKELETON1` EnableActionNode: 0 by g:actionnodes/cellar/action_skeletons.hfs (1P); 1 by g:actionnodes/cellar/action_skeletons.hfs (1P)
+- **1P** `SKELETON2` EnableActionNode: 0 by g:actionnodes/cellar/action_skeletons.hfs (1P); 1 by g:actionnodes/cellar/action_skeletons.hfs (1P)
+- **1P** `SKELETON3` EnableActionNode: 0 by g:actionnodes/cellar/action_skeletons.hfs (1P); 1 by g:actionnodes/cellar/action_skeletons.hfs (1P)
+- **1P** `STORAGE_WINDOW2` EnableActionNode: 0 by g:actionnodes/town_square/storage_window_glide.hfs (1P); 1 by g:actionnodes/town_square/storage_window_glide.hfs (1P)
+- **1P** `TEMP_NEXT_SCENE` EnableActionNode: 0 by g:temp/moveontoscene11.hfs (1P?)
+- **1P** `TRAPDOOR_ACTIONNODE` EnableActionNode: 0 by g:grocerycellar/jackescapesintocellar.hfs (1P)
+- **1P** `TRAPDOOR_NO_OPEN` EnableActionNode: 1 by g:grocerycellar/jackescapesintocellar.hfs (1P)
+- **1P** `TRASH_CAN_02` EnableActionNode: 1 by g:square/stopsquarecontroller.hfs (1P); 1 by g:square/stopsquarecontrollerextended.hfs (1P); 0 by s:human/generic/human1/human1movetopos.hfs (1P); 1 by s:human/generic/human1/human1movetopos.hfs (1P)
+- **1P** `TRASH_CAN_04` EnableActionNode: 0 by g:zadok/zadok_vanish/check_if_zadok_should_vanish.hfs (1P?)
+- **1P** `TRASH_CAN_05` EnableActionNode: 0 by g:zadok/zadok_vanish/check_if_zadok_should_vanish.hfs (1P?)
+- **1P** `TUN_BODIES` EnableActionNode: 0 by g:waiteshouse/playwaitescutscene.hfs (1P?)
+- **1P** `WAITES_SHELF_01` EnableActionNode: 0 by g:actionnodes/waites_store/action_waitesstore_shelves.hfs (1P?); 1 by g:actionnodes/waites_store/action_waitesstore_shelves.hfs (1P?)
+- **1P** `WAITES_SHELF_02` EnableActionNode: 0 by g:actionnodes/waites_store/action_waitesstore_shelves.hfs (1P?); 1 by g:actionnodes/waites_store/action_waitesstore_shelves.hfs (1P?)
+- **1P** `WAITES_SHELF_03` EnableActionNode: 0 by g:actionnodes/waites_store/action_waitesstore_shelves.hfs (1P?); 1 by g:actionnodes/waites_store/action_waitesstore_shelves.hfs (1P?)
+- **1P** `WIFE_SCRAPE` EnableActionNode: 0 by g:actionnodes/waites_house/action_scrape_marks.hfs (1P?); 1 by g:actionnodes/waites_house/action_scrape_marks.hfs (1P?)
+- **1P** `WIFE_SCRAPE1` EnableActionNode: 0 by g:actionnodes/waites_house/action_scrape_marks.hfs (1P?); 1 by g:actionnodes/waites_house/action_scrape_marks.hfs (1P?)
+- **1P** `ZADOK_STRUGGLE` EnableActionNode: 1 by g:zadok/zadok_vanish/check_if_zadok_should_vanish.hfs (1P?)
+- **1P** `TRAPDOOR_ACTIONNODE` EnableActionNodePlayerAction: 0 by g:actionnodes/general_store/action_trapdoor.hfs (1P); 1 by g:actionnodes/general_store/action_trapdoor.hfs (1P)
+
+## Doors
+
+- `ALLEY_TO_POORHOUSE_DOOR` SetDoorLocked: 0 by s:streets1.hfs (all)
+- **1P** `COURIERALLEY_CARALLEY_DOOR` SetDoorLocked: 0 by g:grocerycellar/solvecellarpuzzle.hfs (1P)
+- **1P** `COURIERALLEY_TO_GENSTORE_DOOR` SetDoorLocked: 0 by g:door_s:usestorekey.hfs (1P?); 1 by g:generalstore/putbirchinstore.hfs (1P); 0 by g:grocerycellar/jackescapesintocellar.hfs (1P); 0 by s:hybrid/birch/birchcatchesplayer.hfs (1P) (+1 more)
+- **1P** `DC_FALLST_TUN01_DOOR` SetDoorLocked: 0 by g:door_s:usepoorhousekey.hfs (1P?)
+- **1P** `HOTEL_BALCONY_TO_CORR_DOOR` SetDoorLocked: 0 by s:hybrid/gilman/gilmanescortsplayer.hfs (all+1P); 1 by s:hybrid/gilman/gilmanescortsplayer.hfs (all+1P); 0 by s:hybrid/gilman/gilmanunlocksfirstdoor.hfs (?)
+- **1P** `HOTEL_FOYER_TO_STORE_DOOR` SetDoorLocked: 0 by g:door_s:opengilmanoffice.hfs (1P); 1 by s:hybrid/gilman/gilmanreturns.hfs (all+1P); 0 by s:hybrid/gilman/gilmanreturns.hfs (all+1P)
+- `HOTEL_FRONT_DOOR_01` SetDoorLocked: 1 by s:hybrid/gilman/gilmanaction.hfs (all)
+- **1P** `HOTEL_ROOM_1_TO_2_DOOR` SetDoorLocked: 0 by s:hybrid/gilman/gilmanescortsplayer.hfs (all+1P)
+- **1P** `HOTEL_ROOM_TO_CORR_DOOR` SetDoorLocked: 1 by g:gilmanhotel/gilmanlocksfinaldoor.hfs (1P?); 1 by s:streets1.hfs (all)
+- **1P** `HOTEL_ROOM_TO_STAIR_DOOR` SetDoorLocked: 0 by s:hybrid/gilman/gilmanescortsplayer.hfs (all+1P); 1 by s:hybrid/gilman/gilmanescortsplayer.hfs (all+1P); 0 by s:hybrid/gilman/gilmanunlocksseconddoor.hfs (?)
+- **1P** `SAFEDOOR_WAITS_STORE` SetDoorLocked: 0 by g:waitesstore/open_safe.hfs (1P?)
+- **1P** `WAITES_HOUSE_FRONT_DOOR` SetDoorLocked: 0 by s:human/ramona/ramonaanswersdoor.hfs (1P?)
+- **1P** `WAITES_STORE_SIDE_DOOR` SetDoorLocked: 0 by g:door_s:usewaitesstorekey.hfs (1P?)
+- **1P** `WH_ENTRANCE_TO_STAIRS_DOOR` SetDoorLocked: 0 by g:waiteshouse/pickup_waites_diary.hfs (1P?); 1 by g:waiteshouse/playwaitescutscene.hfs (1P?)
+- `WSTORE_FIRST_DOOR` SetDoorLocked: 0 by s:streets1.hfs (all)
+- **1P** `COURIERALLEY_TO_GENSTORE_DOOR` SetDoorOpen: 1 by g:door_s:saygrocerylocked.hfs (1P?); 0 by g:generalstore/putbirchinstore.hfs (1P); 0 by s:hybrid/birch/birchcatchesplayer.hfs (1P)
+- **1P** `DC_FALLST_TUN01_DOOR` SetDoorOpen: 1 by g:door_s:saypoorhouselocked.hfs (1P?)
+- **1P** `HOTEL_BALCONY_TO_CORR_DOOR` SetDoorOpen: 0 by s:hybrid/gilman/gilmanescortsplayer.hfs (all+1P)
+- **1P** `HOTEL_FOYER_TO_STORE_DOOR` SetDoorOpen: 0 by g:gilmanhotel/gilman_speed_up/close_hotel_foyer_door.hfs (1P)
+- `HOTEL_FRONT_DOOR_01` SetDoorOpen: 0 by s:hybrid/birch/birchmovetodoor.hfs (all)
+- **1P** `HOTEL_ROOM1_TO_CORR_DOOR` SetDoorOpen: 1 by s:hybrid/gilman/gilmanescortsplayer.hfs (all+1P)
+- **1P** `HOTEL_ROOM_1_TO_2_DOOR` SetDoorOpen: 1 by s:hybrid/gilman/gilmanescortsplayer.hfs (all+1P)
+- **1P** `HOTEL_ROOM_TO_CORR_DOOR` SetDoorOpen: 0 by g:gilmanhotel/gilmanlocksfinaldoor.hfs (1P?)
+- **1P** `HOTEL_ROOM_TO_STAIR_DOOR` SetDoorOpen: 1 by s:hybrid/gilman/gilmanescortsplayer.hfs (all+1P); 0 by s:hybrid/gilman/gilmanescortsplayer.hfs (all+1P)
+- **1P** `POORHOUSE_TO_SSTREET_DOOR` SetDoorOpen: 1 by g:temp/moveontoscene10.hfs (1P?); 0 by g:temp/moveontoscene10.hfs (1P?)
+- **1P** `SAFEDOOR_WAITS_STORE` SetDoorOpen: 1 by g:waitesstore/open_safe.hfs (1P?)
+- **1P** `WH_ENTRANCE_TO_STAIRS_DOOR` SetDoorOpen: 0 by g:waiteshouse/playwifeescapes.hfs (1P?)
+- **1P** `COURIERALLEY_TO_GENSTORE_DOOR` ForceDoorOpen: set by s:hybrid/birch/birchcatchesplayer.hfs (1P); set by s:streets1.hfs (all)
+- **1P** `HOTEL_BALCONY_TO_CORR_DOOR` ForceDoorOpen: set by s:hybrid/gilman/gilmanescortsplayer.hfs (all+1P)
+- **1P** `WAITES_HOUSE_FRONT_DOOR` ForceDoorOpen: set by g:waiteshouse/playwaitescutscene.hfs (1P?)
+- **1P** `WH_STAIRS_TO_ATTICSTAIRS_DOOR01` ForceDoorOpen: set by g:waiteshouse/playwifeescapes.hfs (1P?)
+- **1P** `HOTEL_FOYER_TO_STORE_DOOR` SetDoorOpenPlayer: 1 by g:gilmanhotel/gilmanstopplayer.hfs (1P); 0 by s:hybrid/gilman/gilmanreturns.hfs (all+1P); 1 by s:hybrid/gilman/gilmanreturns.hfs (all+1P)
+- **1P** `WAITES_HOUSE_FRONT_DOOR` SetDoorOpenPlayer: 1 by s:human/ramona/ramonaanswersdoor.hfs (1P?)
+- **1P** `WAITES_STORE_SIDE_DOOR` SetDoorOpenPlayer: 1 by g:door_s:usewaitesstorekey.hfs (1P?)
+- **1P** `WH_ENTRANCE_TO_STAIRS_DOOR` SetDoorOpenPlayer: 1 by s:human/ramona/ramonaanswersdoor.hfs (1P?)
+- **1P** `BOLT_BACK01` SetDoorBoltLock: 0 by s:hybrid/gilman/gilmanescortsplayer.hfs (all+1P)
+- **1P** `BOLT_BACK04` SetDoorBoltLock: 0 by s:hybrid/gilman/gilmanescortsplayer.hfs (all+1P)
+- **1P** `BOLT_BACK01` SetDoorBoltEnable: 1 by s:hybrid/gilman/gilmanescortsplayer.hfs (all+1P)
+- **1P** `BOLT_BACK04` SetDoorBoltEnable: 1 by s:hybrid/gilman/gilmanescortsplayer.hfs (all+1P)
+- **1P** `BOLT_BACK05` SetDoorBoltEnable: 1 by s:hybrid/gilman/gilmanescortsplayer.hfs (all+1P)
+- **1P** `COURIERS_BOLT_01` SetDoorBoltEnable: 0 by g:display_tip/bolt_tip.hfs (1P); 1 by g:display_tip/bolt_tip.hfs (1P)
+- **1P** `WAITES_HOUSE_BOLT_01` SetDoorBoltEnable: 0 by g:waiteshouse/playwifeescapes.hfs (1P?)
+- **1P** `HOTEL_BALCONY_TO_CORR_DOOR` SetDoorAutoClose: 0 by s:hybrid/gilman/gilmanescortsplayer.hfs (all+1P); 1 by s:hybrid/gilman/gilmanescortsplayer.hfs (all+1P)
+- **1P** `HOTEL_ROOM_TO_CORR_DOOR` SetDoorAutoClose: 1 by g:gilmanhotel/gilmanlocksfinaldoor.hfs (1P?)
+- **1P** `HOTEL_ROOM_TO_STAIR_DOOR` SetDoorAutoClose: 0 by s:hybrid/gilman/gilmanescortsplayer.hfs (all+1P)
+- **1P** `WAITES_HOUSE_FRONT_DOOR` SetDoorAutoClose: 0 by g:waiteshouse/playwaitescutscene.hfs (1P?); 1 by s:human/rebecca/rebecca_convers2.hfs (1P?)
+- `HOTEL_FRONT_DOOR_01` SetDoorOpeningSpeed: 0F by s:hybrid/birch/birchmovetodoor.hfs (all); 1F by s:hybrid/birch/birchmovetodoor.hfs (all)
+- **1P** `HOTEL_ROOM1_TO_CORR_DOOR` SetDoorOpeningSpeed: 0F by s:hybrid/gilman/gilmanescortsplayer.hfs (all+1P); 1F by s:hybrid/gilman/gilmanescortsplayer.hfs (all+1P)
+- **1P** `HOTEL_ROOM_1_TO_2_DOOR` SetDoorOpeningSpeed: 0F by s:hybrid/gilman/gilmanescortsplayer.hfs (all+1P); 1F by s:hybrid/gilman/gilmanescortsplayer.hfs (all+1P)
+- **1P** `HOTEL_ROOM_TO_STAIR_DOOR` SetDoorOpeningSpeed: 0F by s:hybrid/gilman/gilmanescortsplayer.hfs (all+1P); 1F by s:hybrid/gilman/gilmanescortsplayer.hfs (all+1P)
+- **1P** `COURIERALLEY_TO_GENSTORE_DOOR` SetDoorReachTargetsEnabled: 0 by g:generalstore/starttimer.hfs (1P); 1 by g:generalstore/starttimer.hfs (1P)
+- **1P** `GSTORE_TO_OFFICE_DOOR` SetDoorReachTargetsEnabled: 0 by g:display_tip/medical_tip.hfs (1P); 1 by g:display_tip/medical_tip.hfs (1P)
+- **1P** `HOTEL_BALCONY_TO_CORR_DOOR` SetDoorReachTargetsEnabled: 0 by s:hybrid/gilman/gilmanescortsplayer.hfs (all+1P); 1 by s:hybrid/gilman/gilmanescortsplayer.hfs (all+1P)
+- **1P** `HOTEL_FOYER_TO_STORE_DOOR` SetDoorReachTargetsEnabled: 0 by g:gilmanhotel/gilmanstopplayer.hfs (1P); 1 by g:gilmanhotel/gilmanstopplayer.hfs (1P); 0 by s:hybrid/gilman/gilmanreturns.hfs (all+1P)
+- **1P** `HOTEL_FRONT_DOOR_01` SetDoorReachTargetsEnabled: 0 by s:hybrid/birch/birchmovetodoor.hfs (all); 1 by s:hybrid/gilman/gilmanreturns.hfs (all+1P)
+- **1P** `HOTEL_ROOM2_TO_CORR_DOOR` SetDoorReachTargetsEnabled: 0 by s:hybrid/gilman/gilmanescortsplayer.hfs (all+1P); 1 by s:hybrid/gilman/gilmanescortsplayer.hfs (all+1P)
+- **1P** `HOTEL_ROOM_TO_CORR_DOOR` SetDoorReachTargetsEnabled: 1 by g:gilmanhotel/gilmanlocksfinaldoor.hfs (1P?); 0 by s:hybrid/gilman/gilmanescortsplayer.hfs (all+1P)
+- **1P** `HOTEL_ROOM_TO_STAIR_DOOR` SetDoorReachTargetsEnabled: 0 by s:hybrid/gilman/gilmanescortsplayer.hfs (all+1P); 1 by s:hybrid/gilman/gilmanescortsplayer.hfs (all+1P)
+- **1P** `PRINT_TO_STAIRS_DOOR` SetDoorReachTargetsEnabled: 0 by g:display_tip/ammo_tip.hfs (1P); 1 by g:display_tip/ammo_tip.hfs (1P)
+- **1P** `SAFEDOOR_WAITS_STORE` SetDoorReachTargetsEnabled: 0 by g:waitesstore/playercatchesruth.hfs (1P?); 0 by s:streets1.hfs (all)
+- **1P** `WAITES_HOUSE_FRONT_DOOR` SetDoorReachTargetsEnabled: 1 by s:human/rebecca/rebecca_convers2.hfs (1P?)
+- **1P** `WH_ENTRANCE_TO_STAIRS_DOOR` SetDoorReachTargetsEnabled: 1 by g:waiteshouse/pickup_waites_diary.hfs (1P?); 0 by g:waiteshouse/playwaitescutscene.hfs (1P?)
+- **1P** `WH_STAIRS_TO_ATTICSTAIRS_DOOR01` SetDoorReachTargetsEnabled: 0 by g:waiteshouse/playwifeescapes.hfs (1P?)
+
+## Ladders
+
+- `DOCK_STREET_01` SetLadderEnable: 0 by s:streets1.hfs (all)
+- **1P** `DOCK_STREET_02` SetLadderEnable: 1 by g:dock_street/enable_dock_street_ladder.hfs (1P?); 0 by g:temp/moveontoscene10.hfs (1P?); 0 by s:streets1.hfs (all)
+- `GENERAL_STORE_01` SetLadderEnable: 0 by s:streets1.hfs (all)
+- `GROCERY_CELLARS_01` SetLadderEnable: 0 by s:streets1.hfs (all)
+
+## Geometry shown or hidden
+
+- `$WAITES_HOUSE_ATTIC_DOOR_GEOM_01` CullGeometry: 1 by s:streets1.hfs (all)
+- `$WAITES_HOUSE_ATTIC_DOOR_GEOM_CLOSED_01` CullGeometry: 0 by s:streets1.hfs (all)
+- `*DOB(DOOR){HOTEL_FOYER_TO_STORE_DOOR}` CullGeometry: 1 by s:hybrid/gilman/gilmanaction.hfs (all); 0 by s:hybrid/gilman/gilmanaction.hfs (all)
+- **1P** `*DOB(DOOR){WH_ENTRANCE_TO_STAIRS_DOOR}` CullGeometry: 1 by g:waiteshouse/playwaitescutscene.hfs (1P?); 0 by g:waiteshouse/playwaitescutscene.hfs (1P?)
+- **1P** `*DOB(DOOR){WH_STAIRS_TO_ATTICSTAIRS_DOOR01}` CullGeometry: 1 by g:waiteshouse/playwifeescapes.hfs (1P?)
+- **1P** `*DOB(DOORBOLT){WAITES_HOUSE_BOLT_01}` CullGeometry: 1 by g:waiteshouse/playwifeescapes.hfs (1P?)
+- **1P** `*REMOVEINSTATIC_HATCH_KEY_PLAYER_ARM` CullGeometry: 0 by g:generalstore/opentrapdoor.hfs (1P); 1 by g:generalstore/opentrapdoor.hfs (1P); 1 by s:streets1.hfs (all)
+- **1P** `BUS_BGGEOMETRY` CullGeometry: 0 by g:skip_cutscenes/skip_cutscene.hfs (1P?); 1 by s:play_intro.hfs (all); 0 by s:play_intro.hfs (all)
+- **1P** `CULL_STORE_SHELF` CullGeometry: 0 by g:generalstore/putbirchinstore.hfs (1P); 1 by s:hybrid/birch/birchcatchesplayer.hfs (1P); 1 by s:streets1.hfs (all)
+- **1P** `DAMAGED_WAITES_HOUSE_01` CullGeometry: 0 by g:waiteshouse/playwifeescapes.hfs (1P?); 1 by s:streets1.hfs (all)
+- **1P** `DOCK_STREET_POLICE_BARRIERS_01` CullGeometry: 1 by g:waiteshouse/playwaitescutscene.hfs (1P?)
+- **1P** `DW_ZADOC_POSTER` CullGeometry: 1 by s:human/rebecca/rebecca_convers1.hfs (1P)
+- **1P** `HATCH_KEY_01` CullGeometry: 0 by g:generalstore/opentrapdoor.hfs (1P); 1 by s:hybrid/birch/birchcatchesplayer.hfs (1P); 1 by s:streets1.hfs (all)
+- **1P** `NODE_CULL_DEADBODIES` CullGeometry: 1 by g:waiteshouse/playwaitescutscene.hfs (1P?)
+- **1P** `NO_DAMAGED_WAITES_HOUSE_01` CullGeometry: 1 by g:waiteshouse/playwifeescapes.hfs (1P?); 0 by s:streets1.hfs (all)
+- **1P** `waitskey01` CullGeometry: 1 by g:waiteshouse/playwaitescutscene.hfs (1P?); 0 by g:waiteshouse/playwaitescutscene.hfs (1P?)
+- `$MEAT_CLEAVER_BG_GEOMETRY` TaggedGeomCull: 0 by s:hybrid/gilman/gilmanaction.hfs (all)
+- **1P** `$WAITES_HOUSE_ATTIC_DOOR_GEOM_01` TaggedGeomCull: 0 by g:waiteshouse/playwifeescapes.hfs (1P?)
+- **1P** `$WAITES_HOUSE_ATTIC_DOOR_GEOM_CLOSED_01` TaggedGeomCull: 1 by g:waiteshouse/playwifeescapes.hfs (1P?)
+- **1P** `BUS_BGGEOMETRY` TaggedGeomCull: 0 by g:skip_cutscenes/skip_cutscene.hfs (1P?); 0 by s:play_intro.hfs (all); 0 by s:streets1.hfs (all)
+- **1P** `COURIER_ALLEY_POLICE_BLOCKADE` TaggedGeomCull: 1 by g:grocerycellar/jackescapesintocellar.hfs (1P)
+- **1P** `CULL_GATES_CLOSED` TaggedGeomCull: 0 by g:skip_cutscenes/skip_cutscene.hfs (1P?); 1 by s:streets1.hfs (all); 0 by s:streets1.hfs (all)
+- **1P** `CULL_GATES_OPEN` TaggedGeomCull: 1 by g:skip_cutscenes/skip_cutscene.hfs (1P?); 0 by s:streets1.hfs (all); 1 by s:streets1.hfs (all)
+- **1P** `CULL_STORE_SHELF` TaggedGeomCull: 0 by g:grocerycellar/jackescapesintocellar.hfs (1P)
+- **1P** `DAMAGED_WAITES_HOUSE_01` TaggedGeomCull: 0 by g:waiteshouse/playwifeescapes.hfs (1P?)
+- **1P** `DC_LOWER_ATTIC_BROKEN_DOOR` TaggedGeomCull: 0 by g:waiteshouse/playwifeescapes.hfs (1P?)
+- **1P** `FALLEN_CELLAR_LADDER` TaggedGeomCull: 0 by g:grocerycellar/solvecellarpuzzle.hfs (1P)
+- **1P** `NODE_CULL_DEADBODIES` TaggedGeomCull: 1 by g:waiteshouse/playwifeescapes.hfs (1P?)
+- **1P** `NODE_CULL_DEAD_BODIES` TaggedGeomCull: 1 by g:waiteshouse/playwifeescapes.hfs (1P?)
+- **1P** `NO_DAMAGED_WAITES_HOUSE_01` TaggedGeomCull: 1 by g:waiteshouse/playwifeescapes.hfs (1P?)
+- **1P** `UNKNOCKED_BIN_ALLEY_GEOM` TaggedGeomCull: 1 by g:zadok/zadok_vanish/check_if_zadok_should_vanish.hfs (1P?)
+- **1P** `ZADOC_STRUGGLE_NODE` TaggedGeomCull: 0 by g:zadok/zadok_vanish/check_if_zadok_should_vanish.hfs (1P?)
+
+## Scenery morphs, animated physics and reach targets
+
+- **1P** `FAITH_ELDER_SIGN_POSTER_MAIN` SceneryMorphEnable: 1 by s:human/rebecca/rebecca_convers1.hfs (1P)
+- **1P** `$SECRET_FLOOR_BOARDS` EnableAnimatedReachTarget: 0 by g:courier/activate_papers.hfs (1P)
+- **1P** `CELLAR_LADDER_01` RigidBodyShow: 0 by g:grocerycellar/solvecellarpuzzle.hfs (1P)
+- **1P** `STORE_SHELF` RigidBodyShow: 0 by g:generalstore/putbirchinstore.hfs (1P); 0 by g:grocerycellar/jackescapesintocellar.hfs (1P); 1 by s:hybrid/birch/birchcatchesplayer.hfs (1P)
+- `1` EnablePhysics: set by s:streets1.hfs (all)
+
+## Pickups placed in the level
+
+- **1P** `ROMANA_COLOURING_BOOK` DobPickUpShow: 1 by g:waiteshouse/playwifeescapes.hfs (1P?)
+- **1P** `WHISKEY_BOTTLE_01` DobPickUpShow: 1 by s:hybrid/birch/birchcatchesplayer.hfs (1P)
+- **1P** `BOOK_OF_DAGON_01` DobPickUpEnable: 1 by g:waitesstore/open_safe.hfs (1P?)
+- **1P** `HIDDEN_PAPERS` DobPickUpEnable: 1 by g:courier/activate_papers.hfs (1P)
+- **1P** `ROMANA_COLOURING_BOOK` DobPickUpEnable: 1 by g:waiteshouse/playwifeescapes.hfs (1P?)
+- **1P** `WHISKEY_BOTTLE_01` DobPickUpEnable: 1 by s:hybrid/birch/birchcatchesplayer.hfs (1P)
+- **1P** `MEDICAL_PICKUP` AddItemToBonusDob: BANDAGES/6 by g:generalstore/setupmedicalbox.hfs (1P?); SUTURE/6 by g:generalstore/setupmedicalbox.hfs (1P?)
+- `INVENTORY_USE_LIST` InitaliseInventoryUseDOB: set by s:streets1.hfs (all)
+
+## Other world state (lights, particles, water, weather, insanity emitters)
+
+- **1P** `FALLING_DUST` PsSetActive: 3 by g:grocerycellar/solvecellarpuzzle.hfs (1P)
+- **1P** `HUMAN_WEE` PsSetActive: 1 by s:human/generic/human1/human1movetopos.hfs (1P); 0 by s:human/generic/human1/human1movetopos.hfs (1P); 0 by s:human/generic/human1/human1stopped.hfs (?); 0 by s:human/generic/human1/human_is_threatened.hfs (1P)
+- **1P** `TRAPDOOR_DUST` PsSetActive: 3 by g:grocerycellar/play_dust.hfs (1P)
+- **1P** `URINATE` PsSetActive: 0 by g:loading_s:character_loading/human/zadok/zadokdeactivate.hfs (1P); 0 by g:skip_cutscenes/skip_cutscene.hfs (1P?); 1 by g:zadok/start_zadok_stagger.hfs (1P); 0 by g:zadok/start_zadok_stagger.hfs (1P)
+- **1P** `SL_SCR_BODY_CARRIED` SmInsanityEmitterActivate: 1 by g:south_street/play_body_carry.hfs (1P); 0 by g:south_street/play_body_carry.hfs (1P)
+- **1P** `SL_SCR_BODY_DRAGGED` SmInsanityEmitterActivate: 1 by g:south_street/playdragginganim.hfs (1P); 0 by g:south_street/playdragginganim.hfs (1P)
+- **1P** `SL_SCR_DEAD_RAMONA` SmInsanityEmitterActivate: 1 by g:waiteshouse/playwaitescutscene.hfs (1P?); 0 by g:waiteshouse/playwaitescutscene.hfs (1P?)
+- **1P** `SL_SCR_TUNNEL_BODIES` SmInsanityEmitterActivate: 0 by g:insanity/dead_alley_bodies/disable_alley_dead_bodies_vis.hfs (1P?); 0 by g:insanity/dead_alley_bodies/disable_alley_emitter.hfs (1P?); 1 by g:insanity/dead_alley_bodies/enable_alley_emitter.hfs (1P?); 0 by g:waiteshouse/playwaitescutscene.hfs (1P?)
+- **1P** `SL_SCR_WAITES_WIFE_ATTACKING_DOOR` SmInsanityEmitterActivate: 1 by g:waiteshouse/playwifeescapes.hfs (1P?); 0 by g:waiteshouse/playwifeescapes.hfs (1P?)
+- **1P** `SL_TRI_BACK_OFFICE` SmInsanityEmitterActivate: 1 by g:insanity/gilman_office/start_gilman_office_madness.hfs (1P?); 0 by g:insanity/gilman_office/stop_gilman_office_madness.hfs (1P?)
+- **1P** `SL_TRI_BURNT_OUT_CELLAR` SmInsanityEmitterActivate: 1 by g:insanity/cellar/start_cellar_madness.hfs (1P); 0 by g:insanity/cellar/stop_cellar_madness.hfs (1P)
+- **1P** `#LOD[0]{0}` SetShadowCastingNode: 1 by g:waiteshouse/playwaitescutscene.hfs (1P?); 0 by g:waiteshouse/playwaitescutscene.hfs (1P?)
+- **1P** `#LOD[0]{1}` SetShadowCastingNode: 1 by g:waiteshouse/playwaitescutscene.hfs (1P?); 0 by g:waiteshouse/playwaitescutscene.hfs (1P?)
+- **1P** `#LOD[0]{1}ropes` SetShadowCastingNode: 1 by g:waiteshouse/playwaitescutscene.hfs (1P?); 0 by g:waiteshouse/playwaitescutscene.hfs (1P?)
+- **1P** `#LOD[0]{1}waits` SetShadowCastingNode: 1 by g:waiteshouse/playwaitescutscene.hfs (1P?); 0 by g:waiteshouse/playwaitescutscene.hfs (1P?)
+- **1P** `$LOD[0]{0}waitsbody` SetShadowCastingNode: 1 by g:waiteshouse/playwaitescutscene.hfs (1P?); 0 by g:waiteshouse/playwaitescutscene.hfs (1P?)
+- **1P** `$LOD[0]{0}waitsgirlbody` SetShadowCastingNode: 1 by g:waiteshouse/playwaitescutscene.hfs (1P?); 0 by g:waiteshouse/playwaitescutscene.hfs (1P?)
+- **1P** `$LOD[0]{0}waitsgirlhead` SetShadowCastingNode: 1 by g:waiteshouse/playwaitescutscene.hfs (1P?); 0 by g:waiteshouse/playwaitescutscene.hfs (1P?)
+- **1P** `$LOD[0]{0}waitspolbody` SetShadowCastingNode: 1 by g:waiteshouse/playwaitescutscene.hfs (1P?); 0 by g:waiteshouse/playwaitescutscene.hfs (1P?)
+- **1P** `$waitsdoor` SetShadowCastingNode: 1 by g:waiteshouse/playwaitescutscene.hfs (1P?); 0 by g:waiteshouse/playwaitescutscene.hfs (1P?)
+- **1P** `Bip01Waits` SetShadowCastingNode: 1 by g:waiteshouse/playwaitescutscene.hfs (1P?); 0 by g:waiteshouse/playwaitescutscene.hfs (1P?)
+- **1P** `Bip01Waits01` SetShadowCastingNode: 1 by g:waiteshouse/playwaitescutscene.hfs (1P?); 0 by g:waiteshouse/playwaitescutscene.hfs (1P?)
+- **1P** `Bip01Waits02` SetShadowCastingNode: 1 by g:waiteshouse/playwaitescutscene.hfs (1P?); 0 by g:waiteshouse/playwaitescutscene.hfs (1P?)
+- **1P** `Bip01Waits03` SetShadowCastingNode: 1 by g:waiteshouse/playwaitescutscene.hfs (1P?); 0 by g:waiteshouse/playwaitescutscene.hfs (1P?)
+- **1P** `SL_SCR_TUNNEL_BODIES` SmInsanityEmitterEnableTrigger: 0 by g:waiteshouse/playwaitescutscene.hfs (1P?)
+- **1P** `SL_SCR_ZADOK_MISSING` SmInsanityEmitterEnableTrigger: 1 by g:zadok/zadok_vanish/check_if_zadok_should_vanish.hfs (1P?)
+- **1P** `SAFE` EnableSafeDOB: 0 by g:waitesstore/open_safe.hfs (1P?)
+- **1P** `DW_ZADOC_ELDER_SIGN` EnableElderSign: 1 by s:human/rebecca/rebecca_convers1.hfs (1P)
+- **1P** `WAITESSTORE_ELDERSIGN` EnableElderSign: 1 by g:waitesstore/open_safe.hfs (1P?)
+- **1P** `HUMAN_WEE` PsSetParticleSystemTrackNodeById: $nVar770 by s:human/generic/human1/human1movetopos.hfs (1P)
+- **1P** `URINATE` PsSetParticleSystemTrackNodeById: $nVar766 by g:zadok/start_zadok_stagger.hfs (1P)
+
+## Cutscenes and one-time world actions
+
+- AnimatedPhysicsPlay: **1P** `COLLAPSING_STEPS` in g:grocerycellar/collapsecellarstairs.hfs (1P?); **1P** `COLLAPSING_STEPS` in g:grocerycellar/jackescapesintocellar.hfs (1P)
+- CullCutScene: `MURDER_MINDSWAP_01` in g:mindswaps/axe_in_face_swap/axe_in_face_swap.hfs (?); **1P** `DEEP_ONE_DROP_DOWN` in g:poorhouse/play_deepone_drop.hfs (1P?); **1P** `BUS_INTRO` in g:skip_cutscenes/skip_cutscene.hfs (1P?); **1P** `CARRY_BODY` in g:south_street/play_body_carry.hfs (1P); **1P** `01_WAITES_FINDS_RAMONA` in g:waiteshouse/playwaitescutscene.hfs (1P?); **1P** `WAITES_WIFE_ESCAPES` in g:waiteshouse/playwifeescapes.hfs (1P?); `MURDER_MINDSWAP_01` in s:hybrid/gilman/gilmanaction.hfs (all); `BUS_INTRO` in s:play_intro.hfs (all); `WAITES_WIFE_ESCAPES` in s:streets1.hfs (all); `01_WAITES_FINDS_RAMONA` in s:streets1.hfs (all); `BUS_INTRO` in s:streets1.hfs (all); `CARRY_BODY` in s:streets1.hfs (all); `DEEP_ONE_DROP_DOWN` in s:streets1.hfs (all)
+- LoadLevel: **1P** `MISC01_CITY_OF_DREAMS_01` in g:gilmanhotel/jack_goes_to_bed.hfs (1P)
+- LoadSubLevel: **1P** `02_STREETS_ONE_PT2` in g:level_loading/load_part2.hfs (1P); **1P** `02_STREETS_ONE_PT3` in g:level_loading/load_part3.hfs (1P?)
+- PlayDobCutScene: **1P** `DEEP_ONE_DROP_DOWN` in g:poorhouse/play_deepone_drop.hfs (1P?); **1P** `CARRY_BODY` in g:south_street/play_body_carry.hfs (1P); **1P** `01_WAITES_FINDS_RAMONA` in g:waiteshouse/playwaitescutscene.hfs (1P?); **1P** `03_POLICE_ENTER` in g:waiteshouse/playwaitescutscene.hfs (1P?); **1P** `WAITES_WIFE_ESCAPES` in g:waiteshouse/playwifeescapes.hfs (1P?); `BUS_INTRO` in s:play_intro.hfs (all)
+- PlayKfAnimation: **1P** `HATCH_KEY_PLAYER_ARM` in g:generalstore/opentrapdoor.hfs (1P); **1P** `LADDER_FALL` in g:grocerycellar/solvecellarpuzzle.hfs (1P); **1P** `FALLING_WALL` in g:grocerycellar/solvecellarpuzzle.hfs (1P); **1P** `DRAGGING_BODY` in g:south_street/playdragginganim.hfs (1P); **1P** `WAITES_HOUSE_FAMILY_PHOTO` in g:waiteshouse/play_picture_animation.hfs (1P?); `HOTEL_COUNTER_OPEN` in s:hybrid/gilman/gilmanmovetodoor.hfs (all)
+- PlayKfAnimationMulti: **1P** `GENERAL_STORE_TRAPDOOR` in g:generalstore/opentrapdoor.hfs (1P); **1P** `GENERAL_STORE_TRAPDOOR` in g:grocerycellar/jackescapesintocellar.hfs (1P); **1P** `WATCHING_HYBRID` in g:poorhouse/changehybridwatchdir.hfs (1P?); **1P** `WATCHING_HYBRID` in g:poorhouse/changehybridwatchdirback.hfs (1P?); **1P** `WATCHING_HYBRID` in g:poorhouse/playerapproachesfrompoorhouse.hfs (1P?); **1P** `SITTING_HYBRID` in g:poorhouse/playerapproachesfrompoorhouse.hfs (1P?); **1P** `WATCHING_HYBRID` in g:poorhouse/starthybridwatching.hfs (1P?); **1P** `SITTING_HYBRID` in g:poorhouse/starthybridwatching.hfs (1P?); **1P** `GENERAL_STORE_TRAPDOOR` in s:hybrid/birch/birchcatchesplayer.hfs (1P)
+- ResetRigidBody: **1P** `STORE_SHELF` in s:hybrid/birch/birchcatchesplayer.hfs (1P)
+- RigidBodyApplyImpulse: **1P** `STORE_SHELF` in g:generalstore/putbirchinstore.hfs (1P)
+- SetNextCutScene: **1P** `04_BIRCH_TALK_LOOP` in g:waiteshouse/playwaitescutscene.hfs (1P?)
+- SetSkipCutScene: **1P** `0` in g:skip_cutscenes/skip_cutscene.hfs (1P?); **1P** `1` in g:zadok/force_player_watch_zadok.hfs (1P); **1P** `0` in g:zadok/start_zadok_stagger.hfs (1P); **1P** `1` in s:human/billingham/billinghamgetscaught.hfs (1P?); **1P** `0` in s:human/billingham/billinghamgetscaught.hfs (1P?); `1` in s:human/mackey/mackeyaction.hfs (?); `0` in s:human/mackey/mackeyaction.hfs (?); **1P** `1` in s:human/mackey/mackeygivesplayerescapepapers_external.hfs (1P); **1P** `0` in s:human/mackey/mackeygivesplayerescapepapers_external.hfs (1P); `1` in s:human/pensioner/male/malepensioneraction.hfs (?); `0` in s:human/pensioner/male/malepensioneraction.hfs (?); **1P** `1` in s:human/ramona/ramonaanswersdoor.hfs (1P?); **1P** `0` in s:human/ramona/ramonaanswersdoor.hfs (1P?); `1` in s:human/rebecca/actionrebecca.hfs (?); `0` in s:human/rebecca/actionrebecca.hfs (?); **1P** `1` in s:human/rebecca/rebecca_convers1.hfs (1P); **1P** `0` in s:human/rebecca/rebecca_convers1.hfs (1P); **1P** `1` in s:human/rebecca/rebecca_convers2.hfs (1P?); **1P** `0` in s:human/rebecca/rebecca_convers2.hfs (1P?); `1` in s:human/zadok/zadokaction.hfs (?); `0` in s:human/zadok/zadokaction.hfs (?); **1P** `1` in s:human/zadok/zadokgivenbooze.hfs (1P?); **1P** `0` in s:human/zadok/zadokgivenbooze.hfs (1P?); `1` in s:hybrid/birch/actionbirch.hfs (?); `0` in s:hybrid/birch/actionbirch.hfs (?); `1` in s:hybrid/gilman/gilmanaction.hfs (all); `0` in s:hybrid/gilman/gilmanaction.hfs (all); `1` in s:hybrid/ropes/ropesaction.hfs (?); `0` in s:hybrid/ropes/ropesaction.hfs (?); `1` in s:hybrid/sargent/sargentaction.hfs (?); `0` in s:hybrid/sargent/sargentaction.hfs (?); `1` in s:play_intro.hfs (all); `0` in s:play_intro.hfs (all)
+- StopDobCutScene: `MURDER_MINDSWAP_01` in g:mindswaps/axe_in_face_swap/axe_in_face_swap.hfs (?); **1P** `DEEP_ONE_WATCH_POOR` in g:mindswaps/deep_one_watches_poorhouse/deep_one_watches_poorhouse.hfs (1P?); **1P** `01_HIGH_TOWN_MINDSWAP` in g:mindswaps/deepone_on_hotelroof/deepone_on_hotelroof_mindswap.hfs (1P); **1P** `01_LOOK_DOWN_STREET_SWAP` in g:mindswaps/drop_down_from_roof_swap/drop_down_from_roof_swap.hfs (1P?); `02_JUMP_DOWN_MINDSWAP` in g:mindswaps/drop_down_from_roof_swap/drop_down_from_roof_swap_part2.hfs (all); `02_RAILINGS_MINDSWAP` in g:mindswaps/railing_mindswap/play_railing_mindswap.hfs (?); **1P** `BUS_INTRO` in g:skip_cutscenes/skip_cutscene.hfs (1P?); **1P** `02_WAITES_TALKING_LOOP` in g:waiteshouse/playwaitescutscene.hfs (1P?); **1P** `POV_WAITES_WIFE` in g:waiteshouse/waites_wife_pov/play_waites_wife_pov.hfs (1P?); `MURDER_MINDSWAP_02` in s:hybrid/gilman/gilmanaction.hfs (all); `MURDER_MINDSWAP_03` in s:hybrid/gilman/gilmanaction.hfs (all); `MURDER_MINDSWAP_04` in s:hybrid/gilman/gilmanaction.hfs (all)
+- StopKfAnimationMulti: **1P** `WATCHING_HYBRID` in g:poorhouse/stophybridwatching.hfs (1P?)
+
+## Characters
+
+- `Zadok` model `ZadokModel`, starts `02_STREETS_ONE/Human/Zadok/ZadokStartup.hfs`, added by g:character_def/define_scene1_characters.hfs (all)
+- `Rebecca` model `RebeccaModel`, starts `02_STREETS_ONE/Human/Rebecca/RebeccaStartup.hfs`, added by g:character_def/define_scene1_characters.hfs (all)
+- `Gilman` model `GilmanModel`, starts `02_STREETS_ONE/Hybrid/Gilman/GilmanStartup.hfs`, added by g:character_def/define_scene1_characters.hfs (all)
+- `Ropes` model `RopesModel`, starts `02_STREETS_ONE/Hybrid/Ropes/RopesStartup.hfs`, added by g:character_def/define_scene1_characters.hfs (all)
+- `Birch` model `BirchModel`, starts `02_STREETS_ONE/Hybrid/Birch/BirchStartup.hfs`, added by g:character_def/define_scene1_characters.hfs (all)
+- `Sargent` model `SargentModel`, starts `02_STREETS_ONE/Hybrid/Sargent/SargentStartup.hfs`, added by g:character_def/define_scene1_characters.hfs (all)
+- `Mackey` model `MackeyModel`, starts `02_STREETS_ONE/Human/Mackey/MackeyStartup.hfs`, added by g:character_def/define_scene1_characters.hfs (all)
+- `Hybrid1` model `Hybrid1Model`, starts `02_STREETS_ONE/Hybrid/Generic/Hybrid1/Hybrid1StartUp.hfs`, added by g:character_def/define_scene1_characters.hfs (all)
+- `Hybrid2` model `Hybrid2Model`, starts `02_STREETS_ONE/Hybrid/Generic/Hybrid2/Hybrid2StartUp.hfs`, added by g:character_def/define_scene1_characters.hfs (all)
+- `Hybrid3` model `Hybrid3Model`, starts `02_STREETS_ONE/Hybrid/Generic/Hybrid3/Hybrid3StartUp.hfs`, added by g:character_def/define_scene1_characters.hfs (all)
+- `Hybrid5` model `Hybrid5Model`, starts `02_STREETS_ONE/Hybrid/Generic/Hybrid5/Hybrid5StartUp.hfs`, added by g:character_def/define_scene1_characters.hfs (all)
+- `Human1` model `Human1Model`, starts `02_STREETS_ONE/Human/Generic/Human1/Human1StartUp.hfs`, added by g:character_def/define_scene1_characters.hfs (all)
+- `Human2` model `Human2Model`, starts `02_STREETS_ONE\Human\Generic\Human2\Human2StartUp.hfs`, added by g:character_def/define_scene1_characters.hfs (all)
+- `MalePensioner2` model `MalePensioner2Model`, starts `02_STREETS_ONE\Human\Pensioner\Male2\MalePensioner2Startup.hfs`, added by g:character_def/define_scene2_characters.hfs (all)
+- `DockStreetHybrid1` model `DockStreetHybrid1Model`, starts `02_STREETS_ONE\Hybrid\DockStreetHybrids\Male\DockStreetHybrid1\DockStreetHybrid1Startup.hfs`, added by g:character_def/define_scene2_characters.hfs (all)
+- `DockStreetHybrid2` model `DockStreetHybrid1Model`, starts `02_STREETS_ONE\Hybrid\DockStreetHybrids\Male\DockStreetHybrid2\DockStreetHybrid2Startup.hfs`, added by g:character_def/define_scene2_characters.hfs (all)
+- `DockStreetFemale` model `DockStreetFemaleModel`, starts `02_STREETS_ONE\Hybrid\DockStreetHybrids\Female\DockStreetFemaleHybrid\DockStreetFemaleHybridStartup.hfs`, added by g:character_def/define_scene2_characters.hfs (all)
+- `HumanFemale` model `HumanFemaleModel`, starts `02_STREETS_ONE\Human\Generic\Female1\HumanFemale_Startup.hfs`, added by g:character_def/define_scene2_characters.hfs (all)
+- `Zadok` model `ZadokModel`, starts `02_STREETS_ONE/Human/Zadok/ZadokStartup.hfs`, added by s:streets1.hfs (all)
+- `Rebecca` model `RebeccaModel`, starts `02_STREETS_ONE/Human/Rebecca/RebeccaStartup.hfs`, added by s:streets1.hfs (all)
+- `Gilman` model `GilmanModel`, starts `02_STREETS_ONE/Hybrid/Gilman/GilmanStartup.hfs`, added by s:streets1.hfs (all)
+- `Ropes` model `RopesModel`, starts `02_STREETS_ONE/Hybrid/Ropes/RopesStartup.hfs`, added by s:streets1.hfs (all)
+- `Birch` model `BirchModel`, starts `02_STREETS_ONE/Hybrid/Birch/BirchStartup.hfs`, added by s:streets1.hfs (all)
+- `Sargent` model `SargentModel`, starts `02_STREETS_ONE/Hybrid/Sargent/SargentStartup.hfs`, added by s:streets1.hfs (all)
+- `Mackey` model `MackeyModel`, starts `02_STREETS_ONE/Human/Mackey/MackeyStartup.hfs`, added by s:streets1.hfs (all)
+- `Hybrid1` model `Hybrid1Model`, starts `02_STREETS_ONE/Hybrid/Generic/Hybrid1/Hybrid1StartUp.hfs`, added by s:streets1.hfs (all)
+- `Hybrid2` model `Hybrid2Model`, starts `02_STREETS_ONE/Hybrid/Generic/Hybrid2/Hybrid2StartUp.hfs`, added by s:streets1.hfs (all)
+- `Human1` model `Human1Model`, starts `02_STREETS_ONE/Human/Generic/Human1/Human1StartUp.hfs`, added by s:streets1.hfs (all)
+- `Human2` model `Human2Model`, starts `02_STREETS_ONE/Human/Generic/Human2/Human2StartUp.hfs`, added by s:streets1.hfs (all)
+- `MalePensioner` model `MalePensionerModel`, starts `02_STREETS_ONE/Human/Pensioner/Male/malePensionerStartup.hfs`, added by s:streets1.hfs (all)
+- `Ramona` model `RamonaModel`, starts `02_STREETS_ONE/Human/Ramona/RamonaStartup.hfs`, added by s:streets1.hfs (all)
+- `Rebecca` model `RebeccaModel`, starts `02_STREETS_ONE/Human/Rebecca/RebeccaStartup.hfs`, added by s:streets1.hfs (all)
+- `MalePensioner` model `MalePensionerModel`, starts `02_STREETS_ONE/Human/Pensioner/Male/malePensionerStartup.hfs`, added by s:streets1.hfs (all)
+- `FemalePensioner` model `FemalePensionerModel`, starts `02_STREETS_ONE/Human/Pensioner/Female/FemalePensionerStartup.hfs`, added by s:streets1.hfs (all)
+- `Rebecca` model `RebeccaModel`, starts `02_STREETS_ONE/Human/Rebecca/RebeccaStartup.hfs`, added by s:streets1.hfs (all)
+- `Billingham` model `BillinghamModel`, starts `02_STREETS_ONE/Human/Billingham/BillinghamStartup.hfs`, added by s:streets1.hfs (all)
+- `Gilman` model `GilmanModel`, starts `02_STREETS_ONE/Hybrid/Gilman/GilmanStartup.hfs`, added by s:streets1.hfs (all)
+- `Birch` model `BirchModel`, starts `02_STREETS_ONE/Hybrid/Birch/BirchStartup.hfs`, added by s:streets1.hfs (all)
+- `Sargent` model `SargentModel`, starts `02_STREETS_ONE/Hybrid/Sargent/SargentStartup.hfs`, added by s:streets1.hfs (all)
+- `Hybrid1` model `Hybrid1Model`, starts `02_STREETS_ONE/Hybrid/Generic/Hybrid1/Hybrid1StartUp.hfs`, added by s:streets1.hfs (all)
+- `Hybrid2` model `Hybrid2Model`, starts `02_STREETS_ONE/Hybrid/Generic/Hybrid2/Hybrid2StartUp.hfs`, added by s:streets1.hfs (all)
+- `Hybrid3` model `Hybrid3Model`, starts `02_STREETS_ONE/Hybrid/Generic/Hybrid3/Hybrid3StartUp.hfs`, added by s:streets1.hfs (all)
+- `Hybrid4` model `Hybrid4Model`, starts `02_STREETS_ONE/Hybrid/Generic/Hybrid4/Hybrid4StartUp.hfs`, added by s:streets1.hfs (all)
+- `Human1` model `Human1Model`, starts `02_STREETS_ONE/Human/Generic/Human1/Human1StartUp.hfs`, added by s:streets1.hfs (all)
+- `DockStreetFemale` model `DockStreetFemaleModel`, starts `02_STREETS_ONE\Hybrid\DockStreetHybrids\Female\DockStreetFemaleHybrid\DockStreetFemaleHybridStartup.hfs`, added by s:streets1.hfs (all)
+- `Human2` model `Human2Model`, starts `02_STREETS_ONE\Human\Generic\Human2\Human2StartUp.hfs`, added by s:streets1.hfs (all)
+
+Models made with CreateModel(name, type, variant): `BillinghamModel` 39/0, `BirchModel` 2/0, `DockStreetFemaleModel` 49/0, `DockStreetHybrid1Model` 5/4, `DockStreetHybrid2Model` 5/5, `FemalePensionerModel` 40/0, `GilmanModel` 23/0, `Human1Model` 34/0, `Human2Model` 34/1, `HumanFemaleModel` 33/0, `Hybrid1Model` 5/0, `Hybrid2Model` 5/0, `Hybrid2Model` 5/1, `Hybrid3Model` 5/2, `Hybrid3Model` 5/3, `Hybrid4Model` 5/4, `Hybrid5Model` 5/2, `MackeyModel` 14/0, `MalePensioner2Model` 41/1, `MalePensionerModel` 41/0, `RamonaModel` 28/0, `RebeccaModel` 27/0, `RopesModel` 3/0, `SargentModel` 22/0, `ZadokModel` 21/0
+
+Character changes made by one-player scripts: ActivateCharacter Billingham (x1), ActivateCharacter Birch (x1), ActivateCharacter DockStreetFemale (x2), ActivateCharacter DockStreetHybrid1 (x1), ActivateCharacter DockStreetHybrid2 (x1), ActivateCharacter FemalePensioner (x1), ActivateCharacter Gilman (x2), ActivateCharacter Human1 (x2), ActivateCharacter Human2 (x2), ActivateCharacter Hybrid1 (x1), ActivateCharacter Hybrid2 (x1), ActivateCharacter Hybrid3 (x2), ActivateCharacter Hybrid4 (x1), ActivateCharacter Hybrid5 (x2), ActivateCharacter Mackey (x3), ActivateCharacter MalePensioner (x1), ActivateCharacter Ramona (x2), ActivateCharacter Rebecca (x5), ActivateCharacter Ropes (x3), ActivateCharacter Sargent (x3), ActivateCharacter ThomasWaites (x1), ActivateCharacter Zadok (x2), ActivateCharacter cMatingDeepOne (x1), ActivateCharacter cMatingFemale (x1), CullCharacter $Me (x1), CullCharacter Mackey (x2), DeactivateCharacter $Me (x3), DeactivateCharacter Billingham (x1), DeactivateCharacter Birch (x3), DeactivateCharacter DockStreetFemale (x1), DeactivateCharacter DockStreetHybrid1 (x1), DeactivateCharacter DockStreetHybrid2 (x1), DeactivateCharacter FemalePensioner (x1), DeactivateCharacter Gilman (x3), DeactivateCharacter Human1 (x1), DeactivateCharacter Human2 (x1), DeactivateCharacter Hybrid1 (x2), DeactivateCharacter Hybrid2 (x2), DeactivateCharacter Hybrid3 (x1), DeactivateCharacter Hybrid4 (x1), DeactivateCharacter Hybrid5 (x1), DeactivateCharacter Mackey (x2), DeactivateCharacter MalePensioner (x2), DeactivateCharacter MalePensioner2 (x1), DeactivateCharacter Ramona (x4), DeactivateCharacter Rebecca (x3), DeactivateCharacter Ropes (x3), DeactivateCharacter Sargent (x3), DeactivateCharacter ThomasWaites (x1), DeactivateCharacter Zadok (x2), DeactivateCharacter cMatingDeepOne (x1), DeactivateCharacter cMatingFemale (x1), TeleportToPosition $ptVar1053 (x1), TeleportToPosition $ptVar763 (x1), TeleportToPosition $ptVar765 (x1), TeleportToPosition $ptVar768 (x1), TeleportToPosition $ptVar769 (x1), TeleportToPosition $ptVar773 (x4), TeleportToPosition $ptVar775 (x1), TeleportToPosition $ptVar781 (x1), TeleportToPosition $ptVar786 (x1), TeleportToPosition $ptVar811 (x1), TeleportToPosition $ptVar815 (x1), TeleportToPositionEx Birch (x5), TeleportToPositionEx DockStreetHybrid1 (x1), TeleportToPositionEx Gilman (x2), TeleportToPositionEx Hybrid1 (x1), TeleportToPositionEx Hybrid2 (x1), TeleportToPositionEx Mackey (x2), TeleportToPositionEx Ramona (x1), TeleportToPositionEx Rebecca (x3), TeleportToPositionEx Zadok (x1)
+
+## Inventory, weapons and journal
+
+- AddToInventory: `1STNATIONALGROCERYKEY` (all), `BOOZEBOTTLE1` (all), `BRIAN_PHOTO` (1P?), `ESCAPE_PAPERS_2` (1P), `ESCAPE_PAPERS_2` (?), `HANDLE` (1P), `POORHOUSEKEY` (all), `POORHOUSEKEY` (dbg), `POORHOUSEKEY` (1P?), `WAITESSTOREKEY` (all), `WAITESSTOREKEY` (1P?), `WAITESSTOREKEY` (?)
+- IncrementMythosScore: `10F` (1P), `1F` (all), `1F` (1P), `1F` (1P?), `2F` (1P?), `5F` (1P), `5F` (1P?)
+- JournalAddEntry: `1` (all), `1` (1P), `1` (1P?), `1` (?), `2` (1P?)
+- JournalEntryDisplaySuspend: `0` (1P)
+- RemoveAllOfItem: `1STNATIONALGROCERYKEY` (1P?), `BOOZEBOTTLE1` (1P), `BOOZEBOTTLE1` (1P?), `GILMAN_OFFICE_KEY` (1P), `HANDLE` (1P), `HANDLE` (1P?), `POORHOUSEKEY` (1P?), `WAITESSTOREKEY` (1P?)
+
+## Events (D_GenerateEvent, D_GenerateAiEvent, SendEvent → SetEventResponse)
+
+An answer runs in the game that raised the event.
+
+- `ActionBirch` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:hybrid/birch/actionbirch.hfs
+- `ActionDockStreetFemale` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:hybrid/dockstreethybrids/female/dockstreetfemalehybrid/dockstreetfemaleaction.hfs
+- `ActionDockStreetHybrid2` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:hybrid/dockstreethybrids/male/dockstreethybrid2/dockstreethybrid2_action.hfs
+- `ActionGilman` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:hybrid/gilman/gilmanaction.hfs
+- `ActionHuman1` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:human/generic/human1/human1action.hfs
+- `ActionHuman2` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:human/generic/human2/human2action.hfs
+- `ActionHumanFemale` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:human/generic/female1/humanfemale_action.hfs
+- `ActionHybrid1` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:hybrid/generic/hybrid1/hybrid1action.hfs
+- `ActionHybrid2` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:hybrid/generic/hybrid2/hybrid2action.hfs
+- `ActionHybrid3` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:hybrid/generic/hybrid3/hybrid3action.hfs
+- `ActionHybrid4` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:hybrid/generic/hybrid4/hybrid4action.hfs
+- `ActionHybrid5` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:hybrid/generic/hybrid5/hybrid5action.hfs
+- `ActionMackey` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:human/mackey/mackeyaction.hfs
+- `ActionMalePensioner` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:human/pensioner/male/malepensioneraction.hfs
+- `ActionRamona` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:human/ramona/actionramona.hfs
+- `ActionRebecca` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:human/rebecca/actionrebecca.hfs
+- `ActionRopes` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:hybrid/ropes/ropesaction.hfs
+- `ActionSargent` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:hybrid/sargent/sargentaction.hfs
+- `ActionZadok` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:human/zadok/zadokaction.hfs
+- `Arrest_Waites` runs in every game or one, depending on who started the raiser: raised by s:hybrid/ropes/ropesmovetohouse.hfs → s:human/rebecca/rebeccawaitesarrested.hfs, s:human/thomaswaites/thomaswaitearrested.hfs, s:hybrid/ropes/ropesarrestwaites.hfs
+- `CallBirchToHouse` runs in every game or one, depending on who started the raiser: raised by s:human/thomaswaites/thomaswaiteenterhouse.hfs → no answer found
+- `CallRopesToHouse` runs in every game or one, depending on who started the raiser: raised by s:human/thomaswaites/thomaswaiteenterhouse.hfs → s:hybrid/ropes/ropesmovetohouse.hfs
+- `HeardSuspiciousSound` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:hybrid/birch/birch_heard_suspicious_sound.hfs
+- `HeardUrgentSound` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:hybrid/birch/birch_heard_urgent_sound.hfs
+- `Mover` runs in one player: raised by g:square/squarecontroller.hfs → s:human/generic/human1/human1movetopos.hfs, s:hybrid/generic/hybrid1/hybrid1movetopos.hfs, s:hybrid/generic/hybrid2/hybrid2movetopos.hfs
+- `PlayerEnteredView` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:hybrid/birch/birchchasesplayer.hfs
+- `Resume_Converse` runs in one player: raised by g:gilmanhotel/restartconversation.hfs → no answer found
+- `ResumeEndMindSwap` runs in every game or one, depending on who started the raiser: raised by g:mindswaps/axe_in_face_swap/axe_in_face_swap.hfs, g:mindswaps/deep_one_watches_poorhouse/deep_one_watches_poorhouse.hfs, g:mindswaps/deepone_on_hotelroof/deepone_on_hotelroof_mindswap.hfs, g:mindswaps/drop_down_from_roof_swap/drop_down_from_roof_swap.hfs → no answer found
+- `Stop_Human1` runs in every game or one, depending on who started the raiser: raised by g:square/generic_distance_monitor.hfs → s:human/generic/human1/human1stopped.hfs
+- `Stop_Hybrid1` runs in every game or one, depending on who started the raiser: raised by g:square/generic_distance_monitor.hfs → s:hybrid/generic/hybrid1/hybrid1stopped.hfs
+- `Stop_Hybrid2` runs in every game or one, depending on who started the raiser: raised by g:square/generic_distance_monitor.hfs → s:hybrid/generic/hybrid2/hybrid2stopped.hfs
+
+## Globals that one player's scripts change and other scripts read
+
+These are the candidates for sharing. Names that look per-player (speech, sound, camera, skip, sanity) probably stay local.
+
+- `aBar_Room_Names` (array): set by one-player scripts 6 times, every-game scripts 0 times, read 4 times
+- `aHotel_Ambient_Sounds` (array): set by one-player scripts 12 times, every-game scripts 0 times, read 2 times; looks per-player
+- `aHotel_Ambient_Sounds_Timing` (array): set by one-player scripts 6 times, every-game scripts 0 times, read 1 times; looks per-player
+- `Allow_Birch_Barrier_Skip`: set by one-player scripts 1 times, every-game scripts 1 times, read 47 times; looks per-player
+- `Allow_Bus_Skip`: set by one-player scripts 1 times, every-game scripts 3 times, read 1 times; looks per-player
+- `Allow_Gilman_Action_Skip`: set by one-player scripts 1 times, every-game scripts 9 times, read 26 times; looks per-player
+- `Allow_Mackey_Courier_Skip`: set by one-player scripts 3 times, every-game scripts 1 times, read 53 times; looks per-player
+- `Allow_OldMan_Skip`: set by one-player scripts 1 times, every-game scripts 1 times, read 10 times; looks per-player
+- `Allow_Ramona_Skip`: set by one-player scripts 3 times, every-game scripts 1 times, read 14 times; looks per-player
+- `Allow_Rebecca_Action_Skip`: set by one-player scripts 5 times, every-game scripts 1 times, read 90 times; looks per-player
+- `Allow_Rebecca_Con1_Skip`: set by one-player scripts 3 times, every-game scripts 1 times, read 27 times; looks per-player
+- `Allow_Ropes_Barrier_Skip`: set by one-player scripts 1 times, every-game scripts 1 times, read 38 times; looks per-player
+- `Allow_Ruth_Skip`: set by one-player scripts 3 times, every-game scripts 1 times, read 21 times; looks per-player
+- `Allow_Sargent_Bus_Con_Skip`: set by one-player scripts 1 times, every-game scripts 1 times, read 16 times; looks per-player
+- `Allow_Zadok_Action_Skip`: set by one-player scripts 1 times, every-game scripts 1 times, read 37 times; looks per-player
+- `Allow_Zadok_Skip`: set by one-player scripts 3 times, every-game scripts 1 times, read 1 times; looks per-player
+- `Allow_Zadok_Stagger_Skip`: set by one-player scripts 3 times, every-game scripts 0 times, read 1 times; looks per-player
+- `aPoorHouse_Ambient_Sounds` (array): set by one-player scripts 10 times, every-game scripts 0 times, read 1 times; looks per-player
+- `aPoorHouse_Ambient_Sounds_Timing` (array): set by one-player scripts 10 times, every-game scripts 0 times, read 1 times; looks per-player
+- `aWaitesHouse_Ambient_Sounds` (array): set by one-player scripts 13 times, every-game scripts 0 times, read 1 times; looks per-player
+- `aWaitesHouse_Ambient_Sounds_Timings` (array): set by one-player scripts 13 times, every-game scripts 0 times, read 1 times; looks per-player
+- `Bench_Sobbing`: set by one-player scripts 2 times, every-game scripts 0 times, read 1 times
+- `Birch_Catches_Inside`: set by one-player scripts 3 times, every-game scripts 1 times, read 1 times
+- `Birch_Catches_Outside`: set by one-player scripts 6 times, every-game scripts 1 times, read 2 times
+- `Birch_Catches_Player_With_Items`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `Birch_Gilman_Conv_Stopped_1`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `Birch_Investigating_Sound`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times; looks per-player
+- `Birch_Is_Chasing_Player`: set by one-player scripts 4 times, every-game scripts 1 times, read 2 times
+- `Cancel_View_Check`: set by one-player scripts 4 times, every-game scripts 1 times, read 1 times
+- `Current_Cellar_Shelf_Conversation`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `Current_Cellar_Skeleton_Conversation`: set by one-player scripts 3 times, every-game scripts 1 times, read 1 times
+- `Current_Courier_Alley_Line`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `Current_Dev_Exterior_Speech`: set by one-player scripts 3 times, every-game scripts 1 times, read 1 times; looks per-player
+- `Current_End_Speech_Code`: set by one-player scripts 1 times, every-game scripts 3 times, read 7 times; looks per-player
+- `Current_Front_Door_Conversation`: set by one-player scripts 5 times, every-game scripts 1 times, read 1 times
+- `Current_Poor_Bed_Speech`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times; looks per-player
+- `Current_Trapdoor_Speech`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times; looks per-player
+- `Current_Trapdoor_Status`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `Current_Wall_Speech`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times; looks per-player
+- `Currently_Actioning_Window`: set by one-player scripts 4 times, every-game scripts 1 times, read 2 times
+- `Dark_Ambience_Noise`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `Dark_Sound_Handle`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times; looks per-player
+- `Do_Not_Allow_Stagger_Zadok_Skip`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times; looks per-player
+- `DockStreetHybrid1_Move_To_Tunnel`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times
+- `Expand_Hybrid5_Patrol`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times
+- `fBirchSpeechWait`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times; looks per-player
+- `General_Store_Shelf_Speech`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times; looks per-player
+- `General_Waites_Wife_Scrape_Speech`: set by one-player scripts 3 times, every-game scripts 1 times, read 1 times; looks per-player
+- `Gilman_Returning_to_Lobby`: set by one-player scripts 1 times, every-game scripts 1 times, read 4 times
+- `Gliding_To_Key`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times
+- `Global_Ambient_Hotel_Handle`: set by one-player scripts 4 times, every-game scripts 0 times, read 2 times; looks per-player
+- `Global_Ambient_PoorHouse_Handle`: set by one-player scripts 2 times, every-game scripts 0 times, read 1 times; looks per-player
+- `Global_Ambient_WaitesHouse_Handle`: set by one-player scripts 2 times, every-game scripts 0 times, read 2 times; looks per-player
+- `Global_BirdCage_handle`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times; looks per-player
+- `Global_Current_Volume`: set by one-player scripts 8 times, every-game scripts 0 times, read 1 times; looks per-player
+- `Global_Display_Bolt_Hint_On_Bed`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times; looks per-player
+- `Global_Gilman_Fade_Out`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times; looks per-player
+- `Global_Gilman_Or_Birch_Talking`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `Global_Hotel_Ambience_First_Run`: set by one-player scripts 2 times, every-game scripts 1 times, read 4 times
+- `Global_Hotel_Large_Clock_Handle`: set by one-player scripts 2 times, every-game scripts 0 times, read 1 times; looks per-player
+- `Global_Hotel_Small_Clock_Handle`: set by one-player scripts 2 times, every-game scripts 0 times, read 1 times; looks per-player
+- `Global_Interupted`: set by one-player scripts 3 times, every-game scripts 1 times, read 2 times
+- `Global_Main_Handle`: set by one-player scripts 1 times, every-game scripts 2 times, read 1 times; looks per-player
+- `Global_nCancelled`: set by one-player scripts 1 times, every-game scripts 0 times, read 15 times
+- `Global_nPLayerSideOfBed`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `Global_Play_Wife_Cutscene`: set by one-player scripts 1 times, every-game scripts 1 times, read 3 times
+- `Global_Player_Blocking_Door_401`: set by one-player scripts 2 times, every-game scripts 1 times, read 5 times
+- `Global_Player_Blocking_Door_402`: set by one-player scripts 2 times, every-game scripts 1 times, read 3 times
+- `Global_Player_Blocking_Door_Connecting`: set by one-player scripts 2 times, every-game scripts 1 times, read 3 times
+- `Global_Player_Blocking_Door_Landing`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `Global_Player_Locked`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `Global_PlayerSatOnTrapDoor`: set by one-player scripts 3 times, every-game scripts 1 times, read 2 times
+- `Global_PoorHouse_Ambience_First_Run`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times
+- `Global_Scene`: set by one-player scripts 20 times, every-game scripts 4 times, read 8 times
+- `Global_Skipped`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times; looks per-player
+- `Global_Sobbing_Sound_Handle`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times; looks per-player
+- `Global_Waites_Store_Locked`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `Global_WaitesHouse_Ambience_First_Run`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times
+- `Global_Zadok_Snore`: set by one-player scripts 1 times, every-game scripts 0 times, read 5 times
+- `GlobalBirchChasing`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `GlobalConcussionStopper`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times
+- `GlobalLockDoor`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times
+- `GlobalLockDoor1`: set by one-player scripts 4 times, every-game scripts 1 times, read 3 times
+- `GlobalPlayerInBirchRoom`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times
+- `GlobalWait4Player`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times
+- `GlobalWait4Player1`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times
+- `GlobalWait4Player2`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times
+- `GS_bGenericActionLockedDoorRunning`: set by one-player scripts 2 times, every-game scripts 0 times, read 1 times
+- `Hanging_Woman_Handle`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times; looks per-player
+- `Heavey_Loop_Running`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `Human1_Weeing`: set by one-player scripts 4 times, every-game scripts 1 times, read 1 times
+- `Human1ReachedLocation`: set by one-player scripts 3 times, every-game scripts 1 times, read 1 times
+- `Hybrid1ReachedLocation`: set by one-player scripts 3 times, every-game scripts 1 times, read 1 times
+- `Hybrid2ReachedLocation`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `Jack_Escapes_Into_Cellar`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `Mackey_Skip`: set by one-player scripts 1 times, every-game scripts 1 times, read 3 times; looks per-player
+- `Mackey_Stopped`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `nCancelFollow`: set by one-player scripts 4 times, every-game scripts 1 times, read 2 times
+- `nCurrent_Courier_Exterior_Speech`: set by one-player scripts 5 times, every-game scripts 1 times, read 1 times; looks per-player
+- `nCurrent_Leper_Speech`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times; looks per-player
+- `nCurrent_Printing_Press_Speech`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times; looks per-player
+- `nCurrent_Waites_Shelf_Speech`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times; looks per-player
+- `nCurrent_Window_Speech1`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times; looks per-player
+- `nCurrent_Window_Speech2`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times; looks per-player
+- `nCurrently_Moving_To_TrapDoor`: set by one-player scripts 3 times, every-game scripts 1 times, read 1 times
+- `nDeadWomanBugs`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `nDeadWomanBugs2`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `nDeadWomanMoths`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `nDeadWomanMoths2`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `nFiveMinuteCounter`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `nMothHandleHigh`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times; looks per-player
+- `nMothHandleLow`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times; looks per-player
+- `nOldMan_Side`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times
+- `nOldMan_Talk`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times
+- `NPC_CURRENTLY_TALKING`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times
+- `nSnore_Handle`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times; looks per-player
+- `P02_bConnecting_Bedroom_Door_Open` (persistent, carries to later levels): set by one-player scripts 1 times, every-game scripts 0 times, read 0 times
+- `P02_fCurrent_Gilman_Conversation` (persistent, carries to later levels): set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `P02_fCurrent_Rebecca_Conversation` (persistent, carries to later levels): set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `P02_nPlayerKnowsHouseNum` (persistent, carries to later levels): set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `P02_nPlayerSeenLeper` (persistent, carries to later levels): set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `P02_nPlayerSeenScrape` (persistent, carries to later levels): set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `Patrol_Around_Town_Square`: set by one-player scripts 2 times, every-game scripts 1 times, read 24 times
+- `Player_Action_Poor_Sign`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times
+- `Player_Been_By_Grocery`: set by one-player scripts 1 times, every-game scripts 2 times, read 5 times
+- `Player_Entered_Esoteric_Grounds`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `Player_In_Alley`: set by one-player scripts 4 times, every-game scripts 0 times, read 2 times
+- `Player_In_Cellar`: set by one-player scripts 4 times, every-game scripts 0 times, read 1 times
+- `Player_In_Ladder_Physics`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `Player_In_Street`: set by one-player scripts 4 times, every-game scripts 0 times, read 2 times
+- `Player_In_Waites_House_Speech`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times; looks per-player
+- `Player_In_Zadok_Vision`: set by one-player scripts 6 times, every-game scripts 1 times, read 3 times
+- `Player_InSide`: set by one-player scripts 4 times, every-game scripts 0 times, read 1 times
+- `Player_Picked_Up_Diary`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `Player_Seen_Floor_Scratches`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `Player_Seen_Leper`: set by one-player scripts 1 times, every-game scripts 2 times, read 2 times
+- `Player_Seen_Scrape`: set by one-player scripts 1 times, every-game scripts 2 times, read 2 times
+- `Player_Stuck_InDoor`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `PlayerInCourierAlley`: set by one-player scripts 3 times, every-game scripts 1 times, read 3 times
+- `Point_At_Player_On_Return`: set by one-player scripts 4 times, every-game scripts 0 times, read 1 times
+- `Poor_House_Door_Speech`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times; looks per-player
+- `PoorHouse_Door_Flag`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `Ramona_Crayons`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `Ramona_Singing`: set by one-player scripts 1 times, every-game scripts 0 times, read 3 times
+- `Rebecca_Stopped`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `Sargent_Leaving_Hotel`: set by one-player scripts 4 times, every-game scripts 1 times, read 1 times
+- `SargentGilmanCon`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times
+- `Shock_Played`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `Spoken_To_Mackey_In_Courier`: set by one-player scripts 1 times, every-game scripts 1 times, read 5 times
+- `Square_Talking`: set by one-player scripts 10 times, every-game scripts 1 times, read 17 times
+- `Storage_Crouched_Speech`: set by one-player scripts 3 times, every-game scripts 1 times, read 1 times; looks per-player
+- `Threat_Finished`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times
+- `TrapDoor_Dust_Wait`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `Weeing_Sound_Handle`: set by one-player scripts 2 times, every-game scripts 0 times, read 1 times; looks per-player
+- `WhistlingWall_Wind`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `Zadok_Completed_Stagger`: set by one-player scripts 4 times, every-game scripts 1 times, read 2 times

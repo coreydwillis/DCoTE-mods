@@ -1,0 +1,914 @@
+# 03 Streets Two level scripts
+
+Bundle `Scripts\03_streets_two.bat`. Made by the level script survey on 2026-12-16 from the GOG game files. `dcotemod level logic` gives the same facts for tools.
+
+Sub-levels named here: 03_STREETS_TWO, 03_STREETS_TWO_PT2, 03_STREETS_TWO_PT3.
+
+## Who runs what
+
+890 scripts: 36 run in every game (level start and everything it starts), 715 run only in the game of the player who set them off (0 confirmed from the level file, 715 likely), 15 run in both ways, 93 nothing starts by name, 31 debug.
+
+"1P" below marks a change made by a one-player script: in co-op it happens only in that player's game unless the multiplayer layer shares it. "all" means every game does it by itself.
+
+## What co-op has to share in this level
+
+904 changes are made by one-player scripts: 680 world state changes, 118 one-time world actions (cutscenes, animations, level changes), 106 character changes. Each is listed in the sections below with **1P**.
+
+## Level changes
+
+- LoadSubLevel `03_STREETS_TWO_PT3` from g:trigchurchwithinchurch.hfs (1P?)
+- LoadSubLevel `03_STREETS_TWO_PT2` from g:trigsewerentersewer.hfs (1P?)
+- LoadLevel `04_JAIL_BREAK` from g:trigwatertowerenterjailbreak.hfs (1P?)
+
+## Object hooks
+
+Not read yet: this level's .xbd file is not in Drive (the Drive connector stops at 10 MB). Scripts that nothing names are marked "1P?" because object hooks start them.
+
+## Collision barriers (static physics)
+
+- **1P** `CHURCH_CRYPT_HATCH` SetStaticPhysicsCollidable: 1/1 by g:churchclosehatch.hfs (1P?); 0/0 by g:churchopenhatch.hfs (1P?); 1/1 by s:startup/streetsstartup.hfs (all)
+- **1P** `CHURCH_FRONTAGE` SetStaticPhysicsCollidable: 0/0 by s:rebecca/rebeccadeath.hfs (all+1P)
+- `CHURCH_GATES_CLOSED` SetStaticPhysicsCollidable: 1/1 by s:streets2c.hfs (all); 0/0 by s:streets2c.hfs (all)
+- `CHURCH_GATES_OPEN` SetStaticPhysicsCollidable: 0/0 by s:streets2c.hfs (all); 1/1 by s:streets2c.hfs (all)
+- **1P** `FILTRATION_TANK_BLOCK` SetStaticPhysicsCollidable: 1/1 by g:sewersturncleanon.hfs (1P?); 1/1 by g:sewersturndirtyon.hfs (1P?); 1/1 by g:sewerturngatewinch.hfs (1P?); 0/0 by g:sewerturngatewinch.hfs (1P?)
+- **1P** `GATE` SetStaticPhysicsCollidable: 1/1 by g:sewergatefall.hfs (1P?); 0/0 by g:sewerturngatewinch.hfs (1P?)
+- **1P** `SEWER_FAN` SetStaticPhysicsCollidable: 0/0 by g:usemetalbarsewerfan.hfs (1P?)
+- **1P** `SEWER_PIT_FENCE_BROKEN` SetStaticPhysicsCollidable: 1/1 by g:removechock.hfs (1P?)
+- **1P** `SEWER_PIT_FENCE_COMPLETE` SetStaticPhysicsCollidable: 0/0 by g:removechock.hfs (1P?)
+- **1P** `VENT_STATIC_CLIMB_DOWN` SetStaticPhysicsCollidable: 0/0 by g:trigwhextupperentervent.hfs (1P?)
+- **1P** `WALKWAY_PLANKS_NON_COLLAPSE` SetStaticPhysicsCollidable: 0/0 by g:trigwhupperunstablegantry.hfs (1P?)
+- **1P** `WAREHOUSE_EXT_GIRDER_01` SetStaticPhysicsCollidable: 1/1 by g:trig1whexroofladder.hfs (1P?)
+- **1P** `WAREHOUSE_WINDOW_EXIT_PHYSICS_01` SetStaticPhysicsCollidable: 1/1 by g:trigwhextopfloorlowroof2.hfs (1P?)
+
+## Triggers
+
+- `ALLEY_BALCONY_POV` EnablePlanarTrigger: 0 by g:trigalleyhybridbalconypov.hfs (?)
+- **1P** `ALLEY_ENTER_ABANDONED` EnablePlanarTrigger: 1 by g:trigalleywithinabandoned.hfs (1P?)
+- **1P** `ALLEY_ENTER_ALLEY2` EnablePlanarTrigger: 0 by g:trigalleyenteralley2.hfs (1P?)
+- **1P** `ALLEY_ENTER_TRUCK_ROAD` EnablePlanarTrigger: 0 by g:alleyentertruckroad.hfs (1P?)
+- **1P** `ALLEY_VIEW_BALCONY` EnablePlanarTrigger: 0 by g:trigcrossviewbalcony.hfs (1P?)
+- **1P** `ALLEY_WITHIN_ABANDONED` EnablePlanarTrigger: 0 by g:trigalleywithinabandoned.hfs (1P?); 0 by s:truckroadsetup.hfs (all)
+- **1P** `BANK_CREAKING_PLANK1A` EnablePlanarTrigger: 0 by g:bankplankfall1.hfs (1P?)
+- **1P** `BANK_CREAKING_PLANK1B` EnablePlanarTrigger: 0 by g:bankplankfall1.hfs (1P?)
+- **1P** `BANK_CREAKING_PLANK2A` EnablePlanarTrigger: 0 by g:bankplankfall2.hfs (1P?)
+- **1P** `BANK_CREAKING_PLANK2B` EnablePlanarTrigger: 0 by g:bankplankfall2.hfs (1P?)
+- **1P** `BANK_CREAKING_PLANK3A` EnablePlanarTrigger: 0 by g:bankplankfall3.hfs (1P?)
+- **1P** `BANK_CREAKING_PLANK3B` EnablePlanarTrigger: 0 by g:bankplankfall3.hfs (1P?)
+- **1P** `BANK_CREAKING_PLANK6` EnablePlanarTrigger: 0 by g:bankplankfall6.hfs (1P?)
+- **1P** `BANK_CREAKING_PLANK7A` EnablePlanarTrigger: 0 by g:bankplankfall7.hfs (1P?)
+- **1P** `BANK_CREAKING_PLANK7B` EnablePlanarTrigger: 0 by g:bankplankfall7.hfs (1P?)
+- **1P** `BANK_CREAKING_PLANK8A` EnablePlanarTrigger: 0 by g:bankplankfall8a.hfs (1P?); 0 by g:bankplankfall8and9.hfs (1P?); 0 by g:bankplankfall8b.hfs (1P?)
+- **1P** `BANK_CREAKING_PLANK8B` EnablePlanarTrigger: 0 by g:bankplankfall8a.hfs (1P?); 0 by g:bankplankfall8and9.hfs (1P?); 0 by g:bankplankfall8b.hfs (1P?)
+- **1P** `BANK_CREAKING_PLANK9A` EnablePlanarTrigger: 0 by g:bankplankfall8and9.hfs (1P?); 0 by g:bankplankfall9a.hfs (1P?); 0 by g:bankplankfall9b.hfs (1P?)
+- **1P** `BANK_CREAKING_PLANK9B` EnablePlanarTrigger: 0 by g:bankplankfall8and9.hfs (1P?); 0 by g:bankplankfall9a.hfs (1P?); 0 by g:bankplankfall9b.hfs (1P?)
+- **1P** `BANK_FALLING_PLANK1A` EnablePlanarTrigger: 0 by g:bankplankfall1.hfs (1P?)
+- **1P** `BANK_FALLING_PLANK1B` EnablePlanarTrigger: 0 by g:bankplankfall1.hfs (1P?)
+- **1P** `BANK_FALLING_PLANK2A` EnablePlanarTrigger: 0 by g:bankplankfall2.hfs (1P?)
+- **1P** `BANK_FALLING_PLANK2B` EnablePlanarTrigger: 0 by g:bankplankfall2.hfs (1P?)
+- **1P** `BANK_FALLING_PLANK3A` EnablePlanarTrigger: 0 by g:bankplankfall3.hfs (1P?)
+- **1P** `BANK_FALLING_PLANK3B` EnablePlanarTrigger: 0 by g:bankplankfall3.hfs (1P?)
+- **1P** `BANK_FALLING_PLANK6` EnablePlanarTrigger: 0 by g:bankplankfall6.hfs (1P?)
+- **1P** `BANK_FALLING_PLANK8A` EnablePlanarTrigger: 0 by g:bankplankfall8a.hfs (1P?); 0 by g:bankplankfall8and9.hfs (1P?); 0 by g:bankplankfall8b.hfs (1P?)
+- **1P** `BANK_FALLING_PLANK8B` EnablePlanarTrigger: 0 by g:bankplankfall8a.hfs (1P?); 0 by g:bankplankfall8and9.hfs (1P?); 0 by g:bankplankfall8b.hfs (1P?)
+- **1P** `BANK_FALLING_PLANK9A` EnablePlanarTrigger: 0 by g:bankplankfall8and9.hfs (1P?); 0 by g:bankplankfall9a.hfs (1P?); 0 by g:bankplankfall9b.hfs (1P?)
+- **1P** `BANK_FALLING_PLANK9B` EnablePlanarTrigger: 0 by g:bankplankfall8and9.hfs (1P?); 0 by g:bankplankfall9a.hfs (1P?); 0 by g:bankplankfall9b.hfs (1P?)
+- **1P** `BANK_FIRST_FLOOR` EnablePlanarTrigger: 1 by g:trigbankenterfirstmain.hfs (1P?); 0 by g:trigbankexitfirstfloor.hfs (1P?)
+- **1P** `BANK_LEAVING_BREAKING_PLANKS` EnablePlanarTrigger: 0 by g:bankaccuracy.hfs (1P?)
+- **1P** `CHURCH_EXT_CLOSE_HYBRIDS` EnablePlanarTrigger: 0 by g:trigchurchexthybridsnear.hfs (1P?)
+- **1P** `CHURCH_EXT_REBECCA_DIE` EnablePlanarTrigger: 0 by g:trigchurchenterrebeccadeatharea.hfs (1P?); 0 by s:s1hybrid1hotel/vicaragekillrebeccas1h1.hfs (1P?)
+- **1P** `CHURCH_WITHIN_CHURCH` EnablePlanarTrigger: 0 by g:trigchurchwithinchurch.hfs (1P?)
+- **1P** `CHURCH_WITHIN_CHURCH_LEFT` EnablePlanarTrigger: 0 by g:trigchurchwithinchurch.hfs (1P?)
+- **1P** `CHURCH_WITHIN_CHURCH_RIGHT` EnablePlanarTrigger: 0 by g:trigchurchwithinchurch.hfs (1P?)
+- **1P** `CROSSROADS_COLLAPSE1` EnablePlanarTrigger: 0 by g:crossroadscollapsesection1.hfs (1P?)
+- **1P** `CROSSROADS_COLLAPSE1B` EnablePlanarTrigger: 0 by g:crossroadscollapsesection1.hfs (1P?)
+- **1P** `CROSSROADS_COLLAPSE1C` EnablePlanarTrigger: 0 by g:crossroadscollapsesection1.hfs (1P?)
+- **1P** `CROSSROADS_COLLAPSE2` EnablePlanarTrigger: 0 by g:crossroadscollapsesection2.hfs (1P?)
+- **1P** `CROSSROADS_COLLAPSE2B` EnablePlanarTrigger: 0 by g:crossroadscollapsesection2.hfs (1P?)
+- **1P** `CROSSROADS_COLLAPSE2C` EnablePlanarTrigger: 0 by g:crossroadscollapsesection2.hfs (1P?)
+- **1P** `CROSSROADS_COLLAPSE2D` EnablePlanarTrigger: 0 by g:crossroadscollapsesection2.hfs (1P?)
+- **1P** `CROSSROADS_CREAK1` EnablePlanarTrigger: 0 by g:crossroadscollapsesection1.hfs (1P?)
+- **1P** `CROSSROADS_CREAK1B` EnablePlanarTrigger: 0 by g:crossroadscollapsesection1.hfs (1P?)
+- **1P** `CROSSROADS_CREAK2` EnablePlanarTrigger: 0 by g:crossroadscollapsesection2.hfs (1P?)
+- **1P** `CROSSROADS_CREAK2B` EnablePlanarTrigger: 0 by g:crossroadscollapsesection2.hfs (1P?)
+- **1P** `CRYPT_ENTER_CRYPT` EnablePlanarTrigger: 0 by g:trigcryptentercrypt.hfs (1P?)
+- **1P** `CRYPT_EXIT_SEWER` EnablePlanarTrigger: 0 by g:trigcryptexitsewer.hfs (1P?)
+- **1P** `CRYPT_WITHIN_CRYPT` EnablePlanarTrigger: 0 by g:trigcryptwithincrypt.hfs (1P?)
+- **1P** `HTL3_COR1_CLOSEDOOR` EnablePlanarTrigger: 0 by g:trightl3corclosedoor.hfs (1P?)
+- **1P** `HTL3_LOWERBALCEXIT` EnablePlanarTrigger: 0 by g:trightl3balcexit.hfs (1P?)
+- **1P** `HTL_INT2_COR_PAST_FIRST_THREE_WINDOWS` EnablePlanarTrigger: 0 by g:hotel/hotelfirstdangerwindowspassed.hfs (1P?)
+- **1P** `HTL_INT2_STAIRCASE_HALFWAY` EnablePlanarTrigger: 0 by g:triggers/hoteldescendstaircase.hfs (1P?)
+- **1P** `PT_CRYPT_SEWER_APPROACHING_EXIT_AREA` EnablePlanarTrigger: 0 by g:sewers/cryptsewerssanitycelltransfer.hfs (1P?)
+- **1P** `PT_CRYPT_SEWER_SANITY_CELL_TRIGGER` EnablePlanarTrigger: 0 by g:sewers/cryptsewersapproachmiddle.hfs (1P?)
+- **1P** `SEWER_CLOSE_TRAPDOOR` EnablePlanarTrigger: 0 by g:trigsewerclosetrapdoor.hfs (1P?)
+- **1P** `SEWER_CRUSTACEANS` EnablePlanarTrigger: 0 by g:trigsewerentercrustaceans.hfs (1P?)
+- **1P** `SEWER_DISABLE_RAMONA_FLASH` EnablePlanarTrigger: 0 by g:sewers/initialisecrustaceans.hfs (1P?)
+- **1P** `SEWER_ENTER_DEATH_PIT` EnablePlanarTrigger: 0 by g:trigsewerenterdeathpit.hfs (1P?)
+- **1P** `SEWER_ENTER_SEWERS` EnablePlanarTrigger: 0 by g:trigsewerentersewer.hfs (1P?)
+- **1P** `SEWER_FAN_COLLISION` EnablePlanarTrigger: 0 by g:usemetalbarsewerfan.hfs (1P?)
+- **1P** `SEWER_GRATING1` EnablePlanarTrigger: 0 by g:trigsewerrattlegrating1.hfs (1P?); 1 by g:trigsewerrattlegrating1.hfs (1P?)
+- **1P** `SEWER_GRATING2` EnablePlanarTrigger: 0 by g:trigsewerrattlegrating2.hfs (1P?); 1 by g:trigsewerrattlegrating2.hfs (1P?)
+- **1P** `SEWER_GRATING3` EnablePlanarTrigger: 0 by g:trigsewerrattlegrating3.hfs (1P?); 1 by g:trigsewerrattlegrating3.hfs (1P?)
+- **1P** `SEWER_GRATING4` EnablePlanarTrigger: 0 by g:trigsewerrattlegrating4.hfs (1P?); 1 by g:trigsewerrattlegrating4.hfs (1P?)
+- **1P** `SEWER_PIT_DROP` EnablePlanarTrigger: 0 by g:trigsewerpitdrop.hfs (1P?)
+- **1P** `SEWER_RAMONA_CLOSE` EnablePlanarTrigger: 0 by g:triggers/crustaceanareaapproach.hfs (1P?); 1 by g:trigsewerclosetrapdoor.hfs (1P?); 0 by g:visibilitytriggers/viewramonabars.hfs (1P?)
+- **1P** `SEWER_SCARE_RAMONA2` EnablePlanarTrigger: 0 by g:sanity/ramonarunaway.hfs (1P?)
+- **1P** `SEWER_TANK_ENTER_TANK` EnablePlanarTrigger: 0 by g:trigsewerentertank.hfs (1P?); 1 by g:trigsewerentertank.hfs (1P?)
+- **1P** `SEWER_TANK_SLIME_LAYER` EnablePlanarTrigger: 0 by g:sewersturncleanon.hfs (1P?); 0 by g:sewerturngatewinch.hfs (1P?); 1 by g:sewerturngatewinch.hfs (1P?)
+- **1P** `STREETS_KILL_FALL1` EnablePlanarTrigger: 0 by g:trigwhextupperentervent.hfs (1P?)
+- **1P** `STREETS_KILL_FALL2` EnablePlanarTrigger: 0 by g:trigwhextupperentervent.hfs (1P?)
+- **1P** `STREETS_KILL_FALL3` EnablePlanarTrigger: 0 by g:trigwhextupperentervent.hfs (1P?)
+- **1P** `TRUCK_ROAD_WITHIN` EnablePlanarTrigger: 0 by g:removechock.hfs (1P?); 0 by g:trigtruckroadwithin.hfs (1P?); 0 by g:truckroadadvance.hfs (1P?); 0 by s:s1hybrid1hotel/pevs1hybrid1hotel.hfs (?) (+2 more)
+- **1P** `VICARAGE_APPROACH_NOISE` EnablePlanarTrigger: 0 by s:rebecca/rebeccaendplayerenter.hfs (1P?)
+- **1P** `VICARAGE_BACK_DOOR` EnablePlanarTrigger: 0 by s:rebecca/rebeccaendplayerenter.hfs (1P?)
+- **1P** `VICARAGE_NEAR_FRONT` EnablePlanarTrigger: 0 by g:trigvicaragenearfront.hfs (1P?); 1 by s:rebecca/rebeccaendplayerenter.hfs (1P?); 0 by s:rebecca/rebeccaruntofrontdoor.hfs (1P?)
+- **1P** `VICARAGE_WITHIN_LIBRARY` EnablePlanarTrigger: 0 by g:vicaragewithinlibrary.hfs (1P?)
+- **1P** `VICARAGE_WRONG_WAY1` EnablePlanarTrigger: 1 by s:rebecca/rebeccaendplayerenter.hfs (1P?)
+- **1P** `VICARAGE_WRONG_WAY2` EnablePlanarTrigger: 0 by g:trigvicaragewrongway2.hfs (1P?); 1 by s:rebecca/rebeccaendplayerenter.hfs (1P?)
+- **1P** `WATERTOWER_ENTER_JAILBREAK` EnablePlanarTrigger: 0 by g:trigwatertowerenterjailbreak.hfs (1P?)
+- **1P** `WATERTOWER_ENTER_TOWER` EnablePlanarTrigger: 0 by g:trigwatertowerleavebank.hfs (1P?)
+- **1P** `WATERTOWER_ENTER_TOWER_AREA` EnablePlanarTrigger: 0 by g:trigwatertowerenterarea.hfs (1P?)
+- **1P** `WATERTOWER_JUMP_FROM_TOWER` EnablePlanarTrigger: 0 by g:trigwatertowerlefttower.hfs (1P?)
+- **1P** `WATERTOWER_MACKEY` EnablePlanarTrigger: 0 by g:trigwatertowerstartmackeyconversation.hfs (1P?)
+- **1P** `WATER_TOWER_SNIPING` EnablePlanarTrigger: 0 by g:watertowersnipingstart.hfs (1P?)
+- **1P** `WHEXT_EXITTUNNEL` EnablePlanarTrigger: 0 by g:trigwhextexittunnel.hfs (1P?)
+- **1P** `WHEXT_EXITTUNNEL2` EnablePlanarTrigger: 0 by g:trigwhextexittunnel2.hfs (1P?)
+- **1P** `WHEXT_UPPER_ENTER_VENT` EnablePlanarTrigger: 0 by g:trigwhextupperentervent.hfs (1P?)
+- **1P** `WHEXT_UPPER_ENTER_VENT_TEMP` EnablePlanarTrigger: 0 by g:trigwhextupperentervent.hfs (1P?)
+- **1P** `WHEX_LOWERBALCENT` EnablePlanarTrigger: 0 by g:trigwhexlowerbalcenter.hfs (1P?)
+- **1P** `WHEX_TOPFLOORTOLOWERROOF2` EnablePlanarTrigger: 0 by g:trigwhextopfloorlowroof2.hfs (1P?)
+- **1P** `WHINT_EXITVENT` EnablePlanarTrigger: 0 by g:trigwhintexitvent.hfs (1P?)
+- **1P** `WHINT_UPPER_ROOFFALL` EnablePlanarTrigger: 0 by g:whintupperplayersearch.hfs (1P?); 0 by g:whintupperplayerspotted.hfs (1P?)
+- **1P** `WHINT_UPPER_UNSTABLE_GANTRY` EnablePlanarTrigger: 0 by g:trigwhupperunstablegantry.hfs (1P?)
+- **1P** `WHINT_VENT_NEAR_EXIT` EnablePlanarTrigger: 0 by g:triggers/approachingwarehouseventexit.hfs (1P?)
+- **1P** `WH_EXT_LEAVING_PLANK_FROM_WALKWAY` EnablePlanarTrigger: 0 by g:triggers/approachingwarehouselowerroof.hfs (1P?)
+- **1P** `BANK_PLANK_FALL1` EnableCylinderTrigger: 0 by g:bankplankfall1.hfs (1P?)
+- **1P** `BANK_PLANK_FALL10` EnableCylinderTrigger: 0 by g:bankplankfall10.hfs (1P?)
+- **1P** `BANK_PLANK_FALL2` EnableCylinderTrigger: 0 by g:bankplankfall2.hfs (1P?)
+- **1P** `BANK_PLANK_FALL3` EnableCylinderTrigger: 0 by g:bankplankfall3.hfs (1P?)
+- **1P** `BANK_PLANK_FALL6B` EnableCylinderTrigger: 0 by g:bankplankfall6.hfs (1P?)
+- **1P** `BANK_PLANK_FALL7` EnableCylinderTrigger: 0 by g:bankplankfall7.hfs (1P?)
+- **1P** `BANK_PLANK_FALL8&9` EnableCylinderTrigger: 0 by g:bankplankfall8a.hfs (1P?); 0 by g:bankplankfall8and9.hfs (1P?); 0 by g:bankplankfall8b.hfs (1P?); 0 by g:bankplankfall9a.hfs (1P?) (+1 more)
+- **1P** `BANK_PLANK_FALL_4_&_5` EnableCylinderTrigger: 0 by g:bankplankfall4.hfs (1P?)
+- **1P** `CROSSROADS_COLLAPSE_TRIG1` EnableCylinderTrigger: 0 by g:crossroadscollapsesection2.hfs (1P?)
+- **1P** `CROSSROADS_COLLAPSE_TRIG2` EnableCylinderTrigger: 0 by g:crossroadscollapsesection1.hfs (1P?)
+- **1P** `HOTEL_ROOM_4_DOOR_TO_CORRIDOR` EnableCylinderTrigger: 0 by g:hotel/playerseeshotelroom4doorbolt.hfs (1P?)
+- **1P** `HTL2_COR2_WINDOW` EnableCylinderTrigger: 0 by g:vtrightl1rm4balc.hfs (1P?)
+- **1P** `HTL3_FEMALE_WAKEUP` EnableCylinderTrigger: 0 by g:ctrightl3femalehybridwakeup.hfs (1P?); 0 by g:htl3checkplayerrunning.hfs (1P?)
+- **1P** `SEWER_PIT_FLYING_BUGS` EnableCylinderTrigger: 0 by g:triggers/deathpitplayerinflyingbugs.hfs (1P?)
+- **1P** `SEWER_SCARE_RAMONA` EnableCylinderTrigger: 0 by g:sanity/ramonarunaway.hfs (1P?)
+- **1P** `VICARAGE_FAR_FROM_FRONT_DOOR` EnableCylinderTrigger: 0 by g:ctrigvicarageleavefrontdoorarea.hfs (1P?); 1 by g:trigvicaragefrontleave.hfs (1P?); 0 by g:trigvicaragefrontreturn.hfs (1P?); 0 by s:rebecca/rebeccafleevicarage.hfs (1P?)
+- **1P** `WHINT_HOLETOUNDERFLOOR2` EnableCylinderTrigger: 1 by g:ctrigwhintenableexithole.hfs (1P?); 0 by g:ctrigwhintenterhole.hfs (1P?)
+- **1P** `WHINT_LEFTCORNER` EnableCylinderTrigger: 0 by g:ctrigwhintenterhole.hfs (1P?); 0 by g:ctrigwhintenterleftcorner.hfs (1P?); 1 by g:trigwhintenteroffice.hfs (1P?)
+- **1P** `WHINT_LOWERFLOOR_BACKDOOR` EnableCylinderTrigger: 0 by g:ctrigwhintenterhole.hfs (1P?); 0 by g:whintbackdooropentimeout.hfs (1P?)
+- **1P** `WHINT_UPPER_SAFE` EnableCylinderTrigger: 0 by g:ctrigwhintupperplayersafe.hfs (1P?); 0 by g:trig2whexroofladder.hfs (1P?)
+- **1P** `HTL1_RM4_BALCONY` EnableVisibilityTrigger: 1 by g:ctrightl2cor2enter.hfs (1P?); 0 by g:ctrightl2cor2exit.hfs (1P?); 0 by g:vtrightl1rm4balc.hfs (1P?)
+- **1P** `MARKINGS_VIEW` EnableVisibilityTrigger: 1 by g:trigcryptwithincrypt.hfs (1P?); 0 by g:visibilitytriggers/viewcrypt.hfs (1P?)
+- **1P** `SEWER_PIT_VIEW` EnableVisibilityTrigger: 0 by g:visibilitytriggers/viewsewerpit.hfs (1P?)
+- **1P** `SLIME_VIEW` EnableVisibilityTrigger: 1 by g:trigsewerenterslimeroom.hfs (1P?); 0 by g:trigsewerentertankarea.hfs (1P?); 0 by g:visibilitytriggers/viewslimeroom.hfs (1P?)
+- **1P** `VIEW_FEMALE_HYBRID` EnableVisibilityTrigger: 0 by g:htl3wakefemalehybrid.hfs (1P?); 0 by g:trightl3enterfemaleroom.hfs (1P?); 0 by g:visibilitytriggers/viewsleepinghybrid.hfs (1P?)
+- **1P** `VIEW_RAMONA_BARS` EnableVisibilityTrigger: 0 by g:sewers/ramonabarsplayerwalkaway.hfs (1P?); 0 by g:triggers/crustaceanareaapproach.hfs (1P?); 0 by g:visibilitytriggers/viewramonabars.hfs (1P?)
+- **1P** `VT_CRUSTACEANS` EnableVisibilityTrigger: 0 by g:sanity/playerseescrustaceans.hfs (1P?); 1 by g:sewers/initialisecrustaceans.hfs (1P?)
+- **1P** `VT_DEATH_PIT_BOTTOM` EnableVisibilityTrigger: 0 by g:triggers/deathpitplayerlookingatgrate.hfs (1P?); 1 by g:triggers/deathpitplayerlookingatgrate.hfs (1P?)
+- **1P** `VT_HOTEL_ROOM_4_DOORBOLT` EnableVisibilityTrigger: 1 by g:hotel/hotelroom4doorapproach.hfs (1P?); 0 by g:hotel/hotelroom4doorleave.hfs (1P?); 0 by g:hotel/playerseeshotelroom4doorbolt.hfs (1P?)
+- **1P** `VT_RAMONA_SAT_DOWN` EnableVisibilityTrigger: 1 by g:ctrigsewerramonasatenter.hfs (1P?); 0 by g:ctrigsewerramonasatleave.hfs (1P?); 0 by g:sanity/ramonarunaway.hfs (1P?); 0 by g:triggers/playerinfrontoframonasatbars.hfs (1P?)
+- **1P** `VT_WHOUSE_UPPER_SNEAK_TIP` EnableVisibilityTrigger: 1 by g:triggers/whouseuppersneaktipzoneenter.hfs (1P?); 0 by g:triggers/whouseuppersneaktipzoneleave.hfs (1P?)
+- `0` EnableTriggers: set by s:streets2c.hfs (all)
+
+## Action nodes (things the player can use)
+
+- **1P** `ALLEY_CART` EnableActionNode: 0 by g:actionnodes/alleycart.hfs (1P?); 1 by g:actionnodes/alleycart.hfs (1P?)
+- **1P** `ALLEY_DEAD_GUY` EnableActionNode: 0 by g:actionnodes/alleydeadguy.hfs (1P?); 1 by g:actionnodes/alleydeadguy.hfs (1P?)
+- **1P** `ALLEY_SHED` EnableActionNode: 0 by g:actionnodes/alleycoalshed.hfs (1P?); 1 by g:actionnodes/alleycoalshed.hfs (1P?)
+- **1P** `BANK_BURNT_FLOORING1` EnableActionNode: 0 by g:bankplankfall1.hfs (1P?); 0 by g:bankplankfall2.hfs (1P?)
+- **1P** `BANK_BURNT_FLOORING2` EnableActionNode: 0 by g:bankplankfall3.hfs (1P?)
+- **1P** `BANK_BURNT_FLOORING3` EnableActionNode: 0 by g:bankplankfall4.hfs (1P?)
+- **1P** `BANK_DEPOSIT_BOXES` EnableActionNode: 0 by g:actionnodes/bankdepsoitboxes.hfs (1P?); 1 by g:actionnodes/bankdepsoitboxes.hfs (1P?)
+- **1P** `BANK_SAFE` EnableActionNode: 0 by g:actionnodes/banksafe.hfs (1P?); 1 by g:actionnodes/banksafe.hfs (1P?)
+- **1P** `BANK_SEWER_GRATE` EnableActionNode: 0 by g:actionnodes/banksewergate.hfs (1P?); 1 by g:actionnodes/banksewergate.hfs (1P?)
+- **1P** `BLOCKED_DOOR` EnableActionNode: 0 by g:crossroadsusewinch.hfs (1P?); 0 by s:deathatthevicarage.hfs (all)
+- **1P** `BLOCKED_OFFICE_DOOR` EnableActionNode: 0 by g:actionnodes/whintactionblockedofficedoor.hfs (1P?); 1 by g:actionnodes/whintactionblockedofficedoor.hfs (1P?)
+- **1P** `CHURCH_BELLS` EnableActionNode: 0 by g:actionnodes/churchbells.hfs (1P?); 1 by g:actionnodes/churchbells.hfs (1P?)
+- **1P** `CHURCH_BODY` EnableActionNode: 0 by g:actionnodes/churchbody.hfs (1P?); 1 by g:actionnodes/churchbody.hfs (1P?)
+- **1P** `CHURCH_CLOSED_DOORS` EnableActionNode: 0 by g:actionnodes/churchcloseddoors.hfs (1P?); 1 by g:actionnodes/churchcloseddoors.hfs (1P?)
+- **1P** `CHURCH_GATES` EnableActionNode: 0 by g:actionnodes/churchgate.hfs (1P?); 1 by g:actionnodes/churchgate.hfs (1P?)
+- **1P** `CHURCH_PULPIT` EnableActionNode: 0 by g:actionnodes/churchpulpit.hfs (1P?); 1 by g:actionnodes/churchpulpit.hfs (1P?)
+- **1P** `CHURCH_SECRET_DOOR` EnableActionNode: 0 by g:actionnodes/churchsecretdoor.hfs (1P?); 1 by g:actionnodes/churchsecretdoor.hfs (1P?); 1 by g:churchclosehatch.hfs (1P?); 0 by g:churchopenhatch.hfs (1P?) (+1 more)
+- **1P** `CROSSROADS_BROOM` EnableActionNode: 0 by g:actionnodes/crossroadsbroom.hfs (1P?); 1 by g:actionnodes/crossroadsbroom.hfs (1P?)
+- **1P** `CROSSROADS_BURNT1` EnableActionNode: 0 by g:crossroadscollapsesection1.hfs (1P?); 0 by g:crossroadscollapsesection2.hfs (1P?)
+- **1P** `CROSSROADS_BURNT2` EnableActionNode: 0 by g:crossroadscollapsesection1.hfs (1P?); 0 by g:crossroadscollapsesection2.hfs (1P?)
+- **1P** `CROSSROADS_VINES` EnableActionNode: 0 by g:actionnodes/crossroadsvines.hfs (1P?); 1 by g:actionnodes/crossroadsvines.hfs (1P?)
+- **1P** `CRYPT_PLAQUE` EnableActionNode: 1 by g:pickup/pickupobituaries.hfs (1P?); 1 by g:pickupobituaries.hfs (1P?)
+- **1P** `CRYPT_SAFE` EnableActionNode: 0 by g:actionnodes/cryptsafe.hfs (1P?)
+- **1P** `CRYPT_STATUE` EnableActionNode: 0 by g:actionnodes/cryptstatue.hfs (1P?); 1 by g:actionnodes/cryptstatue.hfs (1P?)
+- **1P** `GARAGE_DONT_UNLOCK` EnableActionNode: 0 by g:actionnodes/crossroadsdontunlockgarage.hfs (1P?); 1 by g:actionnodes/crossroadsdontunlockgarage.hfs (1P?); 1 by g:trigentervicarage.hfs (1P?)
+- **1P** `HTL1_RM1_BED` EnableActionNode: 0 by g:actionnodes/htl1rm1bed.hfs (1P?); 1 by g:actionnodes/htl1rm1bed.hfs (1P?)
+- **1P** `HTL1_RM1_TABLE` EnableActionNode: 0 by g:actionnodes/htl1rm1table.hfs (1P?); 1 by g:actionnodes/htl1rm1table.hfs (1P?)
+- **1P** `HTL1_RM2_BED` EnableActionNode: 0 by g:actionnodes/htl1rm2bed.hfs (1P?); 1 by g:actionnodes/htl1rm2bed.hfs (1P?)
+- **1P** `HTL1_RM2_DRAWERS1` EnableActionNode: 0 by g:actionnodes/htl1rm2drawers1.hfs (1P?); 1 by g:actionnodes/htl1rm2drawers1.hfs (1P?)
+- **1P** `HTL1_RM2_MOVABLE_WARDROBE` EnableActionNode: 0 by g:actionnodes/htl1rm2movablewardrobe.hfs (1P?); 1 by g:actionnodes/htl1rm2movablewardrobe.hfs (1P?); 0 by g:pushtriggers/pushedhtlwardrobe1.hfs (1P?)
+- **1P** `HTL1_RM3_BED` EnableActionNode: 0 by g:actionnodes/htl1rm3bed.hfs (1P?); 1 by g:actionnodes/htl1rm3bed.hfs (1P?)
+- **1P** `HTL1_RM3_FAN` EnableActionNode: 0 by g:actionnodes/htl1rm3fan.hfs (1P?); 1 by g:actionnodes/htl1rm3fan.hfs (1P?)
+- **1P** `HTL1_RM3_WARDROBE` EnableActionNode: 0 by g:actionnodes/htl1rm3wardrobe.hfs (1P?); 1 by g:actionnodes/htl1rm3wardrobe.hfs (1P?)
+- **1P** `HTL1_RM4_BED` EnableActionNode: 0 by g:actionnodes/htl1rm4bed.hfs (1P?); 1 by g:actionnodes/htl1rm4bed.hfs (1P?)
+- **1P** `HTL1_RM4_DRAWERS` EnableActionNode: 0 by g:actionnodes/htl1rm4drawers.hfs (1P?); 1 by g:actionnodes/htl1rm4drawers.hfs (1P?)
+- **1P** `HTL1_RM4_HOLE` EnableActionNode: 0 by g:actionnodes/htl1rm4hole.hfs (1P?); 1 by g:actionnodes/htl1rm4hole.hfs (1P?)
+- **1P** `HTL1_RM4_TABLE` EnableActionNode: 0 by g:actionnodes/htl1rm4table.hfs (1P?); 1 by g:actionnodes/htl1rm4table.hfs (1P?)
+- **1P** `HTL1_RM4_WARDROBE` EnableActionNode: 0 by g:actionnodes/htl1rm4wardrobe.hfs (1P?); 1 by g:actionnodes/htl1rm4wardrobe.hfs (1P?); 0 by g:pushtriggers/pushedhtlwardrobe2.hfs (1P?)
+- **1P** `HTL3_FEMALE` EnableActionNode: 0 by g:actionnodes/htl3rm6female.hfs (1P?); 1 by g:actionnodes/htl3rm6female.hfs (1P?); 1 by g:htl3wakefemalehybrid.hfs (1P?)
+- **1P** `HTL3_RM6_BED` EnableActionNode: 0 by g:actionnodes/htl3rm6bed.hfs (1P?); 1 by g:actionnodes/htl3rm6bed.hfs (1P?); 0 by g:htl3wakefemalehybrid.hfs (1P?)
+- **1P** `HTL3_RM6_WINDOW` EnableActionNode: 0 by g:actionnodes/htl3rm6window.hfs (1P?); 1 by g:actionnodes/htl3rm6window.hfs (1P?)
+- **1P** `HTL3_RM7_BED` EnableActionNode: 0 by g:actionnodes/htl3rm7bed.hfs (1P?); 1 by g:actionnodes/htl3rm7bed.hfs (1P?)
+- **1P** `HTL3_RM7_FAN` EnableActionNode: 0 by g:actionnodes/htl3rm7fan.hfs (1P?); 1 by g:actionnodes/htl3rm7fan.hfs (1P?)
+- **1P** `HTL_BROKEN_LOCK` EnableActionNode: 0 by g:actionnodes/htlbrokenlock.hfs (1P?); 1 by g:actionnodes/htlbrokenlock.hfs (1P?)
+- **1P** `HTL_CLOCK` EnableActionNode: 0 by g:actionnodes/htlclock.hfs (1P?); 1 by g:actionnodes/htlclock.hfs (1P?); 0 by g:pushtriggers/pushedhtlclock.hfs (1P?)
+- **1P** `REBECCA_DEAD` EnableActionNode: 0 by g:actionnodes/churchrebeccabody.hfs (1P?); 1 by g:actionnodes/churchrebeccabody.hfs (1P?); 1 by s:rebecca/rebeccadeath.hfs (all+1P); 0 by s:rebecca/rebeccadeath.hfs (all+1P)
+- **1P** `SEWER_BODY` EnableActionNode: 0 by g:actionnodes/sewerbody.hfs (1P?); 1 by g:actionnodes/sewerbody.hfs (1P?)
+- **1P** `SEWER_BROKEN_GATE` EnableActionNode: 0 by g:actionnodes/sewerbrokengate.hfs (1P?); 1 by g:actionnodes/sewerbrokengate.hfs (1P?)
+- **1P** `SEWER_CABINET` EnableActionNode: 0 by g:actionnodes/sewercabinet.hfs (1P?); 1 by g:actionnodes/sewercabinet.hfs (1P?)
+- **1P** `SEWER_FAN_USE_PIPE` EnableActionNode: 0 by g:actionnodes/sewerfan.hfs (1P?); 1 by g:actionnodes/sewerfan.hfs (1P?); 0 by g:usemetalbarsewerfan.hfs (1P?); 1 by g:usemetalbarsewerfansynchanimation.hfs (1P?)
+- **1P** `SEWER_NEWSPAPER` EnableActionNode: 0 by g:actionnodes/sewernewspaper.hfs (1P?); 1 by g:actionnodes/sewernewspaper.hfs (1P?)
+- **1P** `SEWER_PIT_GRATING` EnableActionNode: 0 by g:actionnodes/sewerpitgrating.hfs (1P?); 1 by g:actionnodes/sewerpitgrating.hfs (1P?)
+- **1P** `SEWER_SKELETON` EnableActionNode: 0 by g:actionnodes/sewerskeleton.hfs (1P?); 1 by g:actionnodes/sewerskeleton.hfs (1P?)
+- **1P** `SEWER_SLIME_GATE` EnableActionNode: 0 by g:actionnodes/sewerslimegate.hfs (1P?); 1 by g:actionnodes/sewerslimegate.hfs (1P?)
+- **1P** `SEWER_ZADOK_BODY` EnableActionNode: 0 by g:actionnodes/sewerzadokbody.hfs (1P?); 1 by g:actionnodes/sewerzadokbody.hfs (1P?); 0 by g:sewers/zadokdraggedunder.hfs (1P?)
+- **1P** `TRUCK_BONNET` EnableActionNode: 0 by g:actionnodes/truck.hfs (1P?); 1 by g:actionnodes/truck.hfs (1P?); 0 by g:removechock.hfs (1P?)
+- **1P** `TRUCK_PLANT_GATES` EnableActionNode: 0 by g:actionnodes/truckroadplantgates.hfs (1P?); 1 by g:actionnodes/truckroadplantgates.hfs (1P?)
+- **1P** `VICARAGE_BUCKET` EnableActionNode: 0 by g:actionnodes/vicaragebucket.hfs (1P?); 1 by g:actionnodes/vicaragebucket.hfs (1P?)
+- **1P** `VICARAGE_CLOCK` EnableActionNode: 0 by g:actionnodes/vicarageclock.hfs (1P?); 1 by g:actionnodes/vicarageclock.hfs (1P?)
+- **1P** `VICARAGE_DESK` EnableActionNode: 0 by g:actionnodes/vicaragedesk.hfs (1P?); 1 by g:actionnodes/vicaragedesk.hfs (1P?)
+- **1P** `VICARAGE_FIREPLACE` EnableActionNode: 0 by g:actionnodes/vicaragefireplace.hfs (1P?); 1 by g:actionnodes/vicaragefireplace.hfs (1P?)
+- **1P** `VICARAGE_FRONT_DOOR_CLOSED` EnableActionNode: 0 by g:actionnodes/vicaragefrontdoorclosed.hfs (1P?); 1 by g:actionnodes/vicaragefrontdoorclosed.hfs (1P?); 1 by g:vicarageclosefrontdoor.hfs (1P?)
+- **1P** `VICARAGE_NO_GO` EnableActionNode: 0 by g:actionnodes/vicaragenogoback.hfs (1P?); 1 by g:actionnodes/vicaragenogoback.hfs (1P?); 1 by s:rebecca/rebeccaendplayerenter.hfs (1P?)
+- **1P** `VICARAGE_REBECCA_BED` EnableActionNode: 0 by g:actionnodes/vicaragerebeccabed.hfs (1P?); 1 by g:actionnodes/vicaragerebeccabed.hfs (1P?)
+- **1P** `VICARAGE_TOOLS` EnableActionNode: 0 by g:actionnodes/vicaragetools.hfs (1P?); 1 by g:actionnodes/vicaragetools.hfs (1P?)
+- **1P** `VICARAGE_UPSTAIRS_WINDOW` EnableActionNode: 0 by g:actionnodes/vicarageupstairswindow.hfs (1P?); 1 by g:actionnodes/vicarageupstairswindow.hfs (1P?)
+- **1P** `WATERTOWER_CLOCK` EnableActionNode: 0 by g:actionnodes/watertowerclock.hfs (1P?); 1 by g:actionnodes/watertowerclock.hfs (1P?)
+- **1P** `WATERTOWER_VASES` EnableActionNode: 0 by g:actionnodes/watertowervases.hfs (1P?); 1 by g:actionnodes/watertowervases.hfs (1P?)
+- **1P** `WATERTOWER_WINDOW` EnableActionNode: 0 by g:actionnodes/watertowerwindow.hfs (1P?); 1 by g:actionnodes/watertowerwindow.hfs (1P?)
+- **1P** `WHEXT_OPEN_VENT` EnableActionNode: 0 by g:trigwhextupperentervent.hfs (1P?)
+- **1P** `WHINT_BLACKBOARD` EnableActionNode: 0 by g:actionnodes/whintblackboard.hfs (1P?); 1 by g:actionnodes/whintblackboard.hfs (1P?)
+- **1P** `WHINT_BOOKSHELF` EnableActionNode: 0 by g:actionnodes/whintstaticbookshelf.hfs (1P?); 1 by g:actionnodes/whintstaticbookshelf.hfs (1P?)
+- **1P** `WHINT_CABINET` EnableActionNode: 0 by g:actionnodes/whintfilingcabinet.hfs (1P?); 1 by g:actionnodes/whintfilingcabinet.hfs (1P?)
+- **1P** `WHINT_HOLE` EnableActionNode: 0 by g:actionnodes/whinthole.hfs (1P?); 1 by g:actionnodes/whinthole.hfs (1P?); 0 by g:ctrigwhintenterhole.hfs (1P?)
+- **1P** `WHINT_MOVEABLE_BOX` EnableActionNode: 0 by g:actionnodes/whintmoveablebox.hfs (1P?); 1 by g:actionnodes/whintmoveablebox.hfs (1P?); 0 by g:pushtriggers/pushedwhbox.hfs (1P?)
+- **1P** `WHINT_MOVEABLE_SHELVES` EnableActionNode: 0 by g:actionnodes/whintmoveableshelves.hfs (1P?); 1 by g:actionnodes/whintmoveableshelves.hfs (1P?); 0 by g:pushtriggers/pushedwhshelves.hfs (1P?)
+- **1P** `WHINT_TRAPDOOR` EnableActionNode: 0 by g:actionnodes/whintofficetrapdoor.hfs (1P?); 1 by g:actionnodes/whintofficetrapdoor.hfs (1P?)
+- **1P** `WRECKED_TRUCK` EnableActionNode: 0 by g:actionnodes/wreckedtruck.hfs (1P?); 1 by g:actionnodes/wreckedtruck.hfs (1P?)
+- **1P** `$szVar763` EnableActionNodePlayerAction: 0 by g:actionnodes/cryptbodycoffin.hfs (1P?); 1 by g:actionnodes/cryptbodycoffin.hfs (1P?); 0 by g:actionnodes/cryptbodycoffin2.hfs (1P?); 1 by g:actionnodes/cryptbodycoffin2.hfs (1P?) (+2 more)
+- **1P** `CRYPT_CRUCIFIX_HOLE` EnableActionNodePlayerAction: 0 by g:actionnodes/cryptcrucifixhole.hfs (1P?); 1 by g:actionnodes/cryptcrucifixhole.hfs (1P?)
+- **1P** `CRYPT_PLAQUE` EnableActionNodePlayerAction: 0 by g:actionnodes/cryptplaque.hfs (1P?); 1 by g:actionnodes/cryptplaque.hfs (1P?); 1 by g:actionnodes/cryptplaquesynchexitfinish.hfs (1P?)
+
+## Doors
+
+- **1P** `$szVar767` SetDoorLocked: 0 by g:hotel/hybridbreakdoorex.hfs (1P?)
+- **1P** `CHURCH_DOUBLE_DOOR_01` SetDoorLocked: 0 by s:rebecca/rebeccalockupvicarage.hfs (1P?)
+- **1P** `HOTEL_BREAKABLE_DOOR_01` SetDoorLocked: 0 by g:htl1rm2rm3checklockedstatus.hfs (1P?); 0 by s:nodemap/htl1rm2rm1unlockdoor.hfs (?)
+- **1P** `HOTEL_BREAKABLE_DOOR_02` SetDoorLocked: 1 by g:cutscenes/jackwakesupcutscene.hfs (all); 0 by g:htl1rm3rm4checklockedstatus.hfs (1P?); 0 by g:pushtriggers/pushedhtlwardrobe1.hfs (1P?); 0 by s:nodemap/htl1rm3rm2unlockdoor.hfs (?)
+- `HOTEL_BREAKABLE_DOOR_03` SetDoorLocked: 0 by s:nodemap/htl1rm4rm3unlockdoor.hfs (?)
+- **1P** `HOTEL_BREAKABLE_DOOR_04` SetDoorLocked: 0 by g:hotel/hotelclosedoor01.hfs (1P?); 0 by g:pushtriggers/pushedhtlwardrobe1.hfs (1P?); 0 by s:nodemap/htl1rm1corunlockdoor.hfs (?); 0 by s:s1hybrid1hotel/rm1rm2breakdowndoor.hfs (?)
+- `HOTEL_BREAKABLE_DOOR_05` SetDoorLocked: 0 by s:nodemap/htl1rm2corunlockdoor.hfs (?)
+- **1P** `HOTEL_BREAKABLE_DOOR_06` SetDoorLocked: 0 by g:hotel/hotelclosedoor03.hfs (1P?); 0 by g:htl1rm4windowaction.hfs (1P?); 0 by s:nodemap/htl1rm3unlockdoor.hfs (?)
+- **1P** `HOTEL_INTERIOR_OPEN_WINDOW_PARENT_01` SetDoorLocked: 0 by g:trightl2corr1enter.hfs (1P?); 0 by s:s1hybrid3hotel/htl1movewindowsnipepos.hfs (1P?)
+- **1P** `HOTEL_INTERIOR_OPEN_WINDOW_PARENT_02` SetDoorLocked: 0 by g:$debug/debugdpaddown.hfs (dbg); 0 by g:trightl2corr1enter.hfs (1P?); 0 by s:s1hybrid3hotel/htl1movewindowsnipepos.hfs (1P?); 0 by s:s1hybrid5hotel/htl1rm2movetowindow.hfs (?)
+- **1P** `HOTEL_INTERIOR_OPEN_WINDOW_PARENT_03` SetDoorLocked: 0 by g:$debug/debugdpaddown.hfs (dbg); 0 by g:trightl2corr1enter.hfs (1P?); 0 by s:s1hybrid3hotel/htl1movewindowsnipepos.hfs (1P?); 0 by s:s1hybrid3hotel/htl1rm3movetowindow.hfs (1P?)
+- **1P** `HOTEL_INTERIOR_OPEN_WINDOW_PARENT_04` SetDoorLocked: 0 by g:pushtriggers/pushedhtlwardrobe3.hfs (1P?)
+- **1P** `TRUCK_ABANDONED_BUILDING_DOOR_01` SetDoorLocked: 1 by g:sceneskips/skipabandonedconversation.hfs (1P?); 1 by g:trigalleywithinabandoned.hfs (1P?)
+- **1P** `VICARAGE_WOOD_FRONT_DOOR_01` SetDoorLocked: 0 by s:nodemap/vicaragefrontdoor.hfs (?); 0 by s:rebecca/rebeccafleevicarage.hfs (1P?)
+- **1P** `WAREHOUSE_DOUBLE_DOOR_PARENT_02` SetDoorLocked: 1 by g:ctrigwhintenterhole.hfs (1P?); 0 by g:trigwhintenteroffice.hfs (1P?); 0 by s:s1hybrid5hotel/whouseendsearchs1h5.hfs (1P?)
+- **1P** `WAREHOUSE_OFFICE_DOOR_01` SetDoorLocked: 0 by g:trigwhintenteroffice.hfs (1P?)
+- **1P** `CHURCH_DOUBLE_DOOR_02` SetDoorOpen: 0 by g:trigchurchwithinchurch.hfs (1P?)
+- `CROSSROADS_GARAGE_DOOR_01` SetDoorOpen: 1 by s:nodemap/crossroadsgaragedooropen.hfs (?)
+- `HOTEL_BREAKABLE_DOOR_01` SetDoorOpen: 1 by g:cutscenes/jackwakesupcutscene.hfs (all)
+- **1P** `HOTEL_BREAKABLE_DOOR_02` SetDoorOpen: 1 by s:s1hybrid1hotel/r2r3breakdowndoor.hfs (1P?)
+- **1P** `HOTEL_BREAKABLE_DOOR_03` SetDoorOpen: 1 by s:s1hybrid1hotel/r3r4breakdowndoor.hfs (1P?)
+- **1P** `HOTEL_INTERIOR_OPEN_WINDOW_PARENT_01` SetDoorOpen: 1 by g:trightl2corr1enter.hfs (1P?)
+- **1P** `HOTEL_INTERIOR_OPEN_WINDOW_PARENT_02` SetDoorOpen: 1 by g:trightl2corr1enter.hfs (1P?); 1 by s:s1hybrid5hotel/htl1rm2movetowindow.hfs (?)
+- **1P** `HOTEL_INTERIOR_OPEN_WINDOW_PARENT_03` SetDoorOpen: 1 by g:trightl2corr1enter.hfs (1P?); 1 by s:s1hybrid3hotel/htl1movewindowsnipepos.hfs (1P?); 1 by s:s1hybrid3hotel/htl1rm3movetowindow.hfs (1P?)
+- `HOTEL_INTERIOR_OPEN_WINDOW_PARENT_04` SetDoorOpen: 1 by s:nodemap/pc_hotelwindow.hfs (?)
+- **1P** `HOTEL_INTERIOR_OPEN_WINDOW_PARENT_07` SetDoorOpen: 1 by s:nodemap/pc_warehousewindow.hfs (?); 1 by s:s1hybrid1hotel/htl3movetobalcs1h1.hfs (1P?); 1 by s:s1hybrid2hotel/htl3movetobalcs1h2.hfs (1P?)
+- **1P** `HOTEL_ROOM_DOOR_04` SetDoorOpen: 1 by s:s1hybrid2hotel/htl1rm4assaults1h2.hfs (1P?); 0 by s:s1hybrid2hotel/htl1rm4assaults1h2.hfs (1P?); 0 by s:s1hybrid2hotel/htl1rm4smashwardrobes1h2.hfs (1P?); 1 by s:s1hybrid2hotel/htl1rm4smashwardrobes1h2.hfs (1P?)
+- **1P** `HOTEL_ROOM_DOOR_08` SetDoorOpen: 1 by s:s1hybrid1hotel/htl2cor1assaults1h1.hfs (1P?); 1 by s:s1hybrid2hotel/htl2cor1assaults1h2.hfs (1P?); 0 by s:s1hybrid2hotel/htl2cor1assaults1h2.hfs (1P?)
+- `HOTEL_STAIRS_DOOR_02` SetDoorOpen: 0 by g:$debug/debugdpadleft.hfs (dbg); 1 by s:s1hybrid1hotel/htl3corassaults1h1.hfs (?)
+- **1P** `SAFEDOOR_CRYPT` SetDoorOpen: 1 by g:cryptopensafe.hfs (1P?)
+- **1P** `SEWER_DEATH_PIT_TRAPDOOR_01` SetDoorOpen: 0 by g:trigsewerclosetrapdoor.hfs (1P?)
+- **1P** `TRUCK_ABANDONED_BUILDING_DOOR_01` SetDoorOpen: 0 by g:sceneskips/skipabandonedconversation.hfs (1P?); 0 by g:trigalleywithinabandoned.hfs (1P?)
+- **1P** `VICARAGE_INTERIOR_WOOD_DOOR_01` SetDoorOpen: 0 by s:rebecca/rebeccaendplayerenter.hfs (1P?)
+- `VICARAGE_WOOD_DOOR_01` SetDoorOpen: 1 by s:nodemap/vicaragelibrarydoor.hfs (?)
+- `VICARAGE_WOOD_DOOR_02` SetDoorOpen: 1 by s:nodemap/vicaragehalldoor.hfs (?)
+- **1P** `VICARAGE_WOOD_FRONT_DOOR_01` SetDoorOpen: 0 by g:vicarageclosefrontdoor.hfs (1P?); 1 by s:rebecca/rebeccafleevicarage.hfs (1P?)
+- **1P** `WAREHOUSE_DOUBLE_DOOR_PARENT_02` SetDoorOpen: 1 by s:s1hybrid5hotel/whouseendsearchs1h5.hfs (1P?)
+- **1P** `HOTEL_INTERIOR_OPEN_WINDOW_PARENT_01` ForceDoorOpen: set by s:s1hybrid3hotel/htl1movewindowsnipepos.hfs (1P?)
+- **1P** `HOTEL_INTERIOR_OPEN_WINDOW_PARENT_02` ForceDoorOpen: set by s:s1hybrid3hotel/htl1movewindowsnipepos.hfs (1P?)
+- **1P** `BOLT_BACK01` SetDoorBoltLock: 0 by g:htl1rm2rm3checklockedstatus.hfs (1P?); 0 by g:htl2balcor1actioneddoor.hfs (1P?); 0 by s:hybridgeneral/hybridgeneralchargedoorex.hfs (1P?)
+- **1P** `BOLT_BACK02` SetDoorBoltLock: 0 by g:htl1rm3rm4checklockedstatus.hfs (1P?); 0 by g:htl2balcor1actioneddoor.hfs (1P?)
+- **1P** `BOLT_BACK03` SetDoorBoltLock: 0 by g:htl1rm3lockhack.hfs (1P?); 0 by g:htl2balcor1actioneddoor.hfs (1P?)
+- **1P** `BOLT_BACK04` SetDoorBoltLock: 0 by g:hotel/hotelclosedoor01.hfs (1P?); 0 by g:htl2balcor1actioneddoor.hfs (1P?); 0 by g:pushtriggers/pushedhtlwardrobe1.hfs (1P?); 0 by s:s1hybrid1hotel/rm1rm2breakdowndoor.hfs (?)
+- **1P** `BOLT_BACK05` SetDoorBoltLock: 0 by g:htl2balcor1actioneddoor.hfs (1P?)
+- **1P** `BOLT_BACK06` SetDoorBoltLock: 0 by g:hotel/hotelclosedoor03.hfs (1P?); 0 by g:htl1rm4windowaction.hfs (1P?); 0 by g:htl2balcor1actioneddoor.hfs (1P?)
+- **1P** `BOLT_BACK01` SetDoorBoltEnable: 0 by g:htl1rm2rm3checklockedstatus.hfs (1P?); 0 by s:hybridgeneral/hybridgeneralchargedoorex.hfs (1P?)
+- **1P** `BOLT_BACK02` SetDoorBoltEnable: 0 by g:htl1rm3rm4checklockedstatus.hfs (1P?)
+- **1P** `BOLT_BACK04` SetDoorBoltEnable: 0 by g:hotel/hotelclosedoor01.hfs (1P?); 0 by g:pushtriggers/pushedhtlwardrobe1.hfs (1P?); 0 by s:s1hybrid1hotel/rm1rm2breakdowndoor.hfs (?)
+- **1P** `BOLT_BACK06` SetDoorBoltEnable: 0 by g:hotel/hotelclosedoor03.hfs (1P?); 0 by g:htl1rm4windowaction.hfs (1P?)
+- **1P** `GARAGE_BOLT_01` SetDoorBoltEnable: 0 by g:crossroadsgarageboltcheck.hfs (1P?); 1 by g:crossroadsgarageboltcheck.hfs (1P?); 0 by g:trigentervicarage.hfs (1P?)
+- **1P** `$szVar767` SetDoorOpeningSpeed: $fVar768 by g:hotel/hybridbreakdoorex.hfs (1P?); 1F by g:hotel/hybridbreakdoorex.hfs (1P?)
+- **1P** `HOTEL_ROOM_DOOR_04` SetDoorOpeningSpeed: 0.3F by s:s1hybrid2hotel/htl1rm4assaults1h2.hfs (1P?); 1F by s:s1hybrid2hotel/htl1rm4assaults1h2.hfs (1P?)
+- **1P** `VICARAGE_WOOD_FRONT_DOOR_01` SetDoorOpeningSpeed: 0.9F by g:vicarageclosefrontdoor.hfs (1P?)
+- **1P** `$szVar767` SetDoorReachTargetsEnabled: 0 by g:hotel/hybridbreakdoorex.hfs (1P?)
+- **1P** `CARCHASE_CORR01_DOOR_01` SetDoorReachTargetsEnabled: 1 by g:crossroadsusewinch.hfs (1P?); 1 by s:deathatthevicarage.hfs (all); 0 by s:streets2c.hfs (all)
+- **1P** `CHURCH_DOUBLE_DOOR_02` SetDoorReachTargetsEnabled: 0 by g:trigchurchwithinchurch.hfs (1P?)
+- **1P** `HOTEL_INTERIOR_OPEN_WINDOW_PARENT_01` SetDoorReachTargetsEnabled: 0 by g:htl1rm1windowaction.hfs (1P?)
+- **1P** `HOTEL_INTERIOR_OPEN_WINDOW_PARENT_04` SetDoorReachTargetsEnabled: 0 by g:htl1rm4windowaction.hfs (1P?)
+- **1P** `HOTEL_INTERIOR_OPEN_WINDOW_PARENT_07` SetDoorReachTargetsEnabled: 0 by g:htl3windowaction.hfs (1P?)
+- **1P** `SAFEDOOR_CRYPT` SetDoorReachTargetsEnabled: 0 by g:cryptopensafe.hfs (1P?); 0 by s:streets2c.hfs (all)
+- **1P** `VICARAGE_INTERIOR_WOOD_DOOR_01` SetDoorReachTargetsEnabled: 0 by s:rebecca/rebeccaendplayerenter.hfs (1P?)
+- **1P** `VICARAGE_WOOD_FRONT_DOOR_01` SetDoorReachTargetsEnabled: 0 by g:vicarageclosefrontdoor.hfs (1P?)
+- **1P** `WAREHOUSE_DOUBLE_DOOR_PARENT_02` SetDoorReachTargetsEnabled: 0 by s:s1hybrid5hotel/whouseendsearchs1h5.hfs (1P?)
+- **1P** `WAREHOUSE_OFFICE_DOOR_01` SetDoorReachTargetsEnabled: 0 by g:actionnodes/whintactionlockeddoor.hfs (1P?); 1 by g:actionnodes/whintactionlockeddoor.hfs (1P?)
+- **1P** `$szVar767` SetDoorDegreesToOpen: 97F by g:hotel/hybridbreakdoorex.hfs (1P?); 150F by g:hotel/hybridbreakdoorex.hfs (1P?); 90F by g:hotel/hybridbreakdoorex.hfs (1P?)
+- **1P** `$szVar767` SetDoorBreakStage: 3 by g:hotel/hybridbreakdoorex.hfs (1P?)
+- `HOTEL_BREAKABLE_DOOR_01` SetDoorBreakStage: 0 by g:$debug/debugdpadup.hfs (dbg); 1 by g:$debug/debugdpadup.hfs (dbg); 2 by g:$debug/debugdpadup.hfs (dbg); 3 by g:$debug/debugdpadup.hfs (dbg)
+- **1P** `$szVar766` SetDoorNextBreakStage: set by g:hotel/hybridchargedoorex.hfs (1P?)
+- **1P** `$szVar767` SetDoorNextBreakStage: set by g:hotel/hybridbreakdoorex.hfs (1P?)
+- `HOTEL_BREAKABLE_DOOR_01` SetDoorNextBreakStage: set by g:$debug/debugdpadright.hfs (dbg)
+- `HOTEL_BREAKABLE_DOOR_04` SetDoorNextBreakStage: set by g:$debug/debugdpadright.hfs (dbg)
+- **1P** `$szVar767` BreakDoorOpen: set by g:hotel/hybridbreakdoorex.hfs (1P?)
+- **1P** `$szVar767` SetDoorIotOpen: iofiles\common\doors\DoorSmashOpen90.iot by g:hotel/hybridbreakdoorex.hfs (1P?); iofiles\common\doors\DoorSmashOpen.iot by g:hotel/hybridbreakdoorex.hfs (1P?); set by g:hotel/hybridbreakdoorex.hfs (1P?)
+- **1P** `$szVar767` SetDoorPhysicsEnabled: 0 by g:hotel/hybridbreakdoorex.hfs (1P?)
+- **1P** `$szVar765` RattleBreakableDoor: set by g:hotel/hybridrattledoorex.hfs (1P?)
+- `HOTEL_BREAKABLE_DOOR_01` RattleBreakableDoor: set by g:$debug/debugdpaddown.hfs (dbg)
+- `HOTEL_BREAKABLE_DOOR_04` RattleBreakableDoor: set by g:$debug/debugdpaddown.hfs (dbg)
+
+## Ladders
+
+- **1P** `CHURCH_INT_CRYPT_01` SetLadderEnable: 0 by g:churchclosehatch.hfs (1P?); 1 by g:churchopenhatch.hfs (1P?); 0 by s:startup/streetsstartup.hfs (all)
+- **1P** `SEWER_FROM_DEATH_PIT_01` SetLadderEnable: 0 by g:sewers/deathpittrapdoorclose.hfs (1P?); 1 by g:sewers/deathpittrapdooropen.hfs (1P?); 0 by s:startup/streetsstartup.hfs (all)
+
+## Geometry shown or hidden
+
+- **1P** `*DOB(ANIMATEDPHYSICS){TRUCK_MAIN}` CullGeometry: 1 by g:truckhitbottom.hfs (1P?)
+- **1P** `*DOB(ANIMATEDPHYSICS){TRUCK_PHYSICS_COVER}` CullGeometry: 1 by g:truckhitbottom.hfs (1P?)
+- **1P** `*DOB(ANIMATEDPHYSICS){TRUCK_PHYSICS_FLOOR}` CullGeometry: 1 by g:truckhitbottom.hfs (1P?)
+- **1P** `*DOB(ANIMATEDUV){CHIMNEY_SMOKE_01}` CullGeometry: 0 by g:trigbankentervaultcor.hfs (1P?); 1 by g:trigbankexitsnipe.hfs (1P?); 1 by s:streets2c.hfs (all)
+- **1P** `*DOB(ANIMATEDUV){CHIMNEY_SMOKE_02}` CullGeometry: 0 by g:trightl3balcenter.hfs (1P?); 1 by g:trightl3rm7enter.hfs (1P?); 1 by g:trigwhintventtolowerfloor.hfs (1P?); 1 by s:streets2c.hfs (all)
+- **1P** `*DOB(ANIMATEDUV){SHOGSTEAM_BOTTOM}` CullGeometry: 1 by g:sewersturncleanon.hfs (1P?); 1 by g:sewerturngatewinch.hfs (1P?); 0 by g:sewerturngatewinch.hfs (1P?); 1 by s:streets2c.hfs (all)
+- **1P** `*DOB(LIGHTBEAM){$*NOFOG_HOTEL_ROOM01_LIGHTBEAMS}` CullGeometry: 1 by g:htl1rm1windowaction.hfs (1P?); 1 by g:trightl1balcenter.hfs (1P?); 1 by s:s1hybrid3hotel/htl1movewindowsnipepos.hfs (1P?)
+- **1P** `*DOB(LIGHTBEAM){$*NOFOG_HOTEL_ROOM02_LIGHTBEAMS}` CullGeometry: 1 by g:trightl1balcenter.hfs (1P?)
+- **1P** `*DOB(LIGHTBEAM){$*NOFOG_HOTEL_ROOM03_LIGHTBEAMS}` CullGeometry: 1 by g:trightl1balcenter.hfs (1P?)
+- **1P** `*DOB(LIGHTBEAM){$*NOFOG_HOTEL_ROOM04_LIGHTBEAMS01}` CullGeometry: 1 by g:htl1rm4windowaction.hfs (1P?); 1 by g:trightl1balcenter.hfs (1P?); 1 by s:nodemap/pc_hotelwindow.hfs (?); 1 by s:startup/streetsstartup.hfs (all)
+- **1P** `*DOB(LIGHTBEAM){$*NOFOG_HOTEL_ROOM04_LIGHTBEAMS02}` CullGeometry: 1 by g:htl1rm4windowaction.hfs (1P?); 1 by g:trightl1balcenter.hfs (1P?); 1 by s:nodemap/pc_hotelwindow.hfs (?)
+- **1P** `*DOB(SCENERYMORPH){$DC_CONTROL_ROOM_SHOGGOTH_SLIME}` CullGeometry: 1 by g:sewersturncleanon.hfs (1P?); 0 by g:sewersturndirtyon.hfs (1P?); 1 by g:sewerturngatewinch.hfs (1P?)
+- **1P** `*REMOVEINSTATIC_$BGANIM_AB_LEDGEMAN` CullGeometry: 1 by g:sceneskips/skipabandonedconversation.hfs (1P?); 1 by g:trigalleywithinabandoned.hfs (1P?)
+- **1P** `*REMOVEINSTATIC_$BGANIM_FAN_SPLINTER` CullGeometry: 0 by g:usemetalbarsewerfansynchanimation.hfs (1P?); 1 by s:streets2c.hfs (all)
+- **1P** `*REMOVEINSTATIC_$BGANIM_SEWER_FAN_NORMAL` CullGeometry: 1 by g:usemetalbarsewerfansynchanimation.hfs (1P?); 0 by s:streets2c.hfs (all); 1 by s:streets2c.hfs (all)
+- **1P** `*REMOVEINSTATIC_$BGANIM_SEWER_FAN_VARIABLE_SPEED` CullGeometry: 0 by g:usemetalbarsewerfansynchanimation.hfs (1P?); 1 by s:streets2c.hfs (all); 0 by s:streets2c.hfs (all)
+- **1P** `$CULL_DIRTY_EMPTY` TaggedGeomCull: 1 by g:sewersturncleanon.hfs (1P?); 1 by g:sewersturndirtyon.hfs (1P?); 1 by g:sewerturngatewinch.hfs (1P?); 0 by g:sewerturngatewinch.hfs (1P?) (+1 more)
+- `$CULL_DIRTY_FULL` TaggedGeomCull: 0 by s:streets2c.hfs (all)
+- **1P** `$WORLD_SPACE_CHURCH_VIEW_FROM_WATER_TOWER` TaggedGeomCull: 0 by g:trigbankentervaultcor.hfs (1P?); 1 by g:trigbankexitsnipe.hfs (1P?)
+- **1P** `CHURCH_EXTERIOR_ROOF` TaggedGeomCull: 1 by g:trigbankentervaultcor.hfs (1P?); 0 by g:trigbankexitsnipe.hfs (1P?)
+- `CHURCH_GATE_CLOSED` TaggedGeomCull: 0 by s:streets2c.hfs (all); 1 by s:streets2c.hfs (all)
+- `CHURCH_GATE_OPEN` TaggedGeomCull: 1 by s:streets2c.hfs (all); 0 by s:streets2c.hfs (all)
+- **1P** `CROSS_CULL` TaggedGeomCull: 0 by g:usecrucifixcrucifixhole.hfs (1P?); 1 by s:streets2c.hfs (all)
+- **1P** `DC_POSTRCARD` TaggedGeomCull: 0 by g:usedecodercardplaque.hfs (1P?); 1 by s:streets2c.hfs (all)
+- **1P** `HOTEL_INT_TWO_CLOCK_02` TaggedGeomCull: 0 by s:s1hybrid2hotel/htl2cor1assaults1h2.hfs (1P?)
+- **1P** `HR_04_CUB_B` TaggedGeomCull: 0 by s:s1hybrid2hotel/htl1rm4smashwardrobes1h2.hfs (1P?)
+- **1P** `SKYLINE_01` TaggedGeomCull: 0 by g:trightl3balcenter.hfs (1P?); 1 by g:trightl3rm7enter.hfs (1P?); 1 by g:trigwhintventtolowerfloor.hfs (1P?)
+- **1P** `TRUCK_CRASH_CULL` TaggedGeomCull: 0 by g:removechock.hfs (1P?); 0 by g:truckhitbottom.hfs (1P?); 1 by s:streets2c.hfs (all); 0 by s:streets2c.hfs (all)
+
+## Scenery morphs, animated physics and reach targets
+
+- **1P** `$DC_BB_WYNCHROPE` SceneryMorphEnable: 1 by g:crossroadsusewinch.hfs (1P?)
+- **1P** `$DC_CONTROL_ROOM_SHOGGOTH_SLIME` SceneryMorphEnable: 0 by g:sewersturncleanon.hfs (1P?); 1 by g:sewersturndirtyon.hfs (1P?); 0 by g:sewerturngatewinch.hfs (1P?)
+- **1P** `ANIMPHYSICS_TRUCK_PHYSICS_FLOOR` AnimatedPhysicsEnableCollision: 0 by g:entertruck.hfs (1P?)
+- **1P** `BGANIM_PLANKS_01_PHYSICS_PARENT` AnimatedPhysicsEnableCollision: 0 by g:crossroadscollapsesection2.hfs (1P?)
+- **1P** `PLANKS_02_PHYSICS_PARENT` AnimatedPhysicsEnableCollision: 0 by g:crossroadscollapsesection1.hfs (1P?)
+- **1P** `PLANK_PUZZLE_01` AnimatedPhysicsEnableCollision: 0 by g:bankplankfall1.hfs (1P?)
+- **1P** `PLANK_PUZZLE_02` AnimatedPhysicsEnableCollision: 0 by g:bankplankfall1.hfs (1P?)
+- **1P** `PLANK_PUZZLE_03` AnimatedPhysicsEnableCollision: 0 by g:bankplankfall2.hfs (1P?)
+- **1P** `PLANK_PUZZLE_04` AnimatedPhysicsEnableCollision: 0 by g:bankplankfall2.hfs (1P?)
+- **1P** `PLANK_PUZZLE_05` AnimatedPhysicsEnableCollision: 0 by g:bankplankfall2.hfs (1P?)
+- **1P** `PLANK_PUZZLE_06` AnimatedPhysicsEnableCollision: 0 by g:bankplankfall3.hfs (1P?)
+- **1P** `PLANK_PUZZLE_07` AnimatedPhysicsEnableCollision: 0 by g:bankplankfall3.hfs (1P?)
+- **1P** `PLANK_PUZZLE_08` AnimatedPhysicsEnableCollision: 0 by g:bankplankfall3.hfs (1P?)
+- **1P** `PLANK_PUZZLE_09` AnimatedPhysicsEnableCollision: 0 by g:bankplankfall4.hfs (1P?)
+- **1P** `PLANK_PUZZLE_10` AnimatedPhysicsEnableCollision: 0 by g:bankplankfall4.hfs (1P?)
+- **1P** `PLANK_PUZZLE_11` AnimatedPhysicsEnableCollision: 0 by g:bankplankfall4.hfs (1P?)
+- **1P** `PLANK_PUZZLE_12` AnimatedPhysicsEnableCollision: 0 by g:bankplankfall4.hfs (1P?)
+- **1P** `PLANK_PUZZLE_13` AnimatedPhysicsEnableCollision: 0 by g:bankplankfall4.hfs (1P?)
+- **1P** `PLANK_PUZZLE_14` AnimatedPhysicsEnableCollision: 0 by g:bankplankfall4.hfs (1P?)
+- **1P** `PLANK_PUZZLE_15` AnimatedPhysicsEnableCollision: 0 by g:bankplankfall6.hfs (1P?)
+- **1P** `PLANK_PUZZLE_16` AnimatedPhysicsEnableCollision: 0 by g:bankplankfall6.hfs (1P?)
+- **1P** `PLANK_PUZZLE_17` AnimatedPhysicsEnableCollision: 0 by g:bankplankfall7.hfs (1P?)
+- **1P** `PLANK_PUZZLE_18` AnimatedPhysicsEnableCollision: 0 by g:bankplankfall7.hfs (1P?)
+- **1P** `PLANK_PUZZLE_19` AnimatedPhysicsEnableCollision: 0 by g:bankplankfall7.hfs (1P?)
+- **1P** `PLANK_PUZZLE_20` AnimatedPhysicsEnableCollision: 0 by g:bankplankfall8a.hfs (1P?); 0 by g:bankplankfall8and9.hfs (1P?); 0 by g:bankplankfall8b.hfs (1P?)
+- **1P** `PLANK_PUZZLE_21` AnimatedPhysicsEnableCollision: 0 by g:bankplankfall8a.hfs (1P?); 0 by g:bankplankfall8and9.hfs (1P?); 0 by g:bankplankfall8b.hfs (1P?)
+- **1P** `PLANK_PUZZLE_27` AnimatedPhysicsEnableCollision: 0 by g:bankplankfall8and9.hfs (1P?); 0 by g:bankplankfall9a.hfs (1P?); 0 by g:bankplankfall9b.hfs (1P?)
+- **1P** `PLANK_PUZZLE_28` AnimatedPhysicsEnableCollision: 0 by g:bankplankfall8and9.hfs (1P?); 0 by g:bankplankfall9a.hfs (1P?); 0 by g:bankplankfall9b.hfs (1P?)
+- **1P** `PLANK_PUZZLE_29` AnimatedPhysicsEnableCollision: 0 by g:bankplankfall8and9.hfs (1P?); 0 by g:bankplankfall9a.hfs (1P?); 0 by g:bankplankfall9b.hfs (1P?)
+- **1P** `PLANK_PUZZLE_30` AnimatedPhysicsEnableCollision: 0 by g:bankplankfall10.hfs (1P?)
+- **1P** `PLANK_PUZZLE_31` AnimatedPhysicsEnableCollision: 0 by g:bankplankfall10.hfs (1P?)
+- **1P** `SEWER_BROKEN_FAN_BLADE_01` AnimatedPhysicsEnableCollision: 1 by g:usemetalbarsewerfansynchanimation.hfs (1P?)
+- **1P** `TRUCK_MAIN` AnimatedPhysicsEnableCollision: 0 by g:truckhitbottom.hfs (1P?)
+- **1P** `ANIMPHYSICS_TRUCK_PHYSICS_FLOOR` AnimatedPhysicsEnableScript: 1 by g:entertruck.hfs (1P?)
+- **1P** `SEWER_BROKEN_FAN_BLADE_01` AnimatedPhysicsEnableScript: 1 by g:collidebrokensewerfan.hfs (1P?)
+- `$HATCH_WINCH` EnableAnimatedReachTarget: 0 by s:deathatthevicarage.hfs (all)
+- **1P** `$HATCH_WINCH` EnableAnimatedReachTargetMulti: 0 by g:crossroadsusewinch.hfs (1P?)
+- **1P** `BIG_BELL` EnableAnimatedReachTargetMulti: 0 by g:churchringbigbell.hfs (1P?); 1 by g:churchringbigbell.hfs (1P?)
+- **1P** `CLEAN_SWITCH` EnableAnimatedReachTargetMulti: 0 by g:actionnodes/actiontankvalve.hfs (1P?); 1 by g:actionnodes/actiontankvalve.hfs (1P?)
+- **1P** `DIRTY_SWITCH` EnableAnimatedReachTargetMulti: 0 by g:actionnodes/actiontankvalve.hfs (1P?); 1 by g:actionnodes/actiontankvalve.hfs (1P?)
+- **1P** `MEDIUM_BELL` EnableAnimatedReachTargetMulti: 0 by g:churchringmediumbell.hfs (1P?); 1 by g:churchringmediumbell.hfs (1P?)
+- **1P** `SMALL_BELL` EnableAnimatedReachTargetMulti: 0 by g:churchringsmallbell.hfs (1P?); 1 by g:churchringsmallbell.hfs (1P?)
+- **1P** `WINCH` EnableAnimatedReachTargetMulti: 0 by g:sewergatefall.hfs (1P?); 1 by g:sewergatefall.hfs (1P?); 0 by g:sewerturngatewinch.hfs (1P?); 1 by g:triggers/winchareaenter.hfs (1P?) (+1 more)
+- **1P** `HOTEL_INT_TWO_CLOCK_01` RigidBodyShow: 0 by s:s1hybrid2hotel/htl2cor1assaults1h2.hfs (1P?)
+- **1P** `HR_04_CUB_A` RigidBodyShow: 0 by s:s1hybrid2hotel/htl1rm4smashwardrobes1h2.hfs (1P?)
+- **1P** `EXIT_BLOCKER` LockRigidBody: 1 by g:pushtriggers/pushedhtlwardrobe3.hfs (1P?); 1 by s:nodemap/pc_hotelwindow.hfs (?)
+- `1` EnablePhysics: set by s:filtrationtankstart.hfs (all)
+
+## Pickups placed in the level
+
+- `BOOK_OBITUARIES` DobPickUpShow: 0 by g:$debug/standard/ls_giveallitems.hfs (dbg)
+- `METAL_PIPE` DobPickUpShow: 0 by g:$debug/standard/ls_giveallitems.hfs (dbg)
+- `BOOK_OBITUARIES` DobPickUpEnable: 0 by g:$debug/standard/ls_giveallitems.hfs (dbg)
+- **1P** `CROSS_PICKUP_01` DobPickUpEnable: 1 by g:cryptopensafe.hfs (1P?)
+- `METAL_PIPE` DobPickUpEnable: 0 by g:$debug/standard/ls_giveallitems.hfs (dbg)
+
+## Other world state (lights, particles, water, weather, insanity emitters)
+
+- **1P** `IE_FALSE_ALARM_RAMONA_RUNNING_AWAY` SmInsanityEmitterActivate: 1 by g:sanity/ramonarunaway.hfs (1P?)
+- **1P** `IE_SCARY_AREA_WAREHOUSE_UNDER_FLOOR` SmInsanityEmitterActivate: 1 by g:sanity/enterunderfloorboardswh.hfs (1P?); 0 by g:sanity/exitunderfloorboardswh.hfs (1P?)
+- **1P** `IE_SCARY_ROOM_SHOGGOTH_SLIME` SmInsanityEmitterActivate: 1 by g:trigsewerenterslimeroom.hfs (1P?); 0 by g:trigsewerentertankarea.hfs (1P?); 1 by g:trigsewerexittankarea.hfs (1P?); 0 by g:trigsewerleaveslimeroom.hfs (1P?)
+- **1P** `IE_SHOCK_FALSE_ALARM_BREAK_PLANK` SmInsanityEmitterActivate: 1 by g:bankplankfall1.hfs (1P?); 1 by g:bankplankfall3.hfs (1P?)
+- **1P** `IE_SHOCK_FALSE_ALARM_SLEEPING_HYBRID` SmInsanityEmitterActivate: 1 by g:htl3wakefemalehybrid.hfs (1P?)
+- **1P** `IE_SHOCK_REAL_RAMONA_FLASH_REACH` SmInsanityEmitterActivate: 1 by g:visibilitytriggers/viewramonabars.hfs (1P?)
+- **1P** `IE_SHOCK_REAL_REBECCA_SHOT` SmInsanityEmitterActivate: 1 by s:rebecca/rebeccadeath.hfs (all+1P)
+- **1P** `IE_SHOCK_REAL_SHOGGOTH_GRABBING_ZADOK` SmInsanityEmitterActivate: 1 by g:sewers/zadokdraggedunder.hfs (1P?)
+- **1P** `SAFE` EnableSafeDOB: 0 by g:cryptopensafe.hfs (1P?); 1 by g:usedecodercardplaque.hfs (1P?)
+- **1P** `STREETS_RAIN` RainEnable: 0 by g:sceneskips/skipabandonedconversation.hfs (1P?); 0 by g:trigalleywithinabandoned.hfs (1P?); 1 by g:trigwhintventtolowerfloor.hfs (1P?); 1 by s:helpfromlocalssetup.hfs (all) (+1 more)
+- **1P** `FAN_SPARKS` PsSetActive: 1 by g:sewerfangrindsound.hfs (1P?); 0 by g:sewerfangrindsound.hfs (1P?); 1 by g:usemetalbarsewerfansynchanimation.hfs (1P?)
+- **1P** `GUTTER_WATER_01` PsSetActive: 1 by g:trigwhintventtolowerfloor.hfs (1P?)
+- **1P** `GUTTER_WATER_02` PsSetActive: 1 by g:trigwhintventtolowerfloor.hfs (1P?)
+- **1P** `ROOF_WATER_01` PsSetActive: 0 by g:sceneskips/skipabandonedconversation.hfs (1P?); 0 by g:trigalleywithinabandoned.hfs (1P?); 1 by g:trigwhintventtolowerfloor.hfs (1P?)
+- **1P** `$CULL_CLEAN_EMPTY` SetWaterPatchHeight: -1203.15F by g:sewersturncleanon.hfs (1P?); -1203.15F by g:sewerturngatewinch.hfs (1P?); -1354.15F by g:sewerturngatewinch.hfs (1P?)
+- **1P** `$CULL_CLEAN_EMPTY` SetWaterPatchEnabled: 1 by g:sewersturncleanon.hfs (1P?); 0 by g:sewersturndirtyon.hfs (1P?); 1 by g:sewerturngatewinch.hfs (1P?); 0 by g:sewerturngatewinch.hfs (1P?) (+1 more)
+- **1P** `ZADOK_DEATH_PIT_WATER_01` SetWaterPatchEnabled: 0 by g:yithmindswaps/ms_shoggothzadokgrateview.hfs (1P?); 1 by g:yithmindswaps/ms_shoggothzadokgrateview.hfs (1P?)
+- **1P** `CHIMNEY_SMOKE_01` AnimatedUVEnable: 1 by g:trigbankentervaultcor.hfs (1P?); 0 by g:trigbankexitsnipe.hfs (1P?); 0 by s:streets2c.hfs (all)
+- **1P** `CHIMNEY_SMOKE_02` AnimatedUVEnable: 1 by g:trightl3balcenter.hfs (1P?); 0 by g:trightl3rm7enter.hfs (1P?); 0 by g:trigwhintventtolowerfloor.hfs (1P?)
+- **1P** `SHOGSTEAM_BOTTOM` AnimatedUVEnable: 0 by g:sewersturncleanon.hfs (1P?); 0 by g:sewerturngatewinch.hfs (1P?); 1 by g:sewerturngatewinch.hfs (1P?); 0 by s:streets2c.hfs (all)
+- **1P** `WAREHOUSE01` EnableElderSign: 1 by g:whintofficeshelvescheck.hfs (1P?); 0 by g:whintofficeshelvescheck.hfs (1P?)
+- **1P** `WATERTOWER_ELDERSIGN` EnableElderSign: 1 by g:triggers/watertankenter.hfs (1P?); 0 by g:triggers/watertankleave.hfs (1P?)
+
+## Cutscenes and one-time world actions
+
+- AnimatedPhysicsPlay: `TRUCK_MAIN` in g:$debug/standard/debugblack.hfs (dbg); **1P** `PLANKS_02_PHYSICS_PARENT` in g:crossroadscollapsesection1.hfs (1P?); **1P** `BGANIM_PLANKS_01_PHYSICS_PARENT` in g:crossroadscollapsesection2.hfs (1P?); **1P** `MOVEBOXPARENT` in g:crossroadsusewinch.hfs (1P?); **1P** `TRUCK_MAIN` in g:removechock.hfs (1P?); **1P** `SEWER_BROKEN_FAN_BLADE_01` in g:usemetalbarsewerfansynchanimation.hfs (1P?); `MOVEBOXPARENT` in s:deathatthevicarage.hfs (all)
+- AnimatedReachTargetMultiPlayIndex: **1P** `WINCH` in g:sewergatefall.hfs (1P?); `DIRTY_SWITCH` in s:streets2c.hfs (all)
+- AnimatedReachTargetMultiSetNextIndex: **1P** `BIG_BELL` in g:churchringbigbell.hfs (1P?); **1P** `MEDIUM_BELL` in g:churchringmediumbell.hfs (1P?); **1P** `SMALL_BELL` in g:churchringsmallbell.hfs (1P?); **1P** `WINCH` in g:sewergatefall.hfs (1P?); **1P** `WINCH` in g:sewerturngatewinch.hfs (1P?); `DIRTY_SWITCH` in s:streets2c.hfs (all)
+- AnimatedReachTargetMultiSimulateAction: **1P** `WINCH` in g:sewergatefall.hfs (1P?)
+- CullCutScene: **1P** `RAMONA_RUN` in g:sanity/ramonarunaway.hfs (1P?); **1P** `TENTACLE_DRAG` in g:sewers/zadokdraggedunder.hfs (1P?); **1P** `ZADOK_DRAGGED_SCENE` in g:sewers/zadokdraggedunder.hfs (1P?); **1P** `ZADOK_CUTSCENE` in g:sewers/zadokfallontograte.hfs (1P?); **1P** `RAMONA_BARS` in g:triggers/crustaceanareaapproach.hfs (1P?); **1P** `SLEEPING_FEMALE` in g:trightl3corenter.hfs (1P?); **1P** `RAMONA_BARS` in g:trigsewerclosetrapdoor.hfs (1P?); **1P** `SLEEPING_FEMALE` in g:trigwhexlowerbalcenter.hfs (1P?); **1P** `RAMONA_BARS` in g:visibilitytriggers/viewramonabars.hfs (1P?); `SLEEPING_FEMALE` in s:streets2c.hfs (all); `TENTACLE_DRAG` in s:streets2c.hfs (all); `ZADOK_CUTSCENE` in s:streets2c.hfs (all)
+- EnableAttractMode: **1P** `0` in s:lucasmackey/lucasmackeyconversation.hfs (1P?); **1P** `1` in s:lucasmackey/lucasmackeyendconversation.hfs (1P?); **1P** `1` in s:rebecca/rebeccaendplayerenter.hfs (1P?); **1P** `0` in s:rebecca/rebeccaplayerenter.hfs (1P?)
+- FireBulletNoNPC: **1P** `$ptVar774` in g:htl2shoototherwindows.hfs (1P?); `$ptVar769` in s:s1hybrid3hotel/htl3cor1fireweapon.hfs (?); **1P** `$ptVar768` in s:s2hybrid2hotel2/whintuppergantrysniping.hfs (1P?)
+- FireTracerBulletNoNPC: **1P** `$ptVar774` in g:htl2shoototherwindows.hfs (1P?); **1P** `$ptVar787` in s:hybridgeneral/vicarageassault.hfs (1P?); **1P** `$ptVar770` in s:rebecca/rebeccafleevicarage.hfs (1P?)
+- LoadLevel: **1P** `04_JAIL_BREAK` in g:trigwatertowerenterjailbreak.hfs (1P?)
+- LoadSubLevel: **1P** `03_STREETS_TWO_PT3` in g:trigchurchwithinchurch.hfs (1P?); **1P** `03_STREETS_TWO_PT2` in g:trigsewerentersewer.hfs (1P?)
+- PlayDobCutScene: **1P** `WAKING_FEMALE` in g:htl3wakefemalehybrid.hfs (1P?); **1P** `RAMONA_RUN` in g:sanity/ramonarunaway.hfs (1P?); **1P** `TENTACLE_DRAG` in g:sewers/zadokdraggedunder.hfs (1P?); **1P** `ZADOK_DRAGGED_SCENE` in g:sewers/zadokdraggedunder.hfs (1P?); **1P** `ZADOK_CUTSCENE` in g:sewers/zadokfallontograte.hfs (1P?); **1P** `ZADOK_STILL_SCENE` in g:sewers/zadokfallontograte.hfs (1P?); **1P** `SLEEPING_FEMALE` in g:trightl3corenter.hfs (1P?); **1P** `RAMONA_BARS` in g:trigsewerclosetrapdoor.hfs (1P?); **1P** `DEATH_PIT_BUGS` in g:trigsewerenterdeathpittoproom.hfs (1P?); **1P** `DEATH_PIT_BUGS` in g:trigsewertanktopipe.hfs (1P?)
+- PlayKfAnimation: **1P** `SMASHABLE_FENCE` in g:removechock.hfs (1P?)
+- PlayKfAnimationMulti: **1P** `LEDGEMAN_ANIM` in g:alleyroundcornerhybridspot.hfs (1P?); **1P** `PLANK_ANIM_01` in g:bankplankfall1.hfs (1P?); **1P** `PLANK_ANIM_10` in g:bankplankfall10.hfs (1P?); **1P** `PLANK_ANIM_02` in g:bankplankfall2.hfs (1P?); **1P** `PLANK_ANIM_03` in g:bankplankfall3.hfs (1P?); **1P** `PLANK_ANIM_04` in g:bankplankfall4.hfs (1P?); **1P** `PLANK_ANIM_05` in g:bankplankfall4.hfs (1P?); **1P** `PLANK_ANIM_06` in g:bankplankfall6.hfs (1P?); **1P** `PLANK_ANIM_07` in g:bankplankfall7.hfs (1P?); **1P** `PLANK_ANIM_08` in g:bankplankfall8a.hfs (1P?); **1P** `PLANK_ANIM_08` in g:bankplankfall8and9.hfs (1P?); **1P** `PLANK_ANIM_09` in g:bankplankfall8and9.hfs (1P?); **1P** `PLANK_ANIM_08` in g:bankplankfall8b.hfs (1P?); **1P** `PLANK_ANIM_09` in g:bankplankfall9a.hfs (1P?); **1P** `PLANK_ANIM_09` in g:bankplankfall9b.hfs (1P?); **1P** `CHURCH_HATCH_ANIM` in g:churchclosehatch.hfs (1P?); **1P** `CHURCH_HATCH_ANIM` in g:churchopenhatch.hfs (1P?); **1P** `LEDGEMAN_ANIM` in g:sceneskips/skipabandonedconversation.hfs (1P?); **1P** `SEWER_GATE` in g:sewergatefall.hfs (1P?); **1P** `SEWER_GATE` in g:sewerturngatewinch.hfs (1P?); **1P** `LEDGEMAN_ANIM` in g:trigalleywithinabandoned.hfs (1P?); **1P** `HANGING_WOMAN1` in g:trigsewerenterdeathpit.hfs (1P?); **1P** `RATTLE_GRATE1` in g:trigsewerrattlegrating1.hfs (1P?); **1P** `RATTLE_GRATETWO` in g:trigsewerrattlegrating2.hfs (1P?); **1P** `RATTLE_GRATE3` in g:trigsewerrattlegrating3.hfs (1P?); **1P** `RATTLE_GRATE4` in g:trigsewerrattlegrating4.hfs (1P?); **1P** `UNSTABLE_GANTRY` in g:trigwhupperunstablegantry.hfs (1P?); **1P** `CROSS_TURN` in g:usecrucifixcrucifixhole.hfs (1P?); **1P** `CRYPT_SECRET_DOOR_ANIM` in g:usecrucifixcrucifixhole.hfs (1P?); **1P** `SEWER_FAN_BROKEN_BLADE` in g:usemetalbarsewerfansynchanimation.hfs (1P?); **1P** `SEWER_FAN_BROKEN` in g:usemetalbarsewerfansynchanimation.hfs (1P?); `SEWER_FAN_BROKEN` in s:streets2c.hfs (all)
+- RigidBodyApplyImpulse: `EXIT_BLOCKER` in s:nodemap/pc_hotelwindow.hfs (?); **1P** `HR_04_CUB_A` in s:s1hybrid2hotel/htl1rm4assaults1h2.hfs (1P?); **1P** `HOTEL_INT_TWO_CLOCK_01` in s:s1hybrid2hotel/htl2cor1assaults1h2.hfs (1P?)
+- SaveMenu: **1P** `None` in g:streetssavegame.hfs (1P?)
+- SetSkipCutScene: `1` in g:cutscenes/jackwakesupcutscene.hfs (all); `0` in g:cutscenes/jackwakesupcutscene.hfs (all); **1P** `0` in g:sceneskips/skipabandonedconversation.hfs (1P?); **1P** `0` in g:sceneskips/skipmackeyconversation.hfs (1P?); **1P** `0` in g:sceneskips/skipopeningwakeupscene.hfs (1P?); **1P** `0` in g:sceneskips/skipvicarageconversation.hfs (1P?); **1P** `1` in g:trigalleywithinabandoned.hfs (1P?); **1P** `0` in g:trigalleywithinabandoned.hfs (1P?); **1P** `1` in s:lucasmackey/lucasmackeyconversation.hfs (1P?); **1P** `0` in s:lucasmackey/lucasmackeyconversation.hfs (1P?); **1P** `1` in s:rebecca/rebeccaplayerenter.hfs (1P?); **1P** `0` in s:rebecca/rebeccaplayerenter.hfs (1P?)
+- StopDobCutScene: **1P** `SLEEPING_FEMALE` in g:htl3wakefemalehybrid.hfs (1P?); **1P** `RAMONA_SITTING` in g:sanity/ramonarunaway.hfs (1P?); **1P** `RAMONA_RUN` in g:sanity/ramonarunaway.hfs (1P?); **1P** `HYBRID_HOTEL_POV` in g:sceneskips/skipopeningwakeupscene.hfs (1P?); **1P** `ZADOK_STILL_SCENE` in g:sewers/zadokdraggedunder.hfs (1P?); **1P** `ZADOK_DRAGGED_SCENE` in g:sewers/zadokdraggedunder.hfs (1P?); **1P** `TENTACLE_DRAG` in g:sewers/zadokdraggedunder.hfs (1P?); **1P** `ZADOK_CUTSCENE` in g:sewers/zadokfallontograte.hfs (1P?); **1P** `RAMONA_BARS` in g:triggers/crustaceanareaapproach.hfs (1P?); **1P** `RAMONA_SITTING` in g:trigsewerclosetrapdoor.hfs (1P?); **1P** `DEATH_PIT_BUGS` in g:trigsewerleavedeathpittoproom.hfs (1P?); **1P** `DEATH_PIT_BUGS` in g:trigsewerpipetotank.hfs (1P?); **1P** `SLEEPING_FEMALE` in g:trigwhexlowerbalcenter.hfs (1P?); **1P** `WAKING_FEMALE` in g:trigwhexlowerbalcenter.hfs (1P?); **1P** `SCREAMING_FEMALE` in g:trigwhexlowerbalcenter.hfs (1P?); `HYBRID_BALCONY_POV` in g:yithmindswaps/ms_hybridbalcony1.hfs (?); **1P** `HYBRID_BALCONY_POV_2` in g:yithmindswaps/ms_hybridbalcony2.hfs (1P?); `HYBRID_HOTEL_POV` in g:yithmindswaps/ms_hybridhotelroomapproach.hfs (all); **1P** `CS_HYBRID_VIEWS_HOTEL_CLOCK_DOOR_CHARGE` in g:yithmindswaps/ms_hybridviewclockdoorcharge.hfs (1P?); **1P** `CS_SHOGGOTH_VIEW_FIRST_SLIME_AREA` in g:yithmindswaps/ms_shoggothfirstslimearea.hfs (1P?); **1P** `CS_SHOGGOTH_VIEW_ZADOK_GRATE` in g:yithmindswaps/ms_shoggothzadokgrateview.hfs (1P?); **1P** `HYBRID_WHOUSE_DOOR_OPEN` in g:yithmindswaps/ms_warehousedooropen.hfs (1P?); **1P** `HYBRID_WHOUSE_LOOK_HOLE` in g:yithmindswaps/ms_warehouselookhole.hfs (1P?); **1P** `HYBRID_WATERTOWER_POV` in g:yithmindswaps/ms_watertower.hfs (1P?)
+- StopKfAnimationMulti: **1P** `HANGING_WOMAN1` in g:trigseweroutofsewers.hfs (1P?); **1P** `SEWER_FAN_NORMAL` in g:usemetalbarsewerfansynchanimation.hfs (1P?)
+
+## Characters
+
+- `S1Hybrid1HtlExt` model `HybridS1ModelVariant1`, starts `03_STREETS_TWO/S1Hybrid4HtlExt/S1Hybrid4Startup.hfs`, added by s:streets2c.hfs (all)
+- `S1Hybrid5Hotel` model `HybridS1ModelVariant2`, starts `03_STREETS_TWO/S1Hybrid5Hotel/S1Hybrid5Startup.hfs`, added by s:streets2c.hfs (all)
+- `S2Hybrid1HtlExt` model `HybridS2ModelVariant1`, starts `03_STREETS_TWO/S2Hybrid1HtlExt/S2Hybrid1Startup.hfs`, added by s:streets2c.hfs (all)
+- `S2Hybrid2Hotel2` model `HybridS2ModelVariant2`, starts `03_STREETS_TWO/S2Hybrid2Hotel2/S2Hybrid2Startup.hfs`, added by s:streets2c.hfs (all)
+- `S1Hybrid1Hotel` model `HybridLCModelVariant1`, starts `03_STREETS_TWO/S1Hybrid1Hotel/S1Hybrid1Startup.hfs`, added by s:streets2c.hfs (all)
+- `S1Hybrid2Hotel` model `HybridS1ModelVariant1`, starts `03_STREETS_TWO/S1Hybrid2Hotel/S1Hybrid2Startup.hfs`, added by s:streets2c.hfs (all)
+- `S1Hybrid3Hotel` model `HybridS1ModelVariant2`, starts `03_STREETS_TWO/S1Hybrid3Hotel/S1Hybrid3Startup.hfs`, added by s:streets2c.hfs (all)
+- `Sniper` model `HybridS1ModelVariant2`, starts `03_STREETS_TWO\Sniper\SniperStartup.hfs`, added by s:streets2c.hfs (all)
+- `Rebecca` model `RebeccaModel`, starts `03_STREETS_TWO/Rebecca/RebeccaStartup.hfs`, added by s:streets2c.hfs (all)
+- `LucasMackey` model `LucasMackeyModel`, starts `03_STREETS_TWO/LucasMackey/LucasMackeyStartup.hfs`, added by s:streets2c.hfs (all)
+
+Models made with CreateModel(name, type, variant): `HybridLCModelVariant1` 51/0, `HybridLCModelVariant1` 51/1, `HybridLCModelVariant1` 51/2, `HybridS1ModelVariant1` 5/0, `HybridS1ModelVariant1` 5/2, `HybridS1ModelVariant2` 5/1, `HybridS1ModelVariant2` 5/3, `HybridS1ModelVariant2` 5/4, `HybridS2ModelVariant1` 6/0, `HybridS2ModelVariant1` 6/2, `HybridS2ModelVariant1` 6/3, `HybridS2ModelVariant2` 6/3, `HybridS2ModelVariant2` 6/4, `HybridS2ModelVariant2` 6/6, `LucasMackeyModel` 14/0, `RebeccaModel` 27/0
+
+Character changes made by one-player scripts: ActivateCharacter LucasMackey (x1), ActivateCharacter Rebecca (x1), ActivateCharacter S1Hybrid1Hotel (x2), ActivateCharacter S1Hybrid1HtlExt (x2), ActivateCharacter S1Hybrid2Hotel (x1), ActivateCharacter S1Hybrid3Hotel (x2), ActivateCharacter S1Hybrid5Hotel (x2), ActivateCharacter S2Hybrid1HtlExt (x4), ActivateCharacter S2Hybrid2Hotel2 (x3), ActivateCharacter Sniper (x1), DeactivateCharacter S1Hybrid1Hotel (x1), DeactivateCharacter S1Hybrid1HtlExt (x2), DeactivateCharacter S1Hybrid3Hotel (x1), DeactivateCharacter S1Hybrid5Hotel (x1), DeactivateCharacter S2Hybrid1HtlExt (x1), DeactivateCharacter S2Hybrid2Hotel2 (x3), DeactivateCharacter Sniper (x1), DeleteCharacter $Me (x1), TeleportToPosition $ptVar763 (x16), TeleportToPosition $ptVar764 (x11), TeleportToPosition $ptVar765 (x6), TeleportToPosition $ptVar766 (x5), TeleportToPosition $ptVar767 (x4), TeleportToPosition $ptVar769 (x1), TeleportToPosition $ptVar770 (x1), TeleportToPosition $ptVar771 (x2), TeleportToPosition $ptVar772 (x3), TeleportToPosition $ptVar774 (x1), TeleportToPosition $ptVar790 (x1), TeleportToPositionEx LucasMackey (x1), TeleportToPositionEx Rebecca (x1), TeleportToPositionEx S1Hybrid1Hotel (x5), TeleportToPositionEx S1Hybrid1HtlExt (x4), TeleportToPositionEx S1Hybrid2Hotel (x3), TeleportToPositionEx S1Hybrid3Hotel (x3), TeleportToPositionEx S1Hybrid5Hotel (x4), TeleportToPositionEx S2Hybrid1HtlExt (x2), TeleportToPositionEx S2Hybrid2Hotel2 (x2)
+
+## Inventory, weapons and journal
+
+- AddToInventory: `DECODER_POSTCARD` (all), `DECODER_POSTCARD` (dbg), `DECODER_POSTCARD` (1P?), `METAL_BAR` (dbg), `REGISTRY` (dbg), `STONE_CROSS` (dbg), `STONE_CROSS` (1P?)
+- IncrementMythosScore: `10F` (1P?), `1F` (1P?), `5F` (1P?)
+- JournalAddEntry: `1` (1P?)
+- JournalEntryDisplaySuspend: `0` (all), `0` (1P?)
+- RemoveAllOfItem: `DECODER_POSTCARD` (1P?), `METAL_BAR` (1P?), `STONE_CROSS` (1P?)
+
+## Events (D_GenerateEvent, D_GenerateAiEvent, SendEvent → SetEventResponse)
+
+An answer runs in the game that raised the event.
+
+- `AboutToChargeDownClockDoor` runs in one player: raised by s:s1hybrid2hotel/htl2cor1assaults1h2.hfs → s:sniper/sniperwaitoutsideclockdoor.hfs
+- `ActionLucasMackey` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:lucasmackey/lucasmackeyactioned.hfs
+- `AlleyAlreadySpotted` runs in every game or one, depending on who started the raiser: raised by s:s1hybrid3hotel/pevs1hybrid3hotel.hfs, s:s2hybrid2hotel2/alleyspots2h2.hfs → s:s2hybrid2hotel2/alleyalreadyspotteds2h2.hfs
+- `AlleyEnter` runs in one player: raised by g:trigwhextexittunnel.hfs → s:s1hybrid2hotel/alleyenters1h2.hfs, s:s1hybrid4htlext/alleyenters1h4.hfs, s:s1hybrid5hotel/alleyenters1h5.hfs, s:s2hybrid1htlext/alleysetups2h1.hfs
+- `AlleyEnter2` runs in one player: raised by g:trigwhextexittunnel2.hfs → s:s1hybrid3hotel/alleyenters1h3.hfs
+- `AlleyKillPlayer` runs in one player: raised by g:alleykillplayer.hfs → no answer found
+- `AlleyLookAway` runs in every game or one, depending on who started the raiser: raised by s:s2hybrid1htlext/alleyroundcornerspots2h1.hfs → s:s1hybrid4htlext/alleylookaways1h4.hfs
+- `AlleyLookTowards` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:s1hybrid4htlext/alleylooktowardss1h4.hfs
+- `AlleyLurk` runs in every game or one, depending on who started the raiser: raised by g:trigalleywithinabandoned.hfs, s:truckroadsetup.hfs → no answer found
+- `AlleyPatrol` runs in one player: raised by s:s2hybrid1htlext/alleysetups2h1.hfs → s:s2hybrid1htlext/alleyenters2h1.hfs
+- `AlleyRoundCornerSpot` runs in one player: raised by g:alleyroundcornerhybridspot.hfs → no answer found
+- `AlleyRunPast` runs in one player: raised by g:alleyhybridrunpast.hfs → no answer found
+- `AlleySpot` runs in every game or one, depending on who started the raiser: raised by g:alleycarefulcheck.hfs, g:alleycheckfencedarea.hfs, g:alleymonitorplayerstatus.hfs, g:trigalleyviewbalcony.hfs → s:s1hybrid4htlext/alleyspots1h4.hfs, s:s2hybrid2hotel2/alleyspots2h2.hfs
+- `BankEntrance` runs in one player: raised by g:bankentrance.hfs → s:s1hybrid4htlext/bankentrances1h4.hfs, s:s1hybrid5hotel/bankentrances1h5.hfs, s:s2hybrid2hotel2/bankentrances2h2.hfs
+- `BankSearch` runs in one player: raised by g:trigbankexitsnipe.hfs → s:s1hybrid4htlext/banksearchs1h4.hfs, s:s1hybrid5hotel/banksearchs1h5.hfs, s:s2hybrid2hotel2/banksearchs2h2.hfs
+- `BashGarageDoor` runs in one player: raised by s:hybridgeneral/crossroadsgaragedoorclose.hfs, s:s1hybrid4htlext/inspectgrates1h4.hfs, s:s1hybrid5hotel/inspectgrates1h5.hfs → s:s1hybrid4htlext/bashgaragedoors1h4.hfs, s:s1hybrid5hotel/bashgaragedoors1h5.hfs
+- `BreakDownRm1Rm2Door` runs in every game or one, depending on who started the raiser: raised by g:htl1rm1rm2checklockedstatus.hfs, s:s1hybrid1hotel/rm1breakdowndoor.hfs → s:s1hybrid1hotel/rm1rm2breakdowndoor.hfs
+- `BreakDownRm2Rm3Door` runs in every game or one, depending on who started the raiser: raised by g:htl1rm2rm3checklockedstatus.hfs, s:s1hybrid1hotel/rm1rm2breakdowndoor.hfs → s:s1hybrid1hotel/r2r3breakdowndoor.hfs
+- `BreakDownRm3Rm4Door` runs in one player: raised by g:htl1rm3rm4checklockedstatus.hfs, s:s1hybrid1hotel/r2r3breakdowndoor.hfs → s:s1hybrid1hotel/r3r4breakdowndoor.hfs
+- `BreakDownRoom1Door` runs in every game or one, depending on who started the raiser: raised by g:cutscenes/jackfinishedwakingup.hfs → s:s1hybrid1hotel/rm1breakdowndoor.hfs
+- `ChargeRm1DoorTimer` runs in one player: raised by g:htl1chargerm1doortimer.hfs, g:htl1rm1rm2checkclosedstatus.hfs → no answer found
+- `ChurchAssault` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:s1hybrid4htlext/churchassaults1h4.hfs
+- `ChurchExtAdvance` runs in one player: raised by g:churchextadvance.hfs → s:s1hybrid4htlext/churchextadvances1h4.hfs, s:s1hybrid5hotel/churchextadvances1h5.hfs, s:s2hybrid2hotel2/churchextadvances2h2.hfs
+- `ChurchExtPatrol` runs in one player: raised by g:trigcryptexitsewer.hfs → s:s1hybrid4htlext/churchextpatrols1h4.hfs, s:s1hybrid5hotel/churchextpatrols1h5.hfs, s:s2hybrid2hotel2/churchextpatrols2h2.hfs
+- `CrossRoadsGarageDoorClose` runs in one player: raised by g:crossroadsactiongaragedoor.hfs → s:hybridgeneral/crossroadsgaragedoorclose.hfs
+- `CrossRoadsInitialGuarding` runs in one player: raised by g:crossroadsgarageboltcheck.hfs, g:trigseweroutofsewers.hfs, s:hybridgeneral/crossroadsgaragedoorclose.hfs → s:s1hybrid4htlext/crossroadsinitialguardings1h4.hfs, s:s1hybrid5hotel/crossroadsinitialguardings1h5.hfs
+- `DoorClosedBehindPlayerInChase` runs in one player: raised by g:hotel/hotelclosedoor01.hfs, g:hotel/hotelclosedoor02.hfs, g:hotel/hotelclosedoor03.hfs, g:htl2balcor1closeddoor.hfs → s:hybridgeneral/hybridgeneralchasedoorclose.hfs
+- `EndVicarageEnter` runs in one player: raised by g:sceneskips/skipvicarageconversation.hfs, s:rebecca/rebeccaplayerenter.hfs → s:rebecca/rebeccaendplayerenter.hfs
+- `FirstApproachPlayersRoom` runs in every game or one, depending on who started the raiser: raised by g:cutscenes/jackwakesupcutscene.hfs, g:sceneskips/skipopeningwakeupscene.hfs → s:s1hybrid1hotel/c1r1approachdoors1h1.hfs, s:s1hybrid2hotel/c1r1approachdoors1h2.hfs
+- `FleeVicarage` runs in one player: raised by g:trigvicaragenearfront.hfs, s:rebecca/rebeccaruntofrontdoor.hfs → s:rebecca/rebeccafleevicarage.hfs
+- `GeneralConversationRequest` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:general/behaviour/willingtotalk.hfs
+- `HeardSuspiciousSound` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:hybridgeneral/hybridgeneralheardnoisesuspicious.hfs
+- `HeardUrgentSound` runs in one player: raised by g:trigbankexitfirstfloor.hfs → s:hybridgeneral/hybridgeneralheardnoiseurgent.hfs
+- `HearGrateRattle` runs in one player: raised by g:trigsewerrattlegratingex.hfs → s:s1hybrid4htlext/heargraterattles1h4.hfs, s:s1hybrid5hotel/heargraterattles1h5.hfs
+- `Htl1Aiming` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:s1hybrid3hotel/htl1aiming.hfs, s:s1hybrid5hotel/htl1aiming.hfs
+- `Htl1FireWeaponAtHtl2Cor1` runs in one player: raised by g:trightl2corr1enter.hfs → s:s1hybrid3hotel/htl1htl2cor1fireweapon.hfs
+- `Htl1MoveWindowSnipePos` runs in one player: raised by g:trig1htl2cor1entersh1.hfs, g:trig1htl2cor1entersh2.hfs, g:trig1htl2cor1entersh3.hfs → s:s1hybrid3hotel/htl1movewindowsnipepos.hfs
+- `Htl1Rm2Assault` runs in one player: raised by g:htl1rm2assaulttimeout.hfs → s:s1hybrid2hotel/htl1rm2assaults1h2.hfs, s:s1hybrid3hotel/htl1movetoposc2r2.hfs, s:s1hybrid5hotel/htl1movetoposc2r2.hfs
+- `Htl1Rm2Window` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:s1hybrid5hotel/htl1rm2movetowindow.hfs
+- `Htl1Rm3Assault` runs in one player: raised by g:htl1rm3assaulttimeout.hfs → s:s1hybrid3hotel/htl1rm3assaults1h3.hfs, s:s1hybrid5hotel/htl1movetoposc3r3.hfs
+- `Htl1Rm3Window` runs in one player: raised by g:trightl1htl2jump.hfs → s:s1hybrid3hotel/htl1rm3movetowindow.hfs
+- `Htl1Rm4Assault` runs in one player: raised by g:htl1rm4checkallowassault.hfs → s:s1hybrid2hotel/htl1rm4assaults1h2.hfs, s:s1hybrid5hotel/htl1movetoposc4r4.hfs
+- `Htl1Rm4SmashWardrobe` runs in one player: raised by g:trightl1htl2jump.hfs → s:s1hybrid2hotel/htl1rm4smashwardrobes1h2.hfs
+- `Htl2Aiming` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:s1hybrid3hotel/htl2aiming.hfs
+- `Htl2Cor1Assault` runs in every game or one, depending on who started the raiser: raised by s:s1hybrid1hotel/r3r4breakdowndoor.hfs, s:s1hybrid2hotel/stage2initialises1h2.hfs → s:s1hybrid1hotel/htl2cor1assaults1h1.hfs, s:s1hybrid2hotel/htl2cor1assaults1h2.hfs
+- `Htl3ClimbStairs` runs in one player: raised by g:htl3climbstairstimeout.hfs → s:s1hybrid5hotel/htl3climbstairss1h5.hfs, s:s2hybrid2hotel2/htl3climbstairss2h2.hfs
+- `Htl3FireWeaponAtHtl3Cor1` runs in every game or one, depending on who started the raiser: raised by s:s1hybrid3hotel/stage3initialises1h3.hfs → s:s1hybrid3hotel/htl3cor1fireweapon.hfs
+- `Htl3MoveSnipePos` runs in one player: raised by g:trightl3sniperbalc.hfs, g:trightl3sniperwindow.hfs → s:s1hybrid3hotel/htl3movewindowsnipepos.hfs
+- `Htl3MoveToBalc` runs in every game or one, depending on who started the raiser: raised by g:trigwhexlowerbalcenter.hfs, s:s1hybrid1hotel/htl3corassaults1h1.hfs → s:s1hybrid1hotel/htl3movetobalcs1h1.hfs, s:s1hybrid2hotel/htl3movetobalcs1h2.hfs
+- `HybridShoutedBreakDoorDown` runs in every game: raised by g:hotel/hybridsapproachroomchat.hfs → no answer found
+- `InspectGrate` runs in one player: raised by s:s1hybrid4htlext/heargraterattles1h4.hfs, s:s1hybrid5hotel/heargraterattles1h5.hfs → s:s1hybrid4htlext/inspectgrates1h4.hfs, s:s1hybrid5hotel/inspectgrates1h5.hfs
+- `JumpHotelGap` runs in one player: raised by g:vtrightl1rm4balc.hfs → s:sniper/jumphotelgap.hfs
+- `LockUpVicarage` runs in one player: raised by s:rebecca/rebeccafleevicarage.hfs → s:rebecca/rebeccalockupvicarage.hfs
+- `LostTrackOfPlayer` runs in one player: raised by g:alleyhybridrunpast.hfs, s:hybridgeneral/hybridgeneralchasedoorclose.hfs → s:hybridgeneral/hybridgenerallosttrack.hfs
+- `LucasMackeyConversation` runs in one player: raised by g:trigwatertowerstartmackeyconversation.hfs → s:lucasmackey/lucasmackeyconversation.hfs
+- `LucasMackeyEndConversation` runs in one player: raised by g:sceneskips/skipmackeyconversation.hfs, s:lucasmackey/lucasmackeyconversation.hfs → s:lucasmackey/lucasmackeyendconversation.hfs
+- `OpenedWindowTimer` runs in one player: raised by g:htl1rm4openwindowcheck.hfs, g:htl1rm4openwindowtimer.hfs → no answer found
+- `PatrolCrossRoads` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:s1hybrid4htlext/patrolcrossroadss1h4.hfs, s:s1hybrid5hotel/patrolcrossroadss1h5.hfs
+- `PlayerEnteredHotel1Corridor` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:hybridgeneral/respondplayerinhotel1corridor.hfs
+- `PlayerEnteredView` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:hybridgeneral/hybridgeneralpev.hfs, s:s1hybrid1hotel/pevs1hybrid1hotel.hfs, s:s1hybrid2hotel/pevs1hybrid2hotel.hfs, s:s1hybrid3hotel/pevs1hybrid3hotel.hfs
+- `RebeccaDeath` runs in every game or one, depending on who started the raiser: raised by s:s1hybrid1hotel/vicaragekillrebeccas1h1.hfs, s:streets2c.hfs → s:rebecca/rebeccadeath.hfs
+- `ResumeEndMindSwap` runs in every game or one, depending on who started the raiser: raised by g:sceneskips/skipopeningwakeupscene.hfs, g:yithmindswaps/ms_hybridbalcony1.hfs, g:yithmindswaps/ms_hybridbalcony2.hfs, g:yithmindswaps/ms_hybridhotelroomapproach.hfs → no answer found
+- `ResumeScriptControlAfterMindswap` runs in every game or one, depending on who started the raiser: raised by g:yithmindswaps/ms_hybridbalcony1.hfs, g:yithmindswaps/ms_hybridbalcony2.hfs, g:yithmindswaps/ms_hybridhotelroomapproach.hfs, g:yithmindswaps/ms_hybridviewclockdoorcharge.hfs → no answer found
+- `ResumeSearchBelowHotel` runs in every game or one, depending on who started the raiser: raised by g:cutscenes/jackfinishedwakingup.hfs, g:htl1rm1windowaction.hfs → no answer found
+- `RunToFrontDoor` runs in one player: raised by s:rebecca/rebeccaendplayerenter.hfs → s:rebecca/rebeccaruntofrontdoor.hfs
+- `SayHearGrateRattlePhrase` runs in one player: raised by s:s1hybrid4htlext/heargraterattles1h4.hfs, s:s1hybrid5hotel/heargraterattles1h5.hfs → s:hybridgeneral/crossroadsheardgratenoisephrase.hfs
+- `ShoutAtPlayer` runs in one player: raised by g:trigvicaragewrongway2.hfs, g:vicaragewrongway.hfs → s:rebecca/rebeccashoutatplayer.hfs
+- `SniperInitialisePatrolRoof` runs in one player: raised by g:trigwhexlowerbalcenter.hfs → s:sniper/sniperinitialiseroofpatrol.hfs
+- `SniperPatrolRoof` runs in one player: raised by g:triggers/approachingwarehouselowerroof.hfs → s:sniper/sniperpatrolroof.hfs
+- `Stage1InitialiseAllHybrids` runs in every game or one, depending on who started the raiser: raised by g:cutscenes/jackfinishedwakingup.hfs → s:s1hybrid1hotel/stage1initialises1h1.hfs, s:s1hybrid2hotel/stage1initialises1h2.hfs, s:s1hybrid3hotel/stage1initialises1h3.hfs, s:s1hybrid5hotel/stage1initialises1h5.hfs
+- `Stage1InitialiseS1H4` runs in every game or one, depending on who started the raiser: raised by g:cutscenes/jackfinishedwakingup.hfs, g:trigwhexlowroofenter.hfs → s:s1hybrid4htlext/stage1initialises1h4.hfs
+- `Stage1InitialiseS2H1` runs in every game or one, depending on who started the raiser: raised by g:cutscenes/jackfinishedwakingup.hfs → s:s2hybrid1htlext/stage1initialises2h1.hfs
+- `Stage2InitialiseS1H1` runs in every game: raised by s:stage3setup.hfs, s:warehouseupperstart.hfs → s:s1hybrid1hotel/stage2initialises1h1.hfs
+- `Stage2InitialiseS1H2` runs in every game or one, depending on who started the raiser: raised by g:htl2balcor1closeddoor.hfs, s:stage3setup.hfs, s:warehouseupperstart.hfs → s:s1hybrid2hotel/stage2initialises1h2.hfs
+- `Stage2InitialiseS1H3` runs in every game or one, depending on who started the raiser: raised by s:s1hybrid3hotel/htl1rm3movetowindow.hfs, s:stage3setup.hfs, s:warehouseupperstart.hfs → s:s1hybrid3hotel/stage2initialises1h3.hfs
+- `Stage2InitialiseS1H5` runs in every game or one, depending on who started the raiser: raised by g:trightl1htl2jump.hfs, s:stage3setup.hfs, s:warehouseupperstart.hfs → s:s1hybrid5hotel/stage2initialises1h5.hfs
+- `Stage2InitialiseS2H2` runs in one player: raised by g:trightl2stairsenter.hfs → s:s2hybrid2hotel2/stage2initialises2h2.hfs
+- `Stage3InitialiseS1H1` runs in every game or one, depending on who started the raiser: raised by g:trightl3corenter.hfs, s:stage4setup.hfs → s:s1hybrid1hotel/stage3initialises1h1.hfs
+- `Stage3InitialiseS1H2` runs in every game or one, depending on who started the raiser: raised by g:trightl3corenter.hfs, s:stage4setup.hfs → s:s1hybrid2hotel/stage3initialises1h2.hfs
+- `Stage3InitialiseS1H3` runs in every game or one, depending on who started the raiser: raised by g:trightl3corenter.hfs, s:stage4setup.hfs → s:s1hybrid3hotel/stage3initialises1h3.hfs
+- `Stage3InitialiseS1H4` runs in one player: raised by g:trightl3enterfemaleroom.hfs → s:s1hybrid4htlext/stage3initialises1h4.hfs
+- `Stage3InitialiseS1H5` runs in every game or one, depending on who started the raiser: raised by g:trigwhexlowerbalcenter.hfs, s:stage4setup.hfs → s:s1hybrid5hotel/stage3initialises1h5.hfs
+- `Stage3InitialiseS2H1` runs in one player: raised by g:trightl3enterfemaleroom.hfs → no answer found
+- `Stage3InitialiseS2H2` runs in one player: raised by g:trigwhexlowerbalcenter.hfs → s:s2hybrid2hotel2/stage3initialises2h2.hfs
+- `Stage4InitialiseS1H1` runs in one player: raised by g:trigwhintventtolowerfloor.hfs → s:s1hybrid1hotel/stage4initialises1h1.hfs
+- `Stage4InitialiseS1H2` runs in one player: raised by g:trigwhintventtolowerfloor.hfs → s:s1hybrid2hotel/stage4initialises1h2.hfs
+- `Stage4InitialiseS1H3` runs in one player: raised by g:trigwhintventtolowerfloor.hfs → s:s1hybrid3hotel/stage4initialises1h3.hfs
+- `Stage4InitialiseS1H4` runs in one player: raised by g:trigwhintventtolowerfloor.hfs → s:s1hybrid4htlext/stage4initialises1h4.hfs
+- `Stage4InitialiseS1H5` runs in one player: raised by g:trigwhintventtolowerfloor.hfs → s:s1hybrid5hotel/stage4initialises1h5.hfs
+- `Stage4InitialiseS2H1` runs in one player: raised by g:trigwhintventtolowerfloor.hfs → s:s2hybrid1htlext/stage4initialises2h1.hfs
+- `Stage4InitialiseS2H2` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:s2hybrid2hotel2/stage4initialises2h2.hfs
+- `StopForConversation` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:general/behaviour/stopforconversation.hfs
+- `TruckHide` runs in one player: raised by g:removechock.hfs → s:s1hybrid1hotel/truckhides1h1.hfs, s:s1hybrid2hotel/truckhides1h2.hfs, s:s1hybrid5hotel/truckhides1h5.hfs
+- `TruckRoadAdvance` runs in one player: raised by g:truckroadadvance.hfs, s:s1hybrid1hotel/truckhides1h1.hfs, s:s1hybrid2hotel/truckhides1h2.hfs, s:s1hybrid5hotel/truckhides1h5.hfs → s:s1hybrid1hotel/truckroadadvances1h1.hfs, s:s1hybrid2hotel/truckroadadvances1h2.hfs, s:s1hybrid5hotel/truckroadadvances1h5.hfs
+- `TruckRoadChat` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:s1hybrid1hotel/truckroadchats1h1.hfs, s:s1hybrid2hotel/truckroadchats1h2.hfs
+- `TruckRoadEnter` runs in one player: raised by g:alleyentertruckroad.hfs, s:s1hybrid1hotel/truckhides1h1.hfs, s:s1hybrid2hotel/truckhides1h2.hfs, s:s1hybrid5hotel/truckhides1h5.hfs → s:s1hybrid1hotel/truckroadenters1h1.hfs, s:s1hybrid2hotel/truckroadenters1h2.hfs, s:s1hybrid5hotel/truckroadenters1h5.hfs
+- `VicarageDeploy` runs in one player: raised by s:rebecca/rebeccaendplayerenter.hfs → s:s1hybrid1hotel/vicaragedeploys1h1.hfs, s:s2hybrid1htlext/vicaragedeploy.hfs
+- `VicarageEnter` runs in one player: raised by g:vicaragewithinlibrary.hfs → s:rebecca/rebeccaplayerenter.hfs
+- `VicarageKillRebecca` runs in one player: raised by g:trigchurchenterchurch.hfs, g:triggers/rebeccadeathwait.hfs → s:s1hybrid1hotel/vicaragekillrebeccas1h1.hfs
+- `VicarageShootWindows` runs in one player: raised by s:rebecca/rebeccaendplayerenter.hfs → s:s1hybrid1hotel/vicarageshootwindowss1h1.hfs
+- `VicarageSnipe` runs in one player: raised by s:rebecca/rebeccaendplayerenter.hfs → s:s1hybrid1hotel/vicaragesnipes1h1.hfs
+- `VicarageSpookPlayer` runs in one player: raised by s:rebecca/rebeccaendplayerenter.hfs → s:s2hybrid1htlext/vicaragespookplayers2h1.hfs
+- `VicarageSpotPlayerThruWindow` runs in one player: raised by g:ctrigvicarageenterwindowzone.hfs → s:s2hybrid1htlext/vicaragespotplayerthruwindows2h1.hfs
+- `VicarageSpotPlayerThruWindow2` runs in one player: raised by g:ctrigvicarageenterwindowzone2.hfs → s:s1hybrid1hotel/vicaragespotplayerthruwindow.hfs
+- `WaitForPlayer` runs in one player: raised by s:rebecca/rebeccalockupvicarage.hfs, s:rebecca/rebeccaruntofrontdoor.hfs → s:rebecca/rebeccawaitforplayer.hfs
+- `WaterTowerSearch` runs in one player: raised by g:trigwatertowerenterarea.hfs → s:s1hybrid2hotel/watertowersearchs1h2.hfs, s:s1hybrid3hotel/watertowersearchs1h3.hfs, s:s2hybrid1htlext/watertowersearchs2h1.hfs
+- `WaterTowerTurnToPlayer` runs in every game or one, depending on who started the raiser: raised by s:hybridgeneral/watertowerplayerspotted.hfs → s:hybridgeneral/watertowerturntoplayer.hfs
+- `WhextMoveAcrossDoor` runs in one player: raised by g:ctrigwhintenterleftcorner.hfs → s:s1hybrid2hotel/whextmoveacrossdoors1h2.hfs
+- `WhextMoveToLowerRoof` runs in one player: raised by g:trigwhexlowroofenter.hfs, g:whextbalcsnipeaccuracy.hfs, s:s1hybrid1hotel/htl3movetobalcs1h1.hfs, s:s1hybrid2hotel/htl3movetobalcs1h2.hfs → s:s1hybrid1hotel/whextmovetolowerroofs1h1.hfs, s:s1hybrid2hotel/whextmovetolowerroofs1h2.hfs
+- `WhextSearchFarSide` runs in one player: raised by g:trigwhexlowroofenter.hfs → s:s1hybrid3hotel/whextsearchfarsides1h3.hfs, s:s2hybrid1htlext/whextsearchfarsides2h1.hfs
+- `WhextSnipeBalcony` runs in one player: raised by g:trightl3balcexit.hfs, s:s1hybrid1hotel/htl3movetobalcs1h1.hfs, s:s1hybrid2hotel/htl3movetobalcs1h2.hfs → s:s1hybrid1hotel/whextsnipebalcs1h1.hfs, s:s1hybrid2hotel/whextsnipebalcs1h2.hfs, s:s1hybrid3hotel/whextsnipebalcs1h3.hfs, s:s1hybrid4htlext/whextsnipebalcs1h4.hfs
+- `WhextUpperRoofAttackS1H1` runs in one player: raised by g:whroofattackcontrol.hfs → s:s1hybrid1hotel/whextupperroofattacks1h1.hfs
+- `WhextUpperRoofAttackS1H2` runs in one player: raised by g:whroofattackcontrol.hfs → s:s1hybrid2hotel/whextupperroofattacks1h2.hfs
+- `WhextUpperRoofAttackS1H3` runs in one player: raised by g:whroofattackcontrol.hfs → s:s1hybrid3hotel/whextupperroofattacks1h3.hfs
+- `WhextUpperRoofAttackS1H4` runs in one player: raised by g:whroofattackcontrol.hfs → s:s1hybrid4htlext/whextupperroofattacks1h4.hfs
+- `WhintGantrySniping` runs in one player: raised by g:trigwhextopfloorlowroof2.hfs → s:s1hybrid1hotel/whintuppergantrysnipings1h1.hfs, s:s1hybrid3hotel/whintuppergantrysnipings1h3.hfs, s:s2hybrid2hotel2/whintuppergantrysniping.hfs
+- `WhintMeetingTopFloor` runs in one player: raised by g:trig2whexroofladder.hfs → s:s1hybrid5hotel/whintmeetingtopfloors1h5.hfs, s:s2hybrid2hotel2/whintmeetingtopfloors2h2.hfs
+- `WhintUpperStealth` runs in one player: raised by g:trig2whexroofladder.hfs → no answer found
+- `WhouseCheckOutHole` runs in every game or one, depending on who started the raiser: raised by g:whintcheckouthole.hfs → no answer found
+- `WhouseEndSearch` runs in one player: raised by g:trigwhintenteroffice.hfs → s:s1hybrid1hotel/whouseendsearchs1h1.hfs, s:s1hybrid2hotel/whouseendsearchs1h2.hfs, s:s1hybrid3hotel/whouseendsearchs1h3.hfs, s:s1hybrid4htlext/whouseendsearchs1h4.hfs
+- `WhouseFullSearch` runs in one player: raised by g:triggers/approachingwarehouseventexit.hfs → s:s1hybrid1hotel/whousefullsearchs1h1.hfs, s:s1hybrid2hotel/whousefullsearchs1h2.hfs, s:s1hybrid3hotel/whousefullsearchs1h3.hfs, s:s1hybrid4htlext/whousefullsearchs1h4.hfs
+- `WhouseInitialSearch` runs in one player: raised by g:triggers/approachingwarehouseventexit.hfs → s:s1hybrid1hotel/whouseinitialsearchs1h1.hfs, s:s1hybrid2hotel/whouseinitialsearchs1h2.hfs, s:s1hybrid3hotel/whouseinitialsearchs1h3.hfs, s:s1hybrid4htlext/whouseinitialsearchs1h4.hfs
+- `WhouseResumeSearch` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:s1hybrid1hotel/whouseresumesearchs1h1.hfs, s:s1hybrid2hotel/whouseresumesearchs1h2.hfs, s:s1hybrid3hotel/whouseresumesearchs1h3.hfs, s:s1hybrid4htlext/whouseresumesearchs1h4.hfs
+
+## Globals that one player's scripts change and other scripts read
+
+These are the candidates for sharing. Names that look per-player (speech, sound, camera, skip, sanity) probably stay local.
+
+- `AllowGunfireFromRoof`: set by one-player scripts 1 times, every-game scripts 1 times, read 10 times
+- `aszHybridAlertSquadMembers` (array): set by one-player scripts 1 times, every-game scripts 1 times, read 2 times
+- `bAccuracyScriptRun`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bActionedPitBodyAlready`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bActionedZadokAlready`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bActioningHotel1Room2Window`: set by one-player scripts 2 times, every-game scripts 0 times, read 1 times
+- `bAICallTimerRunning`: set by one-player scripts 5 times, every-game scripts 0 times, read 5 times
+- `bAlleyBalconyHybridAlerted`: set by one-player scripts 6 times, every-game scripts 1 times, read 4 times
+- `bAlleyChasingHybridInPos`: set by one-player scripts 1 times, every-game scripts 1 times, read 4 times
+- `bAlleyHybridCurrentlyCheckingArea2`: set by one-player scripts 4 times, every-game scripts 1 times, read 1 times
+- `bAlleyHybridGuarding`: set by one-player scripts 2 times, every-game scripts 2 times, read 2 times
+- `bAlleyInCarefulZone`: set by one-player scripts 3 times, every-game scripts 1 times, read 1 times
+- `bAlleyInCarefulZone2`: set by one-player scripts 3 times, every-game scripts 1 times, read 1 times
+- `bAlleyInFencedArea`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `bAlleyInWreckage`: set by one-player scripts 3 times, every-game scripts 1 times, read 1 times
+- `bAlleyPlayerRoundCornerFirstTime`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bAlleyPlayerRoundDangerCorner`: set by one-player scripts 4 times, every-game scripts 1 times, read 2 times
+- `bAlleyStartedCarefulCheck`: set by one-player scripts 6 times, every-game scripts 1 times, read 4 times
+- `bAlleyTriggerRunPast`: set by one-player scripts 2 times, every-game scripts 0 times, read 2 times
+- `bAlleyViewedBalcony2`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times
+- `bAlleyWaitingToSpot`: set by one-player scripts 4 times, every-game scripts 1 times, read 1 times
+- `bAllowCrossRoadsInspectGratePhrase`: set by one-player scripts 3 times, every-game scripts 1 times, read 2 times; looks per-player
+- `bAttackWindowsAtFullCapacity`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bBalconyHybridsFollow`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times
+- `bBankCreakSoundPlaying`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times; looks per-player
+- `bBankEnteredUpper`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bBankEntranceStarted`: set by one-player scripts 1 times, every-game scripts 1 times, read 4 times
+- `bBankFirstTimeExitedSecondMain`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bBankHybridsSnipingArea`: set by one-player scripts 3 times, every-game scripts 1 times, read 4 times
+- `bBankPlayerVisible`: set by one-player scripts 9 times, every-game scripts 1 times, read 3 times
+- `bBankSnipeArea`: set by one-player scripts 8 times, every-game scripts 1 times, read 2 times
+- `bChockRemoved`: set by one-player scripts 1 times, every-game scripts 1 times, read 8 times
+- `bChurchChat1Said`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bChurchExtAdvanceStarted`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `bChurchExtHybridsActive`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `bCleanValveOn`: set by one-player scripts 2 times, every-game scripts 1 times, read 3 times
+- `bClimbStairsTriggered`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bClockDoorChargeMindswapRunning`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `bCryptJackSaidPlaqueComment`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bCryptSafeOpened`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times
+- `bCryptSewersRamonaSoundsEnable`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times; looks per-player
+- `bCryptSewersRamonaSoundsTimerActive`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times; looks per-player
+- `bCryptSewersSanityCellSequenceRan`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times; looks per-player
+- `bCurrentBankFloor`: set by one-player scripts 7 times, every-game scripts 1 times, read 1 times
+- `bCurrentlyDescribingRushedHotelObject`: set by one-player scripts 24 times, every-game scripts 1 times, read 12 times
+- `bDecoderCardPlaced`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bDetectCollisionsWithOutsideOfTruck`: set by one-player scripts 2 times, every-game scripts 0 times, read 1 times
+- `bDirtyValveOn`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times
+- `bDisabledPushingOfWardrobe3`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bDoneFirstHeardGrateNoisePhrase`: set by one-player scripts 3 times, every-game scripts 1 times, read 1 times; looks per-player
+- `bDueSnipingComment`: set by one-player scripts 17 times, every-game scripts 1 times, read 13 times
+- `bEnteredLibrary`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bEnteredRoom3FirstTime`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bEnterTruckClueGiven`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bEnterTruckTriggered`: set by one-player scripts 1 times, every-game scripts 1 times, read 14 times
+- `bFHybrid1Activated`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bFinishedPlayerArmCameraAnim`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times; looks per-player
+- `bFirstBankSpot`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bGameTipSneakingGiven`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times; looks per-player
+- `bHotel2WindowAssaultStarted`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bHtl3EnteredFemaleRoomFirstTime`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bHtl3SniperPosition`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times
+- `bHtlHybrid1AttackNextRoom`: set by one-player scripts 4 times, every-game scripts 1 times, read 4 times
+- `bHybrid3Sniping`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `bHybridAlertSquadActive`: set by one-player scripts 9 times, every-game scripts 1 times, read 1 times
+- `bHybridPutOnBalconyToViewStreet`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bHybridSearchPhrasesActive`: set by one-player scripts 4 times, every-game scripts 1 times, read 2 times; looks per-player
+- `bInBankFireArea`: set by one-player scripts 3 times, every-game scripts 1 times, read 1 times
+- `bInChurchSafeCorner`: set by one-player scripts 4 times, every-game scripts 1 times, read 3 times
+- `bInCrossRoadsFireArea`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `bInFrontDoorArea`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `bInitialisedForTruckRoadHybrid1`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bInitialisedForTruckRoadHybrid2`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bInitialisedForTruckRoadHybrid5`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bInsanityLoopStarted`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times; looks per-player
+- `bInVicarage`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times
+- `bJackSaidPlanksAreNotSafe`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times
+- `bJackSaidSomethingInSewer`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times
+- `bLeftVicarage`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bLockedHybridShoutActive`: set by one-player scripts 3 times, every-game scripts 1 times, read 3 times
+- `bMovedSniperToBalcony`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bNearFrontDoor`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `bNearVicarageWindow`: set by one-player scripts 2 times, every-game scripts 1 times, read 3 times
+- `bOutOfSewersArea`: set by one-player scripts 4 times, every-game scripts 1 times, read 5 times
+- `bPlayedShoggothViewZadokGrate`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bPlayerActioningAbandonedBuildingDoor`: set by one-player scripts 2 times, every-game scripts 0 times, read 1 times
+- `bPlayerActioningChurchDoor`: set by one-player scripts 2 times, every-game scripts 0 times, read 1 times
+- `bPlayerCanBeSnipedInCorridorAfterStaircase`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bPlayerDescribingCarcass`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `bPlayerDescribingCryptStuff`: set by one-player scripts 4 times, every-game scripts 1 times, read 2 times
+- `bPlayerDescribingDustbins`: set by one-player scripts 4 times, every-game scripts 1 times, read 2 times
+- `bPlayerDescribingFire`: set by one-player scripts 6 times, every-game scripts 1 times, read 3 times
+- `bPlayerDescribingMedPoster`: set by one-player scripts 6 times, every-game scripts 1 times, read 3 times
+- `bPlayerDescribingPitBody`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `bPlayerDescribingSewerGrate`: set by one-player scripts 4 times, every-game scripts 1 times, read 2 times
+- `bPlayerDescribingTruckRoadDoors`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `bPlayerDescribingVent`: set by one-player scripts 4 times, every-game scripts 1 times, read 2 times
+- `bPlayerDescribingVicarageBooks`: set by one-player scripts 12 times, every-game scripts 1 times, read 6 times
+- `bPlayerDescribingVicaragePicture`: set by one-player scripts 4 times, every-game scripts 1 times, read 2 times
+- `bPlayerDescribingWantedPoster`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `bPlayerEnteredRoom3FarSide`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bPlayerEnteredTankAreaYet`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bPlayerEnteredVicarage`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times
+- `bPlayerHiddenInWreckage`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `bPlayerInCover`: set by one-player scripts 4 times, every-game scripts 1 times, read 1 times
+- `bPlayerInFanDamageArea`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `bPlayerInFemaleHybridRoom`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `bPlayerInFiringZone`: set by one-player scripts 3 times, every-game scripts 1 times, read 1 times
+- `bPlayerInFrontOfRamonaSatDownBars`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times
+- `bPlayerInHtl2SnipeArea`: set by one-player scripts 4 times, every-game scripts 1 times, read 2 times
+- `bPlayerInRamonaCrouchedSoundsArea`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times; looks per-player
+- `bPlayerInRoom3FarSide`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `bPlayerInSlime`: set by one-player scripts 3 times, every-game scripts 1 times, read 1 times
+- `bPlayerInTruckRoad`: set by one-player scripts 2 times, every-game scripts 1 times, read 3 times
+- `bPlayerInWinchArea`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `bPlayerInWindowZone`: set by one-player scripts 3 times, every-game scripts 1 times, read 1 times
+- `bPlayerInZadokZone`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `bPlayerJumpedAcrossToHotel2`: set by one-player scripts 1 times, every-game scripts 1 times, read 4 times
+- `bPlayerLeftDeathPit`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `bPlayerLeftDeathPitYet`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bPlayerOutsideAbandoned`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `bPlayerOverWhUpperRoof`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `bPlayerSayingBellAlreadyRingingSpeech`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times; looks per-player
+- `bPlayerUnderFloorboardsInWarehouse`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times
+- `bPlayerViewingPlaque`: set by one-player scripts 2 times, every-game scripts 0 times, read 2 times
+- `bPlayerWentPastHalfHtl2`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `bPlayingMusicHeavyInsanity`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times; looks per-player
+- `bPlayingMusicMain`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times; looks per-player
+- `bPlayingMusicMildInsanity`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times; looks per-player
+- `bPlayingMusicTempo`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times; looks per-player
+- `bPushedAtLeastOnceWardrobe1`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bPushedAtLeastOnceWardrobe2`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bPushedAtLeastOnceWardrobe3`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bPushingWardrobe3WithoutBlockingRoom4`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bRamonaBarsCutsceneFinished`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `bRamonaRanAway`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `bRamonaSatCryingRanAway`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bRebeccaDead`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bRebeccaInFrontDoorPos`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times
+- `bRebeccaNearFrontDoor`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bRebeccaShootingEventRan`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times
+- `bRm3AssaultStarted`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bSaidHeardGratePhrase`: set by one-player scripts 3 times, every-game scripts 1 times, read 2 times; looks per-player
+- `bSaidWreckageClue`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bSanityCellInsectsCurrentlyRunning`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times; looks per-player
+- `bSearchEnded`: set by one-player scripts 1 times, every-game scripts 1 times, read 8 times
+- `bSecretChurchDoorOpen`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times
+- `bSecretCryptDoorOpen`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bSewerFanBroken`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bSewerFirstTimeInSlimeRoom`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bSewerGateInDangerArea`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `bSewersTriggeredOutOfSewers`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bSlimeDamaged`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bSmashedOpenHotelDoor01`: set by one-player scripts 1 times, every-game scripts 1 times, read 3 times
+- `bSpottedByBankHybrids`: set by one-player scripts 1 times, every-game scripts 1 times, read 6 times
+- `bStairsConversationFinished`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times
+- `bStartTruckRolling`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bTruckAdvanceTriggered`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bTruckInMotion`: set by one-player scripts 2 times, every-game scripts 1 times, read 3 times
+- `bTruckRoadAdvanceTimerActivated`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bTruckRoadChat1Said`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bUpperWarehouseChat1Said`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bVertigoExclusionZoneLevel`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times
+- `bVicarageNoiseStarted`: set by one-player scripts 1 times, every-game scripts 1 times, read 4 times
+- `bWaterTowerAreaEntered`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bWaterTowerHybridsSpotPlayer`: set by one-player scripts 1 times, every-game scripts 1 times, read 3 times
+- `bWaterTowerInterior`: set by one-player scripts 3 times, every-game scripts 1 times, read 1 times
+- `bWaterTowerPlayerVisible`: set by one-player scripts 3 times, every-game scripts 1 times, read 3 times
+- `bWaterTowerScriptedSpot`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bWaterTowerSnipingAllowed`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times
+- `bWaterTowerSpottingActive`: set by one-player scripts 4 times, every-game scripts 1 times, read 2 times
+- `bWhextLowRoof2NearToWall`: set by one-player scripts 3 times, every-game scripts 1 times, read 3 times
+- `bWhextUpperSnipeZone`: set by one-player scripts 5 times, every-game scripts 1 times, read 4 times
+- `bWhintUpperHybridsAlerted`: set by one-player scripts 1 times, every-game scripts 1 times, read 7 times; looks per-player
+- `bWhintUpperSearchStarted`: set by one-player scripts 4 times, every-game scripts 1 times, read 7 times; looks per-player
+- `bWinchDisabledFromActivationScript`: set by one-player scripts 4 times, every-game scripts 1 times, read 1 times
+- `bWinchUsed`: set by one-player scripts 2 times, every-game scripts 2 times, read 3 times
+- `ChannelClockChime`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times
+- `ChannelClockTicking`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `EnteredHtl1BalcFirstTime`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `EnteredHtl2StairsFirstTime`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `EnteredRoom2FirstTime`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `EnteredRoom4FirstTime`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `fBankCurrentHybridAccuracy`: set by one-player scripts 3 times, every-game scripts 1 times, read 5 times
+- `fBrokenFanLoopAnimationTime`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `fChurchExtHybridAccuracy`: set by one-player scripts 2 times, every-game scripts 1 times, read 3 times
+- `FHybrid1Deleted`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `FHybrid1WokenUp`: set by one-player scripts 2 times, every-game scripts 1 times, read 3 times
+- `fTimeLeftTillBreakHotelDoor01`: set by one-player scripts 3 times, every-game scripts 1 times, read 3 times
+- `fTimeLeftTillBreakHotelDoor02`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `fTimeLeftTillBreakHotelDoor03`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `fVicarageDynamicGaleAmbientVolume`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times; looks per-player
+- `fVolumeMusicHeavyInsanity`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times; looks per-player
+- `fVolumeMusicHeavyInsanity2`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times; looks per-player
+- `fVolumeMusicMain`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times; looks per-player
+- `fVolumeMusicMain2`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times; looks per-player
+- `fVolumeMusicMildInsanity`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times; looks per-player
+- `fVolumeMusicMildInsanity2`: set by one-player scripts 2 times, every-game scripts 0 times, read 1 times; looks per-player
+- `fVolumeMusicTempo`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times; looks per-player
+- `fVolumeMusicTempo2`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times; looks per-player
+- `fWhextCurrentHybridAccuracy`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `Htl2Cor1PlayerArea`: set by one-player scripts 5 times, every-game scripts 1 times, read 2 times
+- `Htl3Hybrid1InPos`: set by one-player scripts 1 times, every-game scripts 1 times, read 5 times
+- `Hybrid1FinishedRm2`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times
+- `Hybrid3OpenedWindowHtlRm3`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times
+- `nBellPuzzleStage`: set by one-player scripts 4 times, every-game scripts 1 times, read 2 times
+- `nChurchTimesActionedSecretDoor`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `nCrossRoadsLockedPhrasesCount`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times; looks per-player
+- `nCryptTimesActionedBooks`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `nCryptTimesActionedCrucifixHole`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `nCryptTimesActionedPlaque`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `nCurrentMusicBank`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times; looks per-player
+- `nCurrentNumSquadMembers`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `nDesiredSnipingPosition`: set by one-player scripts 5 times, every-game scripts 1 times, read 2 times
+- `nFanCluesGiven`: set by one-player scripts 3 times, every-game scripts 1 times, read 2 times
+- `nGateState`: set by one-player scripts 3 times, every-game scripts 1 times, read 3 times
+- `nHtlBrokenLockActionedTimes`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `nHybridsReadyUpperWH`: set by one-player scripts 2 times, every-game scripts 1 times, read 3 times
+- `nLastGrateRattle`: set by one-player scripts 4 times, every-game scripts 1 times, read 2 times
+- `nNumNoisesHeardInBank`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `nNumTimesForcedSoundReactionInBank`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times; looks per-player
+- `nStageTruckDescent`: set by one-player scripts 4 times, every-game scripts 1 times, read 4 times
+- `nTankState`: set by one-player scripts 5 times, every-game scripts 1 times, read 3 times
+- `nTruckCluesGiven`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `nWhintTimesActionedAccounts`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times; looks per-player
+- `nWhintUpperPlayerMoveCheck`: set by one-player scripts 5 times, every-game scripts 1 times, read 1 times; looks per-player
+- `PlayerHtl3Window`: set by one-player scripts 4 times, every-game scripts 1 times, read 1 times
+- `PlayerInHtl1`: set by one-player scripts 2 times, every-game scripts 2 times, read 5 times
+- `PlayerInHtl2`: set by one-player scripts 5 times, every-game scripts 3 times, read 5 times
+- `PlayerInHtl3`: set by one-player scripts 4 times, every-game scripts 1 times, read 3 times
+- `PlayerInRoom1`: set by one-player scripts 5 times, every-game scripts 2 times, read 2 times
+- `PlayerInRoom2`: set by one-player scripts 5 times, every-game scripts 2 times, read 3 times
+- `PlayerInRoom2FarSide`: set by one-player scripts 3 times, every-game scripts 1 times, read 3 times
+- `PlayerInRoom3`: set by one-player scripts 5 times, every-game scripts 2 times, read 3 times
+- `PlayerInRoom4`: set by one-player scripts 5 times, every-game scripts 2 times, read 4 times
+- `PlayerInWhextStreets`: set by one-player scripts 2 times, every-game scripts 3 times, read 2 times
+- `PlayerInWhintBottomFloor`: set by one-player scripts 5 times, every-game scripts 1 times, read 6 times; looks per-player
+- `PlayerInWhintTopFloor`: set by one-player scripts 2 times, every-game scripts 1 times, read 6 times; looks per-player
+- `PlayerOnHtl3Balc`: set by one-player scripts 3 times, every-game scripts 1 times, read 2 times
+- `PlayerOnWhexLowerRoof2`: set by one-player scripts 2 times, every-game scripts 2 times, read 8 times
+- `ptLastTimePlayerSpotted`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times
+- `ptVicarageAssaultPoint`: set by one-player scripts 3 times, every-game scripts 1 times, read 1 times
+- `Room4WindowOpened`: set by one-player scripts 1 times, every-game scripts 1 times, read 4 times
+- `SaidGoingAcrossRoof`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `SH_nBurningBuilding`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times
+- `SH_nCleanPumpSound`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times; looks per-player
+- `SH_nCleanPumpStartSound`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times; looks per-player
+- `SH_nCreakingRopes1`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `SH_nCreakingRopes2`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `SH_nDeathPitFlyingBugs1`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nDeathPitFlyingBugs2`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nDirtyPumpSound`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times; looks per-player
+- `SH_nDirtyPumpStartSound`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times; looks per-player
+- `SH_nFanNoise`: set by one-player scripts 5 times, every-game scripts 3 times, read 5 times
+- `SH_nFemaleHybridSnore`: set by one-player scripts 5 times, every-game scripts 1 times, read 3 times
+- `SH_nFireFarLeftOfEntrance`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nFireRightOfEntrance`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nFireTopLeftEntrance`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nFizzleBottomLeftPlanks`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nFizzleBottomRight`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nFizzleMiddlePlanks`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nFizzleTopLeftPlanks`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `SH_nGatheringNoise`: set by one-player scripts 4 times, every-game scripts 1 times, read 3 times
+- `SH_nGustyWindNoise`: set by one-player scripts 6 times, every-game scripts 1 times, read 8 times
+- `SH_nRamonaAtBarsSound`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times; looks per-player
+- `SH_nRamonaSound`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times; looks per-player
+- `SH_nVicarageDynamicGaleAmbient`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times
+- `Stage2Initialised`: set by one-player scripts 1 times, every-game scripts 1 times, read 3 times
+- `Stage3Initialised`: set by one-player scripts 1 times, every-game scripts 1 times, read 3 times
+- `Stage4Initialised`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `TimerClockKnockOverElapsed`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times
+- `TriggeredRoofAttack`: set by one-player scripts 1 times, every-game scripts 1 times, read 4 times
+- `WhintBackDoorOpen`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times; looks per-player
+
+## Scripts started by a name made at run time
+
+- RunScript with `Me` in s:s2hybrid1htlext/vicaragespookplayers2h1.hfs

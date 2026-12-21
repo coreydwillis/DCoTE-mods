@@ -10,6 +10,12 @@ const ScriptRefs := preload("res://src/UI/MainScreens/LevelViewer/ScriptRefs.gd"
 ## How far above what is under it a spawn can be before it is listed (cm). A character the game starts in the air
 ## has no place on the walk mesh, and the game crashes when it moves.
 const AIR_CM := 50.0
+## How far a game script point a path or a trigger uses can be moved before it is listed (cm).
+const MOVED_CM := 1000.0
+## The kinds of script point that other script logic leans on: a scripted walk, a distance trigger, a point stored for
+## other scripts, a point handed to another script.
+const MOVED_KINDS := {"path": "a scripted walk goes here", "distance": "something happens when the player or a character comes near it",
+	"stored": "other scripts read it by name", "script": "another script is handed it"}
 
 static var _rx_run := RegEx.create_from_string("(?i)\\bRunScript\\w*\\((?:\\s*\\w+\\s*,)?\\s*\"([^\"]+\\.hfs)\"")
 
@@ -89,3 +95,33 @@ static func air(g: Dictionary, gap_cm: float) -> Array:
 			"The spawn's point has no floor under it. The game crashes when this character moves. Drag the marker onto a floor.", String(g["main"]))]
 	return [row("%s: %.1f m above the floor" % [what, gap_cm / 100.0],
 		"A character started in the air has no place on the walk mesh, and the game crashes when it moves. Drag the marker down onto the floor.", String(g["main"]))]
+
+
+## A point of the game's scripts moved far from where the game has it, when other script logic leans on it.
+## kind: its marker kind; pos, orig: where it is now and where the game has it (cm); rel, line: its script line.
+static func moved(label: String, kind: String, pos: Vector3, orig: Vector3, rel: String, line: int) -> Array:
+	if not MOVED_KINDS.has(kind) or pos.distance_to(orig) <= MOVED_CM:
+		return []
+	var r := row("%s: moved %.0f m from where the game has it" % [label, pos.distance_to(orig) / 100.0],
+		"In the game's scripts %s. Far from the place the level was made for, a walk can go through walls or a trigger can be out of reach. Pick it and click Put Back in the Inspector if the move wasn't meant." % MOVED_KINDS[kind],
+		"", rel, line)
+	r["orig"] = orig
+	return [r]
+
+
+## Things made with Add that this version of the Studio would write differently (LevelMade.stale_reason): an older
+## Studio wrote them, before a fix, or their scripts were changed by hand. The row's fix writes them again.
+static func stale(work: String, level: String, groups: Array) -> Array:
+	var r := []
+	for g: Dictionary in groups:
+		var why := LevelMade.stale_reason(work, level, g)
+		if why == "":
+			continue
+		var what := String(g.get("what", String(g["main"]).get_file()))
+		var p := row("%s: written by an older Studio (%s)" % [what, why],
+			"This version of the Studio writes it differently: an older version wrote it, and a fix may have changed it since, or its scripts were changed by hand. Write Again writes it as this version does, with the same settings and place (changes made by hand to its scripts are lost).",
+			String(g["main"]))
+		p["fix"] = "write"
+		r.append(p)
+	return r
+
