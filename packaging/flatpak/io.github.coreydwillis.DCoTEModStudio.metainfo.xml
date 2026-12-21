@@ -2,20 +2,68 @@
 <component type="desktop-application">
   <id>io.github.coreydwillis.DCoTEModStudio</id>
   <name>DCoTE Mod Studio</name>
-  <summary>Make mods for Call of Cthulhu: Dark Corners of the Earth</summary>
+  <summary>Create and share mods for Call of Cthulhu: Dark Corners of the Earth</summary>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>MIT</project_license>
   <developer id="io.github.coreydwillis">
     <name>Corey Willis</name>
   </developer>
   <description>
-    <p>Changes the scripts, levels, characters, textures, sounds, texts and settings of the game, tries them in the game,
-    and shares them as mod packs for the Dark Corners of the Earth Launcher.</p>
-    <p>You need your own copy of the game. To play, it has to be the GOG release.</p>
+    <p>DCoTE Mod Studio is a desktop modding suite for Call of Cthulhu: Dark Corners of the Earth. Edit levels, scripts, characters, textures, sounds, game text and difficulty tables, test changes live in the game, and export shareable mod packs for the Dark Corners of the Earth Launcher.</p>
+    <ul>
+      <li>3D level viewer and editor for moving props, collision shapes and interactive use points</li>
+      <li>Decompile, edit and recompile level scripts with built-in safety checks</li>
+      <li>Inspect and replace textures, voice lines, sound effects, models and localized text</li>
+      <li>Package your work into clean mod packs with zero game files bundled</li>
+    </ul>
+    <p>You need your own copy of Call of Cthulhu: Dark Corners of the Earth. To launch the game directly from Linux, the GOG release is required.</p>
   </description>
   <launchable type="desktop-id">io.github.coreydwillis.DCoTEModStudio.desktop</launchable>
+  <branding>
+    <color type="primary" scheme_preference="light">#d8f0e4</color>
+    <color type="primary" scheme_preference="dark">#1c4232</color>
+  </branding>
+  <screenshots>
+    <screenshot type="default">
+      <caption>Mod Studio home screen with project workspace and mod pack tools</caption>
+      <image width="1600" height="1000">https://raw.githubusercontent.com/coreydwillis/DCoTE-mods/main/docs/images/home.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>3D level editor with props, rooms and use points</caption>
+      <image width="2318" height="1000">https://raw.githubusercontent.com/coreydwillis/DCoTE-mods/main/docs/images/levels.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Decompiled level script editor with search and rebuild</caption>
+      <image width="2400" height="1300">https://raw.githubusercontent.com/coreydwillis/DCoTE-mods/main/docs/images/scripts.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Texture browser and replacement manager</caption>
+      <image width="1600" height="1000">https://raw.githubusercontent.com/coreydwillis/DCoTE-mods/main/docs/images/textures.png</image>
+    </screenshot>
+  </screenshots>
   <url type="homepage">https://github.com/coreydwillis/DCoTE-mods</url>
   <url type="bugtracker">https://github.com/coreydwillis/DCoTE-mods/issues</url>
+  <url type="vcs-browser">https://github.com/coreydwillis/DCoTE-mods</url>
+  <url type="help">https://github.com/coreydwillis/DCoTE-mods/tree/main/docs</url>
+  <categories>
+    <category>Development</category>
+  </categories>
+  <keywords>
+    <keyword>Call of Cthulhu</keyword>
+    <keyword>DCotE</keyword>
+    <keyword>Dark Corners of the Earth</keyword>
+    <keyword>modding</keyword>
+    <keyword>mods</keyword>
+    <keyword>level editor</keyword>
+    <keyword>scripts</keyword>
+  </keywords>
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+  </supports>
+  <requires>
+    <display_length compare="ge">768</display_length>
+  </requires>
   <content_rating type="oars-1.1"/>
   <releases>
     <release version="0.7.11" date="2026-12-20"/>
