@@ -1,0 +1,843 @@
+# 01 House level scripts
+
+Bundle `Scripts\01_house.bat`. Made by the level script survey on 2026-12-16 from the GOG game files. `dcotemod level logic` gives the same facts for tools.
+
+Sub-levels named here: 01_HOUSE.
+
+## Who runs what
+
+341 scripts: 23 run in every game (level start and everything it starts), 254 run only in the game of the player who set them off (208 confirmed from the level file, 46 likely), 1 run in both ways, 33 nothing starts by name, 30 debug.
+
+"1P" below marks a change made by a one-player script: in co-op it happens only in that player's game unless the multiplayer layer shares it. "all" means every game does it by itself.
+
+## What co-op has to share in this level
+
+723 changes are made by one-player scripts: 583 world state changes, 119 one-time world actions (cutscenes, animations, level changes), 21 character changes. Each is listed in the sections below with **1P**.
+
+## Level changes
+
+- LoadLevel `MISC02_JACKS_OFFICE_CUTSCENE` from g:actionnodes:teleporter/activategate.hfs (1P)
+- LoadLevel `MISC02_JACKS_OFFICE_CUTSCENE` from g:cutscene_skip/cutscene_skip.hfs (1P?)
+
+## Object hooks (from the level file)
+
+Every hook runs only in the game of the player who set it off.
+
+- 01_HOUSE `*NDLRM_HOUSE_BEDROOM_03` trigger inside → g:sanity/poison_cultists/start_poison_insanity.hfs
+- 01_HOUSE `*NDLRM_HOUSE_BEDROOM_03` trigger left → g:sanity/poison_cultists/stop_poison_insanity.hfs
+- 01_HOUSE `ACTION_POLICE2` trigger used → g:actionnodes:police2/action_police2.hfs
+- 01_HOUSE `ACTIVATE_PIC_VIS_TRIG1` trigger walked into → g:internal/study/activatetable1vistrig.hfs
+- 01_HOUSE `ACTIVATE_PIC_VIS_TRIG1` trigger walked out of → g:internal/study/deactivatetable1vistrig.hfs
+- 01_HOUSE `ACTIVATE_PIC_VIS_TRIG2` trigger walked into → g:internal/study/activatetable2vistrig.hfs
+- 01_HOUSE `ACTIVATE_PIC_VIS_TRIG2` trigger walked out of → g:internal/study/deactivatetable2vistrig.hfs
+- 01_HOUSE `AMMO_SHELLS` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 01_HOUSE `AUTOPSY_CRYSTAL` maxpickup picked up → g:actionnodes:autopsyroom/pickupcrystal.hfs
+- 01_HOUSE `AUTOPSY_PRESS_BUTTON_PARENT_01` animatedreachtargetmulti reached → g:actionnodes:autopsyroom/action_panic_button.hfs
+- 01_HOUSE `AUTOPSY_ROOM_BRAIN` trigger used → g:actionnodes:autopsyroom/actionbrain.hfs
+- 01_HOUSE `AUTOPSY_ROOM_CULTIST` trigger used → g:actionnodes:autopsyroom/actioncultist.hfs
+- 01_HOUSE `AUTOPSY_ROOM_HEART` trigger used → g:actionnodes:autopsyroom/actionheart.hfs
+- 01_HOUSE `AUTOPSY_ROOM_INTESTINE` trigger used → g:actionnodes:autopsyroom/actionintestine.hfs
+- 01_HOUSE `AUTOPSY_ROOM_KIDNEY` trigger used → g:actionnodes:autopsyroom/actionkidney.hfs
+- 01_HOUSE `AUTOPSY_ROOM_LUNGS` trigger used → g:actionnodes:autopsyroom/actionlungs.hfs
+- 01_HOUSE `AUTOPSY_ROOM_STOMACH` trigger used → g:actionnodes:autopsyroom/actionstomach.hfs
+- 01_HOUSE `BACKDOOR_CORR_DOOR` trigger used → g:actionnodes:backdoorcorr/nohandle.hfs
+- 01_HOUSE `BACKDOOR_CORR_PIC_O1` trigger used → g:actionnodes:backdoorcorr/actbackdcorrpic01.hfs
+- 01_HOUSE `BARRIER_01` trigger used → g:actionnodes:exterior/action_barrier.hfs
+- 01_HOUSE `BARRIER_02` trigger used → g:actionnodes:exterior/action_barrier.hfs
+- 01_HOUSE `BARRIER_03` trigger used → g:actionnodes:exterior/action_barrier.hfs
+- 01_HOUSE `BEAM_FALL` trigger walked into → g:under/collapse_beam.hfs
+- 01_HOUSE `BED01_CUPBOARD` trigger used → g:general/playerspeech/actionnodestaticwardrobe.hfs
+- 01_HOUSE `BED01_DEAD_CULTIST` trigger used → g:actionnodes:bedroom01/action_dead_cultist.hfs
+- 01_HOUSE `BED01_WINDOW` trigger used → g:actionnodes:interior/action_window.hfs
+- 01_HOUSE `BED02_WARDROBE` trigger used → g:general/playerspeech/actionnodestaticwardrobe.hfs
+- 01_HOUSE `BED02_WINDOW` trigger used → g:actionnodes:interior/action_window.hfs
+- 01_HOUSE `BEDROOM_STOVE` trigger used → g:actionnodes:storeroom/actstoreroomstove08.hfs
+- 01_HOUSE `BIN1` trigger used → g:general/playerspeech/actionnodeliddedtrashcan.hfs
+- 01_HOUSE `BIN2` trigger used → g:general/playerspeech/actionnodefulltrashcan.hfs
+- 01_HOUSE `BOARDEDUPDOOR` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 01_HOUSE `BOARDED_UP_DOOR` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 01_HOUSE `BODY_IN_WALL` trigger used → g:actionnodes:morgue/bodies_in_wall.hfs
+- 01_HOUSE `BODY_IN_WALL2` trigger used → g:actionnodes:morgue/bodies_in_wall.hfs
+- 01_HOUSE `BODY_UNDER_FLOOR` trigger used → g:actionnodes:morgue/bodies_in_wall.hfs
+- 01_HOUSE `BOOKSHELF1` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 01_HOUSE `BOOKSHELF2` trigger used → g:actionnodes:interior/action_bookshelf.hfs
+- 01_HOUSE `BOTTOM_OF_STAIRS_BARRIC` trigger used → g:actionnodes:bottomofstairs/barricaction.hfs
+- 01_HOUSE `BOTTOM_OF_STAIRS_GRAND` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 01_HOUSE `BOTTOM_OF_STAIRS_PIC01` trigger used → g:actionnodes:generic/action_cthulhu_flames_picture.hfs
+- 01_HOUSE `BOTTOM_OF_STAIRS_STAND` trigger used → g:actionnodes:bottomofstairs/hatstandaction.hfs
+- 01_HOUSE `BROKEN_WALL` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 01_HOUSE `BROKEN_WALL2` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 01_HOUSE `BRONZE_LIBRARY_KEY` maxpickup picked up → g:internal/pickuplibrarykey.hfs
+- 01_HOUSE `CAMERA_READ_NOTES` playerarmsandcamera starts → g:actionnodes:meetingroom/read_notes_aloud.hfs
+- 01_HOUSE `CAMERA_READ_NOTES` playerarmsandcamera ends → g:actionnodes:meetingroom/release_from_notes_lock.hfs
+- 01_HOUSE `CHASE_CULTIST_DOOR1` trigger walked into → g:external/chase_cultist_door1.hfs
+- 01_HOUSE `COLLAPSE_STAIRS` trigger walked into → g:under/collapse_stairs.hfs
+- 01_HOUSE `COOLERS` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 01_HOUSE `COPPER_STUDY_KEY` maxpickup picked up → g:internal/pickupstudykey.hfs
+- 01_HOUSE `CRUSHED_CULTIST` trigger used → g:actionnodes:morgue/action_crushed_cultist.hfs
+- 01_HOUSE `CRYSTAL_SLOT` trigger used → g:actionnodes:teleporter/action_slot.hfs
+- 01_HOUSE `CRYSTAL_SLOT_TOO_HOT` trigger used → g:actionnodes:teleporter/action_teleporter_crystal.hfs
+- 01_HOUSE `CTHULHU_FLAMES_MEETING` trigger used → g:actionnodes:generic/action_cthulhu_flames_picture.hfs
+- 01_HOUSE `CUE_CONVERS` trigger walked into → g:character_speech/start_passive_police_conversations.hfs
+- 01_HOUSE `CUE_CONVERS` trigger walked out of → g:character_speech/stop_passive_police_conversations.hfs
+- 01_HOUSE `CULL_SEA` trigger walked into → g:internal/view_culling/cull_sea.hfs
+- 01_HOUSE `CULL_SEA` trigger walked out of → g:internal/view_culling/un_cull_sea.hfs
+- 01_HOUSE `CULTIST2_FIRE_EXD` trigger walked into → g:internal/bedroom3/generate_cultist2_muzzle_flash.hfs
+- 01_HOUSE `CULTISTS_MEETING_NOTES` maxpickup picked up → g:internal/meeting_room/pickup_meeting_notes.hfs
+- 01_HOUSE `CULTIST_BOOK_NO_INTEREST` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 01_HOUSE `CULTIST_DIARY` maxpickup picked up → g:internal/cultist_bedroom/pickup_cultist_diary.hfs
+- 01_HOUSE `CULTIST_SHOCK_VIS` trigger comes into view → g:music/stop_base_mild_under.hfs
+- 01_HOUSE `CYLINDER_TRIG_EXTERNAL01` trigger walked into → g:pause_player.hfs
+- 01_HOUSE `CYLINDER_TRIG_INTERNAL_01` trigger walked into → g:internal/enablevistrigi01.hfs
+- 01_HOUSE `CYLINDER_TRIG_INTERNAL_01` trigger walked out of → g:internal/disablevistrigi01.hfs
+- 01_HOUSE `CYLINDER_TRIG_INTERNAL_02` trigger walked into → g:internal/activate_vistrig2.hfs
+- 01_HOUSE `DEAD_CULTIST` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 01_HOUSE `DEAD_CULTIST_01` trigger used → g:actionnodes:interior/action_suicide_cultist.hfs
+- 01_HOUSE `DEAD_CULTIST_02` trigger used → g:actionnodes:interior/action_suicide_cultist.hfs
+- 01_HOUSE `DEAD_CULTIST_03` trigger used → g:actionnodes:interior/action_suicide_cultist.hfs
+- 01_HOUSE `DEAD_CULTIST_04` trigger used → g:actionnodes:interior/action_suicide_cultist.hfs
+- 01_HOUSE `DEAD_CULTIST_05` trigger used → g:actionnodes:interior/action_suicide_cultist.hfs
+- 01_HOUSE `DEATH_FADE` trigger walked into → g:internal/death_fade/start_death_fade.hfs
+- 01_HOUSE `DIALS` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 01_HOUSE `DISABLE_BLACKBOARD` trigger walked into → g:actionnodes:meetingroom/disable_and_enable_blackboard.hfs
+- 01_HOUSE `DISABLE_BLACKBOARD` trigger walked out of → g:actionnodes:meetingroom/disable_and_enable_blackboard.hfs
+- 01_HOUSE `DISABLE_PODIUM_NODE` trigger walked into → g:actionnodes:meetingroom/disable_and_enable_podium.hfs
+- 01_HOUSE `DISABLE_PODIUM_NODE` trigger walked out of → g:actionnodes:meetingroom/disable_and_enable_podium.hfs
+- 01_HOUSE `DISABLE_TRAPDOOR` trigger walked into → g:internal/secret_passage/disable_trapdoor.hfs
+- 01_HOUSE `DISABLE_TRAPDOOR` trigger walked out of → g:internal/secret_passage/enable_trapdoor.hfs
+- 01_HOUSE `DOOR_CRYSTAL` trigger used → g:actionnodes:teleporter/action_door_crystal.hfs
+- 01_HOUSE `ELDER_VIS` trigger comes into view → g:internal/eldersign_watch/eldersign_watch.hfs
+- 01_HOUSE `FAKE_DOOR_01` fakedoor tried → g:general/genericactionfakedoor.hfs
+- 01_HOUSE `FAKE_DOOR_02` fakedoor tried → g:general/genericactionfakedoor.hfs
+- 01_HOUSE `FALLEN_PICTURE` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 01_HOUSE `FLOOR_BODY` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 01_HOUSE `FOOT_BOX_01` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 01_HOUSE `FOOT_BOX_02` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 01_HOUSE `FOOT_BOX_03` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 01_HOUSE `GATE` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 01_HOUSE `GLYPHS` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 01_HOUSE `GLYPHS1` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 01_HOUSE `GLYPHS2` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 01_HOUSE `GLYPHS3` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 01_HOUSE `GLYPHS4` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 01_HOUSE `GLYPHS5` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 01_HOUSE `GROUND_SHAKE` trigger walked into → g:under/start_ground_shake.hfs
+- 01_HOUSE `HIDDEN_SCRIPTS` maxpickup picked up → g:internal/hidden_scripts.hfs
+- 01_HOUSE `HOLE_IN_FLOOR` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 01_HOUSE `HOUSEEXTERIOR_GATE_FAKEDOOR` fakedoor tried → g:actionnodes:exterior/exterior_side_door.hfs
+- 01_HOUSE `HOUSE_INTERIOR_TRAPDOOR_01` door opened → g:internal/open_trapdoor.hfs
+- 01_HOUSE `INTRO_CUTSCENE` playerarmsandcamera ends → g:restore_player_camera/restore_player_camera.hfs
+- 01_HOUSE `IN_FRONT_OF_MIRROR` trigger walked into → g:internal/library/disable_mirror_action_node.hfs
+- 01_HOUSE `JACK_ENTERED_RECEPTION` trigger walked into → g:internal/bottom_of_stairs/player_entered_bottom_stairs.hfs
+- 01_HOUSE `JACK_TOO_FAR_4_NICHOLS` trigger walked into → g:character_speech/police_and_victor/jack_close_enough.hfs
+- 01_HOUSE `JACK_TOO_FAR_4_NICHOLS` trigger walked out of → g:character_speech/police_and_victor/jack_too_far.hfs
+- 01_HOUSE `LIBRARY_BOOKS_01` trigger used → g:actionnodes:interior/action_library_shelves.hfs
+- 01_HOUSE `LIBRARY_BOOKS_02` trigger used → g:actionnodes:interior/action_library_shelves.hfs
+- 01_HOUSE `LIBRARY_BOOKS_03` trigger used → g:actionnodes:interior/action_library_shelves.hfs
+- 01_HOUSE `LIBRARY_BOOKS_04` trigger used → g:actionnodes:interior/action_library_shelves.hfs
+- 01_HOUSE `LIBRARY_BOOKS_04A` trigger used → g:actionnodes:interior/action_library_shelves.hfs
+- 01_HOUSE `LIBRARY_BOOKS_05` trigger used → g:actionnodes:interior/action_library_shelves.hfs
+- 01_HOUSE `LIBRARY_BOOKS_06` trigger used → g:actionnodes:interior/action_library_shelves.hfs
+- 01_HOUSE `LIBRARY_BOOKS_07` trigger used → g:actionnodes:interior/action_library_shelves.hfs
+- 01_HOUSE `LIBRARY_BOOKS_08` trigger used → g:actionnodes:interior/action_library_shelves.hfs
+- 01_HOUSE `LIBRARY_SHOG_EYE` trigger used → g:actionnodes:generic/action_shoggoth_eye_picture.hfs
+- 01_HOUSE `LIBRARY_TABLE` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 01_HOUSE `LOFT` trigger used → g:actionnodes:interior/action_loft.hfs
+- 01_HOUSE `LOOK_AT_TABLE1` trigger comes into view → g:internal/study/startwatchtable1.hfs
+- 01_HOUSE `LOOK_AT_TABLE2` trigger comes into view → g:internal/study/startwatchtable2.hfs
+- 01_HOUSE `MEDICAL_BOTTLES_01` trigger used → g:actionnodes:morgue/action_medical_bottles.hfs
+- 01_HOUSE `MEDICAL_BOTTLES_02` trigger used → g:actionnodes:morgue/action_medical_bottles.hfs
+- 01_HOUSE `MEDICAL_BOTTLES_03` trigger used → g:actionnodes:morgue/action_medical_bottles.hfs
+- 01_HOUSE `MEDICAL_CHARTS` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 01_HOUSE `MEETING_ROOM_BLACK1` trigger used → g:actionnodes:meetingroom/blackboard_action1.hfs
+- 01_HOUSE `MEETING_ROOM_BLACK2` trigger used → g:actionnodes:meetingroom/blackboard_action2.hfs
+- 01_HOUSE `MEETING_ROOM_PIC01` trigger used → g:actionnodes:generic/action_yithian_picture.hfs
+- 01_HOUSE `MEETING_ROOM_PIC02` trigger used → g:actionnodes:generic/picturescriptsgen.hfs
+- 01_HOUSE `MEETING_ROOM_PIC03` trigger used → g:actionnodes:generic/action_tenticle_picture.hfs
+- 01_HOUSE `MEETING_ROOM_PIC04` trigger used → g:actionnodes:generic/action_shoggoth_eye_picture.hfs
+- 01_HOUSE `MEETING_ROOM_PLYNTH_02` trigger used → g:actionnodes:meetingroom/read_notes.hfs
+- 01_HOUSE `MEETING_ROOM_REDUCE_GRAND` trigger walked into → g:grandfatherclock/grandfatherclock_reducer.hfs
+- 01_HOUSE `MEETING_ROOM_REDUCE_GRAND` trigger walked out of → g:grandfatherclock/grandfatherclock_increaser.hfs
+- 01_HOUSE `MERCURY` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 01_HOUSE `MIRROR_ACTION` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 01_HOUSE `MIRROR_HINT` trigger walked into → g:hints/mirror_hint.hfs
+- 01_HOUSE `MURMUR1` trigger walked into → g:under/de-activate_murmur.hfs
+- 01_HOUSE `MURMUR1` trigger walked out of → g:under/activate_murmur.hfs
+- 01_HOUSE `MURMUR2` trigger walked into → g:under/activate_murmur.hfs
+- 01_HOUSE `MURMUR2` trigger walked out of → g:under/de-activate_murmur.hfs
+- 01_HOUSE `MURMUR3` trigger walked into → g:under/de-activate_murmur.hfs
+- 01_HOUSE `MURMUR3` trigger walked out of → g:under/activate_murmur.hfs
+- 01_HOUSE `Meeting_Room_Fire_01` trigger used → g:actionnodes:meetingroom/actmeetingroomfire01.hfs
+- 01_HOUSE `OUTSIDE_TRAPDOOR` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 01_HOUSE `PANIC` trigger used → g:actionnodes:autopsyroom/action_panic_button.hfs
+- 01_HOUSE `PICKUPCRYSTAL` trigger used → g:actionnodes:autopsyroom/pickupcrystal.hfs
+- 01_HOUSE `PLANAR_TRIG_EXTERNAL_01` trigger walked into → g:generatefollowevent.hfs
+- 01_HOUSE `PLANAR_TRIG_EXTERNAL_02` trigger walked into → g:instruct_player.hfs
+- 01_HOUSE `PLANAR_TRIG_EXTERNAL_03` trigger walked into → g:corner_cultist_run.hfs
+- 01_HOUSE `PLANAR_TRIG_EXTERNAL_04` trigger walked into → g:wrong_way.hfs
+- 01_HOUSE `PLANAR_TRIG_EXTERNAL_04` trigger walked out of → g:wrong_way_stop.hfs
+- 01_HOUSE `PLANAR_TRIG_EXTERNAL_05` trigger walked into → g:pte05_stop_player.hfs
+- 01_HOUSE `PLANAR_TRIG_EXTERNAL_06` trigger walked into → g:external/increment_cliffroad_loc.hfs
+- 01_HOUSE `PLANAR_TRIG_EXTERNAL_06` trigger walked out of → g:external/decrement_cliffroad_loc.hfs
+- 01_HOUSE `PLANAR_TRIG_EXTERNAL_07` trigger walked into → g:external/increment_cliffroad_loc.hfs
+- 01_HOUSE `PLANAR_TRIG_EXTERNAL_07` trigger walked out of → g:external/decrement_cliffroad_loc.hfs
+- 01_HOUSE `PLANAR_TRIG_INTERNAL_01` trigger walked into → g:decrease_shot_volume.hfs
+- 01_HOUSE `PLANAR_TRIG_INTERNAL_02` trigger walked into → g:grandfatherclock/grandfatherclockstart.hfs
+- 01_HOUSE `PLANAR_TRIG_INTERNAL_04` trigger walked into → g:multiplelaunch/slamshoot.hfs
+- 01_HOUSE `PLANAR_TRIG_INTERNAL_05` trigger walked into → g:internal/playscreammachine.hfs
+- 01_HOUSE `PLANAR_TRIG_INTERNAL_05` trigger walked out of → g:internal/stopscreammachine.hfs
+- 01_HOUSE `PLANAR_TRIG_INTERNAL_06` trigger walked into → g:internal/speed_timer.hfs
+- 01_HOUSE `PLANAR_TRIG_INTERNAL_06` trigger walked out of → g:internal/stopspeedtimer.hfs
+- 01_HOUSE `PLANAR_TRIG_INTERNAL_07` trigger walked into → g:internal/playgargleloud.hfs
+- 01_HOUSE `PLANAR_TRIG_INTERNAL_07` trigger walked out of → g:internal/playgarglequiet.hfs
+- 01_HOUSE `PLANAR_TRIG_INTERNAL_08` trigger walked into → g:internal/playgarglequiet.hfs
+- 01_HOUSE `PLANAR_TRIG_INTERNAL_08` trigger walked out of → g:internal/playgargleloud.hfs
+- 01_HOUSE `PLANAR_TRIG_INTERNAL_09` trigger walked into → g:internal/playgargle_stop_music.hfs
+- 01_HOUSE `PLANAR_TRIG_INTERNAL_09` trigger walked out of → g:internal/stopgargle.hfs
+- 01_HOUSE `PLANAR_TRIG_INTERNAL_10` trigger walked into → g:grandfatherclock/grandfatherclock_reducer.hfs
+- 01_HOUSE `PLANAR_TRIG_INTERNAL_10` trigger walked out of → g:grandfatherclock/grandfatherclock_increaser.hfs
+- 01_HOUSE `PLANAR_TRIG_INTERNAL_11` trigger walked into → g:grandfatherclock/grandfatherclock_reducer.hfs
+- 01_HOUSE `PLANAR_TRIG_INTERNAL_11` trigger walked out of → g:grandfatherclock/grandfatherclock_increaser.hfs
+- 01_HOUSE `PLANAR_TRIG_INTERNAL_12` trigger walked into → g:internal/squeakyfloorboard.hfs
+- 01_HOUSE `PLANAR_TRIG_INTERNAL_13` trigger walked into → g:internal/stopgargle.hfs
+- 01_HOUSE `PLANAR_TRIG_INTERNAL_13` trigger walked out of → g:internal/playgargleloud.hfs
+- 01_HOUSE `PLANAR_TRIG_INTERNAL_14` trigger walked into → g:bullets/activatedecalsbed1.hfs
+- 01_HOUSE `PLANAR_TRIG_INTERNAL_15` trigger walked into → g:bullets/de-activatedecalsbed1.hfs
+- 01_HOUSE `PLANAR_TRIG_INTERNAL_15` trigger walked out of → g:bullets/startbed1stopbed2.hfs
+- 01_HOUSE `PLANAR_TRIG_INTERNAL_16` trigger walked into → g:bullets/startbed2stopbed1.hfs
+- 01_HOUSE `PLANAR_TRIG_INTERNAL_16` trigger walked out of → g:bullets/activatedecalsbed1.hfs
+- 01_HOUSE `PLANAR_TRIG_INTERNAL_17` trigger walked into → g:bullets/stopgundownstairs.hfs
+- 01_HOUSE `PLANAR_TRIG_INTERNAL_17` trigger walked out of → g:bullets/gunbattledownstairs.hfs
+- 01_HOUSE `PLANAR_TRIG_INTERNAL_18` trigger walked into → g:bullets/gunbattlebed1.hfs
+- 01_HOUSE `PLANAR_TRIG_INTERNAL_18` trigger walked out of → g:bullets/stopgunbattlebed1.hfs
+- 01_HOUSE `PLANAR_TRIG_INTERNAL_19` trigger walked into → g:bullets/de-activatebed1left.hfs
+- 01_HOUSE `PLANAR_TRIG_INTERNAL_19` trigger walked out of → g:bullets/re-activatebed1.hfs
+- 01_HOUSE `PLANAR_TRIG_INTERNAL_20` trigger walked into → g:bullets/de-activatebed1right.hfs
+- 01_HOUSE `PLANAR_TRIG_INTERNAL_20` trigger walked out of → g:bullets/re-activatebed1.hfs
+- 01_HOUSE `PLANAR_TRIG_INTERNAL_21` trigger walked into → g:bullets/de-activatebed1left.hfs
+- 01_HOUSE `PLANAR_TRIG_INTERNAL_21` trigger walked out of → g:bullets/re-activatebed2.hfs
+- 01_HOUSE `PLANAR_TRIG_INTERNAL_22` trigger walked into → g:bullets/de-activatebed2right.hfs
+- 01_HOUSE `PLANAR_TRIG_INTERNAL_22` trigger walked out of → g:bullets/re-activatebed2.hfs
+- 01_HOUSE `PLANAR_TRIG_INTERNAL_23` trigger walked into → g:bullets/bulletbyheadbed1.hfs
+- 01_HOUSE `PLANAR_TRIG_UNDER_01` trigger walked into → g:multiplelaunch/clockscreamlock.hfs
+- 01_HOUSE `PLANAR_TRIG_UNDER_02` trigger walked into → g:under/start_autopsy_anim.hfs
+- 01_HOUSE `PLANAR_TRIG_UNDER_02` trigger walked out of → g:under/stop_autopsy_anim.hfs
+- 01_HOUSE `PLANAR_TRIG_UNDER_03` trigger walked into → g:under/stop_autopsy_anim.hfs
+- 01_HOUSE `PLANAR_TRIG_UNDER_03` trigger walked out of → g:under/start_autopsy_anim.hfs
+- 01_HOUSE `PLAYER_ENTERED_MORGUE` trigger walked into → g:actionnodes:morgue/player_entered_morgue.hfs
+- 01_HOUSE `POISON` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 01_HOUSE `POLICE1_DIE` trigger comes into view → g:external/police1vistrig/vis_trig_in_view.hfs
+- 01_HOUSE `POLICE1_DIE` trigger out of view → g:external/police1vistrig/vis_trig_not_in_view.hfs
+- 01_HOUSE `POLICEVAN` trigger used → g:actionnodes:exterior/actionpolicecar.hfs
+- 01_HOUSE `PREVENTER` trigger walked into → g:external/prevent_police2_blockedenable.hfs
+- 01_HOUSE `PREVENTER` trigger walked out of → g:external/prevent_police2_blockeddisable.hfs
+- 01_HOUSE `PREVENT_BOARD1_ACTION_FROM_BEHIND` trigger walked into → g:actionnodes:meetingroom/do_not_allow_rear_blackboard_speech.hfs
+- 01_HOUSE `PREVENT_BOARD1_ACTION_FROM_BEHIND` trigger walked out of → g:actionnodes:meetingroom/allow_only_front_blackboard_speech.hfs
+- 01_HOUSE `PREVENT_PLAYER_BLOCKED` trigger walked into → g:external/preventblockingofpolice3.hfs
+- 01_HOUSE `PREVENT_PLAYER_BLOCKED` trigger walked out of → g:external/preventblockingofpolice3.hfs
+- 01_HOUSE `RANDOM_PICK_RECEPTION` trigger used → g:actionnodes:generic/picturescriptsgen.hfs
+- 01_HOUSE `RELEASE_WATCH_EXT` trigger walked out of → g:external/release_player_watch_ext.hfs
+- 01_HOUSE `RIGHT_OF_STUDY_PICTURE` trigger used → g:actionnodes:bottomofstairs/picture_behind_door_action.hfs
+- 01_HOUSE `SECRET_DRAWER` animatedreachtarget reached → g:internal/library/open_draw.hfs
+- 01_HOUSE `SHATTER_GLASS` trigger walked into → g:enable_die_trg.hfs
+- 01_HOUSE `SHATTER_GLASS` trigger walked out of → g:disable_die_trg.hfs
+- 01_HOUSE `SHATTER_RAT_WINDOW` trigger walked into → g:shatter_window.hfs
+- 01_HOUSE `SHATTER_RAT_WINDOW` trigger walked out of → g:stopshatterwindow.hfs
+- 01_HOUSE `SHOGOTH_EYE_RECEPTION` trigger used → g:actionnodes:generic/action_shoggoth_eye_picture.hfs
+- 01_HOUSE `SHOOT_POLICE1` trigger walked into → g:external/police1vistrig/player_rounds_corner.hfs
+- 01_HOUSE `SINK` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 01_HOUSE `SL_SCR_SCANNING_IMAGES` trigger walked into → g:internal/study/restart_pic_insanity.hfs
+- 01_HOUSE `STACKED_FOOT_BOX` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 01_HOUSE `STOP_CUE_CONVERS` trigger walked into → g:character_speech/stop_passive_police_conversations.hfs
+- 01_HOUSE `STOP_CUE_CONVERS` trigger walked out of → g:character_speech/start_passive_police_conversations.hfs
+- 01_HOUSE `STOP_CULTIST_CALLING` trigger walked into → g:character_speech/police_and_victor/stop_cultist_scene.hfs
+- 01_HOUSE `STOP_INTERNAL_CONVERSE` trigger walked into → g:character_speech/battle_speech/stop_internal_speech.hfs
+- 01_HOUSE `STOP_SHAKE1` trigger walked into → g:under/decreasegroundshakemag.hfs
+- 01_HOUSE `STOP_SHAKE1` trigger walked out of → g:under/increasegroundshakemag.hfs
+- 01_HOUSE `STOP_SHAKE2` trigger walked into → g:under/increasegroundshakemag.hfs
+- 01_HOUSE `STOP_SHAKE2` trigger walked out of → g:under/decreasegroundshakemag.hfs
+- 01_HOUSE `STOP_SHAKE3` trigger walked into → g:under/decreasegroundshakemag.hfs
+- 01_HOUSE `STOP_SHAKE3` trigger walked out of → g:under/increasegroundshakemag.hfs
+- 01_HOUSE `STOP_STEAM_UNDER` trigger walked into → g:under/stop_steam_effects.hfs
+- 01_HOUSE `STOP_STEAM_UNDER` trigger walked out of → g:under/play_steam_effects.hfs
+- 01_HOUSE `STORE_ROOM_SHELVES_02` trigger used → g:actionnodes:storeroom/actstoreroomshelvesgen.hfs
+- 01_HOUSE `STORE_ROOM_SHELVES_03` trigger used → g:actionnodes:storeroom/actstoreroomshelvesgen.hfs
+- 01_HOUSE `STORE_ROOM_SHELVES_04` trigger used → g:actionnodes:storeroom/actstoreroomshelvesgen.hfs
+- 01_HOUSE `STORE_ROOM_SHELVES_05` trigger used → g:actionnodes:storeroom/actstoreroomshelvesgen.hfs
+- 01_HOUSE `STORE_ROOM_SHELVES_06` trigger used → g:actionnodes:storeroom/actstoreroomshelvesgen.hfs
+- 01_HOUSE `STORE_ROOM_SHELVES_07` trigger used → g:actionnodes:storeroom/actstoreroomshelvesgen.hfs
+- 01_HOUSE `STORE_ROOM_STOP_GRAND` trigger walked into → g:grandfatherclock/grandfatherclock_reducer.hfs
+- 01_HOUSE `STORE_ROOM_STOP_GRAND` trigger walked out of → g:grandfatherclock/grandfatherclock_increaser.hfs
+- 01_HOUSE `STORE_ROOM_STOVE_08` trigger used → g:actionnodes:storeroom/actstoreroomstove08.hfs
+- 01_HOUSE `STUDY_BLACKB_ACTION` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 01_HOUSE `STUDY_BOOK_ON_FLOOR` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 01_HOUSE `STUDY_FIRE` trigger used → g:actionnodes:meetingroom/actmeetingroomfire01.hfs
+- 01_HOUSE `STUDY_TABLE1` trigger used → g:actionnodes:study/actiontable.hfs
+- 01_HOUSE `STUDY_TABLE2` trigger used → g:actionnodes:study/actiontable.hfs
+- 01_HOUSE `SWING` trigger used → g:actionnodes:exterior/action_garden_swing.hfs
+- 01_HOUSE `TELEPORTATION_PANEL` trigger used → g:actionnodes:teleporter/activategate.hfs
+- 01_HOUSE `TRAP_DOOR_01` trigger used → g:actionnodes:trapdoor/footsteps.hfs
+- 01_HOUSE `TRAY_BODY` trigger used → g:actionnodes:morgue/gen_action_bodies.hfs
+- 01_HOUSE `TROLLEY_BODY1` trigger used → g:actionnodes:morgue/gen_action_bodies.hfs
+- 01_HOUSE `TROLLEY_BODY2` trigger used → g:actionnodes:morgue/gen_action_bodies.hfs
+- 01_HOUSE `TROLLEY_BODY3` trigger used → g:actionnodes:morgue/gen_action_bodies.hfs
+- 01_HOUSE `TROLLEY_BODY4` trigger used → g:actionnodes:morgue/gen_action_bodies.hfs
+- 01_HOUSE `TURN_OFF_ELDER_WATCH` trigger walked into → g:internal/eldersign_watch/turn_off_elder_watch.hfs
+- 01_HOUSE `UNDERGROUND_DOOR_02` door tried → g:insanity_and_music/playfakeshock.hfs
+- 01_HOUSE `UNDERGROUND_MILD_INSANITY` trigger walked into → g:insanity_and_music/playmildinsanityunder.hfs
+- 01_HOUSE `VIEW_00` trigger used → g:actionnodes:exterior/action_view.hfs
+- 01_HOUSE `VIEW_01` trigger used → g:actionnodes:exterior/action_view.hfs
+- 01_HOUSE `VIEW_02` trigger used → g:actionnodes:exterior/action_view.hfs
+- 01_HOUSE `VIEW_03` trigger used → g:actionnodes:exterior/action_view.hfs
+- 01_HOUSE `VIEW_04` trigger used → g:actionnodes:exterior/action_view.hfs
+- 01_HOUSE `VIEW_05` trigger used → g:actionnodes:exterior/action_view.hfs
+- 01_HOUSE `VIEW_06` trigger used → g:actionnodes:exterior/action_view.hfs
+- 01_HOUSE `VIEW_07` trigger used → g:actionnodes:exterior/action_view.hfs
+- 01_HOUSE `VIEW_08` trigger used → g:actionnodes:exterior/action_view.hfs
+- 01_HOUSE `VIEW_09` trigger used → g:actionnodes:exterior/action_view.hfs
+- 01_HOUSE `VIEW_10` trigger used → g:actionnodes:exterior/action_view.hfs
+- 01_HOUSE `VIEW_11` trigger used → g:actionnodes:exterior/action_view.hfs
+- 01_HOUSE `VIEW_12` trigger used → g:actionnodes:exterior/action_view.hfs
+- 01_HOUSE `VIEW_13` trigger used → g:actionnodes:exterior/action_view.hfs
+- 01_HOUSE `VIEW_14` trigger used → g:actionnodes:exterior/action_view.hfs
+- 01_HOUSE `VIEW_15` trigger used → g:actionnodes:exterior/action_view.hfs
+- 01_HOUSE `VIEW_16` trigger used → g:actionnodes:exterior/action_view.hfs
+- 01_HOUSE `VIEW_17` trigger used → g:actionnodes:exterior/action_view.hfs
+- 01_HOUSE `VIEW_18` trigger used → g:actionnodes:exterior/action_view.hfs
+- 01_HOUSE `VIEW_19` trigger used → g:actionnodes:exterior/action_view.hfs
+- 01_HOUSE `VIEW_20` trigger used → g:actionnodes:exterior/action_view.hfs
+- 01_HOUSE `VIS_TRIG_CULTIST_DIE` trigger comes into view → g:internal/cultistdievistrig.hfs
+- 01_HOUSE `VIS_TRIG_SHOOTWINDOW1` trigger comes into view → g:internal/enablecomment.hfs
+- 01_HOUSE `VIS_TRIG_SHOOTWINDOW1` trigger out of view → g:internal/preventcomment.hfs
+- 01_HOUSE `YITHIAN_MACHINE` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 01_HOUSE `YITHIAN_PICTURE` trigger used → g:actionnodes:generic/action_yithian_picture.hfs
+- 01_HOUSE `YITHIAN_PORTAL_OPEN` playerarmsandcamera starts → g:actionnodes:teleporter/yith_player_arm_wait.hfs
+- 01_HOUSE `YITH_DOOR_PRESS_BUTTON_PARENT_01` animatedreachtargetmulti reached → g:temp/soundtest.hfs
+
+## Collision barriers (static physics)
+
+- **1P** `HOUSE_UNDERGROUND_TRAPDOOR_HEAD` SetStaticPhysicsCollidable: 1/1 by g:under/slam_trapdoor.hfs (1P)
+- **1P** `SP_TOP_STEPS_01` SetStaticPhysicsCollidable: 1/0 by g:corner_cultist_run.hfs (1P); 0/0 by s:police/police1/police1instructplayer.hfs (1P)
+- **1P** `SP_TOP_STEPS_03` SetStaticPhysicsCollidable: 1/0 by g:external/deactivatestairstaticphysics.hfs (1P?); 0/0 by g:external/deactivatestairstaticphysics.hfs (1P?)
+- **1P** `SP_TOP_STEPS_04` SetStaticPhysicsCollidable: 1/0 by g:external/deactivatestairstaticphysics.hfs (1P?); 0/0 by g:external/deactivatestairstaticphysics.hfs (1P?)
+- **1P** `STATIC_PHYSICS_NON_BROKEN_STAIR_01` SetStaticPhysicsCollidable: 0/0 by g:under/collapse_stairs.hfs (1P)
+- **1P** `STATIC_PHYSICS_NON_BROKEN_STAIR_02` SetStaticPhysicsCollidable: 0/0 by g:under/collapse_stairs.hfs (1P)
+- **1P** `STATIC_PHYSICS_NON_BROKEN_STAIR_03` SetStaticPhysicsCollidable: 0/0 by g:under/collapse_stairs.hfs (1P)
+- **1P** `STATIC_PHYSICS_NON_BROKEN_STAIR_04` SetStaticPhysicsCollidable: 0/0 by g:under/collapse_stairs.hfs (1P)
+- **1P** `STATIC_PHYSICS_NON_BROKEN_STAIR_05` SetStaticPhysicsCollidable: 0/0 by g:under/collapse_stairs.hfs (1P)
+- **1P** `STATIC_PHYSICS_NON_BROKEN_STAIR_06` SetStaticPhysicsCollidable: 0/0 by g:under/collapse_stairs.hfs (1P)
+- **1P** `STATIC_PHYSICS_NON_BROKEN_STAIR_07` SetStaticPhysicsCollidable: 0/0 by g:under/collapse_stairs.hfs (1P)
+- **1P** `STATIC_PHYSICS_NON_BROKEN_STAIR_08` SetStaticPhysicsCollidable: 0/0 by g:under/collapse_stairs.hfs (1P)
+- **1P** `STATIC_PHYSICS_NON_BROKEN_STAIR_09` SetStaticPhysicsCollidable: 0/0 by g:under/collapse_stairs.hfs (1P)
+- **1P** `STATIC_PHYSICS_NON_BROKEN_STAIR_10` SetStaticPhysicsCollidable: 0/0 by g:under/collapse_stairs.hfs (1P)
+- **1P** `YITH_DOOR_01` SetStaticPhysicsCollidable: 1/0 by g:actionnodes:animationcontrol/yith_door_close.hfs (1P?); 0/0 by g:actionnodes:animationcontrol/yith_door_open.hfs (1P?); 1/0 by g:actionnodes:animationcontrol/yith_door_open.hfs (1P?); 1/0 by g:actionnodes:teleporter/shut_portal_door.hfs (1P)
+
+## Triggers
+
+- **1P** `BEAM_FALL` EnablePlanarTrigger: 0 by g:under/collapse_beam.hfs (1P)
+- **1P** `CHASE_CULTIST_DOOR1` EnablePlanarTrigger: 0 by g:external/chase_cultist_door1.hfs (1P); 0 by g:external/disable_chase1_planar.hfs (1P)
+- **1P** `CHASE_CULTIST_DOOR2` EnablePlanarTrigger: 0 by g:external/disable_chase1_planar.hfs (1P); 0 by g:internal/chase_cultist_door2.hfs (1P?); 0 by g:internal/disable_chase2_planar.hfs (1P)
+- **1P** `COLLAPSE_STAIRS` EnablePlanarTrigger: 0 by g:under/collapse_stairs.hfs (1P)
+- **1P** `CUE_CONVERS` EnablePlanarTrigger: 0 by g:character_speech/passive_police_conversations.hfs (1P); 0 by s:police/police1/police1instructplayer.hfs (1P)
+- **1P** `DEATH_FADE` EnablePlanarTrigger: 1 by g:internal/speed_timer.hfs (1P)
+- **1P** `DISABLE_PODIUM_NODE` EnablePlanarTrigger: 0 by g:actionnodes:meetingroom/read_notes.hfs (1P)
+- **1P** `GROUND_SHAKE` EnablePlanarTrigger: 0 by g:under/start_ground_shake.hfs (1P)
+- **1P** `INTERNAL_MILD_INSANITY` EnablePlanarTrigger: 0 by g:insanity_and_music/playmildinsanityinterior.hfs (1P?)
+- **1P** `IN_FRONT_OF_MIRROR` EnablePlanarTrigger: 0 by g:internal/library/disable_mirror_action_node.hfs (1P)
+- **1P** `JACK_ENTERED_RECEPTION` EnablePlanarTrigger: 0 by g:internal/bottom_of_stairs/player_entered_bottom_stairs.hfs (1P)
+- **1P** `JACK_TOO_FAR_4_NICHOLS` EnablePlanarTrigger: 0 by g:character_speech/police_and_victor/stop_cultist_scene.hfs (1P)
+- **1P** `MIRROR_HINT` EnablePlanarTrigger: 0 by g:hints/mirror_hint.hfs (1P)
+- **1P** `PLANAR_TRIG_EXTERNAL_01` EnablePlanarTrigger: 0 by g:corner_cultist_run.hfs (1P)
+- **1P** `PLANAR_TRIG_EXTERNAL_02` EnablePlanarTrigger: 0 by g:instruct_player.hfs (1P)
+- **1P** `PLANAR_TRIG_EXTERNAL_03` EnablePlanarTrigger: 0 by g:corner_cultist_run.hfs (1P)
+- **1P** `PLANAR_TRIG_EXTERNAL_04` EnablePlanarTrigger: 0 by g:corner_cultist_run.hfs (1P)
+- **1P** `PLANAR_TRIG_EXTERNAL_05` EnablePlanarTrigger: 1 by g:corner_cultist_run.hfs (1P)
+- **1P** `PLANAR_TRIG_INTERNAL_04` EnablePlanarTrigger: 0 by g:multiplelaunch/slamshoot.hfs (1P)
+- **1P** `PLANAR_TRIG_INTERNAL_06` EnablePlanarTrigger: 0 by g:internal/speed_timer.hfs (1P)
+- **1P** `PLANAR_TRIG_INTERNAL_23` EnablePlanarTrigger: 0 by g:bullets/bulletbyheadbed1.hfs (1P)
+- **1P** `PLANAR_TRIG_UNDER_01` EnablePlanarTrigger: 0 by g:multiplelaunch/clockscreamlock.hfs (1P)
+- **1P** `PLANAR_TRIG_UNDER_02` EnablePlanarTrigger: 0 by g:under/start_autopsy_anim.hfs (1P); 0 by g:under/stop_autopsy_anim.hfs (1P)
+- **1P** `PLANAR_TRIG_UNDER_03` EnablePlanarTrigger: 0 by g:under/start_autopsy_anim.hfs (1P); 0 by g:under/stop_autopsy_anim.hfs (1P)
+- **1P** `PLAYER_ENTERED_MORGUE` EnablePlanarTrigger: 0 by g:actionnodes:morgue/player_entered_morgue.hfs (1P)
+- **1P** `SHOOT_POLICE1` EnablePlanarTrigger: 0 by g:external/police1vistrig/player_rounds_corner.hfs (1P); 0 by s:police/police1/police1flankplayer.hfs (1P)
+- **1P** `STOP_CUE_CONVERS` EnablePlanarTrigger: 0 by g:character_speech/passive_police_conversations.hfs (1P); 0 by s:police/police1/police1instructplayer.hfs (1P)
+- **1P** `STOP_CULTIST_CALLING` EnablePlanarTrigger: 0 by g:character_speech/police_and_victor/stop_cultist_scene.hfs (1P)
+- **1P** `STOP_INTERNAL_CONVERSE` EnablePlanarTrigger: 0 by g:character_speech/battle_speech/stop_internal_speech.hfs (1P)
+- **1P** `TURN_OFF_ELDER_WATCH` EnablePlanarTrigger: 0 by g:internal/eldersign_watch/eldersign_watch.hfs (1P); 0 by g:internal/eldersign_watch/turn_off_elder_watch.hfs (1P)
+- **1P** `UNDERGROUND_MILD_INSANITY` EnablePlanarTrigger: 0 by g:insanity_and_music/playmildinsanityunder.hfs (1P)
+- **1P** `ACTIVATE_PIC_VIS_TRIG1` EnableCylinderTrigger: 0 by g:internal/study/startwatchtable1.hfs (1P); 0 by g:internal/study/startwatchtable2.hfs (1P)
+- **1P** `ACTIVATE_PIC_VIS_TRIG2` EnableCylinderTrigger: 0 by g:internal/study/startwatchtable1.hfs (1P); 0 by g:internal/study/startwatchtable2.hfs (1P)
+- **1P** `CYLINDER_TRIG_INTERNAL_01` EnableCylinderTrigger: 0 by g:disable_die_trg.hfs (1P); 1 by g:enable_die_trg.hfs (1P); 0 by g:internal/cultistdievistrig.hfs (1P)
+- **1P** `CYLINDER_TRIG_INTERNAL_02` EnableCylinderTrigger: 0 by g:internal/activate_vistrig2.hfs (1P); 1 by g:internal/cultistdievistrig.hfs (1P)
+- `PREVENT_PLAYER_BLOCKED` EnableCylinderTrigger: 0 by s:police/police3/police3finishedintro.hfs (all)
+- `RELEASE_WATCH_EXT` EnableCylinderTrigger: 1 by s:play_intro.hfs (all); 0 by s:play_intro.hfs (all)
+- **1P** `CULTIST_SHOCK_VIS` EnableVisibilityTrigger: 0 by g:music/stop_base_mild_under.hfs (1P)
+- **1P** `ELDER_VIS` EnableVisibilityTrigger: 0 by g:internal/eldersign_watch/eldersign_watch.hfs (1P); 0 by g:internal/eldersign_watch/turn_off_elder_watch.hfs (1P)
+- **1P** `LOOK_AT_TABLE1` EnableVisibilityTrigger: 1 by g:internal/study/activatetable1vistrig.hfs (1P); 0 by g:internal/study/deactivatetable1vistrig.hfs (1P); 0 by g:internal/study/startwatchtable1.hfs (1P); 0 by g:internal/study/startwatchtable2.hfs (1P)
+- **1P** `LOOK_AT_TABLE2` EnableVisibilityTrigger: 1 by g:internal/study/activatetable2vistrig.hfs (1P); 0 by g:internal/study/deactivatetable2vistrig.hfs (1P); 0 by g:internal/study/startwatchtable1.hfs (1P); 0 by g:internal/study/startwatchtable2.hfs (1P)
+- **1P** `POLICE1_DIE` EnableVisibilityTrigger: 0 by g:external/police1vistrig/player_rounds_corner.hfs (1P); 0 by s:police/police1/police1flankplayer.hfs (1P)
+- **1P** `VIS_TRIG_CULTIST_DIE` EnableVisibilityTrigger: 0 by g:internal/cultistdievistrig.hfs (1P); 0 by g:internal/disablevistrigi01.hfs (1P); 1 by g:internal/enablevistrigi01.hfs (1P)
+- **1P** `VIS_TRIG_POLICE2_DIE` EnableVisibilityTrigger: 1 by g:external/shootpolice2timer.hfs (1P); 0 by g:multiplelaunch/slamshoot.hfs (1P); 0 by s:cultists/cultist1/cultist1shootpolice2.hfs (?)
+- **1P** `VIS_TRIG_SHOOTWINDOW1` EnableVisibilityTrigger: 1 by g:internal/activate_vistrig2.hfs (1P); 0 by s:police/police2/police2jackatwindow1.hfs (?); 0 by s:police/police3/police3jackatwindow1.hfs (?)
+
+## Action nodes (things the player can use)
+
+- **1P** `ACTION_POLICE2` EnableActionNode: 0 by g:actionnodes:police2/action_police2.hfs (1P); 1 by g:actionnodes:police2/action_police2.hfs (1P); 0 by s:police/police2/police2actioned.hfs (?); 0 by s:police/police2/police2flankplayer.hfs (1P)
+- **1P** `AUTOPSY_ROOM_BRAIN` EnableActionNode: 0 by g:actionnodes:autopsyroom/actionbrain.hfs (1P); 1 by g:actionnodes:autopsyroom/actionbrain.hfs (1P)
+- **1P** `AUTOPSY_ROOM_CULTIST` EnableActionNode: 0 by g:actionnodes:autopsyroom/actioncultist.hfs (1P); 1 by g:actionnodes:autopsyroom/actioncultist.hfs (1P)
+- **1P** `AUTOPSY_ROOM_HEART` EnableActionNode: 0 by g:actionnodes:autopsyroom/actionheart.hfs (1P); 1 by g:actionnodes:autopsyroom/actionheart.hfs (1P)
+- **1P** `AUTOPSY_ROOM_INTESTINE` EnableActionNode: 0 by g:actionnodes:autopsyroom/actionintestine.hfs (1P); 1 by g:actionnodes:autopsyroom/actionintestine.hfs (1P)
+- **1P** `AUTOPSY_ROOM_KIDNEY` EnableActionNode: 0 by g:actionnodes:autopsyroom/actionkidney.hfs (1P); 1 by g:actionnodes:autopsyroom/actionkidney.hfs (1P)
+- **1P** `AUTOPSY_ROOM_LUNGS` EnableActionNode: 0 by g:actionnodes:autopsyroom/actionlungs.hfs (1P); 1 by g:actionnodes:autopsyroom/actionlungs.hfs (1P)
+- **1P** `AUTOPSY_ROOM_STOMACH` EnableActionNode: 0 by g:actionnodes:autopsyroom/actionstomach.hfs (1P); 1 by g:actionnodes:autopsyroom/actionstomach.hfs (1P)
+- **1P** `BACKDOOR_CORR_DOOR` EnableActionNode: 1 by g:internal/slamdoor.hfs (1P)
+- **1P** `BARRIER_01` EnableActionNode: 0 by g:actionnodes:exterior/action_barrier.hfs (1P); 1 by g:actionnodes:exterior/action_barrier.hfs (1P)
+- **1P** `BARRIER_02` EnableActionNode: 0 by g:actionnodes:exterior/action_barrier.hfs (1P); 1 by g:actionnodes:exterior/action_barrier.hfs (1P)
+- **1P** `BARRIER_03` EnableActionNode: 0 by g:actionnodes:exterior/action_barrier.hfs (1P); 1 by g:actionnodes:exterior/action_barrier.hfs (1P)
+- **1P** `BED01_DEAD_CULTIST` EnableActionNode: 0 by g:internal/cultistdievistrig.hfs (1P)
+- **1P** `BED01_WINDOW` EnableActionNode: 0 by g:actionnodes:interior/action_window.hfs (1P); 1 by g:actionnodes:interior/action_window.hfs (1P)
+- **1P** `BED02_WINDOW` EnableActionNode: 0 by g:actionnodes:interior/action_window.hfs (1P); 1 by g:actionnodes:interior/action_window.hfs (1P)
+- **1P** `BEDROOM_STOVE` EnableActionNode: 0 by g:actionnodes:storeroom/actstoreroomstove08.hfs (1P); 1 by g:actionnodes:storeroom/actstoreroomstove08.hfs (1P)
+- **1P** `BODY_IN_WALL` EnableActionNode: 0 by g:actionnodes:morgue/bodies_in_wall.hfs (1P); 1 by g:actionnodes:morgue/bodies_in_wall.hfs (1P)
+- **1P** `BODY_IN_WALL2` EnableActionNode: 0 by g:actionnodes:morgue/bodies_in_wall.hfs (1P); 1 by g:actionnodes:morgue/bodies_in_wall.hfs (1P)
+- **1P** `BODY_UNDER_FLOOR` EnableActionNode: 0 by g:actionnodes:morgue/bodies_in_wall.hfs (1P); 1 by g:actionnodes:morgue/bodies_in_wall.hfs (1P)
+- **1P** `BOOKSHELF2` EnableActionNode: 0 by g:actionnodes:interior/action_bookshelf.hfs (1P); 1 by g:actionnodes:interior/action_bookshelf.hfs (1P)
+- **1P** `BOTTOM_OF_STAIRS_BARRIC` EnableActionNode: 0 by g:actionnodes:bottomofstairs/barricaction.hfs (1P); 1 by g:actionnodes:bottomofstairs/barricaction.hfs (1P)
+- **1P** `BOTTOM_OF_STAIRS_PIC01` EnableActionNode: 0 by g:actionnodes:generic/action_cthulhu_flames_picture.hfs (1P); 1 by g:actionnodes:generic/action_cthulhu_flames_picture.hfs (1P)
+- **1P** `BOTTOM_OF_STAIRS_STAND` EnableActionNode: 0 by g:actionnodes:bottomofstairs/hatstandaction.hfs (1P); 1 by g:actionnodes:bottomofstairs/hatstandaction.hfs (1P)
+- **1P** `COOLERS` EnableActionNode: 0 by g:actionnodes:morgue/gen_action_bodies.hfs (1P); 1 by g:actionnodes:morgue/gen_action_bodies.hfs (1P)
+- **1P** `CRUSHED_CULTIST` EnableActionNode: 0 by g:actionnodes:morgue/action_crushed_cultist.hfs (1P); 1 by g:actionnodes:morgue/action_crushed_cultist.hfs (1P)
+- **1P** `CRYSTAL_SLOT_TOO_HOT` EnableActionNode: 0 by g:actionnodes:teleporter/action_teleporter_crystal.hfs (1P); 1 by g:actionnodes:teleporter/action_teleporter_crystal.hfs (1P); 1 by g:actionnodes:teleporter/usecrystal.hfs (1P)
+- **1P** `CTHULHU_FLAMES_MEETING` EnableActionNode: 0 by g:actionnodes:generic/action_cthulhu_flames_picture.hfs (1P); 1 by g:actionnodes:generic/action_cthulhu_flames_picture.hfs (1P)
+- **1P** `DEAD_CULTIST_01` EnableActionNode: 0 by g:actionnodes:interior/action_suicide_cultist.hfs (1P); 1 by g:actionnodes:interior/action_suicide_cultist.hfs (1P)
+- **1P** `DEAD_CULTIST_02` EnableActionNode: 0 by g:actionnodes:interior/action_suicide_cultist.hfs (1P); 1 by g:actionnodes:interior/action_suicide_cultist.hfs (1P)
+- **1P** `DEAD_CULTIST_03` EnableActionNode: 0 by g:actionnodes:interior/action_suicide_cultist.hfs (1P); 1 by g:actionnodes:interior/action_suicide_cultist.hfs (1P)
+- **1P** `DEAD_CULTIST_04` EnableActionNode: 0 by g:actionnodes:interior/action_suicide_cultist.hfs (1P); 1 by g:actionnodes:interior/action_suicide_cultist.hfs (1P)
+- **1P** `DEAD_CULTIST_05` EnableActionNode: 0 by g:actionnodes:interior/action_suicide_cultist.hfs (1P); 1 by g:actionnodes:interior/action_suicide_cultist.hfs (1P)
+- **1P** `DOOR_CRYSTAL` EnableActionNode: 0 by g:actionnodes:teleporter/action_door_crystal.hfs (1P); 1 by g:actionnodes:teleporter/action_door_crystal.hfs (1P)
+- **1P** `LIBRARY_BOOKS_01` EnableActionNode: 0 by g:actionnodes:interior/action_library_shelves.hfs (1P); 1 by g:actionnodes:interior/action_library_shelves.hfs (1P)
+- **1P** `LIBRARY_BOOKS_02` EnableActionNode: 0 by g:actionnodes:interior/action_library_shelves.hfs (1P); 1 by g:actionnodes:interior/action_library_shelves.hfs (1P)
+- **1P** `LIBRARY_BOOKS_03` EnableActionNode: 0 by g:actionnodes:interior/action_library_shelves.hfs (1P); 1 by g:actionnodes:interior/action_library_shelves.hfs (1P)
+- **1P** `LIBRARY_BOOKS_04` EnableActionNode: 0 by g:actionnodes:interior/action_library_shelves.hfs (1P); 1 by g:actionnodes:interior/action_library_shelves.hfs (1P)
+- **1P** `LIBRARY_BOOKS_04A` EnableActionNode: 0 by g:actionnodes:interior/action_library_shelves.hfs (1P); 1 by g:actionnodes:interior/action_library_shelves.hfs (1P)
+- **1P** `LIBRARY_BOOKS_05` EnableActionNode: 0 by g:actionnodes:interior/action_library_shelves.hfs (1P); 1 by g:actionnodes:interior/action_library_shelves.hfs (1P)
+- **1P** `LIBRARY_BOOKS_06` EnableActionNode: 0 by g:actionnodes:interior/action_library_shelves.hfs (1P); 1 by g:actionnodes:interior/action_library_shelves.hfs (1P)
+- **1P** `LIBRARY_BOOKS_07` EnableActionNode: 0 by g:actionnodes:interior/action_library_shelves.hfs (1P); 1 by g:actionnodes:interior/action_library_shelves.hfs (1P)
+- **1P** `LIBRARY_BOOKS_08` EnableActionNode: 0 by g:actionnodes:interior/action_library_shelves.hfs (1P); 1 by g:actionnodes:interior/action_library_shelves.hfs (1P)
+- **1P** `LIBRARY_SHOG_EYE` EnableActionNode: 0 by g:actionnodes:generic/action_shoggoth_eye_picture.hfs (1P); 1 by g:actionnodes:generic/action_shoggoth_eye_picture.hfs (1P)
+- **1P** `LOFT` EnableActionNode: 0 by g:actionnodes:interior/action_loft.hfs (1P); 1 by g:actionnodes:interior/action_loft.hfs (1P)
+- **1P** `MEDICAL_BOTTLES_01` EnableActionNode: 0 by g:actionnodes:morgue/action_medical_bottles.hfs (1P); 1 by g:actionnodes:morgue/action_medical_bottles.hfs (1P)
+- **1P** `MEDICAL_BOTTLES_02` EnableActionNode: 0 by g:actionnodes:morgue/action_medical_bottles.hfs (1P); 1 by g:actionnodes:morgue/action_medical_bottles.hfs (1P)
+- **1P** `MEDICAL_BOTTLES_03` EnableActionNode: 0 by g:actionnodes:morgue/action_medical_bottles.hfs (1P); 1 by g:actionnodes:morgue/action_medical_bottles.hfs (1P)
+- **1P** `MEETING_ROOM_BLACK1` EnableActionNode: 0 by g:actionnodes:meetingroom/blackboard_action1.hfs (1P); 1 by g:actionnodes:meetingroom/blackboard_action1.hfs (1P); 0 by g:actionnodes:meetingroom/blackboard_action2.hfs (1P); 1 by g:actionnodes:meetingroom/blackboard_action2.hfs (1P)
+- **1P** `MEETING_ROOM_BLACK2` EnableActionNode: 0 by g:actionnodes:meetingroom/blackboard_action1.hfs (1P); 1 by g:actionnodes:meetingroom/blackboard_action1.hfs (1P); 0 by g:actionnodes:meetingroom/blackboard_action2.hfs (1P); 1 by g:actionnodes:meetingroom/blackboard_action2.hfs (1P) (+2 more)
+- **1P** `MEETING_ROOM_PIC01` EnableActionNode: 0 by g:actionnodes:generic/action_yithian_picture.hfs (1P); 1 by g:actionnodes:generic/action_yithian_picture.hfs (1P)
+- **1P** `MEETING_ROOM_PIC02` EnableActionNode: 0 by g:actionnodes:generic/picturescriptsgen.hfs (1P); 1 by g:actionnodes:generic/picturescriptsgen.hfs (1P)
+- **1P** `MEETING_ROOM_PIC03` EnableActionNode: 0 by g:actionnodes:generic/action_tenticle_picture.hfs (1P); 1 by g:actionnodes:generic/action_tenticle_picture.hfs (1P)
+- **1P** `MEETING_ROOM_PIC04` EnableActionNode: 0 by g:actionnodes:generic/action_shoggoth_eye_picture.hfs (1P); 1 by g:actionnodes:generic/action_shoggoth_eye_picture.hfs (1P)
+- **1P** `MEETING_ROOM_PLYNTH_02` EnableActionNode: 0 by g:actionnodes:meetingroom/disable_and_enable_podium.hfs (1P); 1 by g:actionnodes:meetingroom/disable_and_enable_podium.hfs (1P); 0 by g:actionnodes:meetingroom/read_notes.hfs (1P); 0 by g:external/skip_cutscene.hfs (1P?)
+- **1P** `MIRROR_ACTION` EnableActionNode: 0 by g:internal/library/disable_mirror_action_node.hfs (1P)
+- **1P** `Meeting_Room_Fire_01` EnableActionNode: 0 by g:actionnodes:meetingroom/actmeetingroomfire01.hfs (1P); 1 by g:actionnodes:meetingroom/actmeetingroomfire01.hfs (1P)
+- **1P** `PICKUPCRYSTAL` EnableActionNode: 0 by g:actionnodes:autopsyroom/pickupcrystal.hfs (1P); 1 by g:actionnodes:autopsyroom/pickupcrystal.hfs (1P); 0 by g:actionnodes:autopsyroom/play_autopsy_cultist.hfs (1P?)
+- **1P** `PLAY_AUTOPSY_CULTIST_ANIM` EnableActionNode: 1 by g:actionnodes:autopsyroom/play_autopsy_cultist.hfs (1P?)
+- **1P** `POLICEVAN` EnableActionNode: 0 by g:actionnodes:exterior/actionpolicecar.hfs (1P); 1 by g:actionnodes:exterior/actionpolicecar.hfs (1P)
+- **1P** `RANDOM_PICK_RECEPTION` EnableActionNode: 0 by g:actionnodes:generic/picturescriptsgen.hfs (1P); 1 by g:actionnodes:generic/picturescriptsgen.hfs (1P)
+- **1P** `RIGHT_OF_STUDY_PICTURE` EnableActionNode: 0 by g:actionnodes:bottomofstairs/picture_behind_door_action.hfs (1P); 1 by g:actionnodes:bottomofstairs/picture_behind_door_action.hfs (1P)
+- **1P** `SHOGOTH_EYE_RECEPTION` EnableActionNode: 0 by g:actionnodes:generic/action_shoggoth_eye_picture.hfs (1P); 1 by g:actionnodes:generic/action_shoggoth_eye_picture.hfs (1P)
+- **1P** `STORE_ROOM_CRATES_01` EnableActionNode: 0 by g:actionnodes:storeroom/activatetrigs1.hfs (1P?); 1 by g:actionnodes:storeroom/activatetrigs1.hfs (1P?); 0 by g:actionnodes:storeroom/actstoreroomshelvesgen.hfs (1P); 1 by g:actionnodes:storeroom/actstoreroomshelvesgen.hfs (1P)
+- **1P** `STORE_ROOM_SHELVES_02` EnableActionNode: 0 by g:actionnodes:storeroom/activatetrigs1.hfs (1P?); 1 by g:actionnodes:storeroom/activatetrigs1.hfs (1P?); 0 by g:actionnodes:storeroom/actstoreroomshelvesgen.hfs (1P); 1 by g:actionnodes:storeroom/actstoreroomshelvesgen.hfs (1P)
+- **1P** `STORE_ROOM_SHELVES_03` EnableActionNode: 0 by g:actionnodes:storeroom/activatetrigs1.hfs (1P?); 1 by g:actionnodes:storeroom/activatetrigs1.hfs (1P?); 0 by g:actionnodes:storeroom/actstoreroomshelvesgen.hfs (1P); 1 by g:actionnodes:storeroom/actstoreroomshelvesgen.hfs (1P) (+1 more)
+- **1P** `STORE_ROOM_SHELVES_04` EnableActionNode: 0 by g:actionnodes:storeroom/activatetrigs1.hfs (1P?); 1 by g:actionnodes:storeroom/activatetrigs1.hfs (1P?); 0 by g:actionnodes:storeroom/actstoreroomshelvesgen.hfs (1P); 1 by g:actionnodes:storeroom/actstoreroomshelvesgen.hfs (1P) (+1 more)
+- **1P** `STORE_ROOM_SHELVES_05` EnableActionNode: 0 by g:actionnodes:storeroom/activatetrigs1.hfs (1P?); 1 by g:actionnodes:storeroom/activatetrigs1.hfs (1P?); 0 by g:actionnodes:storeroom/actstoreroomshelvesgen.hfs (1P); 1 by g:actionnodes:storeroom/actstoreroomshelvesgen.hfs (1P) (+1 more)
+- **1P** `STORE_ROOM_SHELVES_06` EnableActionNode: 0 by g:actionnodes:storeroom/activatetrigs1.hfs (1P?); 1 by g:actionnodes:storeroom/activatetrigs1.hfs (1P?); 0 by g:actionnodes:storeroom/actstoreroomshelvesgen.hfs (1P); 1 by g:actionnodes:storeroom/actstoreroomshelvesgen.hfs (1P) (+1 more)
+- **1P** `STORE_ROOM_SHELVES_07` EnableActionNode: 0 by g:actionnodes:storeroom/activatetrigs1.hfs (1P?); 1 by g:actionnodes:storeroom/activatetrigs1.hfs (1P?); 0 by g:actionnodes:storeroom/actstoreroomshelvesgen.hfs (1P); 1 by g:actionnodes:storeroom/actstoreroomshelvesgen.hfs (1P) (+1 more)
+- **1P** `STORE_ROOM_STOVE_08` EnableActionNode: 0 by g:actionnodes:storeroom/actstoreroomstove08.hfs (1P); 1 by g:actionnodes:storeroom/actstoreroomstove08.hfs (1P)
+- **1P** `STUDY_BLACKB_ACTION` EnableActionNode: 1 by g:actionnodes:study/enable_blackboard.hfs (1P?); 0 by g:actionnodes:study/enable_blackboard.hfs (1P?)
+- **1P** `STUDY_FIRE` EnableActionNode: 0 by g:actionnodes:meetingroom/actmeetingroomfire01.hfs (1P); 1 by g:actionnodes:meetingroom/actmeetingroomfire01.hfs (1P)
+- **1P** `STUDY_TABLE1` EnableActionNode: 0 by g:actionnodes:study/actiontable.hfs (1P); 1 by g:actionnodes:study/actiontable.hfs (1P); 1 by g:internal/study/startwatchtable1.hfs (1P); 1 by g:internal/study/startwatchtable2.hfs (1P)
+- **1P** `STUDY_TABLE2` EnableActionNode: 0 by g:actionnodes:study/actiontable.hfs (1P); 1 by g:actionnodes:study/actiontable.hfs (1P); 1 by g:internal/study/startwatchtable1.hfs (1P); 1 by g:internal/study/startwatchtable2.hfs (1P)
+- **1P** `SWING` EnableActionNode: 0 by g:actionnodes:exterior/action_garden_swing.hfs (1P); 1 by g:actionnodes:exterior/action_garden_swing.hfs (1P)
+- **1P** `TELEPORTATION_PANEL` EnableActionNode: 0 by g:actionnodes:teleporter/activategate.hfs (1P)
+- **1P** `TRAP_DOOR_01` EnableActionNode: 0 by g:actionnodes:trapdoor/footsteps.hfs (1P); 1 by g:actionnodes:trapdoor/footsteps.hfs (1P); 0 by g:under/deactivatetrapdoornode.hfs (1P); 1 by g:under/slam_trapdoor.hfs (1P)
+- **1P** `TRAY_BODY` EnableActionNode: 0 by g:actionnodes:morgue/gen_action_bodies.hfs (1P); 1 by g:actionnodes:morgue/gen_action_bodies.hfs (1P)
+- **1P** `TROLLEY_BODY1` EnableActionNode: 0 by g:actionnodes:morgue/gen_action_bodies.hfs (1P); 1 by g:actionnodes:morgue/gen_action_bodies.hfs (1P)
+- **1P** `TROLLEY_BODY2` EnableActionNode: 0 by g:actionnodes:morgue/gen_action_bodies.hfs (1P); 1 by g:actionnodes:morgue/gen_action_bodies.hfs (1P)
+- **1P** `TROLLEY_BODY3` EnableActionNode: 0 by g:actionnodes:morgue/gen_action_bodies.hfs (1P); 1 by g:actionnodes:morgue/gen_action_bodies.hfs (1P)
+- **1P** `TROLLEY_BODY4` EnableActionNode: 0 by g:actionnodes:morgue/gen_action_bodies.hfs (1P); 1 by g:actionnodes:morgue/gen_action_bodies.hfs (1P)
+- **1P** `VIEW_00` EnableActionNode: 0 by g:actionnodes:exterior/action_view.hfs (1P); 1 by g:actionnodes:exterior/action_view.hfs (1P)
+- **1P** `VIEW_01` EnableActionNode: 0 by g:actionnodes:exterior/action_view.hfs (1P); 1 by g:actionnodes:exterior/action_view.hfs (1P)
+- **1P** `VIEW_02` EnableActionNode: 0 by g:actionnodes:exterior/action_view.hfs (1P); 1 by g:actionnodes:exterior/action_view.hfs (1P)
+- **1P** `VIEW_03` EnableActionNode: 0 by g:actionnodes:exterior/action_view.hfs (1P); 1 by g:actionnodes:exterior/action_view.hfs (1P)
+- **1P** `VIEW_04` EnableActionNode: 0 by g:actionnodes:exterior/action_view.hfs (1P); 1 by g:actionnodes:exterior/action_view.hfs (1P)
+- **1P** `VIEW_05` EnableActionNode: 0 by g:actionnodes:exterior/action_view.hfs (1P); 1 by g:actionnodes:exterior/action_view.hfs (1P)
+- **1P** `VIEW_06` EnableActionNode: 0 by g:actionnodes:exterior/action_view.hfs (1P); 1 by g:actionnodes:exterior/action_view.hfs (1P)
+- **1P** `VIEW_07` EnableActionNode: 0 by g:actionnodes:exterior/action_view.hfs (1P); 1 by g:actionnodes:exterior/action_view.hfs (1P)
+- **1P** `VIEW_08` EnableActionNode: 0 by g:actionnodes:exterior/action_view.hfs (1P); 1 by g:actionnodes:exterior/action_view.hfs (1P)
+- **1P** `VIEW_09` EnableActionNode: 0 by g:actionnodes:exterior/action_view.hfs (1P); 1 by g:actionnodes:exterior/action_view.hfs (1P)
+- **1P** `VIEW_10` EnableActionNode: 0 by g:actionnodes:exterior/action_view.hfs (1P); 1 by g:actionnodes:exterior/action_view.hfs (1P)
+- **1P** `VIEW_11` EnableActionNode: 0 by g:actionnodes:exterior/action_view.hfs (1P); 1 by g:actionnodes:exterior/action_view.hfs (1P)
+- **1P** `VIEW_12` EnableActionNode: 0 by g:actionnodes:exterior/action_view.hfs (1P); 1 by g:actionnodes:exterior/action_view.hfs (1P)
+- **1P** `VIEW_13` EnableActionNode: 0 by g:actionnodes:exterior/action_view.hfs (1P); 1 by g:actionnodes:exterior/action_view.hfs (1P)
+- **1P** `VIEW_14` EnableActionNode: 0 by g:actionnodes:exterior/action_view.hfs (1P); 1 by g:actionnodes:exterior/action_view.hfs (1P)
+- **1P** `VIEW_15` EnableActionNode: 0 by g:actionnodes:exterior/action_view.hfs (1P); 1 by g:actionnodes:exterior/action_view.hfs (1P)
+- **1P** `VIEW_16` EnableActionNode: 0 by g:actionnodes:exterior/action_view.hfs (1P); 1 by g:actionnodes:exterior/action_view.hfs (1P)
+- **1P** `VIEW_17` EnableActionNode: 0 by g:actionnodes:exterior/action_view.hfs (1P); 1 by g:actionnodes:exterior/action_view.hfs (1P)
+- **1P** `VIEW_18` EnableActionNode: 0 by g:actionnodes:exterior/action_view.hfs (1P); 1 by g:actionnodes:exterior/action_view.hfs (1P)
+- **1P** `VIEW_19` EnableActionNode: 0 by g:actionnodes:exterior/action_view.hfs (1P); 1 by g:actionnodes:exterior/action_view.hfs (1P)
+- **1P** `VIEW_20` EnableActionNode: 0 by g:actionnodes:exterior/action_view.hfs (1P); 1 by g:actionnodes:exterior/action_view.hfs (1P)
+- **1P** `YITHIAN_PICTURE` EnableActionNode: 0 by g:actionnodes:generic/action_yithian_picture.hfs (1P); 1 by g:actionnodes:generic/action_yithian_picture.hfs (1P)
+- **1P** `BACKDOOR_CORR_DOOR` EnableActionNodePlayerAction: 0 by g:actionnodes:backdoorcorr/nohandle.hfs (1P); 1 by g:actionnodes:backdoorcorr/nohandle.hfs (1P)
+- **1P** `CRYSTAL_SLOT` EnableActionNodePlayerAction: 0 by g:actionnodes:teleporter/action_slot.hfs (1P); 1 by g:actionnodes:teleporter/action_slot.hfs (1P)
+
+## Doors
+
+- **1P** `HOUSE_BACKDOOR_01` SetDoorLocked: 1 by g:internal/slamdoor.hfs (1P)
+- **1P** `HOUSE_INTERIOR_TRAPDOOR_01` SetDoorLocked: 1 by g:under/slam_trapdoor.hfs (1P)
+- **1P** `LIBRARY_DOOR_01` SetDoorLocked: 1 by g:external/disable_chase1_planar.hfs (1P); 1 by g:internal/chase_cultist_door2.hfs (1P?); 1 by g:internal/disable_chase2_planar.hfs (1P); 0 by g:internal/openlibrary.hfs (1P?)
+- **1P** `OFFICEROOM_DOOR_01` SetDoorLocked: 0 by g:internal/openstudy.hfs (1P?)
+- **1P** `BEDROOM_DOOR_01` SetDoorOpen: 1 by g:internal/shoot_cultist.hfs (1P)
+- **1P** `HALLWAY_DOOR_01` SetDoorOpen: 0 by g:external/chase_cultist_door1.hfs (1P); 0 by g:external/disable_chase1_planar.hfs (1P)
+- **1P** `HOUSE_BACKDOOR_01` SetDoorOpen: 1 by g:corner_cultist_run.hfs (1P); 0 by g:internal/slamdoor.hfs (1P)
+- **1P** `HOUSE_INTERIOR_TRAPDOOR_01` SetDoorOpen: 0 by g:under/slam_trapdoor.hfs (1P)
+- **1P** `LIBRARY_DOOR_01` SetDoorOpen: 0 by g:external/disable_chase1_planar.hfs (1P); 0 by g:internal/chase_cultist_door2.hfs (1P?); 0 by g:internal/disable_chase2_planar.hfs (1P)
+- **1P** `LIBRARY_DOOR_01` SetDoorOpenPlayer: 1 by g:internal/saylibrarylocked.hfs (1P?)
+- **1P** `OFFICEROOM_DOOR_01` SetDoorOpenPlayer: 1 by g:internal/saystudylocked.hfs (1P?)
+- **1P** `BEDROOM_DOOR_01` SetDoorAutoClose: 0 by g:internal/shoot_cultist.hfs (1P)
+- **1P** `HALLWAY_DOOR_01` SetDoorAutoClose: 1 by g:external/chase_cultist_door1.hfs (1P); 1 by g:external/disable_chase1_planar.hfs (1P); 1 by g:internal/disable_chase2_planar.hfs (1P)
+- **1P** `LIBRARY_DOOR_01` SetDoorAutoClose: 1 by g:external/disable_chase1_planar.hfs (1P); 1 by g:internal/chase_cultist_door2.hfs (1P?); 1 by g:internal/disable_chase2_planar.hfs (1P)
+- **1P** `HOUSE_INTERIOR_TRAPDOOR_01` SetDoorOpeningSpeed: 0.1F by g:under/slam_trapdoor.hfs (1P)
+- **1P** `HOUSE_BACKDOOR_01` SetDoorReachTargetsEnabled: 0 by g:internal/slamdoor.hfs (1P); 0 by s:house1.hfs (all)
+- **1P** `HOUSE_INTERIOR_TRAPDOOR_01` SetDoorReachTargetsEnabled: 0 by g:internal/open_trapdoor.hfs (1P); 0 by g:internal/secret_passage/disable_trapdoor.hfs (1P); 1 by g:internal/secret_passage/enable_trapdoor.hfs (1P)
+
+## Ladders
+
+- **1P** `HOUSE_INTERIOR_01` SetLadderEnable: 1 by g:internal/open_trapdoor.hfs (1P); 0 by s:house1.hfs (all)
+
+## Geometry shown or hidden
+
+- **1P** `$*NOFOG_BRAIN_SPLAT_01` CullGeometry: 0 by g:internal/speed_timer.hfs (1P); 1 by g:multiplelaunch/slamshoot.hfs (1P)
+- **1P** `$*NOFOG_BRAIN_SPLAT_02` CullGeometry: 0 by g:internal/speed_timer.hfs (1P); 1 by g:multiplelaunch/slamshoot.hfs (1P)
+- **1P** `$*NOFOG_BRAIN_SPLAT_03` CullGeometry: 0 by g:internal/speed_timer.hfs (1P); 1 by g:multiplelaunch/slamshoot.hfs (1P)
+- `*DOB(ANIMATEDUV){$*NOFOG_HEADLIGHTEND_01}` CullGeometry: 1 by s:play_intro.hfs (all); 0 by s:play_intro.hfs (all)
+- `*DOB(ANIMATEDUV){$*NOFOG_HEADLIGHTS_01}` CullGeometry: 1 by s:play_intro.hfs (all); 0 by s:play_intro.hfs (all)
+- `*DOB(ANIMATEDUV){$*NOFOG_HEADLIGHTS_02}` CullGeometry: 1 by s:play_intro.hfs (all); 0 by s:play_intro.hfs (all)
+- **1P** `*DOB(ANIMATEDUV){JACKS_CAR_FRONT_WINDOW_RAIN}` CullGeometry: 1 by g:cutscene_skip/cutscene_skip.hfs (1P?); 1 by s:play_intro.hfs (all)
+- **1P** `*DOB(ANIMATEDUV){OS_view_waterlevel01}` CullGeometry: 1 by g:internal/view_culling/cull_sea.hfs (1P); 0 by g:internal/view_culling/un_cull_sea.hfs (1P)
+- **1P** `*DOB(ANIMATEDUV){OS_view_waterlevel02}` CullGeometry: 1 by g:internal/view_culling/cull_sea.hfs (1P); 0 by g:internal/view_culling/un_cull_sea.hfs (1P)
+- **1P** `*DOB(HEATHAZE){JACKS_CAR_FRONT_WINDOW_DISTORTION}` CullGeometry: 1 by g:cutscene_skip/cutscene_skip.hfs (1P?); 1 by s:play_intro.hfs (all)
+- **1P** `*DOB(LIGHTBEAM){$*NOFOG_BACK_DOOR_GLOW_01}` CullGeometry: 0 by g:internal/slamdoor.hfs (1P); 1 by s:house1.hfs (all)
+- **1P** `*DOB(SCENERYMORPH){*NOFOG_$BRAIN_DRIP}` CullGeometry: 0 by g:internal/speed_timer.hfs (1P); 1 by g:multiplelaunch/slamshoot.hfs (1P)
+- **1P** `*DOB(SCENERYMORPH){foam_morph_01}` CullGeometry: 1 by g:internal/view_culling/cull_sea.hfs (1P); 0 by g:internal/view_culling/un_cull_sea.hfs (1P)
+- **1P** `*DOB(SCENERYMORPH){foam_morph_02}` CullGeometry: 1 by g:internal/view_culling/cull_sea.hfs (1P); 0 by g:internal/view_culling/un_cull_sea.hfs (1P)
+- **1P** `*REMOVEINSTATIC*NOFOG_$PARENT_CULTIST_BLOOD_PUDDLE` CullGeometry: 0 by g:internal/speed_timer.hfs (1P); 1 by s:house1.hfs (all)
+- **1P** `MACHINE_BUTTON_00` CullGeometry: 1 by g:multiplelaunch/clockscreamlock.hfs (1P)
+- **1P** `MACHINE_BUTTON_01` CullGeometry: 1 by g:multiplelaunch/clockscreamlock.hfs (1P)
+- **1P** `MACHINE_BUTTON_02` CullGeometry: 1 by g:multiplelaunch/clockscreamlock.hfs (1P)
+- **1P** `MACHINE_BUTTON_03` CullGeometry: 1 by g:multiplelaunch/clockscreamlock.hfs (1P)
+- **1P** `MACHINE_BUTTON_04` CullGeometry: 0 by g:multiplelaunch/clockscreamlock.hfs (1P)
+- **1P** `PORTAL_BUTTON_00` CullGeometry: 0 by g:multiplelaunch/clockscreamlock.hfs (1P)
+- **1P** `PORTAL_BUTTON_01` CullGeometry: 1 by g:multiplelaunch/clockscreamlock.hfs (1P)
+- **1P** `PORTAL_BUTTON_02` CullGeometry: 1 by g:multiplelaunch/clockscreamlock.hfs (1P)
+- **1P** `PORTAL_BUTTON_03` CullGeometry: 1 by g:multiplelaunch/clockscreamlock.hfs (1P)
+- **1P** `PORTAL_BUTTON_04` CullGeometry: 1 by g:multiplelaunch/clockscreamlock.hfs (1P)
+- **1P** `PORTAL_BUTTON_05` CullGeometry: 1 by g:multiplelaunch/clockscreamlock.hfs (1P)
+- **1P** `PORTAL_BUTTON_06` CullGeometry: 1 by g:multiplelaunch/clockscreamlock.hfs (1P)
+- **1P** `YITHDOOR_BUTTON_01` CullGeometry: 0 by g:multiplelaunch/clockscreamlock.hfs (1P)
+- **1P** `YITHDOOR_BUTTON_02` CullGeometry: 1 by g:multiplelaunch/clockscreamlock.hfs (1P)
+- `CULL_JACK_DOOR_BG` TaggedGeomCull: 1 by s:house1.hfs (all); 0 by s:play_intro.hfs (all)
+- **1P** `CULTIST_BLOOD_SPLAT_01` TaggedGeomCull: 0 by g:internal/speed_timer.hfs (1P)
+- `DEAD_CULTIST_BROOM_02` TaggedGeomCull: 0 by s:play_intro.hfs (all)
+- **1P** `HOUSE_EXTERIOR_WORLDSPACE` TaggedGeomCull: 1 by g:internal/view_culling/cull_sea.hfs (1P); 0 by g:internal/view_culling/un_cull_sea.hfs (1P)
+- **1P** `MACHINE_BUTTON_AUTOPSY_00` TaggedGeomCull: 0 by g:actionnodes:autopsyroom/play_autopsy_cultist.hfs (1P?)
+- **1P** `MACHINE_BUTTON_AUTOPSY_01` TaggedGeomCull: 1 by g:actionnodes:autopsyroom/play_autopsy_cultist.hfs (1P?); 0 by g:actionnodes:autopsyroom/play_autopsy_cultist.hfs (1P?)
+- **1P** `MACHINE_BUTTON_AUTOPSY_02` TaggedGeomCull: 0 by g:actionnodes:autopsyroom/play_autopsy_cultist.hfs (1P?); 1 by g:actionnodes:autopsyroom/play_autopsy_cultist.hfs (1P?)
+- **1P** `MACHINE_BUTTON_AUTOPSY_03` TaggedGeomCull: 0 by g:actionnodes:autopsyroom/play_autopsy_cultist.hfs (1P?); 1 by g:actionnodes:autopsyroom/play_autopsy_cultist.hfs (1P?)
+- **1P** `MACHINE_BUTTON_AUTOPSY_04` TaggedGeomCull: 0 by g:actionnodes:autopsyroom/play_autopsy_cultist.hfs (1P?); 1 by g:actionnodes:autopsyroom/play_autopsy_cultist.hfs (1P?)
+- **1P** `MACHINE_BUTTON_AUTOPSY_05` TaggedGeomCull: 0 by g:actionnodes:autopsyroom/play_autopsy_cultist.hfs (1P?); 1 by g:actionnodes:autopsyroom/play_autopsy_cultist.hfs (1P?)
+- **1P** `MACHINE_BUTTON_AUTOPSY_06` TaggedGeomCull: 0 by g:actionnodes:autopsyroom/play_autopsy_cultist.hfs (1P?); 1 by g:actionnodes:autopsyroom/play_autopsy_cultist.hfs (1P?)
+- **1P** `MACHINE_BUTTON_PORTAL_ACTIVATE_00` TaggedGeomCull: 1 by g:actionnodes:teleporter/usecrystal.hfs (1P)
+- **1P** `MACHINE_BUTTON_PORTAL_ACTIVATE_01` TaggedGeomCull: 1 by g:actionnodes:teleporter/play_buttons.hfs (1P); 0 by g:actionnodes:teleporter/usecrystal.hfs (1P)
+- **1P** `MACHINE_BUTTON_PORTAL_ACTIVATE_02` TaggedGeomCull: 0 by g:actionnodes:teleporter/play_buttons.hfs (1P); 1 by g:actionnodes:teleporter/play_buttons.hfs (1P)
+- **1P** `MACHINE_BUTTON_PORTAL_ACTIVATE_03` TaggedGeomCull: 0 by g:actionnodes:teleporter/play_buttons.hfs (1P); 1 by g:actionnodes:teleporter/play_buttons.hfs (1P)
+- **1P** `MACHINE_BUTTON_PORTAL_ACTIVATE_04` TaggedGeomCull: 0 by g:actionnodes:teleporter/play_buttons.hfs (1P); 1 by g:actionnodes:teleporter/play_buttons.hfs (1P)
+- **1P** `MACHINE_BUTTON_PORTAL_ACTIVATE_05` TaggedGeomCull: 0 by g:actionnodes:teleporter/play_buttons.hfs (1P); 1 by g:actionnodes:teleporter/play_buttons.hfs (1P)
+- **1P** `MACHINE_BUTTON_PORTAL_ACTIVATE_06` TaggedGeomCull: 0 by g:actionnodes:teleporter/play_buttons.hfs (1P)
+- **1P** `MACHINE_BUTTON_PORTAL_DOOR_01` TaggedGeomCull: 1 by g:actionnodes:animationcontrol/yith_door_open.hfs (1P?); 0 by g:actionnodes:animationcontrol/yith_door_open.hfs (1P?)
+- **1P** `MACHINE_BUTTON_PORTAL_DOOR_02` TaggedGeomCull: 0 by g:actionnodes:animationcontrol/yith_door_open.hfs (1P?); 1 by g:actionnodes:animationcontrol/yith_door_open.hfs (1P?)
+- **1P** `MACHINE_BUTTON_PORTAL_DOOR_03` TaggedGeomCull: 0 by g:actionnodes:animationcontrol/yith_door_open.hfs (1P?); 1 by g:actionnodes:animationcontrol/yith_door_open.hfs (1P?)
+- **1P** `MACHINE_BUTTON_PORTAL_DOOR_04` TaggedGeomCull: 0 by g:actionnodes:animationcontrol/yith_door_open.hfs (1P?); 1 by g:actionnodes:animationcontrol/yith_door_open.hfs (1P?)
+- **1P** `MACHINE_BUTTON_PORTAL_DOOR_05` TaggedGeomCull: 0 by g:actionnodes:animationcontrol/yith_door_open.hfs (1P?); 1 by g:actionnodes:animationcontrol/yith_door_open.hfs (1P?)
+- **1P** `MACHINE_BUTTON_PORTAL_DOOR_06` TaggedGeomCull: 0 by g:actionnodes:animationcontrol/yith_door_open.hfs (1P?); 1 by g:actionnodes:animationcontrol/yith_door_open.hfs (1P?)
+- **1P** `TELEPORT_CRYSTAL` TaggedGeomCull: 0 by g:actionnodes:teleporter/usecrystal.hfs (1P)
+- **1P** `YITH_AUTOPSY_GLOWING_DOMES` TaggedGeomCull: 0 by g:under/slam_trapdoor.hfs (1P)
+- **1P** `YITH_PORTAL_GLOWING_CRYSTALS` TaggedGeomCull: 0 by g:under/slam_trapdoor.hfs (1P)
+
+## Scenery morphs, animated physics and reach targets
+
+- **1P** `heart` SceneryMorphEnable: 0 by g:actionnodes:autopsyroom/play_autopsy_cultist.hfs (1P?); 1 by g:under/start_autopsy_anim.hfs (1P); 0 by g:under/stop_autopsy_anim.hfs (1P)
+- **1P** `intestines` SceneryMorphEnable: 0 by g:actionnodes:autopsyroom/play_autopsy_cultist.hfs (1P?); 1 by g:under/start_autopsy_anim.hfs (1P); 0 by g:under/stop_autopsy_anim.hfs (1P)
+- **1P** `lungs` SceneryMorphEnable: 0 by g:actionnodes:autopsyroom/play_autopsy_cultist.hfs (1P?); 1 by g:under/start_autopsy_anim.hfs (1P); 0 by g:under/stop_autopsy_anim.hfs (1P)
+- **1P** `AUTOPSY_PRESS_BUTTON_PARENT_01` EnableAnimatedReachTargetMulti: 0 by g:actionnodes:autopsyroom/play_autopsy_cultist.hfs (1P?)
+- **1P** `YITH_DOOR_PRESS_BUTTON_PARENT_01` EnableAnimatedReachTargetMulti: 0 by g:actionnodes:animationcontrol/yith_door_open.hfs (1P?); 1 by g:actionnodes:animationcontrol/yith_door_open.hfs (1P?)
+- **1P** `0` EnablePhysics: set by g:external/camera_pan.hfs (1P?); set by s:play_intro.hfs (all)
+- **1P** `1` EnablePhysics: set by g:external/camera_pan.hfs (1P?)
+
+## Pickups placed in the level
+
+- **1P** `CULTISTS_MEETING_NOTES` DobPickUpShow: 0 by g:actionnodes:meetingroom/release_from_notes_lock.hfs (1P)
+- **1P** `AUTOPSY_CRYSTAL` DobPickUpEnable: 1 by g:actionnodes:autopsyroom/play_autopsy_cultist.hfs (1P?)
+- **1P** `CULTISTS_MEETING_NOTES` DobPickUpEnable: 1 by g:external/skip_cutscene.hfs (1P?)
+- **1P** `HIDDEN_SCRIPTS` DobPickUpEnable: 1 by g:internal/library/open_draw.hfs (1P)
+
+## Other world state (lights, particles, water, weather, insanity emitters)
+
+- **1P** `BLUE_LIGHT_01` DOBCoronaEnable: 0 by g:actionnodes:animationcontrol/yith_door_open.hfs (1P?); 1 by g:actionnodes:teleporter/usecrystal.hfs (1P)
+- **1P** `BLUE_LIGHT_02` DOBCoronaEnable: 0 by g:actionnodes:animationcontrol/yith_door_open.hfs (1P?); 1 by g:actionnodes:teleporter/usecrystal.hfs (1P)
+- **1P** `BLUE_LIGHT_03` DOBCoronaEnable: 0 by g:actionnodes:animationcontrol/yith_door_open.hfs (1P?); 0 by g:actionnodes:teleporter/activategate.hfs (1P); 1 by g:actionnodes:teleporter/usecrystal.hfs (1P)
+- **1P** `BLUE_LIGHT_04` DOBCoronaEnable: 0 by g:actionnodes:animationcontrol/yith_door_open.hfs (1P?); 0 by g:actionnodes:teleporter/activategate.hfs (1P); 1 by g:actionnodes:teleporter/usecrystal.hfs (1P)
+- **1P** `GREEN_BUTTON` DOBCoronaEnable: 0 by g:actionnodes:autopsyroom/play_autopsy_cultist.hfs (1P?)
+- **1P** `HOUSE_EXTERIOR_FRONT_ENT_CORONA_01` DOBCoronaEnable: 1 by g:external/skip_cutscene.hfs (1P?)
+- **1P** `HOUSE_EXTERIOR_FRONT_ENT_CORONA_02` DOBCoronaEnable: 1 by g:external/skip_cutscene.hfs (1P?)
+- **1P** `HOUSE_EXTERIOR_FRONT_ENT_CORONA_03` DOBCoronaEnable: 1 by g:external/skip_cutscene.hfs (1P?)
+- **1P** `HOUSE_EXTERIOR_FRONT_PORCH_CORONA_01` DOBCoronaEnable: 1 by g:external/skip_cutscene.hfs (1P?)
+- **1P** `HOUSE_EXTERIOR_FRONT_PORCH_CORONA_02` DOBCoronaEnable: 1 by g:external/skip_cutscene.hfs (1P?)
+- **1P** `HOUSE_EXTERIOR_GAZ_CORONA_04` DOBCoronaEnable: 1 by g:external/skip_cutscene.hfs (1P?)
+- **1P** `HOUSE_EXTERIOR_SIDE_CORONA_01` DOBCoronaEnable: 1 by g:external/skip_cutscene.hfs (1P?)
+- **1P** `ON_OFF_02` DOBCoronaEnable: 0 by g:actionnodes:autopsyroom/play_autopsy_cultist.hfs (1P?)
+- **1P** `POLICE_CAR_HEADLIGHT_LEFT` DOBCoronaEnable: 1 by g:external/skip_cutscene.hfs (1P?)
+- **1P** `POLICE_CAR_HEADLIGHT_RIGHT` DOBCoronaEnable: 1 by g:external/skip_cutscene.hfs (1P?)
+- **1P** `POLICE_VAN_HEADLIGHT_LEFT` DOBCoronaEnable: 1 by g:external/skip_cutscene.hfs (1P?)
+- **1P** `POLICE_VAN_HEADLIGHT_RIGHT` DOBCoronaEnable: 1 by g:external/skip_cutscene.hfs (1P?)
+- **1P** `PORTAL_ON_01` DOBCoronaEnable: 0 by g:actionnodes:animationcontrol/yith_door_open.hfs (1P?); 1 by g:actionnodes:teleporter/activategate.hfs (1P)
+- **1P** `PORTAL_ON_02` DOBCoronaEnable: 0 by g:actionnodes:animationcontrol/yith_door_open.hfs (1P?); 1 by g:actionnodes:teleporter/activategate.hfs (1P)
+- **1P** `Y_BUTTON_LIGHT_02` DOBCoronaEnable: 0 by g:actionnodes:animationcontrol/yith_door_open.hfs (1P?); 1 by g:actionnodes:teleporter/usecrystal.hfs (1P)
+- **1P** `AUTOPSY_CRYSTAL_SPARKS` PsSetActive: 1 by g:actionnodes:autopsyroom/play_autopsy_cultist.hfs (1P?); 0 by g:actionnodes:autopsyroom/play_autopsy_cultist.hfs (1P?)
+- **1P** `AUTOPSY_SPARK_01` PsSetActive: 1 by g:actionnodes:autopsyroom/play_autopsy_cultist.hfs (1P?); 0 by g:actionnodes:autopsyroom/play_autopsy_cultist.hfs (1P?)
+- **1P** `AUTOPSY_SPARK_02` PsSetActive: 1 by g:actionnodes:autopsyroom/play_autopsy_cultist.hfs (1P?); 0 by g:actionnodes:autopsyroom/play_autopsy_cultist.hfs (1P?)
+- **1P** `AUTOPSY_SPARK_03` PsSetActive: 1 by g:actionnodes:autopsyroom/play_autopsy_cultist.hfs (1P?); 0 by g:actionnodes:autopsyroom/play_autopsy_cultist.hfs (1P?)
+- **1P** `AUTOPSY_SPARK_04` PsSetActive: 1 by g:actionnodes:autopsyroom/play_autopsy_cultist.hfs (1P?); 0 by g:actionnodes:autopsyroom/play_autopsy_cultist.hfs (1P?)
+- **1P** `AUTOPSY_SPARK_05` PsSetActive: 1 by g:actionnodes:autopsyroom/play_autopsy_cultist.hfs (1P?); 0 by g:actionnodes:autopsyroom/play_autopsy_cultist.hfs (1P?)
+- **1P** `AUTOPSY_SPARK_06` PsSetActive: 1 by g:actionnodes:autopsyroom/play_autopsy_cultist.hfs (1P?); 0 by g:actionnodes:autopsyroom/play_autopsy_cultist.hfs (1P?)
+- **1P** `BEAM_FALL_DUST` PsSetActive: 1 by g:under/collapse_beam.hfs (1P); 0 by g:under/collapse_beam.hfs (1P)
+- **1P** `CONTROL_PANEL_SPARKS` PsSetActive: 1 by g:actionnodes:autopsyroom/play_autopsy_cultist.hfs (1P?); 0 by g:actionnodes:autopsyroom/play_autopsy_cultist.hfs (1P?)
+- **1P** `CULTIST_BLOOD_SPLAT` PsSetActive: 1 by g:actionnodes:autopsyroom/play_autopsy_cultist.hfs (1P?); 0 by g:actionnodes:autopsyroom/play_autopsy_cultist.hfs (1P?)
+- **1P** `POLICE6_SHOT_BLOOD` PsSetActive: 3 by s:police/police6/police6_die.hfs (1P)
+- **1P** `POLICE_CULTIST_BLOOD_SHOT` PsSetActive: 2 by g:internal/speed_timer.hfs (1P); 0 by g:internal/speed_timer.hfs (1P); 2 by s:police/police1/police1flankplayer.hfs (1P); 0 by s:police/police1/police1flankplayer.hfs (1P)
+- `ROCK_SPLASH1` PsSetActive: 3 by g:external/sea_control/splash_control.hfs (all)
+- **1P** `TRAPDOOR_DUST` PsSetActive: 1 by g:under/slam_trapdoor.hfs (1P); 0 by g:under/slam_trapdoor.hfs (1P)
+- **1P** `YIHIAN_PORTAL_BOTTOM` PsSetActive: 1 by g:actionnodes:teleporter/activategate.hfs (1P)
+- **1P** `YITHIAN_PORTAL_LEFT` PsSetActive: 1 by g:actionnodes:teleporter/activategate.hfs (1P)
+- **1P** `YITHIAN_PORTAL_RIGHT` PsSetActive: 1 by g:actionnodes:teleporter/activategate.hfs (1P)
+- **1P** `YITHIAN_PORTAL_TOP` PsSetActive: 1 by g:actionnodes:teleporter/activategate.hfs (1P)
+- **1P** `SL_SCR_CULTIST_SHOT_IN_HEAD` SmInsanityEmitterActivate: 1 by g:internal/speed_timer.hfs (1P)
+- **1P** `SL_SCR_OPEN_TRAPDOOR` SmInsanityEmitterActivate: 1 by g:internal/open_trapdoor.hfs (1P)
+- **1P** `SL_SCR_SCANNING_IMAGES` SmInsanityEmitterActivate: 1 by g:internal/study/restart_pic_insanity.hfs (1P); 1 by g:internal/study/startwatchtable1.hfs (1P); 0 by g:internal/study/startwatchtable1.hfs (1P); 1 by g:internal/study/startwatchtable2.hfs (1P) (+1 more)
+- **1P** `SL_SCR_YITH` SmInsanityEmitterActivate: 1 by g:actionnodes:teleporter/activategate.hfs (1P)
+- **1P** `SL_TRI_MAIN_DOOR` SmInsanityEmitterActivate: 1 by g:sanity/underground/reset_underground_sanity.hfs (1P?)
+- **1P** `SL_TRI_POISONED_CULTISTS` SmInsanityEmitterActivate: 1 by g:sanity/poison_cultists/start_poison_insanity.hfs (1P); 0 by g:sanity/poison_cultists/stop_poison_insanity.hfs (1P)
+- **1P** `SL_TRI_UNDERGROUND` SmInsanityEmitterActivate: 1 by g:under/slam_trapdoor.hfs (1P)
+- **1P** `0` SetSkyDomeEnabled: set by g:actionnodes:teleporter/activategate.hfs (1P)
+- **1P** `*NDLRM_HOUSE_YITH_DIMENSIONAL_GATE_ROOM` SetRoomFogData: 10F/2000F/0.5F/1F/1F/1F/1 by g:actionnodes:teleporter/activategate.hfs (1P)
+- **1P** `EXTERIOR_RAIN` RainReset: set by g:cutscene_skip/cutscene_skip.hfs (1P?); set by g:external/skip_cutscene.hfs (1P?)
+- **1P** `POLICE6_SHOT_BLOOD` PsSetParticleSystemTrackNodeById: $nVar768 by s:police/police6/police6_die.hfs (1P)
+- **1P** `POLICE_CULTIST_BLOOD_SHOT` PsSetParticleSystemTrackNodeById: $nVar806 by g:internal/speed_timer.hfs (1P); $nVar780 by s:police/police1/police1flankplayer.hfs (1P)
+- **1P** `SL_SCR_SCANNING_IMAGES` SmInsanityEmitterReset: set by g:internal/study/restart_pic_insanity.hfs (1P)
+- **1P** `SL_TRI_MAIN_DOOR` SmInsanityEmitterReset: set by g:sanity/underground/reset_underground_sanity.hfs (1P?)
+- **1P** `HOUSE_LITTER` LitterEnable: 0 by g:under/slam_trapdoor.hfs (1P)
+- **1P** `EXTERIOR_RAIN` RainEnable: 0 by g:under/slam_trapdoor.hfs (1P); 0 by s:play_intro.hfs (all); 1 by s:play_intro.hfs (all)
+
+## Cutscenes and one-time world actions
+
+- AnimatedReachTargetMultiSetNextIndex: **1P** `YITH_DOOR_PRESS_BUTTON_PARENT_01` in g:actionnodes:animationcontrol/yith_door_open.hfs (1P?)
+- CullCutScene: **1P** `AUTOPSY_ROOM_EFFECTS` in g:actionnodes:autopsyroom/play_autopsy_cultist.hfs (1P?); **1P** `YITHIAN` in g:actionnodes:teleporter/activategate.hfs (1P); **1P** `HOUSE_INTRO_PART_01` in g:cutscene_skip/cull_intro_cutscene.hfs (1P?); **1P** `HOUSE_INTRO_PART_01` in g:cutscene_skip/cutscene_skip.hfs (1P?); `YITHIAN` in s:house1.hfs (all); `AUTOPSY_ROOM_EFFECTS` in s:house1.hfs (all); `HOUSE_INTRO_PART_01` in s:play_intro.hfs (all)
+- EnableAttractMode: **1P** `0` in g:actionnodes:teleporter/activategate.hfs (1P); **1P** `1` in g:actionnodes:teleporter/activategate.hfs (1P); **1P** `1` in g:cutscene_skip/cutscene_skip.hfs (1P?); `0` in s:play_intro.hfs (all); `1` in s:play_intro.hfs (all)
+- FireBullet: **1P** `$ptVar767` in g:bullets/bulletbyheadbed1.hfs (1P); **1P** `$ptVar774` in g:bullets/gunbattlebed1.hfs (1P); **1P** `$ptVar766` in g:firing.hfs (1P?); **1P** `$ptVar768` in g:firing.hfs (1P?); **1P** `$ptVar766` in g:internal/bedroom2/shootoutwindow.hfs (1P); **1P** `$ptVar768` in g:shatter_window.hfs (1P); `$ptVar772` in s:police/police2/police2jackatwindow1.hfs (?); `$ptVar773` in s:police/police3/police3jackatwindow1.hfs (?)
+- FireBulletNoNPC: **1P** `$ptVar782` in s:cultists/cultist1/cultist1finalposition.hfs (1P); **1P** `$ptVar777` in s:cultists/cultist2/cultist2finalposition.hfs (1P)
+- FireTracerBullet: **1P** `$ptVar774` in g:bullets/gunbattlebed1.hfs (1P); **1P** `$ptVar773` in g:bullets/gunbattlebed2.hfs (1P)
+- FireTracerBulletNoNPC: **1P** `$ptVar771` in g:external/generatetracers.hfs (1P); **1P** `$ptVar782` in s:cultists/cultist1/cultist1finalposition.hfs (1P); **1P** `$ptVar807` in s:cultists/cultist2/cultist2finalposition.hfs (1P); `$ptVar771` in s:police/police1/police1shootatcorner.hfs (?); `$ptVar772` in s:police/police2/police2shootatcorner.hfs (?)
+- LoadLevel: **1P** `MISC02_JACKS_OFFICE_CUTSCENE` in g:actionnodes:teleporter/activategate.hfs (1P); **1P** `MISC02_JACKS_OFFICE_CUTSCENE` in g:cutscene_skip/cutscene_skip.hfs (1P?)
+- PlayDobCutScene: **1P** `HOUSE_CUTSCENE_AUTOPSY_2` in g:actionnodes:autopsyroom/play_autopsy_cultist.hfs (1P?); **1P** `AUTOPSY_ROOM_EFFECTS` in g:actionnodes:autopsyroom/play_autopsy_cultist.hfs (1P?); **1P** `YITHIAN` in g:actionnodes:teleporter/activategate.hfs (1P); **1P** `HOUSE_CUTSCENE_AUTOPSY_1` in g:under/start_autopsy_anim.hfs (1P); `HOUSE_INTRO_PART_01` in s:play_intro.hfs (all)
+- PlayKfAnimation: **1P** `YITH_DOOR_CLOSE` in g:actionnodes:animationcontrol/yith_door_close.hfs (1P?); **1P** `CULTIST_BLOOD_PUDDLE` in g:internal/speed_timer.hfs (1P); **1P** `TABLE_GLANCE1` in g:internal/study/startwatchtable1.hfs (1P); **1P** `TABLE_GLANCE2` in g:internal/study/startwatchtable2.hfs (1P); **1P** `COLLAPSE_BEAM` in g:under/collapse_beam.hfs (1P); **1P** `STEPS_COLLAPSING` in g:under/collapse_stairs.hfs (1P); **1P** `AUTOPSY_ORGANS` in g:under/start_autopsy_anim.hfs (1P)
+- PlayKfAnimationMulti: **1P** `YITH_DOOR` in g:actionnodes:animationcontrol/yith_door_open.hfs (1P?); **1P** `YITH_DOOR` in g:actionnodes:teleporter/shut_portal_door.hfs (1P)
+- SetSkipCutScene: **1P** `1` in g:actionnodes:meetingroom/read_notes_aloud.hfs (1P); **1P** `0` in g:actionnodes:meetingroom/read_notes_aloud.hfs (1P); **1P** `1` in g:actionnodes:teleporter/activategate.hfs (1P); **1P** `0` in g:cutscene_skip/cutscene_skip.hfs (1P?); `1` in s:play_intro.hfs (all); `0` in s:play_intro.hfs (all); **1P** `1` in s:police/police1/police1instructplayer.hfs (1P); **1P** `0` in s:police/police1/police1instructplayer.hfs (1P); `1` in s:police/police4/police4actioned.hfs (?); `0` in s:police/police4/police4actioned.hfs (?)
+- StopDobCutScene: `HOUSE_INTRO_PART_01` in g:$debug/debugyellow.hfs (dbg); `HOUSE_INTRO_PART_02` in g:$debug/debugyellow.hfs (dbg); `HOUSE_INTRO_PART_03` in g:$debug/debugyellow.hfs (dbg); `HOUSE_INTRO_PART_03A` in g:$debug/debugyellow.hfs (dbg); `HOUSE_INTRO_PART_03B` in g:$debug/debugyellow.hfs (dbg); `HOUSE_INTRO_PART_04` in g:$debug/debugyellow.hfs (dbg); `HOUSE_INTRO_PART_04A` in g:$debug/debugyellow.hfs (dbg); `HOUSE_INTRO_PART_05` in g:$debug/debugyellow.hfs (dbg); `HOUSE_INTRO_PART_06` in g:$debug/debugyellow.hfs (dbg); `HOUSE_INTRO_PART_07` in g:$debug/debugyellow.hfs (dbg); `HOUSE_INTRO_PART_08` in g:$debug/debugyellow.hfs (dbg); `HOUSE_INTRO_PART_09` in g:$debug/debugyellow.hfs (dbg); `HOUSE_INTRO_PART_10` in g:$debug/debugyellow.hfs (dbg); `HOUSE_INTRO_PART_11` in g:$debug/debugyellow.hfs (dbg); `HOUSE_INTRO_PART_12` in g:$debug/debugyellow.hfs (dbg); `HOUSE_INTRO_PART_13` in g:$debug/debugyellow.hfs (dbg); `HOUSE_INTRO_PART_14` in g:$debug/debugyellow.hfs (dbg); `HOUSE_INTRO_PART_15` in g:$debug/debugyellow.hfs (dbg); `HOUSE_INTRO_PART_16` in g:$debug/debugyellow.hfs (dbg); `HOUSE_INTRO_PART_17` in g:$debug/debugyellow.hfs (dbg); **1P** `HOUSE_CUTSCENE_AUTOPSY_1` in g:actionnodes:autopsyroom/play_autopsy_cultist.hfs (1P?); **1P** `HOUSE_INTRO_PART_01` in g:cutscene_skip/cutscene_skip.hfs (1P?); **1P** `HOUSE_INTRO_PART_02` in g:cutscene_skip/cutscene_skip.hfs (1P?); **1P** `HOUSE_INTRO_PART_03` in g:cutscene_skip/cutscene_skip.hfs (1P?); **1P** `HOUSE_INTRO_PART_03A` in g:cutscene_skip/cutscene_skip.hfs (1P?); **1P** `HOUSE_INTRO_PART_03B` in g:cutscene_skip/cutscene_skip.hfs (1P?); **1P** `HOUSE_INTRO_PART_04` in g:cutscene_skip/cutscene_skip.hfs (1P?); **1P** `HOUSE_INTRO_PART_04A` in g:cutscene_skip/cutscene_skip.hfs (1P?); **1P** `HOUSE_INTRO_PART_05` in g:cutscene_skip/cutscene_skip.hfs (1P?); **1P** `HOUSE_INTRO_PART_06` in g:cutscene_skip/cutscene_skip.hfs (1P?); **1P** `HOUSE_INTRO_PART_07` in g:cutscene_skip/cutscene_skip.hfs (1P?); **1P** `HOUSE_INTRO_PART_08` in g:cutscene_skip/cutscene_skip.hfs (1P?); **1P** `HOUSE_INTRO_PART_09` in g:cutscene_skip/cutscene_skip.hfs (1P?); **1P** `HOUSE_INTRO_PART_10` in g:cutscene_skip/cutscene_skip.hfs (1P?); **1P** `HOUSE_INTRO_PART_11` in g:cutscene_skip/cutscene_skip.hfs (1P?); **1P** `HOUSE_INTRO_PART_12` in g:cutscene_skip/cutscene_skip.hfs (1P?); **1P** `HOUSE_INTRO_PART_13` in g:cutscene_skip/cutscene_skip.hfs (1P?); **1P** `HOUSE_INTRO_PART_14` in g:cutscene_skip/cutscene_skip.hfs (1P?); **1P** `HOUSE_INTRO_PART_15` in g:cutscene_skip/cutscene_skip.hfs (1P?); **1P** `HOUSE_INTRO_PART_16` in g:cutscene_skip/cutscene_skip.hfs (1P?) (+38 more)
+- StopKfAnimation: **1P** `AUTOPSY_ORGANS` in g:actionnodes:autopsyroom/play_autopsy_cultist.hfs (1P?); **1P** `AUTOPSY_ORGANS` in g:under/stop_autopsy_anim.hfs (1P)
+- TriggerMuzzleFlashEx: **1P** `@Cultist2` in g:internal/bedroom3/generate_cultist2_muzzle_flash.hfs (1P)
+
+## Characters
+
+- **1P** `Police5` model `PoliceModel1`, starts `01_HOUSE/Police/Police5/Police5Start.hfs`, added by g:under/slam_trapdoor.hfs (1P)
+- `Police1` model `PoliceModel1`, starts `01_HOUSE/Police/Police1/Police1Pre-Start.hfs`, added by s:house1.hfs (all)
+- `Police2` model `PoliceModel2`, starts `01_HOUSE/Police/Police2/Police2Pre-Start.hfs`, added by s:house1.hfs (all)
+- `Police3` model `PoliceModel3`, starts `01_HOUSE/Police/Police3/Police3Pre-Start.hfs`, added by s:house1.hfs (all)
+- `Police4` model `PoliceModel4`, starts `01_HOUSE/Police/Police4/Police4Pre-Start.hfs`, added by s:house1.hfs (all)
+- `Police6` model `PoliceModel6`, starts `01_HOUSE/Police/Police6/Police6Start.hfs`, added by s:house1.hfs (all)
+- `Cultist1` model `CultistModel1`, starts `01_HOUSE/Cultists/Cultist1/Cultist1Pre-Start.hfs`, added by s:house1.hfs (all)
+- `Cultist2` model `CultistModel2`, starts `01_HOUSE/Cultists/Cultist2/Cultist2Pre-Start.hfs`, added by s:house1.hfs (all)
+- `Cultist3` model `CultistModel3`, starts `01_HOUSE/Cultists/Cultist3/Cultist3Pre-Start.hfs`, added by s:house1.hfs (all)
+
+Models made with CreateModel(name, type, variant): `CultistModel1` 37/0, `CultistModel2` 10/0, `CultistModel3` 10/1, `PoliceModel1` 18/0, `PoliceModel2` 18/1, `PoliceModel3` 18/2, `PoliceModel4` 18/3, `PoliceModel6` 18/2
+
+Character changes made by one-player scripts: ActivateCharacter Police5 (x1), AddCharacter Police5 (x1), DeactivateCharacter $Me (x1), DeactivateCharacter Cultist1 (x1), DeactivateCharacter Cultist2 (x2), DeactivateCharacter Cultist3 (x2), DeactivateCharacter Police1 (x2), DeactivateCharacter Police2 (x1), DeactivateCharacter Police3 (x1), DeactivateCharacter Police5 (x1), TeleportToPosition $ptVar763 (x1), TeleportToPosition $ptVar765 (x1), TeleportToPosition $ptVar767 (x1), TeleportToPosition $ptVar768 (x1), TeleportToPosition $ptVar771 (x1), TeleportToPosition $ptVar772 (x1), TeleportToPosition $ptVar773 (x1), TeleportToPositionEx Police3 (x1)
+
+## Inventory, weapons and journal
+
+- AddToInventory: `CULTISTS_MEETING_NOTES` (1P)
+- IncrementMythosScore: `1F` (1P), `2F` (1P), `5F` (1P)
+- JournalAddEntry: `0` (all), `1` (1P), `2` (1P)
+- JournalEntryRead: `1` (1P)
+- RemoveAllOfItem: `HOUSELIBRARYKEY` (1P?), `HOUSESTUDYKEY` (1P?), `YITHIANCRYSTAL` (1P)
+
+## Events (D_GenerateEvent, D_GenerateAiEvent, SendEvent → SetEventResponse)
+
+An answer runs in the game that raised the event.
+
+- `ActionCultist1` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:cultists/cultist1/action_cultist1.hfs
+- `ActionCultist2` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:cultists/cultist2/cultist2actioned.hfs
+- `ActionPolice1` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:police/police1/police1actioned.hfs
+- `ActionPolice2` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:police/police2/police2actioned.hfs
+- `ActionPolice3` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:police/police3/police3actioned.hfs
+- `ActionPolice4` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:police/police4/police4actioned.hfs
+- `Advanced_Up_Stairs` runs in every game or one, depending on who started the raiser: raised by s:police/police1/police1joinofficer2.hfs → no answer found
+- `Advancing` runs in every game or one, depending on who started the raiser: raised by s:police/police1/police1joinofficer2.hfs → s:cultists/cultist2/cultist2retreattopstairs.hfs
+- `Arrived` runs in every game or one, depending on who started the raiser: raised by s:police/police2/police2beingcovered.hfs → no answer found
+- `Check_Partner` runs in one player: raised by g:external/generatecheckpartnerevent.hfs → s:police/police2/police2checkpartner.hfs
+- `Corner_Cultist_Run` runs in one player: raised by g:corner_cultist_run.hfs → s:cultists/cultist1/cultist1finalposition.hfs, s:cultists/cultist2/cultist2finalposition.hfs, s:cultists/cultist3/cultist3enterhouse.hfs, s:police/police1/police1flankplayer.hfs
+- `Covering` runs in every game or one, depending on who started the raiser: raised by s:police/police1/police1respondtoshot.hfs → s:cultists/cultist2/cultist2policeadvance.hfs
+- `Cultists_In_Windows` runs in one player: raised by s:cultists/cultist2/cultist2finalposition.hfs → no answer found
+- `Finished_Dialogue` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:police/police3/police3finishedintro.hfs
+- `Fired_Shot` runs in every game or one, depending on who started the raiser: raised by s:cultists/cultist1/cultist1finconvers.hfs → s:cultists/cultist2/cultist2respond.hfs, s:cultists/cultist3/cultist3respond.hfs
+- `Follow_Player` runs in one player: raised by g:generatefollowevent.hfs → s:police/police3/police3followplayer.hfs
+- `Instruct_Player` runs in one player: raised by g:instruct_player.hfs → s:police/police1/police1instructplayer.hfs
+- `Jack_At_Window1` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:police/police2/police2jackatwindow1.hfs, s:police/police3/police3jackatwindow1.hfs
+- `Jack_At_Window2` runs in one player: raised by g:internal/speed_timer.hfs → s:police/police2/police2jackatwindow2.hfs
+- `Pause_Player` runs in one player: raised by g:pause_player.hfs → s:police/police3/police3pauseplayer.hfs
+- `Police2Die` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:cultists/cultist1/cultist1shootpolice2.hfs
+- `Send_Cultists_To_Final_Pos` runs in every game or one, depending on who started the raiser: raised by s:police/police1/police1joinofficer2.hfs → s:cultists/cultist3/cultist3finalposition.hfs
+- `Shoot_At_Corner_Cultist` runs in every game or one, depending on who started the raiser: raised by s:police/police1/police1joinofficer2.hfs → no answer found
+- `StopPlayerAtTopStairs` runs in one player: raised by g:pte05_stop_player.hfs → s:police/police3/police3playertrysstairs.hfs
+
+## Globals that one player's scripts change and other scripts read
+
+These are the candidates for sharing. Names that look per-player (speech, sound, camera, skip, sanity) probably stay local.
+
+- `Action_Barrier`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `Action_View`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `Actioning_Panel`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `Allow_Cutscene_Skip`: set by one-player scripts 2 times, every-game scripts 4 times, read 2 times; looks per-player
+- `Ambient_Drone_Sound_Handle`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times; looks per-player
+- `Autopsy_Cultist_Is_Dead`: set by one-player scripts 1 times, every-game scripts 1 times, read 7 times
+- `AutopsyCultistAnimationStage`: set by one-player scripts 1 times, every-game scripts 1 times, read 4 times
+- `Black_Board_Disabled`: set by one-player scripts 2 times, every-game scripts 1 times, read 3 times
+- `Blackboard01_Allow_only_Front_Speech`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times; looks per-player
+- `Brain_Sound_Handle`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times; looks per-player
+- `Central_Sound_Handle`: set by one-player scripts 1 times, every-game scripts 0 times, read 2 times; looks per-player
+- `Cliff_Road_Location`: set by one-player scripts 2 times, every-game scripts 1 times, read 5 times
+- `ClockChimeSoundHandle`: set by one-player scripts 2 times, every-game scripts 1 times, read 3 times; looks per-player
+- `ClockTickSoundHandle`: set by one-player scripts 1 times, every-game scripts 1 times, read 5 times; looks per-player
+- `Computer_Sound_Handle`: set by one-player scripts 1 times, every-game scripts 0 times, read 2 times; looks per-player
+- `Crystal_Inserted`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times
+- `Crystal_Too_Hot_Speech`: set by one-player scripts 3 times, every-game scripts 1 times, read 3 times; looks per-player
+- `Cultist1_Dead`: set by one-player scripts 1 times, every-game scripts 1 times, read 5 times
+- `Cultist1_Gargling`: set by one-player scripts 2 times, every-game scripts 1 times, read 4 times
+- `Cultist1_Wheezing`: set by one-player scripts 3 times, every-game scripts 1 times, read 6 times
+- `Cultist2_Dead`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `Cultist_Talking`: set by one-player scripts 3 times, every-game scripts 1 times, read 2 times
+- `Current_Autopsy_Cultist_Speech`: set by one-player scripts 5 times, every-game scripts 1 times, read 1 times; looks per-player
+- `Current_Blackboard_Speech`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times; looks per-player
+- `Current_Blackboard_Speech2`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times; looks per-player
+- `Current_Body_Speech`: set by one-player scripts 6 times, every-game scripts 1 times, read 1 times; looks per-player
+- `Current_Crushed_Speech`: set by one-player scripts 6 times, every-game scripts 1 times, read 1 times; looks per-player
+- `Current_Medical_Bottle_Speech`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times; looks per-player
+- `Current_Morgue_Speech`: set by one-player scripts 8 times, every-game scripts 1 times, read 1 times; looks per-player
+- `Current_Passive_Police_Con`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times
+- `Current_TrapDoor_Speech`: set by one-player scripts 3 times, every-game scripts 1 times, read 1 times; looks per-player
+- `CutscenePlaying`: set by one-player scripts 2 times, every-game scripts 1 times, read 29 times; looks per-player
+- `Decals_Bed1`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `Decals_Bed2`: set by one-player scripts 3 times, every-game scripts 1 times, read 1 times
+- `Disable_Police1Action`: set by one-player scripts 2 times, every-game scripts 0 times, read 1 times
+- `Disable_Police2Action`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `Exterior_Side_Door_Tried_Once`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `Follow_Counter`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `Generic_Baric_Speech`: set by one-player scripts 3 times, every-game scripts 1 times, read 1 times; looks per-player
+- `Generic_BookShelf_Speech`: set by one-player scripts 3 times, every-game scripts 1 times, read 1 times; looks per-player
+- `Generic_Cultist_Suicide_Speech`: set by one-player scripts 4 times, every-game scripts 1 times, read 1 times; looks per-player
+- `Generic_Fire_Speech`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times; looks per-player
+- `Generic_Library_Books`: set by one-player scripts 3 times, every-game scripts 1 times, read 1 times
+- `Generic_Loft_Speech`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times; looks per-player
+- `Generic_Photos_On_Table`: set by one-player scripts 3 times, every-game scripts 1 times, read 1 times
+- `Generic_Picture_Speech`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times; looks per-player
+- `Generic_Shelf_Speech`: set by one-player scripts 4 times, every-game scripts 1 times, read 1 times; looks per-player
+- `Generic_Stove_Speech`: set by one-player scripts 3 times, every-game scripts 1 times, read 1 times; looks per-player
+- `Generic_Window_Speech`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times; looks per-player
+- `Global_Block_Prevent`: set by one-player scripts 2 times, every-game scripts 1 times, read 3 times
+- `Global_Enable_Blackboard`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `Global_Internal_Fires_Handle`: set by one-player scripts 4 times, every-game scripts 1 times, read 4 times; looks per-player
+- `Global_nFakeShockTriggered`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `Global_Preventer`: set by one-player scripts 2 times, every-game scripts 1 times, read 4 times
+- `Global_Steam1_SoundHandle`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times; looks per-player
+- `Global_Steam2_SoundHandle`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times; looks per-player
+- `Global_Study_Clock_Handle`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times; looks per-player
+- `Global_Trapdoor_Open`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `Global_Tunnel_Rumble_Handle`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times; looks per-player
+- `GlobalRepeater`: set by one-player scripts 3 times, every-game scripts 1 times, read 3 times
+- `GrandClockAlreadyChimed`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `GrandFather_Sound_Volume`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times; looks per-player
+- `GRelease_Watch_Ext`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times
+- `GroundShakeComment`: set by one-player scripts 4 times, every-game scripts 1 times, read 1 times
+- `Gun_Battle_Started`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `Hear_Shot_Range`: set by one-player scripts 2 times, every-game scripts 1 times, read 7 times
+- `Help_Counter`: set by one-player scripts 3 times, every-game scripts 1 times, read 2 times
+- `Instruct_Counter`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `Instruction_Skip`: set by one-player scripts 2 times, every-game scripts 1 times, read 8 times; looks per-player
+- `InstructionPlaying`: set by one-player scripts 5 times, every-game scripts 1 times, read 2 times; looks per-player
+- `Jack_Chased_Cultist`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `Jack_Close_Enough4_Nichols`: set by one-player scripts 2 times, every-game scripts 0 times, read 2 times
+- `Jack_Said_About_Stability`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `JackLookingOutWindow`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times
+- `JarHeart_Sound_Handle`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times; looks per-player
+- `LeftBed1Shots`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `LeftBed2Shots`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `LoudMachineHandle`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times; looks per-player
+- `LoudScreamSoundHandle`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times; looks per-player
+- `Lung_Sound_Handle`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times; looks per-player
+- `nBasePlaying`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times; looks per-player
+- `nCurrentSample`: set by one-player scripts 6 times, every-game scripts 0 times, read 1 times
+- `nElectrocuting`: set by one-player scripts 2 times, every-game scripts 0 times, read 1 times
+- `Nichols_Dead_Call`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `nSecondGargleRun`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `Passive_Police_Con_Status`: set by one-player scripts 3 times, every-game scripts 1 times, read 2 times
+- `Pause_Counter`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `Picked_Up_First_Journal`: set by one-player scripts 4 times, every-game scripts 1 times, read 4 times
+- `Player_Entered_Bottom_Stairs`: set by one-player scripts 4 times, every-game scripts 1 times, read 1 times
+- `PlayerEntered_Morgue`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `PlayerLookingAtPolice1`: set by one-player scripts 3 times, every-game scripts 1 times, read 2 times
+- `Podium_Disbled`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `PointArray` (array): set by one-player scripts 6 times, every-game scripts 0 times, read 2 times
+- `Police1_Dead`: set by one-player scripts 1 times, every-game scripts 1 times, read 4 times
+- `Police1AlreadyFaded`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times; looks per-player
+- `Police1Obstruction`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `Police2Obstruction`: set by one-player scripts 7 times, every-game scripts 1 times, read 1 times
+- `Police3Obstruction`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `Police3Scene`: set by one-player scripts 1 times, every-game scripts 2 times, read 3 times
+- `Police5Active`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times
+- `Police_Above_Played`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `Police_Currently_Above`: set by one-player scripts 3 times, every-game scripts 1 times, read 1 times
+- `PoliceVanOrder`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `Prevent_Cultist_Internal_Speech`: set by one-player scripts 11 times, every-game scripts 1 times, read 3 times; looks per-player
+- `QuietMachineHandle`: set by one-player scripts 1 times, every-game scripts 1 times, read 3 times; looks per-player
+- `QuietScreamHandle`: set by one-player scripts 1 times, every-game scripts 1 times, read 3 times; looks per-player
+- `RatWindowSmased`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `Reading_Notes`: set by one-player scripts 4 times, every-game scripts 1 times, read 2 times
+- `RightBed1Shots`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `RightBed2Shots`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `Skip_Young_Officer_Con`: set by one-player scripts 1 times, every-game scripts 1 times, read 8 times; looks per-player
+- `Stair_Stopper`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `Stench`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `Tick_Check`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `Tried_Library_Door`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `Tried_Study_Door`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `Yith_Arm_Wait`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times
+- `Yith_Door_Status`: set by one-player scripts 3 times, every-game scripts 1 times, read 2 times
+- `Yithian_Cutscene_Skip`: set by one-player scripts 2 times, every-game scripts 0 times, read 1 times; looks per-player
+- `Yithian_Picture_Speech`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times; looks per-player

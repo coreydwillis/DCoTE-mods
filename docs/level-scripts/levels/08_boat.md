@@ -1,0 +1,813 @@
+# 08 Boat level scripts
+
+Bundle `Scripts\08_boat.bat`. Made by the level script survey on 2026-12-16 from the GOG game files. `dcotemod level logic` gives the same facts for tools.
+
+Sub-levels named here: 08_BOAT.
+
+## Who runs what
+
+346 scripts: 92 run in every game (level start and everything it starts), 170 run only in the game of the player who set them off (131 confirmed from the level file, 39 likely), 17 run in both ways, 24 nothing starts by name, 43 debug.
+
+"1P" below marks a change made by a one-player script: in co-op it happens only in that player's game unless the multiplayer layer shares it. "all" means every game does it by itself.
+
+## What co-op has to share in this level
+
+561 changes are made by one-player scripts: 407 world state changes, 114 one-time world actions (cutscenes, animations, level changes), 40 character changes. Each is listed in the sections below with **1P**.
+
+## Level changes
+
+- LoadLevel `07_ESOTERIC_ORDER_PT2` from g:scene6/dagondeath.hfs (1P)
+- LoadLevel `MISC01_CITY_OF_DREAMS_02` from g:scene6/dagondeath.hfs (1P)
+
+## Object hooks (from the level file)
+
+Every hook runs only in the game of the player who set it off.
+
+- 08_BOAT `AMMO_CHAMBER_DYNAMITE_1` maxpickup picked up → g:scene4/pickupdynamite.hfs
+- 08_BOAT `AMMO_CHAMBER_TOMMY_GUN` maxpickup picked up → g:scene4/playerpickedupmachinegun.hfs
+- 08_BOAT `BIGGUN` shipcannon event 14 → g:scene6/dagonhit.hfs
+- 08_BOAT `BIGGUN` shipcannon event 15 → g:cannonend.hfs
+- 08_BOAT `BIGGUN` shipcannon event 16 → g:cannonfired.hfs
+- 08_BOAT `BIGGUN` shipcannon event 17 → g:scene3/sorcererhit.hfs
+- 08_BOAT `BIGGUN` shipcannon event 18 → g:cannonchangeview.hfs
+- 08_BOAT `BitsInCabinetTopMessHall` trigger used → g:actionnodes/unimportantitem.hfs
+- 08_BOAT `BlackboardInfirmary` trigger used → g:actionnodes/unimportantitem.hfs
+- 08_BOAT `BookOnTableMiddleRightMessHall` trigger used → g:actionnodes/generalobjects/books.hfs
+- 08_BOAT `BooksOnChairInfirmary` trigger used → g:actionnodes/generalobjects/books.hfs
+- 08_BOAT `BoxOpenedLowerStorage` trigger used → g:actionnodes/unimportantitem.hfs
+- 08_BOAT `BoxesCansFloorRightFrontStorage` trigger used → g:actionnodes/unimportantitem.hfs
+- 08_BOAT `BoxesOnDeckStern` trigger used → g:actionnodes/unimportantitem.hfs
+- 08_BOAT `CAP_QUARTERS_KEY` maxpickup picked up → g:scene4/pickuparmourykey.hfs
+- 08_BOAT `CARGO_HOLD_DEEP_ONE` trigger walked into → g:scene5/approachingcargoholddeepone.hfs
+- 08_BOAT `CARGO_HOLD_TRAP_DOOR` door opened → g:scene5/openlowerstoragehold.hfs
+- 08_BOAT `CabinetOnWallBridgeStarboard` trigger used → g:actionnodes/generalobjects/sealedcabinet.hfs
+- 08_BOAT `Cabinets1BottomSleepingQuarters` trigger used → g:actionnodes/generalobjects/sealedcabinet.hfs
+- 08_BOAT `Cabinets1SleepingQuarters` trigger used → g:actionnodes/generalobjects/sealedcabinet.hfs
+- 08_BOAT `Cabinets2BottomSleepingQuarters` trigger used → g:actionnodes/generalobjects/sealedcabinet.hfs
+- 08_BOAT `Cabinets2SleepingQuarters` trigger used → g:actionnodes/generalobjects/sealedcabinet.hfs
+- 08_BOAT `CabinetsBottomLeftMeetingRoom` trigger used → g:actionnodes/generalobjects/sealedcabinet.hfs
+- 08_BOAT `CabinetsMeetingRoomCorridor` trigger used → g:actionnodes/generalobjects/sealedcabinet.hfs
+- 08_BOAT `CansOnShelfFrontStorage` trigger used → g:actionnodes/unimportantitem.hfs
+- 08_BOAT `ControlsPressureGaugeEngineRoom` trigger used → g:actionnodes/importantobjects/pressuregauge.hfs
+- 08_BOAT `CorpseInfirmary` trigger used → g:actionnodes/generalobjects/sailorcorpseinfirmary.hfs
+- 08_BOAT `CrackInPipeTopEngineRoom` trigger used → g:actionnodes/importantobjects/crackinmainpipe.hfs
+- 08_BOAT `Cupboard1MessHallRight` trigger used → g:actionnodes/generalobjects/sealedcabinet.hfs
+- 08_BOAT `Cupboard2MessHallRight` trigger used → g:actionnodes/generalobjects/sealedcabinet.hfs
+- 08_BOAT `Cupboard3MessHallRight` trigger used → g:actionnodes/generalobjects/sealedcabinet.hfs
+- 08_BOAT `CupboardFrontStorage` trigger used → g:actionnodes/generalobjects/sealedcabinet.hfs
+- 08_BOAT `DAGON_ATTACK_BACK` trigger walked into → g:scene6/playerenterattackzoneback.hfs
+- 08_BOAT `DAGON_ATTACK_BACK` trigger walked out of → g:scene6/playerleaveattackzoneback.hfs
+- 08_BOAT `DAGON_ATTACK_FRONT` trigger walked into → g:scene6/playerenterattackzonefront.hfs
+- 08_BOAT `DAGON_ATTACK_FRONT` trigger walked out of → g:scene6/playerleaveattackzonefront.hfs
+- 08_BOAT `DAGON_ATTACK_PORT` trigger walked into → g:scene6/playerenterattackzoneport.hfs
+- 08_BOAT `DAGON_ATTACK_PORT` trigger walked out of → g:scene6/playerleaveattackzoneport.hfs
+- 08_BOAT `DAGON_ATTACK_STARBOARD` trigger walked into → g:scene6/playerenterattackzonestarboard.hfs
+- 08_BOAT `DAGON_ATTACK_STARBOARD` trigger walked out of → g:scene6/playerleaveattackzonestarboard.hfs
+- 08_BOAT `DEAD_MACHINE_GUNNER_ON_BOW` trigger comes into view → g:scene2/playerseesdeadmachinegunner.hfs
+- 08_BOAT `DEEP_SPAWN_ZONE_LEFT_GUN` trigger walked into → g:deepones/playerenteredspawnzoneleftgun.hfs
+- 08_BOAT `DEEP_SPAWN_ZONE_LEFT_GUN` trigger walked out of → g:deepones/playerleftdeepspawnzone.hfs
+- 08_BOAT `DEEP_SPAWN_ZONE_LEFT_TOP` trigger walked into → g:deepones/playerenteredspawnzonelefttop.hfs
+- 08_BOAT `DEEP_SPAWN_ZONE_LEFT_TOP` trigger walked out of → g:deepones/playerleftdeepspawnzone.hfs
+- 08_BOAT `DEEP_SPAWN_ZONE_RIGHT_BOTTOM` trigger walked into → g:deepones/playerenteredspawnzonerightbottom.hfs
+- 08_BOAT `DEEP_SPAWN_ZONE_RIGHT_BOTTOM` trigger walked out of → g:deepones/playerleftdeepspawnzone.hfs
+- 08_BOAT `DEEP_SPAWN_ZONE_RIGHT_TOP` trigger walked into → g:deepones/playerenteredspawnzonerighttop.hfs
+- 08_BOAT `DEEP_SPAWN_ZONE_RIGHT_TOP` trigger walked out of → g:deepones/playerleftdeepspawnzone.hfs
+- 08_BOAT `DRAG_OUT_WATER` playerarmsandcamera starts → g:general/resumeplayercameraanim.hfs
+- 08_BOAT `DRAG_OUT_WATER` playerarmsandcamera ends → g:general/endplayercameraanim.hfs
+- 08_BOAT `DrawsInBedCaptainsRoom` trigger used → g:actionnodes/generalobjects/sealedcabinet.hfs
+- 08_BOAT `DrawsLeftDeskCaptainsRoom` trigger used → g:actionnodes/generalobjects/sealedcabinet.hfs
+- 08_BOAT `ENGINE_FURNACE_DOOR_DEATH` trigger walked into → g:killplayerfromheat.hfs
+- 08_BOAT `ENGINE_FURNACE_DOOR_DEATH` trigger walked out of → g:killplayerfromheat.hfs
+- 08_BOAT `ENGINE_FURNACE_HEAT` trigger walked into → g:damageplayer.hfs
+- 08_BOAT `ENGINE_FURNACE_HEAT` trigger walked out of → g:stopplayerdamage.hfs
+- 08_BOAT `ENGINE_ROOM_FROM_CAPTAIN_AREA` trigger walked out of → g:scene4/playerleftofficerandyoung.hfs
+- 08_BOAT `ENGINE_ROOM_LADDER_FALL` trigger walked into → g:playerenteredbelowengineladder.hfs
+- 08_BOAT `ENGINE_ROOM_LADDER_FALL` trigger walked out of → g:playerleftbelowengineladder.hfs
+- 08_BOAT `ENGINE_ROOM_WELD_PIPE` playerarmsandcamera starts → g:general/resumeplayercameraanim.hfs
+- 08_BOAT `ENGINE_RUMBLE_ZONE_AIR_VENT` trigger walked into → g:stopengineeffects.hfs
+- 08_BOAT `ENGINE_RUMBLE_ZONE_AIR_VENT` trigger walked out of → g:startengineeffects.hfs
+- 08_BOAT `ENGINE_RUMBLE_ZONE_MESS_DOOR` trigger walked into → g:stopengineeffects.hfs
+- 08_BOAT `ENGINE_RUMBLE_ZONE_MESS_DOOR` trigger walked out of → g:startengineeffects.hfs
+- 08_BOAT `ENGINE_RUMBLE_ZONE_SLEEP_QUARTERS` trigger walked into → g:stopengineeffects.hfs
+- 08_BOAT `ENGINE_RUMBLE_ZONE_SLEEP_QUARTERS` trigger walked out of → g:startengineeffects.hfs
+- 08_BOAT `EngineFurnaceDoor` trigger used → g:actionnodes/importantobjects/furnacedoor.hfs
+- 08_BOAT `FanVentOne` trigger used → g:actionnodes/importantobjects/fanventone.hfs
+- 08_BOAT `FireExtinguisherBottomCorridorAC` trigger used → g:actionnodes/generalobjects/fireextinguisher.hfs
+- 08_BOAT `FireExtinguisherBridgeLeft` trigger used → g:actionnodes/generalobjects/fireextinguisher.hfs
+- 08_BOAT `FireExtinguisherBridgeRight` trigger used → g:actionnodes/generalobjects/fireextinguisher.hfs
+- 08_BOAT `FireExtinguisherCorridor2Storage` trigger used → g:actionnodes/generalobjects/fireextinguisher.hfs
+- 08_BOAT `FireExtinguisherSleepingQuarters` trigger used → g:actionnodes/generalobjects/fireextinguisher.hfs
+- 08_BOAT `GateForLightOp` trigger used → g:actionnodes/generalobjects/gatetobowplatform.hfs
+- 08_BOAT `GunBySearchLight` trigger used → g:actionnodes/mechanicaldevicenotworking.hfs
+- 08_BOAT `INFIRMARY_MEDI_KIT` maxpickup picked up → g:scene2/pickupmedicalkit.hfs
+- 08_BOAT `LADDER_LOCK_ENGINE_ROOM` trigger comes into view → g:scene5/shootladderlock.hfs
+- 08_BOAT `LadderOutOnBow` trigger used → g:actionnodes/itemnotgottimetouse.hfs
+- 08_BOAT `LadderWindingMechanism` trigger used → g:actionnodes/importantobjects/ladderwindingmechanism.hfs
+- 08_BOAT `LetterOnBedSleepingQuarters` trigger used → g:actionnodes/generalobjects/letter.hfs
+- 08_BOAT `LetterPhotoBottomRightMessHall` trigger used → g:actionnodes/generalobjects/letter.hfs
+- 08_BOAT `LetterPictureBottomLeftMessHall` trigger used → g:actionnodes/generalobjects/letter.hfs
+- 08_BOAT `LifeJacket1Infirmary` trigger used → g:actionnodes/generalobjects/lifejacket.hfs
+- 08_BOAT `LifeJacket1SleepingQuarters` trigger used → g:actionnodes/generalobjects/lifejacket.hfs
+- 08_BOAT `LifeJacket2SleepingQuarters` trigger used → g:actionnodes/generalobjects/lifejacket.hfs
+- 08_BOAT `LifeJacket3SleepingQuarters` trigger used → g:actionnodes/generalobjects/lifejacket.hfs
+- 08_BOAT `LifeboatMechanismAftPortLeft` trigger used → g:actionnodes/generalobjects/lifeboatmechanism.hfs
+- 08_BOAT `LifeboatMechanismAftPortRight` trigger used → g:actionnodes/generalobjects/lifeboatmechanism.hfs
+- 08_BOAT `LifeboatMechanismSternPortLeft` trigger used → g:actionnodes/generalobjects/lifeboatmechanism.hfs
+- 08_BOAT `LifeboatMechanismSternPortRight` trigger used → g:actionnodes/generalobjects/lifeboatmechanism.hfs
+- 08_BOAT `LifeboatMechanismSternStarboardLeft` trigger used → g:actionnodes/generalobjects/lifeboatmechanism.hfs
+- 08_BOAT `LifeboatMechanismSternStarboardRight` trigger used → g:actionnodes/generalobjects/lifeboatmechanism.hfs
+- 08_BOAT `MACHINE_GUNNER_WAITING_ON_BOW` trigger walked into → g:scene2/playerapproachedmachinegunner.hfs
+- 08_BOAT `MACHINE_GUNNER_WAITING_ON_BOW` trigger walked out of → g:scene2/playerleftmachinegunner.hfs
+- 08_BOAT `MachineGunnerDead` trigger used → g:actionnodes/generalobjects/deadmachinegunner.hfs
+- 08_BOAT `Map1BridgePort` trigger used → g:actionnodes/generalobjects/mapatlantic.hfs
+- 08_BOAT `Map2BridgePort` trigger used → g:actionnodes/generalobjects/mapvarious.hfs
+- 08_BOAT `MapBottomRightMeetingRoom` trigger used → g:actionnodes/generalobjects/mapatlantic.hfs
+- 08_BOAT `MapMiddleLeftMeetingRoom` trigger used → g:actionnodes/generalobjects/mapatlantic.hfs
+- 08_BOAT `MapMiddleMeetingRoom` trigger used → g:actionnodes/generalobjects/mapinnsmouthbay.hfs
+- 08_BOAT `MapMiddleRightMeetingRoom` trigger used → g:actionnodes/generalobjects/mapvarious.hfs
+- 08_BOAT `MapTopBridge` trigger used → g:actionnodes/generalobjects/mapinnsmouthbay.hfs
+- 08_BOAT `MapTopRightMeetingRoom` trigger used → g:actionnodes/generalobjects/mapvarious.hfs
+- 08_BOAT `MapWallBottomBridge` trigger used → g:actionnodes/generalobjects/mapvarious.hfs
+- 08_BOAT `MapWallCaptainsRoom` trigger used → g:actionnodes/generalobjects/mapvarious.hfs
+- 08_BOAT `MapsAndPlansBotRightMeetRoom` trigger used → g:actionnodes/generalobjects/mapvarious.hfs
+- 08_BOAT `MapsDarkTopLeftMeetRoom` trigger used → g:actionnodes/unimportantitem.hfs
+- 08_BOAT `MapsMessHallLeftWall` trigger used → g:actionnodes/generalobjects/mapvarious.hfs
+- 08_BOAT `MopBucketCorridorMeetingRoom` trigger used → g:actionnodes/unimportantitem.hfs
+- 08_BOAT `NotepadTopBridge` trigger used → g:actionnodes/unimportantitem.hfs
+- 08_BOAT `NoticeBotLeftShelfAmmoRoom` trigger used → g:actionnodes/unimportantitem.hfs
+- 08_BOAT `NoticeByDoorBottomFrontStorage` trigger used → g:actionnodes/unimportantitem.hfs
+- 08_BOAT `NoticeOnDeskCaptainsRoom` trigger used → g:actionnodes/unimportantitem.hfs
+- 08_BOAT `NoticeRightShelfAmmoRoom` trigger used → g:actionnodes/unimportantitem.hfs
+- 08_BOAT `NoticeRightWallFrontStorage` trigger used → g:actionnodes/unimportantitem.hfs
+- 08_BOAT `NoticeTopLeftShelfAmmoRoom` trigger used → g:actionnodes/unimportantitem.hfs
+- 08_BOAT `NoticeboardInfirmary` trigger used → g:actionnodes/generalobjects/mapvarious.hfs
+- 08_BOAT `PaperOnFloorInfirmary` trigger used → g:actionnodes/unimportantitem.hfs
+- 08_BOAT `PapersBridgeStarboard` trigger used → g:actionnodes/unimportantitem.hfs
+- 08_BOAT `PhoneCorridorToMeetingRoom` trigger used → g:actionnodes/generalobjects/phone.hfs
+- 08_BOAT `PhoneInfirmary` trigger used → g:actionnodes/generalobjects/phone.hfs
+- 08_BOAT `PhoneLeftCorridorAC` trigger used → g:actionnodes/generalobjects/phone.hfs
+- 08_BOAT `PictureWomanCaptainsQuarters` trigger used → g:actionnodes/generalobjects/picincaptainsroom.hfs
+- 08_BOAT `PlanLeftWallFrontStorage` trigger used → g:actionnodes/generalobjects/planofship.hfs
+- 08_BOAT `PlanRightWallFrontStorage` trigger used → g:actionnodes/generalobjects/planofship.hfs
+- 08_BOAT `PlanWallCaptainsRoom` trigger used → g:actionnodes/generalobjects/planofship.hfs
+- 08_BOAT `Plans1BottomMessHall` trigger used → g:actionnodes/generalobjects/planofship.hfs
+- 08_BOAT `Plans2BottomMessHall` trigger used → g:actionnodes/generalobjects/planofship.hfs
+- 08_BOAT `Rifle` maxpickup picked up → g:scene2/pickuprifle.hfs
+- 08_BOAT `RingPortBow` trigger used → g:actionnodes/unimportantitem.hfs
+- 08_BOAT `RingPortStern` trigger used → g:actionnodes/unimportantitem.hfs
+- 08_BOAT `RingStarboardBow` trigger used → g:actionnodes/unimportantitem.hfs
+- 08_BOAT `RopeSternOnStarboardWall` trigger used → g:actionnodes/generalobjects/rope.hfs
+- 08_BOAT `RopesDeckStern` trigger used → g:actionnodes/generalobjects/rope.hfs
+- 08_BOAT `S2CorridorToMeetingRoom` trigger walked into → g:playerleavingmeetingroom.hfs
+- 08_BOAT `S2CorridorToMeetingRoom` trigger walked out of → g:playerreturningtomeetingroom.hfs
+- 08_BOAT `S2MeetRoomCorridorInfirmaryCorridor` trigger walked out of → g:scene2/playerapproachinginfirmary.hfs
+- 08_BOAT `S2MeetingRoomDoorToBow` trigger walked out of → g:scene2/playerreturningtobow.hfs
+- 08_BOAT `S2_BOW_TO_MEETING_ROOM` trigger walked into → g:scene2/playerleavingbow.hfs
+- 08_BOAT `S2_BOW_TO_MEETING_ROOM` trigger walked out of → g:scene2/playerenteringbow.hfs
+- 08_BOAT `S2_INFIRMARY_APPROACH_BLINDS` trigger walked out of → g:scene2/playerapproachinginfirmaryblinds.hfs
+- 08_BOAT `S2_INFIRMARY_ENTER` trigger walked out of → g:scene2/playerenteringinfirmary.hfs
+- 08_BOAT `S2_INFIRMARY_PASS_BLINDS` trigger walked out of → g:scene2/playerpassinginfirmaryblinds.hfs
+- 08_BOAT `S4AirVentCaptainsRoom` trigger walked out of → g:scene4/playerincaptainsroomvent.hfs
+- 08_BOAT `S4AirVentMessHall` trigger walked out of → g:scene4/playerinmesshallvent.hfs
+- 08_BOAT `S4MeetingRoomDoorToBow` trigger walked into → g:scene4/playerapproachedbowdoor.hfs
+- 08_BOAT `S4MeetingRoomDoorToBowSmall` trigger walked into → g:playerentereddoorwayarea.hfs
+- 08_BOAT `S4MeetingRoomDoorToBowSmall` trigger walked out of → g:playerleftdoorwayarea.hfs
+- 08_BOAT `S4SleepingQuartersMiddleCorridor` trigger walked out of → g:scene4/playerwalkedintosleepquarters.hfs
+- 08_BOAT `S4SleepingQuartersSteamSpray` trigger walked into → g:killplayerfromheat.hfs
+- 08_BOAT `S4SleepingQuartersSteamSpray` trigger walked out of → g:killplayerfromheat.hfs
+- 08_BOAT `S4SteamLeakInSleepQuartersPipe` trigger walked into → g:damageplayer.hfs
+- 08_BOAT `S4SteamLeakInSleepQuartersPipe` trigger walked out of → g:stopplayerdamage.hfs
+- 08_BOAT `S5CrackInEnginePipe` trigger walked into → g:damageplayer.hfs
+- 08_BOAT `S5CrackInEnginePipe` trigger walked out of → g:stopplayerdamage.hfs
+- 08_BOAT `S5MessHallToArmoury` trigger walked into → g:playerentereddoorwayarea.hfs
+- 08_BOAT `S5MessHallToArmoury` trigger walked out of → g:playerleftdoorwayarea.hfs
+- 08_BOAT `S5SmallStorageToMessHall` trigger walked into → g:playerentereddoorwayarea.hfs
+- 08_BOAT `S5SmallStorageToMessHall` trigger walked out of → g:playerleftdoorwayarea.hfs
+- 08_BOAT `S5_BOW_X_AXIS_ACROSS_GUN` trigger walked into → g:scene6/crossedpastgunonbow.hfs
+- 08_BOAT `S5_BOW_X_AXIS_ACROSS_GUN` trigger walked out of → g:scene6/crossedpastgunonbow.hfs
+- 08_BOAT `S5_CARGO_HOLD_HATCH` trigger walked into → g:scene5/stopcargoholdsounds.hfs
+- 08_BOAT `S5_CARGO_HOLD_HATCH` trigger walked out of → g:scene5/startcargoholdsounds.hfs
+- 08_BOAT `S5_MESS_HALL_TO_MEET_ROOM` trigger walked into → g:scene5/playergoingbelowdeckagain.hfs
+- 08_BOAT `S5_MESS_HALL_TO_MEET_ROOM` trigger walked out of → g:scene5/playerreturningabovedeck.hfs
+- 08_BOAT `S5_PRESSURE_RELEASE_SPRAY` trigger walked into → g:damageplayer.hfs
+- 08_BOAT `S5_PRESSURE_RELEASE_SPRAY` trigger walked out of → g:stopplayerdamage.hfs
+- 08_BOAT `S5_PRESSURE_RELEASE_SPRAY_KILL` trigger walked into → g:killplayerfromheat.hfs
+- 08_BOAT `S5_PRESSURE_RELEASE_SPRAY_KILL` trigger walked out of → g:killplayerfromheat.hfs
+- 08_BOAT `SAILORS_DIARY` maxpickup picked up → g:scene4/pickupsailordiary.hfs
+- 08_BOAT `SAILOR_HOLDING_RAILING_TRIGGER` trigger walked into → g:scene3/entersailorsrailingarea.hfs
+- 08_BOAT `SAILOR_HOLDING_RAILING_TRIGGER` trigger walked out of → g:scene3/leavesailorsrailingarea.hfs
+- 08_BOAT `SHIP_CANNON_LEFT` trigger used → g:actionnodes/importantobjects/biggunturret.hfs
+- 08_BOAT `SHIP_CANNON_RIGHT` trigger used → g:actionnodes/importantobjects/biggunturret.hfs
+- 08_BOAT `SHIP_VALVE_PARENT_02` animatedreachtargetmulti reached → g:actionnodes/itemnotcurrentlyallowedtouse.hfs
+- 08_BOAT `SHIP_VALVE_PARENT_03` animatedreachtargetmulti reached → g:actionnodes/itemnotcurrentlyallowedtouse.hfs
+- 08_BOAT `SHIP_WHEEL_DOOR_PARENT_01` kfanimdoor event 9 → g:scene4/playerclosingdoorinchase.hfs
+- 08_BOAT `SHIP_WHEEL_DOOR_PARENT_02` kfanimdoor event 9 → g:scene4/playerclosingdoorinchase.hfs
+- 08_BOAT `SHIP_WINDOW_DOOR_MAIN_02` door closed → g:scene4/playerclosingdoorinchase.hfs
+- 08_BOAT `SHIP_WINDOW_DOOR_MAIN_04` door opened → g:scene5/playeropenedmessstoragedoor.hfs
+- 08_BOAT `SHIP_WINDOW_DOOR_PARENT_03` morphablebreakabledoor event 5 → g:scene2/actionstarboardinfirmarydoor.hfs
+- 08_BOAT `SHIP_WINDOW_DOOR_PARENT_03` morphablebreakabledoor event 9 → g:scene4/playerclosedstarboardinfirmarydoor.hfs
+- 08_BOAT `SHIP_WINDOW_DOOR_PARENT_04` morphablebreakabledoor event 9 → g:scene4/playerclosingsternsleepdoor.hfs
+- 08_BOAT `SPECIFIC_AMMO_TIN` maxpickup picked up → g:scene2/pickupsmallstorageammo.hfs
+- 08_BOAT `SailorCorpseOutsideInfirmary` trigger used → g:actionnodes/generalobjects/sailorcorpseoutsideinfirmary.hfs
+- 08_BOAT `SailorInjuredTopMessHall` trigger used → g:actionnodes/generalobjects/sailorinjuredmesshall.hfs
+- 08_BOAT `SearchLight` trigger used → g:actionnodes/importantobjects/searchlight.hfs
+- 08_BOAT `Shells1AmmoRoom` trigger used → g:actionnodes/generalobjects/shells.hfs
+- 08_BOAT `Shells2AmmoRoom` trigger used → g:actionnodes/generalobjects/shells.hfs
+- 08_BOAT `ShipControlsPort` trigger used → g:actionnodes/importantobjects/shipcontrols.hfs
+- 08_BOAT `ShipControlsStarboard` trigger used → g:actionnodes/importantobjects/shipcontrols.hfs
+- 08_BOAT `TelescopeCaptainsRoom` trigger used → g:actionnodes/unimportantitem.hfs
+- 08_BOAT `UNLIMITED_AMMOBOX` maxpickup picked up → g:scene4/pickupammofrombox.hfs
+- 08_BOAT `VT_CARGO_HOLD_HATCH` trigger comes into view → g:scene5/playerapproachcargohatch.hfs
+- 08_BOAT `VT_DEAD_SAILOR_OUTSIDE_INFIRMARY` trigger comes into view → g:scene2/playerseesdeadsailoroutsideinf.hfs
+- 08_BOAT `VT_ENGINE_CRACK` trigger comes into view → g:scene5/viewcrackedpipe.hfs
+- 08_BOAT `VentLeftEngineRoom` trigger used → g:actionnodes/importantobjects/lockedhatch.hfs
+- 08_BOAT `WAVE_ALL` trigger walked out of → g:tidalwavestarted.hfs
+- 08_BOAT `WELDER_BACKPACK_01` maxpickup picked up → g:scene5/pickupweldingkit.hfs
+
+## Collision barriers (static physics)
+
+- `DAMAGED_PHYSICS_GEOM_SLEEPQUARTERS` SetStaticPhysicsCollidable: 1/1 by g:scene4/explosionsleepquarters.hfs (all); 0/0 by s:setupcharacters.hfs (all)
+- **1P** `LADDER_LOWERED` SetStaticPhysicsCollidable: 1/1 by g:scene5/shootladderlock.hfs (1P)
+- `NONEDAMAGED_PHYSICS_GEOM_SLEEPQUARTERS` SetStaticPhysicsCollidable: 0/0 by g:scene4/explosionsleepquarters.hfs (all); 1/1 by s:setupcharacters.hfs (all)
+- `OFFICER_BINOCULARS` SetStaticPhysicsCollidable: 1/0 by s:sailors/officerwinter/officerwinterstartscene3.hfs (all); 0/0 by s:sailors/officerwinter/officerwinterstartscene3.hfs (all)
+- **1P** `PHYSICS_FURNACE_DOOR` SetStaticPhysicsCollidable: 0/0 by g:actionnodes/importantobjects/furnacedoor.hfs (1P); 1/1 by g:scene4/valvesleepquarters.hfs (1P?)
+- `SLEEPQTRS_SAILOR_PHYSICS_BLOCK_01` SetStaticPhysicsCollidable: 1/0 by s:sailors/youngcleaner/youngcleanerescapebelowdeck.hfs (all); 0/0 by s:sailors/youngcleaner/youngcleanergotosleepquarters.hfs (all)
+- **1P** `VENT_ONE_01_BLOCK` SetStaticPhysicsCollidable: 0/0 by g:scene4/plantdynamiteinvent.hfs (1P?); 1/1 by g:scene4/valvesleepquarters.hfs (1P?)
+
+## Triggers
+
+- **1P** `ENGINE_FURNACE_DOOR_DEATH` EnablePlanarTrigger: 0 by g:actionnodes/importantobjects/furnacedoor.hfs (1P)
+- **1P** `ENGINE_ROOM_FROM_CAPTAIN_AREA` EnablePlanarTrigger: 1 by g:scene4/playerenteredbelowdeck.hfs (all); 0 by g:scene4/playerleftofficerandyoung.hfs (1P)
+- **1P** `S2BridgeStarboardEntrance` EnablePlanarTrigger: 0 by g:scene3/scene3start.hfs (all+1P); 0 by s:setupcharacters.hfs (all)
+- **1P** `S2MeetRoomCorridorInfirmaryCorridor` EnablePlanarTrigger: 0 by g:scene2/deeponewave1attacks.hfs (?); 0 by g:scene2/playerapproachinginfirmary.hfs (1P); 1 by s:sailors/machinegunner/machinegunnerinteract.hfs (1P?)
+- **1P** `S2MeetingRoomDoorToBow` EnablePlanarTrigger: 0 by g:scene2/playerreturningtobow.hfs (1P); 0 by g:scene3/scene3start.hfs (all+1P); 1 by s:setupcharacters.hfs (all); 0 by s:setupcharacters.hfs (all)
+- `S2_BOW_TO_MEETING_ROOM` EnablePlanarTrigger: 1 by g:scene2/deeponewave1attacks.hfs (?); 1 by g:scene2/scene2start.hfs (all); 0 by s:sailors/youngcleaner/youngcleanerruntomeetroom.hfs (all); 1 by s:setupcharacters.hfs (all)
+- **1P** `S2_INFIRMARY_APPROACH_BLINDS` EnablePlanarTrigger: 0 by g:scene2/deeponewave1attacks.hfs (?); 1 by g:scene2/playerapproachinginfirmary.hfs (1P); 0 by g:scene2/playerapproachinginfirmaryblinds.hfs (1P)
+- **1P** `S2_INFIRMARY_ENTER` EnablePlanarTrigger: 0 by g:scene2/deeponewave1attacks.hfs (?); 1 by g:scene2/playerapproachinginfirmary.hfs (1P); 0 by g:scene2/playerenteringinfirmary.hfs (1P)
+- **1P** `S2_INFIRMARY_PASS_BLINDS` EnablePlanarTrigger: 0 by g:scene2/deeponewave1attacks.hfs (?); 1 by g:scene2/playerapproachinginfirmary.hfs (1P); 0 by g:scene2/playerpassinginfirmaryblinds.hfs (1P); 0 by s:deepones/deepinfirmarykiller/deepinfirmarykillerattack.hfs (1P)
+- **1P** `S4AirVentCaptainsRoom` EnablePlanarTrigger: 0 by g:scene3/scene3start.hfs (all+1P); 0 by g:scene4/playerincaptainsroomvent.hfs (1P); 0 by s:setupcharacters.hfs (all)
+- **1P** `S4AirVentMessHall` EnablePlanarTrigger: 0 by g:scene4/playerinmesshallvent.hfs (1P); 0 by s:setupcharacters.hfs (all)
+- **1P** `S4SleepingQuartersMiddleCorridor` EnablePlanarTrigger: 0 by g:scene3/scene3start.hfs (all+1P); 0 by g:scene4/playerwalkedintosleepquarters.hfs (1P); 0 by s:setupcharacters.hfs (all)
+- **1P** `S4SleepingQuartersSteamSpray` EnablePlanarTrigger: 1 by g:scene4/explosionsleepquarters.hfs (all); 0 by g:scene4/valvesleepquarters.hfs (1P?)
+- **1P** `S5_BOW_X_AXIS_ACROSS_GUN` EnablePlanarTrigger: 0 by g:scene3/scene3start.hfs (all+1P); 1 by g:scene5/playerreturningabovedeck.hfs (1P); 0 by g:scene6/crossedpastgunonbow.hfs (1P); 1 by s:setupcharacters.hfs (all)
+- **1P** `S5_MESS_HALL_TO_MEET_ROOM` EnablePlanarTrigger: 1 by s:sailors/engineer/engineeropenmesshall.hfs (all+1P)
+- **1P** `S5_PRESSURE_RELEASE_SPRAY_KILL` EnablePlanarTrigger: 0 by g:scene5/closepressurereleasevalve.hfs (1P?); 1 by g:scene5/openpressurereleasevalve.hfs (1P?)
+- **1P** `CARGO_HOLD_DEEP_ONE` EnableCylinderTrigger: 0 by g:scene5/approachingcargoholddeepone.hfs (1P)
+- **1P** `DAGON_ATTACK_FRONT` EnableCylinderTrigger: 1 by g:scene6/scene6start.hfs (all+1P)
+- **1P** `DAGON_ATTACK_PORT` EnableCylinderTrigger: 1 by g:scene6/scene6start.hfs (all+1P)
+- **1P** `DAGON_ATTACK_STARBOARD` EnableCylinderTrigger: 1 by g:scene6/scene6start.hfs (all+1P)
+- **1P** `DEEP_SPAWN_ZONE_LEFT_GUN` EnableCylinderTrigger: 1 by g:scene2/deeponewave1attacks.hfs (?); 0 by g:scene5/playerreturningabovedeck.hfs (1P)
+- **1P** `DEEP_SPAWN_ZONE_LEFT_TOP` EnableCylinderTrigger: 1 by g:scene2/deeponewave1attacks.hfs (?); 0 by g:scene5/playerreturningabovedeck.hfs (1P)
+- **1P** `DEEP_SPAWN_ZONE_RIGHT_BOTTOM` EnableCylinderTrigger: 1 by g:scene2/deeponewave1attacks.hfs (?); 0 by g:scene5/playerreturningabovedeck.hfs (1P)
+- **1P** `DEEP_SPAWN_ZONE_RIGHT_TOP` EnableCylinderTrigger: 1 by g:scene2/deeponewave1attacks.hfs (?); 0 by g:scene5/playerreturningabovedeck.hfs (1P)
+- **1P** `ENGINE_FURNACE_HEAT` EnableCylinderTrigger: 0 by g:actionnodes/importantobjects/furnacedoor.hfs (1P)
+- **1P** `ENGINE_ROOM_LADDER_FALL` EnableCylinderTrigger: 0 by g:scene5/shootladderlock.hfs (1P)
+- **1P** `MACHINE_GUNNER_WAITING_ON_BOW` EnableCylinderTrigger: 0 by s:sailors/machinegunner/machinegunnerinteract.hfs (1P?); 1 by s:sailors/machinegunner/machinegunnerstopforbreak.hfs (all)
+- **1P** `S4MeetingRoomDoorToBow` EnableCylinderTrigger: 0 by g:scene4/playerapproachedbowdoor.hfs (1P); 1 by g:scene4/scene4start.hfs (all)
+- `S4MeetingRoomDoorToBowSmall` EnableCylinderTrigger: 1 by g:scene4/scene4start.hfs (all); 0 by s:sailors/youngcleaner/youngcleanerruntomeetroom.hfs (all)
+- **1P** `S4SteamLeakInSleepQuartersPipe` EnableCylinderTrigger: 1 by g:scene4/explosionsleepquarters.hfs (all); 0 by g:scene4/valvesleepquarters.hfs (1P?)
+- **1P** `S5CrackInEnginePipe` EnableCylinderTrigger: 0 by g:scene5/closevalveenginepipe.hfs (1P?); 1 by g:scene5/enginefailure.hfs (1P); 1 by g:scene5/openvalveenginepipe.hfs (1P?)
+- **1P** `S5MessHallToArmoury` EnableCylinderTrigger: 0 by g:scene3/scene3start.hfs (all+1P); 1 by s:sailors/engineer/engineerexplainsituation.hfs (1P); 1 by s:sailors/engineer/engineeropenmesshall.hfs (all+1P); 0 by s:sailors/engineer/engineeropenmesshall.hfs (all+1P) (+1 more)
+- **1P** `S5SmallStorageToMessHall` EnableCylinderTrigger: 0 by g:scene3/scene3start.hfs (all+1P); 1 by g:scene4/playerinmesshallvent.hfs (1P); 0 by s:sailors/engineer/engineerexplainsituation.hfs (1P); 0 by s:setupcharacters.hfs (all) (+1 more)
+- **1P** `S5_PRESSURE_RELEASE_SPRAY` EnableCylinderTrigger: 0 by g:scene5/closepressurereleasevalve.hfs (1P?); 1 by g:scene5/openpressurereleasevalve.hfs (1P?)
+- **1P** `SAILOR_HOLDING_RAILING_TRIGGER` EnableCylinderTrigger: 1 by g:scene3/scene3start.hfs (all+1P); 0 by s:sailors/officerwinter/officerwintertakecoverfromwave.hfs (all)
+- **1P** `DEAD_MACHINE_GUNNER_ON_BOW` EnableVisibilityTrigger: 1 by g:scene2/killmachinegunner.hfs (?); 0 by g:scene2/playerseesdeadmachinegunner.hfs (1P)
+- **1P** `VT_CARGO_HOLD_HATCH` EnableVisibilityTrigger: 0 by g:scene5/playerapproachcargohatch.hfs (1P); 1 by g:scene5/scene5start.hfs (1P)
+- **1P** `VT_DEAD_SAILOR_OUTSIDE_INFIRMARY` EnableVisibilityTrigger: 0 by g:scene2/deeponewave1attacks.hfs (?); 0 by g:scene2/playerseesdeadsailoroutsideinf.hfs (1P)
+- **1P** `VT_ENGINE_CRACK` EnableVisibilityTrigger: 1 by g:scene5/enginefailure.hfs (1P); 0 by g:scene5/viewcrackedpipe.hfs (1P)
+- **1P** `LADDER_LOCK_ENGINE_ROOM` EnableShootTrigger: 0 by g:scene5/shootladderlock.hfs (1P)
+- `0` EnableTriggers: set by s:setupcharacters.hfs (all)
+
+## Action nodes (things the player can use)
+
+- **1P** `CrackInPipeTopEngineRoom` EnableActionNode: 0 by g:scene5/weldpipe.hfs (1P?); 1 by g:scene5/weldpipe.hfs (1P?)
+- **1P** `EngineFurnaceDoor` EnableActionNode: 0 by g:actionnodes/importantobjects/furnacedoor.hfs (1P)
+- **1P** `FanVentOne` EnableActionNode: 0 by g:scene4/plantdynamiteinvent.hfs (1P?)
+- `LadderOutOnBow` EnableActionNode: 1 by g:scene2/deeponewave1attacks.hfs (?)
+- `MachineGunnerDead` EnableActionNode: 1 by g:scene2/killmachinegunner.hfs (?); 0 by s:setupcharacters.hfs (all)
+- `MopBucketCorridorMeetingRoom` EnableActionNode: 0 by s:sailors/officerwinter/officerwinterruntomeetroom.hfs (all)
+- **1P** `SHIP_CANNON_LEFT` EnableActionNode: 0 by g:scene6/dagondeath.hfs (1P)
+- **1P** `SHIP_CANNON_RIGHT` EnableActionNode: 0 by g:scene6/dagondeath.hfs (1P)
+- **1P** `SailorCorpseOutsideInfirmary` EnableActionNode: 1 by g:playerleavingmeetingroom.hfs (1P)
+- **1P** `$szVar763` EnableActionNodePlayerAction: 0 by g:actionnodes/generalobjects/picincaptainsroom.hfs (1P); 1 by g:actionnodes/generalobjects/picincaptainsroom.hfs (1P); 0 by g:actionnodes/generalobjects/rope.hfs (1P); 1 by g:actionnodes/generalobjects/rope.hfs (1P) (+10 more)
+- **1P** `$szVar764` EnableActionNodePlayerAction: 0 by g:actionnodes/generalobjects/books.hfs (1P); 1 by g:actionnodes/generalobjects/books.hfs (1P); 0 by g:actionnodes/generalobjects/deadmachinegunner.hfs (1P); 1 by g:actionnodes/generalobjects/deadmachinegunner.hfs (1P) (+26 more)
+- **1P** `$szVar765` EnableActionNodePlayerAction: 0 by g:actionnodes/generalobjects/fireextinguisher.hfs (1P); 1 by g:actionnodes/generalobjects/fireextinguisher.hfs (1P); 0 by g:actionnodes/generalobjects/phone.hfs (1P); 1 by g:actionnodes/generalobjects/phone.hfs (1P) (+6 more)
+- **1P** `$szVar766` EnableActionNodePlayerAction: 0 by g:actionnodes/importantobjects/furnacedoor.hfs (1P); 1 by g:actionnodes/importantobjects/furnacedoor.hfs (1P); 0 by g:actionnodes/mechanicaldevicenotworking.hfs (1P); 1 by g:actionnodes/mechanicaldevicenotworking.hfs (1P)
+- **1P** `$szVar767` EnableActionNodePlayerAction: 0 by g:actionnodes/importantobjects/crackinmainpipe.hfs (1P); 1 by g:actionnodes/importantobjects/crackinmainpipe.hfs (1P)
+- **1P** `SHIP_CANNON_LEFT` EnableActionNodePlayerAction: 0 by g:actionnodes/importantobjects/biggunturret.hfs (1P); 1 by g:actionnodes/importantobjects/biggunturret.hfs (1P)
+- **1P** `SHIP_CANNON_RIGHT` EnableActionNodePlayerAction: 0 by g:actionnodes/importantobjects/biggunturret.hfs (1P); 1 by g:actionnodes/importantobjects/biggunturret.hfs (1P)
+
+## Doors
+
+- **1P** `CARGO_HOLD_TRAP_DOOR` SetDoorLocked: 0 by g:$debug/standard/ls_unlockalldoors.hfs (dbg); 0 by g:scene5/unlocklowerstoragehold.hfs (1P?); 0 by g:yithmindswaps/openandsetcargoholddoor.hfs (all); 1 by g:yithmindswaps/openandsetcargoholddoor.hfs (all)
+- **1P** `SHIP_BRIDGE_DOOR_MAIN_01` SetDoorLocked: 0 by g:$debug/standard/ls_unlockalldoors.hfs (dbg); 1 by g:playerreturningtomeetingroom.hfs (1P)
+- **1P** `SHIP_BRIDGE_DOOR_MAIN_02` SetDoorLocked: 0 by g:$debug/standard/ls_unlockalldoors.hfs (dbg); 1 by g:playerreturningtomeetingroom.hfs (1P)
+- `SHIP_MESS_DOOR_PARENT_01` SetDoorLocked: 0 by g:$debug/standard/ls_unlockalldoors.hfs (dbg)
+- **1P** `SHIP_MESS_DOOR_PARENT_02` SetDoorLocked: 0 by g:$debug/standard/ls_unlockalldoors.hfs (dbg); 0 by s:sailors/engineer/engineerexplainsituation.hfs (1P); 1 by s:sailors/engineer/engineerexplainsituation.hfs (1P); 0 by s:sailors/engineer/engineeropenmesshall.hfs (all+1P) (+1 more)
+- **1P** `SHIP_WHEEL_DOOR_PARENT_01` SetDoorLocked: 0 by g:$debug/standard/ls_unlockalldoors.hfs (dbg); 1 by s:sailors/engineer/engineeropenmesshall.hfs (all+1P)
+- `SHIP_WHEEL_DOOR_PARENT_02` SetDoorLocked: 0 by g:$debug/standard/ls_unlockalldoors.hfs (dbg)
+- `SHIP_WHEEL_DOOR_PARENT_05` SetDoorLocked: 0 by g:$debug/standard/ls_unlockalldoors.hfs (dbg)
+- `SHIP_WHEEL_DOOR_PARENT_06` SetDoorLocked: 0 by g:$debug/standard/ls_unlockalldoors.hfs (dbg)
+- `SHIP_WINDOW_DOOR_MAIN_02` SetDoorLocked: 0 by g:$debug/standard/ls_unlockalldoors.hfs (dbg); 0 by s:sailors/officerwinter/officerwinterescapebelowdeck.hfs (all)
+- **1P** `SHIP_WINDOW_DOOR_MAIN_03` SetDoorLocked: 0 by g:scene2/unlocksmallstorage.hfs (1P?)
+- **1P** `SHIP_WINDOW_DOOR_MAIN_04` SetDoorLocked: 0 by g:$debug/standard/ls_unlockalldoors.hfs (dbg); 0 by g:scene4/playerinmesshallvent.hfs (1P); 1 by s:sailors/engineer/engineerexplainsituation.hfs (1P); 0 by s:setupcharacters.hfs (all)
+- `SHIP_WINDOW_DOOR_MAIN_05` SetDoorLocked: 0 by g:$debug/standard/ls_unlockalldoors.hfs (dbg)
+- **1P** `SHIP_WINDOW_DOOR_MAIN_06` SetDoorLocked: 0 by g:$debug/standard/ls_unlockalldoors.hfs (dbg); 0 by g:scene4/unlockarmoury.hfs (1P?); 0 by s:setupcharacters.hfs (all)
+- `SHIP_WINDOW_DOOR_MAIN_07` SetDoorLocked: 0 by g:$debug/standard/ls_unlockalldoors.hfs (dbg)
+- **1P** `SHIP_WINDOW_DOOR_PARENT_01` SetDoorLocked: 0 by g:$debug/standard/ls_unlockalldoors.hfs (dbg); 1 by g:scene6/crossedpastgunonbow.hfs (1P); 1 by s:sailors/youngcleaner/youngcleanerruntomeetroom.hfs (all)
+- `SHIP_WINDOW_DOOR_PARENT_02` SetDoorLocked: 0 by g:$debug/standard/ls_unlockalldoors.hfs (dbg)
+- `SHIP_WINDOW_DOOR_PARENT_03` SetDoorLocked: 0 by g:$debug/standard/ls_unlockalldoors.hfs (dbg)
+- **1P** `CARGO_HOLD_TRAP_DOOR` SetDoorOpen: 1 by g:scene5/actionlowerstoragewhenlocked.hfs (1P?); 1 by g:yithmindswaps/openandsetcargoholddoor.hfs (all); 0 by g:yithmindswaps/openandsetcargoholddoor.hfs (all)
+- **1P** `SHIP_BRIDGE_DOOR_MAIN_01` SetDoorOpen: 0 by g:playerreturningtomeetingroom.hfs (1P)
+- **1P** `SHIP_BRIDGE_DOOR_MAIN_02` SetDoorOpen: 0 by g:playerreturningtomeetingroom.hfs (1P)
+- **1P** `SHIP_MESS_DOOR_PARENT_02` SetDoorOpen: 1 by s:sailors/engineer/engineerexplainsituation.hfs (1P); 0 by s:sailors/engineer/engineerexplainsituation.hfs (1P); 0 by s:sailors/engineer/engineeropenmesshall.hfs (all+1P)
+- **1P** `SHIP_WHEEL_DOOR_PARENT_01` SetDoorOpen: 1 by g:scene1/briefingstart.hfs (all); 1 by g:scene2/deeponewave1attacks.hfs (?); 1 by g:scene4/scene4start.hfs (all); 0 by s:sailors/engineer/engineeropenmesshall.hfs (all+1P) (+1 more)
+- `SHIP_WHEEL_DOOR_PARENT_02` SetDoorOpen: 1 by g:scene2/deeponewave1attacks.hfs (?); 1 by g:scene4/scene4start.hfs (all); 1 by s:deepones/deepcontinuechase.hfs (all)
+- **1P** `SHIP_WHEEL_DOOR_PARENT_05` SetDoorOpen: 1 by g:scene4/playerpickedupmachinegun.hfs (1P); 1 by g:yithmindswaps/ms_caproomdeepattack.hfs (1P); 1 by s:deepones/deepsleeppouncer/deepsleeppouncerstartup.hfs (all)
+- `SHIP_WHEEL_DOOR_PARENT_06` SetDoorOpen: 1 by s:deepones/deepsleeppouncer/deepsleeppouncerstartup.hfs (all)
+- `SHIP_WINDOW_DOOR_MAIN_02` SetDoorOpen: 1 by s:sailors/youngcleaner/youngcleanerescapebelowdeck.hfs (all)
+- **1P** `SHIP_WINDOW_DOOR_MAIN_03` SetDoorOpen: 1 by g:scene2/actionsmallstoragewhenlocked.hfs (1P?)
+- **1P** `SHIP_WINDOW_DOOR_MAIN_04` SetDoorOpen: 0 by s:sailors/engineer/engineerexplainsituation.hfs (1P)
+- **1P** `SHIP_WINDOW_DOOR_MAIN_06` SetDoorOpen: 1 by g:scene5/actionarmourywhenlocked.hfs (1P?); 0 by s:setupcharacters.hfs (all)
+- **1P** `SHIP_WINDOW_DOOR_PARENT_01` SetDoorOpen: 0 by g:$debug/debugrightanaloguedown.hfs (dbg); 1 by g:$debug/debugrightanalogueleft.hfs (dbg); 0 by g:$debug/debugrightanalogueleft.hfs (dbg); 0 by g:scene6/crossedpastgunonbow.hfs (1P) (+4 more)
+- **1P** `SHIP_WINDOW_DOOR_PARENT_03` SetDoorOpen: 1 by g:yithmindswaps/openandsetinfirmarydoor.hfs (1P); 0 by g:yithmindswaps/openandsetinfirmarydoor.hfs (1P); 1 by s:sailors/youngcleaner/youngcleanerescapebelowdeck.hfs (all)
+- `SHIP_WINDOW_DOOR_PARENT_04` SetDoorOpen: 1 by s:sailors/officerwinter/officerwinterescapebelowdeck.hfs (all)
+- **1P** `SHIP_MESS_DOOR_PARENT_02` ForceDoorOpen: set by s:sailors/engineer/engineeropenmesshall.hfs (all+1P)
+- `SHIP_WINDOW_DOOR_PARENT_04` ForceDoorOpen: set by s:sailors/officerwinter/officerwinterescapebelowdeck.hfs (all)
+- **1P** `SHIP_MEDICAL_DOOR_SLIDE_BOLT_01` SetDoorBoltLock: 0 by g:yithmindswaps/openandsetinfirmarydoor.hfs (1P); 0 by s:sailors/machinegunner/machinegunnerinteract.hfs (1P?); 0 by s:sailors/youngcleaner/youngcleanerescapebelowdeck.hfs (all)
+- `SHIP_WINDOW_DOOR_SLIDE_BOLT_03` SetDoorBoltLock: 0 by s:sailors/officerwinter/officerwinterescapebelowdeck.hfs (all)
+- **1P** `SHIP_WINDOW_DOOR_SLIDE_BOLT_05` SetDoorBoltLock: 1 by g:scene4/playerincaptainsroomvent.hfs (1P)
+- `SHIP_WINDOW_DOOR_SLIDE_BOLT_03` SetDoorBoltEnable: 0 by s:sailors/officerwinter/officerwinterescapebelowdeck.hfs (all)
+- **1P** `$szVar766` SetDoorOpeningSpeed: $fVar767 by g:deepones/deeponebreakdoorex.hfs (all+1P); 1F by g:deepones/deeponebreakdoorex.hfs (all+1P)
+- **1P** `SHIP_MESS_DOOR_PARENT_02` SetDoorOpeningSpeed: 0.6F by s:sailors/engineer/engineerexplainsituation.hfs (1P); 1F by s:sailors/engineer/engineerexplainsituation.hfs (1P)
+- **1P** `SHIP_WHEEL_DOOR_PARENT_05` SetDoorOpeningSpeed: 0.2F by g:yithmindswaps/ms_caproomdeepattack.hfs (1P); 1F by g:yithmindswaps/ms_caproomdeepattack.hfs (1P)
+- `SHIP_WINDOW_DOOR_MAIN_02` SetDoorOpeningSpeed: 0.7F by s:sailors/youngcleaner/youngcleanerescapebelowdeck.hfs (all); 1F by s:sailors/youngcleaner/youngcleanerescapebelowdeck.hfs (all)
+- **1P** `SHIP_WINDOW_DOOR_PARENT_01` SetDoorOpeningSpeed: 0.5F by g:$debug/debugrightanalogueleft.hfs (dbg); 1.5F by g:$debug/debugrightanalogueleft.hfs (dbg); 0.6F by g:scene6/crossedpastgunonbow.hfs (1P); 0.2F by s:sailors/engineer/engineeropenmesshall.hfs (all+1P) (+3 more)
+- **1P** `SHIP_WINDOW_DOOR_PARENT_03` SetDoorOpeningSpeed: 0.5F by g:yithmindswaps/openandsetinfirmarydoor.hfs (1P); 0.1F by g:yithmindswaps/openandsetinfirmarydoor.hfs (1P); 1F by g:yithmindswaps/openandsetinfirmarydoor.hfs (1P)
+- `SHIP_WINDOW_DOOR_PARENT_04` SetDoorOpeningSpeed: 0.7F by s:sailors/officerwinter/officerwinterescapebelowdeck.hfs (all); 1F by s:sailors/officerwinter/officerwinterescapebelowdeck.hfs (all)
+- **1P** `CARGO_HOLD_TRAP_DOOR` SetDoorReachTargetsEnabled: 0 by g:scene5/openlowerstoragehold.hfs (1P)
+- **1P** `SHIP_MESS_DOOR_PARENT_02` SetDoorReachTargetsEnabled: 0 by s:sailors/engineer/engineerexplainsituation.hfs (1P); 1 by s:sailors/engineer/engineerexplainsituation.hfs (1P); 0 by s:sailors/engineer/engineeropenmesshall.hfs (all+1P); 1 by s:sailors/engineer/engineeropenmesshall.hfs (all+1P)
+- `SHIP_WHEEL_DOOR_PARENT_01` SetDoorReachTargetsEnabled: 0 by s:sailors/officerwinter/officerwinterruntomeetroom.hfs (all); 1 by s:sailors/officerwinter/officerwinterruntomeetroom.hfs (all)
+- `SHIP_WINDOW_DOOR_MAIN_02` SetDoorReachTargetsEnabled: 0 by s:sailors/officerwinter/officerwinterescapebelowdeck.hfs (all); 1 by s:sailors/youngcleaner/youngcleanerescapebelowdeck.hfs (all)
+- **1P** `SHIP_WINDOW_DOOR_MAIN_04` SetDoorReachTargetsEnabled: 0 by s:sailors/engineer/engineerexplainsituation.hfs (1P); 1 by s:sailors/engineer/engineerexplainsituation.hfs (1P)
+- `SHIP_WINDOW_DOOR_PARENT_01` SetDoorReachTargetsEnabled: 0 by g:scene4/scene4start.hfs (all); 1 by s:sailors/youngcleaner/youngcleanerruntomeetroom.hfs (all)
+- `SHIP_WINDOW_DOOR_PARENT_04` SetDoorReachTargetsEnabled: 0 by s:sailors/officerwinter/officerwinterescapebelowdeck.hfs (all); 1 by s:sailors/officerwinter/officerwinterescapebelowdeck.hfs (all)
+- **1P** `$szVar766` SetDoorDegreesToOpen: 97F by g:deepones/deeponebreakdoorex.hfs (all+1P); 185F by g:deepones/deeponebreakdoorex.hfs (all+1P); 90F by g:deepones/deeponebreakdoorex.hfs (all+1P)
+- **1P** `SHIP_MESS_DOOR_PARENT_01` SetDoorBreakStage: 2 by s:sailors/engineer/engineeropenmesshall.hfs (all+1P)
+- **1P** `$szVar765` SetDoorNextBreakStage: set by g:deepones/deeponechargedoorex.hfs (all+1P)
+- **1P** `$szVar766` SetDoorNextBreakStage: set by g:deepones/deeponebreakdoorex.hfs (all+1P)
+- **1P** `$szVar766` BreakDoorOpen: set by g:deepones/deeponebreakdoorex.hfs (all+1P)
+- **1P** `$szVar766` SetDoorIotOpen: iofiles\common\doors\DoorSmashOpen90.iot by g:deepones/deeponebreakdoorex.hfs (all+1P); iofiles\common\doors\DoorSmashOpen.iot by g:deepones/deeponebreakdoorex.hfs (all+1P); iofiles\common\doors\dooropennormal.iot by g:deepones/deeponebreakdoorex.hfs (all+1P)
+- **1P** `SHIP_WINDOW_DOOR_PARENT_03` SetDoorIotPassive: iofiles\common\doors\doorpassiveboatroll.iot by g:playerleavingmeetingroom.hfs (1P);   by g:scene2/actionstarboardinfirmarydoor.hfs (1P);   by g:scene4/scene4start.hfs (all); iofiles\common\doors\doorpassiveboatroll.iot by g:yithmindswaps/openandsetinfirmarydoor.hfs (1P)
+
+## Ladders
+
+- `BOW_01` SetLadderEnable: 0 by g:scene2/deeponewave1attacks.hfs (?)
+- **1P** `LOWER_STORAGE_05` SetLadderEnable: 1 by g:scene5/openlowerstoragehold.hfs (1P); 0 by s:setupcharacters.hfs (all)
+- **1P** `PUZZLEBASED_ENGINE_ROOM_03` SetLadderEnable: 1 by g:scene5/shootladderlock.hfs (1P); 0 by s:setupcharacters.hfs (all)
+- **1P** `QUARTER_HALL_06` SetLadderEnable: 1 by g:scene5/openlowerstoragehold.hfs (1P); 0 by s:setupcharacters.hfs (all)
+
+## Geometry shown or hidden
+
+- **1P** `#LOD[1]{43}introboat` CullGeometry: 1 by g:scene1/playersavedfromseafinish.hfs (all+1P)
+- **1P** `$LOD[0]{0}dagon` CullGeometry: 0 by g:scene6/scene6start.hfs (all+1P)
+- **1P** `$LOD[0]{9}dagon` CullGeometry: 0 by g:scene6/scene6start.hfs (all+1P)
+- **1P** `$VENT_ONE_01_FAN_03` CullGeometry: 1 by g:$debug/custom/cullallobjects.hfs (dbg); 0 by g:$debug/custom/uncullallobjects.hfs (dbg); 1 by g:scene4/plantdynamiteinvent.hfs (1P?); 0 by s:setupcharacters.hfs (all)
+- **1P** `*DOB(ANIMATEDUV){$*NOFOG_EXPLOSION_VENT_VOLUME_LIGHT_01}` CullGeometry: 0 by g:scene4/plantdynamiteinvent.hfs (1P?); 1 by g:scene4/plantdynamiteinvent.hfs (1P?); 1 by s:setupcharacters.hfs (all)
+- **1P** `*DOB(ANIMATEDUV){$*NOFOG_VENT_FLAMES}` CullGeometry: 0 by g:scene4/plantdynamiteinvent.hfs (1P?); 1 by g:scene4/plantdynamiteinvent.hfs (1P?); 1 by s:setupcharacters.hfs (all)
+- `*DOB(ANIMATEDUV){*NOFOG_CORRIDOR_EXPLOSION_BILLBOARD_01}` CullGeometry: 0 by g:scene4/explosionsleepquarters.hfs (all); 1 by g:scene4/explosionsleepquarters.hfs (all); 1 by s:setupcharacters.hfs (all)
+- `*DOB(ANIMATEDUV){*NOFOG_CORRIDOR_EXPLOSION_BILLBOARD_02}` CullGeometry: 0 by g:scene4/explosionsleepquarters.hfs (all); 1 by g:scene4/explosionsleepquarters.hfs (all); 1 by s:setupcharacters.hfs (all)
+- `*DOB(ANIMATEDUV){*NOFOG_smoke_BILLBOARD01}` CullGeometry: 0 by g:scene4/explosionsleepquarters.hfs (all); 1 by g:scene4/explosionsleepquarters.hfs (all); 1 by s:setupcharacters.hfs (all)
+- `*DOB(ANIMATEDUV){*NOFOG_smoke_BILLBOARD02}` CullGeometry: 0 by g:scene4/explosionsleepquarters.hfs (all); 1 by g:scene4/explosionsleepquarters.hfs (all); 1 by s:setupcharacters.hfs (all)
+- `*DOB(ANIMATEDUV){*NOFOG_smoke_BILLBOARD03}` CullGeometry: 0 by g:scene4/explosionsleepquarters.hfs (all); 1 by g:scene4/explosionsleepquarters.hfs (all); 1 by s:setupcharacters.hfs (all)
+- `*DOB(ANIMATEDUV){*NOFOG_smoke_BILLBOARD04}` CullGeometry: 0 by g:scene4/explosionsleepquarters.hfs (all); 1 by g:scene4/explosionsleepquarters.hfs (all); 1 by s:setupcharacters.hfs (all)
+- `*DOB(ANIMATEDUV){*NOFOG_smoke_BILLBOARD05}` CullGeometry: 0 by g:scene4/explosionsleepquarters.hfs (all); 1 by g:scene4/explosionsleepquarters.hfs (all); 1 by s:setupcharacters.hfs (all)
+- `*DOB(ANIMATEDUV){*NOFOG_smoke_BILLBOARD}` CullGeometry: 0 by g:scene4/explosionsleepquarters.hfs (all); 1 by g:scene4/explosionsleepquarters.hfs (all); 1 by s:setupcharacters.hfs (all)
+- `*DOB(ANIMATEDUV){ENGINE_SMOKE}` CullGeometry: 1 by s:setupcharacters.hfs (all)
+- `*DOB(ANIMATEDUV){SPARK_01}` CullGeometry: 0 by g:scene4/explosionsleepquarters.hfs (all); 1 by g:scene4/explosionsleepquarters.hfs (all); 1 by s:setupcharacters.hfs (all)
+- `*DOB(ANIMATEDUV){SPARK_02}` CullGeometry: 0 by g:scene4/explosionsleepquarters.hfs (all); 1 by g:scene4/explosionsleepquarters.hfs (all); 1 by s:setupcharacters.hfs (all)
+- `*DOB(ANIMATEDUV){SPARK_03}` CullGeometry: 0 by g:scene4/explosionsleepquarters.hfs (all); 1 by g:scene4/explosionsleepquarters.hfs (all); 1 by s:setupcharacters.hfs (all)
+- `*DOB(ANIMATEDUV){SPARK_04}` CullGeometry: 0 by g:scene4/explosionsleepquarters.hfs (all); 1 by g:scene4/explosionsleepquarters.hfs (all); 1 by s:setupcharacters.hfs (all)
+- `*DOB(ANIMATEDUV){SPARK_05}` CullGeometry: 0 by g:scene4/explosionsleepquarters.hfs (all); 1 by g:scene4/explosionsleepquarters.hfs (all); 1 by s:setupcharacters.hfs (all)
+- `*DOB(ANIMATEDUV){SPARK_06}` CullGeometry: 0 by g:scene4/explosionsleepquarters.hfs (all); 1 by g:scene4/explosionsleepquarters.hfs (all); 1 by s:setupcharacters.hfs (all)
+- `*DOB(ANIMATEDUV){SPARK_07}` CullGeometry: 0 by g:scene4/explosionsleepquarters.hfs (all); 1 by g:scene4/explosionsleepquarters.hfs (all); 1 by s:setupcharacters.hfs (all)
+- **1P** `*DOB(CORONA){SEARCH_LIGHT_GLASS}` CullGeometry: 1 by g:$debug/custom/cullallobjects.hfs (dbg); 0 by g:$debug/custom/uncullallobjects.hfs (dbg); 1 by g:scene5/playerreturningabovedeck.hfs (1P); 1 by s:sailors/lightoperator/lightoperatorleavepost.hfs (all) (+2 more)
+- **1P** `*DOB(HEATHAZE){FURNACE_HEAT_HAZE}` CullGeometry: 1 by g:actionnodes/importantobjects/furnacedoor.hfs (1P)
+- **1P** `*DOB(LIGHTCONE){RESCUE_TORCH}` CullGeometry: 1 by g:scene1/playersavedfromseafinish.hfs (all+1P)
+- **1P** `*DOB(LIGHTCONE){SPOTBEAM}` CullGeometry: 1 by g:$debug/custom/cullallobjects.hfs (dbg); 0 by g:$debug/custom/uncullallobjects.hfs (dbg); 1 by g:scene5/playerreturningabovedeck.hfs (1P); 1 by s:sailors/lightoperator/lightoperatorleavepost.hfs (all) (+2 more)
+- `*DOB(LIGHTCONE){TORCH}` CullGeometry: 0 by g:scene1/playersavedfromsea.hfs (all); 1 by s:setupcharacters.hfs (all)
+- `*DOB(SCENERYMORPH){DECK_FOAM_PORT}` CullGeometry: 0 by g:createtidalwave.hfs (all); 1 by g:createtidalwave.hfs (all); 1 by s:setupcharacters.hfs (all)
+- `*DOB(SCENERYMORPH){DECK_FOAM_STARBOARD}` CullGeometry: 0 by g:createtidalwave.hfs (all); 1 by g:createtidalwave.hfs (all); 1 by s:setupcharacters.hfs (all)
+- **1P** `*DOB(SCENERYMORPH){SPLASH_FX}` CullGeometry: 0 by g:setwatervisibleex.hfs (all+1P); 1 by g:setwatervisibleex.hfs (all+1P)
+- **1P** `*DOB(SCENERYMORPH){nv_fuse01}` CullGeometry: 0 by g:scene4/plantdynamiteinvent.hfs (1P?); 1 by g:scene4/plantdynamiteinvent.hfs (1P?); 1 by s:setupcharacters.hfs (all)
+- **1P** `*DOB(TAGGEDGEOMETRY){WELDER_BACKPACK_01}` CullGeometry: 0 by s:sailors/engineer/engineeropenmesshall.hfs (all+1P); 1 by s:setupcharacters.hfs (all)
+- **1P** `*REMOVEINSTATIC_$BGANIM_DYNAMITE_FX` CullGeometry: 0 by g:scene4/plantdynamiteinvent.hfs (1P?); 1 by g:scene4/plantdynamiteinvent.hfs (1P?); 1 by s:setupcharacters.hfs (all)
+- `*REMOVEINSTATIC_$BGANIM_EXPLODING_GAS_BOTTLE` CullGeometry: 0 by g:scene4/explosionsleepquarters.hfs (all); 1 by s:setupcharacters.hfs (all)
+- **1P** `*REMOVEINSTATIC_$BGANIM_VENT_EXPLOSION` CullGeometry: 0 by g:scene4/plantdynamiteinvent.hfs (1P?); 1 by g:scene4/plantdynamiteinvent.hfs (1P?); 1 by s:setupcharacters.hfs (all)
+- **1P** `*REMOVEINSTATIC_$INFIRMARY_GIBS_A` CullGeometry: 1 by g:scene2/deeponewave1attacks.hfs (?); 0 by g:scene2/playerapproachinginfirmaryblinds.hfs (1P); 1 by s:setupcharacters.hfs (all)
+- **1P** `*REMOVEINSTATIC_$INFIRMARY_GIBS_B` CullGeometry: 1 by g:scene2/deeponewave1attacks.hfs (?); 0 by g:scene2/playerapproachinginfirmaryblinds.hfs (1P); 1 by s:setupcharacters.hfs (all)
+- **1P** `*REMOVEINSTATIC_$INFIRMARY_GIBS_C` CullGeometry: 1 by g:scene2/deeponewave1attacks.hfs (?); 0 by g:scene2/playerapproachinginfirmaryblinds.hfs (1P); 1 by s:setupcharacters.hfs (all)
+- **1P** `*REMOVEINSTATIC_$INFIRMARY_GIBS_D` CullGeometry: 1 by g:scene2/deeponewave1attacks.hfs (?); 0 by g:scene2/playerapproachinginfirmaryblinds.hfs (1P); 1 by s:setupcharacters.hfs (all)
+- **1P** `*REMOVEINSTATIC_$INFIRMARY_HEAD` CullGeometry: 1 by g:scene2/deeponewave1attacks.hfs (?); 0 by g:scene2/playerenteringinfirmary.hfs (1P); 1 by s:setupcharacters.hfs (all)
+- **1P** `*REMOVEINSTATIC_BGANIM_TORCH_NODE` CullGeometry: 0 by g:scene1/playersavedfromsea.hfs (all); 1 by g:scene1/playersavedfromseafinish.hfs (all+1P); 1 by s:setupcharacters.hfs (all)
+- **1P** `*REMOVEINSTATIC_SAILORS_RIFLE_01` CullGeometry: 0 by g:$debug/debuggreen.hfs (dbg); 1 by g:scene2/skipmgconversation.hfs (1P?); 0 by s:sailors/lightoperator/lightoperatorleavepost.hfs (all); 1 by s:sailors/machinegunner/machinegunnerdefendboat.hfs (all+1P) (+1 more)
+- **1P** `AMMO_STASH_01` CullGeometry: 0 by g:scene4/pickupammofrombox.hfs (1P); 1 by g:scene4/pickupammofrombox.hfs (1P); 0 by s:setupcharacters.hfs (all)
+- **1P** `AMMO_STASH_02` CullGeometry: 1 by g:scene4/pickupammofrombox.hfs (1P); 0 by g:scene4/pickupammofrombox.hfs (1P); 1 by s:setupcharacters.hfs (all)
+- **1P** `AMMO_STASH_03` CullGeometry: 1 by g:scene4/pickupammofrombox.hfs (1P); 0 by g:scene4/pickupammofrombox.hfs (1P); 1 by s:setupcharacters.hfs (all)
+- **1P** `BOAT_CUT_LIGHT_GLASS` CullGeometry: 1 by g:scene1/playersavedfromseafinish.hfs (all+1P)
+- `Lookout_sailorcut_main` CullGeometry: 1 by g:$debug/custom/cullallobjects.hfs (dbg); 0 by g:$debug/custom/uncullallobjects.hfs (dbg); 1 by g:scene4/playerenteredbelowdeck.hfs (all); 1 by s:sailors/lookout/lookoutfallfromnest.hfs (all) (+2 more)
+- **1P** `NODE_ANIMATE` CullGeometry: 0 by g:setwatervisibleex.hfs (all+1P); 1 by g:setwatervisibleex.hfs (all+1P)
+- **1P** `Navigator_sailorcut_main` CullGeometry: 1 by g:$debug/custom/cullallobjects.hfs (dbg); 0 by g:$debug/custom/uncullallobjects.hfs (dbg); 0 by g:playerreturningtomeetingroom.hfs (1P); 1 by g:scene4/playerenteredbelowdeck.hfs (all) (+3 more)
+- **1P** `$*NOFOG_ARMORY_CORRIDOR_BLOOD_01` TaggedGeomCull: 1 by g:$debug/custom/cullallobjects.hfs (dbg); 0 by g:$debug/custom/uncullallobjects.hfs (dbg); 0 by g:scene4/playerincaptainsroomvent.hfs (1P); 1 by g:scene4/valvesleepquarters.hfs (1P?) (+1 more)
+- **1P** `$*NOFOG_MACHINE_GUNNER_BLOOD_PARENT` TaggedGeomCull: 1 by g:$debug/custom/cullallobjects.hfs (dbg); 0 by g:$debug/custom/uncullallobjects.hfs (dbg); 0 by g:scene2/killmachinegunner.hfs (?); 1 by g:scene5/playerreturningabovedeck.hfs (1P) (+2 more)
+- **1P** `$*NOFOG_MACHINE_GUNNER_BLOOD_PARENT_INJURED` TaggedGeomCull: 1 by g:$debug/custom/cullallobjects.hfs (dbg); 0 by g:$debug/custom/uncullallobjects.hfs (dbg); 0 by g:scene2/injurmachinegunner.hfs (1P?); 1 by s:setupcharacters.hfs (all)
+- **1P** `$BLOOD_GROUP_01` TaggedGeomCull: 1 by g:$debug/custom/cullallobjects.hfs (dbg); 0 by g:$debug/custom/uncullallobjects.hfs (dbg); 0 by g:scene2/unlocksmallstorage.hfs (1P?); 1 by s:setupcharacters.hfs (all)
+- **1P** `$BLOOD_GROUP_02` TaggedGeomCull: 1 by g:$debug/custom/cullallobjects.hfs (dbg); 0 by g:$debug/custom/uncullallobjects.hfs (dbg); 0 by g:scene2/unlocksmallstorage.hfs (1P?); 1 by s:setupcharacters.hfs (all)
+- **1P** `$BLOOD_GROUP_03` TaggedGeomCull: 1 by g:$debug/custom/cullallobjects.hfs (dbg); 0 by g:$debug/custom/uncullallobjects.hfs (dbg); 0 by g:scene2/playerapproachinginfirmary.hfs (1P); 1 by s:setupcharacters.hfs (all)
+- **1P** `$BODY_PARTS_GROUP_01` TaggedGeomCull: 1 by g:$debug/custom/cullallobjects.hfs (dbg); 0 by g:$debug/custom/uncullallobjects.hfs (dbg); 0 by g:scene2/unlocksmallstorage.hfs (1P?); 1 by s:setupcharacters.hfs (all)
+- **1P** `$BODY_PARTS_GROUP_02` TaggedGeomCull: 1 by g:$debug/custom/cullallobjects.hfs (dbg); 0 by g:$debug/custom/uncullallobjects.hfs (dbg); 0 by g:scene2/unlocksmallstorage.hfs (1P?); 1 by s:setupcharacters.hfs (all)
+- **1P** `$BODY_PARTS_GROUP_03` TaggedGeomCull: 1 by g:$debug/custom/cullallobjects.hfs (dbg); 0 by g:$debug/custom/uncullallobjects.hfs (dbg); 0 by g:scene2/playerapproachinginfirmary.hfs (1P); 1 by s:setupcharacters.hfs (all)
+- **1P** `$SAILOR_AND_BLOOD_PARENT` TaggedGeomCull: 1 by g:$debug/custom/cullallobjects.hfs (dbg); 0 by g:$debug/custom/uncullallobjects.hfs (dbg); 0 by g:playerleavingmeetingroom.hfs (1P); 1 by g:yithmindswaps/ms_sailorescapeinfirmary.hfs (1P) (+2 more)
+- **1P** `*NOFOG_$CAP_QUARTERS_outward_splat` TaggedGeomCull: 1 by g:$debug/custom/cullallobjects.hfs (dbg); 0 by g:$debug/custom/uncullallobjects.hfs (dbg); 0 by g:scene4/captainsuicide.hfs (1P); 0 by g:scene4/playerincaptainsroomvent.hfs (1P) (+1 more)
+- `*NOFOG_DAMAGE_BLOOD_MARKS_01` TaggedGeomCull: 1 by g:$debug/custom/cullallobjects.hfs (dbg); 0 by g:$debug/custom/uncullallobjects.hfs (dbg); 0 by g:scene4/explosionsleepquarters.hfs (all); 1 by g:scene4/playerenteredbelowdeck.hfs (all) (+1 more)
+- `*NOFOG_DAMAGE_BLOOD_MARKS_02` TaggedGeomCull: 1 by s:setupcharacters.hfs (all)
+- `*NOFOG_DAMAGE_SCORCH_MARKS_01` TaggedGeomCull: 1 by g:$debug/custom/cullallobjects.hfs (dbg); 0 by g:$debug/custom/uncullallobjects.hfs (dbg); 0 by g:scene4/explosionsleepquarters.hfs (all); 1 by g:scene4/playerenteredbelowdeck.hfs (all) (+1 more)
+- `BOAT_HULL` TaggedGeomCull: 1 by g:$debug/custom/cullallobjects.hfs (dbg); 0 by g:$debug/custom/uncullallobjects.hfs (dbg); 0 by s:setupcharacters.hfs (all)
+- `BOW_DAMAGED_FRONT` TaggedGeomCull: 1 by g:$debug/custom/cullallobjects.hfs (dbg); 0 by g:$debug/custom/uncullallobjects.hfs (dbg)
+- `BOW_DAMAGED_LEFT_SIDE` TaggedGeomCull: 1 by g:$debug/custom/cullallobjects.hfs (dbg); 0 by g:$debug/custom/uncullallobjects.hfs (dbg)
+- `BOW_DAMAGED_RIGHT_SIDE` TaggedGeomCull: 1 by g:$debug/custom/cullallobjects.hfs (dbg); 0 by g:$debug/custom/uncullallobjects.hfs (dbg)
+- **1P** `CAPTAIN_ALIVE_NODE` TaggedGeomCull: 0 by g:$debug/custom/cullallobjects.hfs (dbg); 1 by g:$debug/custom/uncullallobjects.hfs (dbg); 1 by g:scene4/captainsuicide.hfs (1P); 0 by s:setupcharacters.hfs (all)
+- **1P** `CAPTAIN_DEAD_NODE` TaggedGeomCull: 1 by g:$debug/custom/cullallobjects.hfs (dbg); 0 by g:$debug/custom/uncullallobjects.hfs (dbg); 0 by g:scene4/captainsuicide.hfs (1P); 1 by s:setupcharacters.hfs (all)
+- **1P** `CULL_ARMORY_DEAD_SAILORS` TaggedGeomCull: 1 by g:$debug/custom/cullallobjects.hfs (dbg); 0 by g:$debug/custom/uncullallobjects.hfs (dbg); 0 by g:scene4/playerincaptainsroomvent.hfs (1P); 1 by g:scene4/valvesleepquarters.hfs (1P?) (+1 more)
+- **1P** `DAMAGED_VENT_ONE_01` TaggedGeomCull: 0 by g:$debug/custom/cullallobjects.hfs (dbg); 1 by g:$debug/custom/uncullallobjects.hfs (dbg); 0 by g:scene4/plantdynamiteinvent.hfs (1P?); 1 by g:scene4/valvesleepquarters.hfs (1P?) (+1 more)
+- `DAMAGE_SLEEPING_CORRIDOR_02` TaggedGeomCull: 1 by g:$debug/custom/cullallobjects.hfs (dbg); 0 by g:$debug/custom/uncullallobjects.hfs (dbg); 0 by g:scene4/explosionsleepquarters.hfs (all); 1 by g:scene4/playerenteredbelowdeck.hfs (all) (+1 more)
+- **1P** `DYNAMITE_AIRVENT` TaggedGeomCull: 1 by g:$debug/custom/cullallobjects.hfs (dbg); 0 by g:$debug/custom/uncullallobjects.hfs (dbg); 0 by g:scene4/plantdynamiteinvent.hfs (1P?); 1 by g:scene4/plantdynamiteinvent.hfs (1P?) (+2 more)
+- `NAVDum_sailor_MASTER` TaggedGeomCull: 1 by g:$debug/custom/cullallobjects.hfs (dbg); 0 by g:$debug/custom/uncullallobjects.hfs (dbg); 1 by s:sailors/lookout/lookoutfallfromnest.hfs (all)
+- `NODAMAGE_SLEEPING_CORRIDOR_01` TaggedGeomCull: 0 by g:$debug/custom/cullallobjects.hfs (dbg); 1 by g:$debug/custom/uncullallobjects.hfs (dbg); 1 by g:scene4/explosionsleepquarters.hfs (all); 0 by g:scene4/playerenteredbelowdeck.hfs (all) (+1 more)
+- **1P** `NO_DAMAGED_VENT_ONE_01` TaggedGeomCull: 1 by g:$debug/custom/cullallobjects.hfs (dbg); 0 by g:$debug/custom/uncullallobjects.hfs (dbg); 1 by g:scene4/plantdynamiteinvent.hfs (1P?); 0 by g:scene4/valvesleepquarters.hfs (1P?) (+1 more)
+- **1P** `PADLOCK_PARENT_ENGINE_ROOM` TaggedGeomCull: 1 by g:$debug/custom/cullallobjects.hfs (dbg); 0 by g:$debug/custom/uncullallobjects.hfs (dbg); 1 by g:scene5/shootladderlock.hfs (1P); 0 by s:setupcharacters.hfs (all)
+- `PADLOCK_SLEEPING_QUARTERS` TaggedGeomCull: 1 by g:$debug/custom/cullallobjects.hfs (dbg); 0 by g:$debug/custom/uncullallobjects.hfs (dbg); 0 by s:setupcharacters.hfs (all)
+- **1P** `PIPE_DAMAGED` TaggedGeomCull: 1 by g:$debug/custom/cullallobjects.hfs (dbg); 0 by g:$debug/custom/uncullallobjects.hfs (dbg); 1 by g:scene4/playerenteredbelowdeck.hfs (all); 0 by g:scene5/enginefailure.hfs (1P) (+2 more)
+- **1P** `PIPE_NORMAL` TaggedGeomCull: 0 by g:$debug/custom/cullallobjects.hfs (dbg); 1 by g:$debug/custom/uncullallobjects.hfs (dbg); 0 by g:scene4/playerenteredbelowdeck.hfs (all); 1 by g:scene5/enginefailure.hfs (1P) (+2 more)
+- **1P** `PIPE_WELDED` TaggedGeomCull: 1 by g:$debug/custom/cullallobjects.hfs (dbg); 0 by g:$debug/custom/uncullallobjects.hfs (dbg); 1 by g:scene4/playerenteredbelowdeck.hfs (all); 1 by g:scene5/enginefailure.hfs (1P) (+2 more)
+- `REEF_NODE` TaggedGeomCull: 1 by s:setupcharacters.hfs (all)
+- **1P** `SEARCH_LIGHT_GLASS_OFF` TaggedGeomCull: 0 by g:$debug/custom/cullallobjects.hfs (dbg); 1 by g:$debug/custom/uncullallobjects.hfs (dbg); 0 by g:scene5/playerreturningabovedeck.hfs (1P); 0 by s:sailors/lightoperator/lightoperatorleavepost.hfs (all) (+2 more)
+
+## Scenery morphs, animated physics and reach targets
+
+- **1P** `BOW_DAMAGED_FRONT` SceneryMorphEnable: 1 by g:$debug/custom/damagebow.hfs (dbg); 0 by g:$debug/custom/damagebow.hfs (dbg); 1 by g:scene6/dagonattack.hfs (1P); 1 by g:scene6/dagondeath.hfs (1P)
+- **1P** `BOW_DAMAGED_LEFT` SceneryMorphEnable: 1 by g:$debug/custom/damagebow.hfs (dbg); 0 by g:$debug/custom/damagebow.hfs (dbg); 1 by g:scene6/dagonattack.hfs (1P); 1 by g:scene6/dagondeath.hfs (1P)
+- **1P** `BOW_DAMAGED_RIGHT` SceneryMorphEnable: 1 by g:$debug/custom/damagebow.hfs (dbg); 0 by g:$debug/custom/damagebow.hfs (dbg); 1 by g:scene6/dagonattack.hfs (1P)
+- `DECK_FOAM_PORT` SceneryMorphEnable: 1 by g:createtidalwave.hfs (all); 0 by g:createtidalwave.hfs (all)
+- `DECK_FOAM_STARBOARD` SceneryMorphEnable: 1 by g:createtidalwave.hfs (all); 0 by g:createtidalwave.hfs (all)
+- **1P** `ENGINE_DRIVE_BELT_MORPH` SceneryMorphEnable: 1 by g:scene5/enginerestore.hfs (1P?); 1 by g:startengineeffects.hfs (1P); 0 by g:stopengineeffects.hfs (1P)
+- **1P** `nv_fuse01` SceneryMorphEnable: 1 by g:scene4/plantdynamiteinvent.hfs (1P?); 0 by g:scene4/plantdynamiteinvent.hfs (1P?)
+- **1P** `DAMAGED_PHYSICS_GEOM_BOW_FRONT` AnimatedPhysicsEnableCollision: 1 by g:scene6/dagonattack.hfs (1P); 0 by s:setupcharacters.hfs (all)
+- **1P** `DAMAGED_PHYSICS_GEOM_BOW_LEFT` AnimatedPhysicsEnableCollision: 1 by g:scene6/dagonattack.hfs (1P); 0 by s:setupcharacters.hfs (all)
+- **1P** `DAMAGED_PHYSICS_GEOM_BOW_RIGHT` AnimatedPhysicsEnableCollision: 1 by g:scene6/dagonattack.hfs (1P); 0 by s:setupcharacters.hfs (all)
+- **1P** `NORM_PHYSICS_GEOM_BOW_FRONT` AnimatedPhysicsEnableCollision: 0 by g:scene6/dagonattack.hfs (1P); 1 by s:setupcharacters.hfs (all)
+- **1P** `NORM_PHYSICS_GEOM_BOW_LEFT` AnimatedPhysicsEnableCollision: 0 by g:scene6/dagonattack.hfs (1P); 1 by s:setupcharacters.hfs (all)
+- **1P** `NORM_PHYSICS_GEOM_BOW_RIGHT` AnimatedPhysicsEnableCollision: 0 by g:scene6/dagonattack.hfs (1P); 1 by s:setupcharacters.hfs (all)
+- **1P** `SHIP_VALVE_PARENT_01` EnableAnimatedReachTargetMulti: 1 by g:scene4/explosionsleepquarters.hfs (all); 0 by g:scene4/valvesleepquarters.hfs (1P?)
+- **1P** `SHIP_VALVE_PARENT_02` EnableAnimatedReachTargetMulti: 1 by g:scene5/enginefailure.hfs (1P); 0 by g:scene5/enginerestore.hfs (1P?)
+- **1P** `SHIP_VALVE_PARENT_03` EnableAnimatedReachTargetMulti: 1 by g:scene5/enginefailure.hfs (1P); 0 by g:scene5/enginerestore.hfs (1P?)
+- `1` EnablePhysics: set by s:boat.hfs (all)
+
+## Pickups placed in the level
+
+- **1P** `INFIRMARY_MEDI_KIT` DobPickUpShow: 1 by s:sailors/machinegunner/machinegunnerinteract.hfs (1P?); 0 by s:setupcharacters.hfs (all)
+- **1P** `Rifle` DobPickUpShow: 1 by g:scene2/skipmgconversation.hfs (1P?); 1 by s:sailors/machinegunner/machinegunnerdefendboat.hfs (all+1P); 0 by s:setupcharacters.hfs (all); 1 by s:setupcharacters.hfs (all)
+- **1P** `UNLIMITED_AMMOBOX` DobPickUpShow: 1 by g:scene4/pickupammofrombox.hfs (1P)
+- **1P** `INFIRMARY_MEDI_KIT` DobPickUpEnable: 1 by s:sailors/machinegunner/machinegunnerinteract.hfs (1P?); 0 by s:setupcharacters.hfs (all)
+- **1P** `Rifle` DobPickUpEnable: 1 by g:scene2/skipmgconversation.hfs (1P?); 1 by s:sailors/machinegunner/machinegunnerdefendboat.hfs (all+1P); 0 by s:setupcharacters.hfs (all); 1 by s:setupcharacters.hfs (all)
+- **1P** `UNLIMITED_AMMOBOX` DobPickUpEnable: 1 by g:scene4/pickupammofrombox.hfs (1P)
+- `BOAT_ITEMS` InitaliseInventoryUseDOB: set by s:sailors/machinegunner/machinegunnerstartup.hfs (all)
+
+## Other world state (lights, particles, water, weather, insanity emitters)
+
+- **1P** `RELOAD_LIGHT` DOBCoronaEnable: 1 by g:cannonfired.hfs (1P); 0 by g:cannonfired.hfs (1P)
+- **1P** `SEARCH_LIGHT_GLASS` DOBCoronaEnable: 0 by g:$debug/custom/cullallobjects.hfs (dbg); 1 by g:$debug/custom/uncullallobjects.hfs (dbg); 0 by g:scene5/playerreturningabovedeck.hfs (1P); 0 by s:sailors/lightoperator/lightoperatorleavepost.hfs (all) (+2 more)
+- **1P** `RainAll` RainEnable: 0 by g:$debug/standard/ls_togglerain.hfs (dbg); 1 by g:$debug/standard/ls_togglerain.hfs (dbg); 0 by g:scene5/scene5start.hfs (1P); 0 by g:yithmindswaps/ms_caproomdeepattack.hfs (1P) (+13 more)
+- **1P** `$szVar768` PsSetActive: 3 by g:tidalwavesplashrandomly.hfs (all+1P)
+- **1P** `AIR_VENT_EXPLOSION` PsSetActive: 3 by g:scene4/plantdynamiteinvent.hfs (1P?); 0 by g:scene4/plantdynamiteinvent.hfs (1P?)
+- **1P** `BOILER_FIRE` PsSetActive: 0 by g:actionnodes/importantobjects/furnacedoor.hfs (1P)
+- `BOW_WATER_SPLASH_FRONT` PsSetActive: 3 by g:tidalwavesplashbig.hfs (all)
+- `BOW_WATER_SPLASH_LEFT01` PsSetActive: 3 by g:tidalwavesplashbig.hfs (all)
+- `BOW_WATER_SPLASH_LEFT02` PsSetActive: 3 by g:tidalwavesplashbig.hfs (all)
+- `BOW_WATER_SPLASH_RIGHT01` PsSetActive: 3 by g:tidalwavesplashbig.hfs (all)
+- `BOW_WATER_SPLASH_RIGHT03` PsSetActive: 3 by g:tidalwavesplashbig.hfs (all)
+- **1P** `BROKEN_PIPE_STEAM` PsSetActive: 0 by g:scene5/closevalveenginepipe.hfs (1P?); 1 by g:scene5/enginefailure.hfs (1P); 1 by g:scene5/openvalveenginepipe.hfs (1P?)
+- **1P** `DEEPONE_VISION_BLOOD` PsSetActive: 3 by g:scene6/crossedpastgunonbow.hfs (1P)
+- **1P** `DISTANT_REEF_MAGIC` PsSetActive: 1 by g:cannonchangeview.hfs (1P); 0 by g:cannonchangeview.hfs (1P); 1 by g:scene3/scene3start.hfs (all+1P); 0 by g:scene3/sorcererhit.hfs (1P)
+- **1P** `INFIRMARY_BLOOD_01` PsSetActive: 0 by g:scene2/deeponewave1attacks.hfs (?); 1 by g:scene2/playerapproachinginfirmaryblinds.hfs (1P); 0 by s:deepones/deepinfirmarykiller/deepinfirmarykillerattack.hfs (1P)
+- **1P** `PRESSURE_RELEASE_STEAM` PsSetActive: 0 by g:scene5/closepressurereleasevalve.hfs (1P?); 1 by g:scene5/openpressurereleasevalve.hfs (1P?)
+- **1P** `REEF_MAGIC_01` PsSetActive: 0 by g:cannonchangeview.hfs (1P); 1 by g:cannonchangeview.hfs (1P); 0 by g:scene3/sorcererhit.hfs (1P)
+- **1P** `REEF_MAGIC_02` PsSetActive: 0 by g:cannonchangeview.hfs (1P); 1 by g:cannonchangeview.hfs (1P); 0 by g:scene3/sorcererhit.hfs (1P)
+- **1P** `REEF_MAGIC_03` PsSetActive: 0 by g:cannonchangeview.hfs (1P); 1 by g:cannonchangeview.hfs (1P); 0 by g:scene3/sorcererhit.hfs (1P)
+- `SLEEP_QUARTER_EXPLOSION` PsSetActive: 3 by g:scene4/explosionsleepquarters.hfs (all); 0 by g:scene4/explosionsleepquarters.hfs (all)
+- **1P** `SLEEP_QUARTER_STEAM` PsSetActive: 1 by g:scene4/explosionsleepquarters.hfs (all); 0 by g:scene4/valvesleepquarters.hfs (1P?)
+- **1P** `WELDING_SPARKS` PsSetActive: 1 by g:scene6/crossedpastgunonbow.hfs (1P); 0 by g:scene6/crossedpastgunonbow.hfs (1P); 0 by g:scene6/skipsailorweldingcutscene.hfs (1P?)
+- **1P** `IE_DEEP_ONE_ASSAULT_VAR_1` SmInsanityEmitterReset: set by g:sanityloopvar1.hfs (1P?)
+- **1P** `IE_DEEP_ONE_ASSAULT_VAR_2` SmInsanityEmitterReset: set by g:sanityloopvar2.hfs (1P?)
+- **1P** `IE_NOT_HELPING_SAILORS_DURING_ASSAULT` SmInsanityEmitterReset: set by g:sanity/deepassaultchickenemitterexpired.hfs (1P?)
+- **1P** `IE_DEEP_ONE_ASSAULT_VAR_1` SmInsanityEmitterActivate: 1 by g:sanityloopvar1.hfs (1P?)
+- **1P** `IE_DEEP_ONE_ASSAULT_VAR_2` SmInsanityEmitterActivate: 1 by g:sanityloopvar2.hfs (1P?)
+- **1P** `IE_NOT_HELPING_SAILORS_DURING_ASSAULT` SmInsanityEmitterActivate: 1 by g:sanity/deepassaultchickenemitterexpired.hfs (1P?); 0 by g:scene2/deeponewave1attacks.hfs (?); 1 by g:scene2/deeponewave1attacks.hfs (?)
+- **1P** `IE_SCARY_ENTITY_BUILD_UP_DAGON` SmInsanityEmitterActivate: 1 by g:scene6/scene6start.hfs (all+1P)
+- **1P** `IE_SCARY_SOUND_INFIRMARY_DEEP_FEASTING` SmInsanityEmitterActivate: 0 by g:scene2/deeponewave1attacks.hfs (?); 0 by s:deepones/deepinfirmarykiller/deepinfirmarykillerattack.hfs (1P)
+- **1P** `IE_SHOCK_REAL_CAPTAIN_SHOOTS_HIMSELF` SmInsanityEmitterActivate: 1 by g:scene4/captainsuicide.hfs (1P)
+- **1P** `IE_SHOCK_REAL_DEEP_ONE_RISING_CARGO_HOLD` SmInsanityEmitterActivate: 1 by s:deepones/deepratmuncher/deepratmuncherattack.hfs (1P)
+- **1P** `IE_SHOCK_REAL_TIDAL_WAVE` SmInsanityEmitterActivate: 1 by g:scene3/scene3start.hfs (all+1P)
+- **1P** `RESCUE_TORCH` EnableLightCone: 0 by g:scene1/playersavedfromseafinish.hfs (all+1P)
+- **1P** `IE_SCARY_SIGHT_CORPSE_OUTSIDE_ARMOURY` SmInsanityEmitterEnableTrigger: 1 by g:scene4/playerincaptainsroomvent.hfs (1P)
+- **1P** `IE_SCARY_SIGHT_MESS_SAILOR_INJURED` SmInsanityEmitterEnableTrigger: 0 by s:sailors/engineer/engineerexplainsituation.hfs (1P)
+- **1P** `IE_SCARY_SOUND_INFIRMARY_DEEP_FEASTING` SmInsanityEmitterEnableTrigger: 0 by g:scene2/deeponewave1attacks.hfs (?); 1 by g:scene2/playerapproachinginfirmary.hfs (1P); 0 by s:deepones/deepinfirmarykiller/deepinfirmarykillerattack.hfs (1P)
+- `*NOFOG_explo_flare` DOBParticleSystemEnable: 1 by g:scene4/explosionsleepquarters.hfs (all); 0 by g:scene4/explosionsleepquarters.hfs (all)
+- `*NOFOG_explo_smoke1` DOBParticleSystemEnable: 1 by g:scene4/explosionsleepquarters.hfs (all); 0 by g:scene4/explosionsleepquarters.hfs (all)
+- `*NOFOG_explo_smoke2` DOBParticleSystemEnable: 1 by g:scene4/explosionsleepquarters.hfs (all); 0 by g:scene4/explosionsleepquarters.hfs (all)
+- **1P** `*DOB(ANIMATEDUV){$*NOFOG_EXPLOSION_VENT_VOLUME_LIGHT_01}` AnimatedUVEnable: 1 by g:scene4/plantdynamiteinvent.hfs (1P?)
+- **1P** `*DOB(ANIMATEDUV){$*NOFOG_VENT_FLAMES}` AnimatedUVEnable: 1 by g:scene4/plantdynamiteinvent.hfs (1P?)
+- **1P** `*DOB(ANIMATEDUV){$*NOFOG_VENT_SHOCKWAVE_01}` AnimatedUVEnable: 1 by g:scene4/plantdynamiteinvent.hfs (1P?)
+- **1P** `*DOB(ANIMATEDUV){$*NOFOG_VENT_SHOCKWAVE_02}` AnimatedUVEnable: 1 by g:scene4/plantdynamiteinvent.hfs (1P?)
+- **1P** `*DOB(ANIMATEDUV){$*NOFOG_VENT_SHOCKWAVE_03}` AnimatedUVEnable: 1 by g:scene4/plantdynamiteinvent.hfs (1P?)
+- `*DOB(ANIMATEDUV){*NOFOG_CORRIDOR_EXPLOSION_BILLBOARD_01}` AnimatedUVEnable: 1 by g:scene4/explosionsleepquarters.hfs (all); 0 by g:scene4/explosionsleepquarters.hfs (all)
+- `*DOB(ANIMATEDUV){*NOFOG_CORRIDOR_EXPLOSION_BILLBOARD_02}` AnimatedUVEnable: 1 by g:scene4/explosionsleepquarters.hfs (all); 0 by g:scene4/explosionsleepquarters.hfs (all)
+- `*DOB(ANIMATEDUV){*NOFOG_smoke_BILLBOARD01}` AnimatedUVEnable: 1 by g:scene4/explosionsleepquarters.hfs (all); 0 by g:scene4/explosionsleepquarters.hfs (all)
+- `*DOB(ANIMATEDUV){*NOFOG_smoke_BILLBOARD02}` AnimatedUVEnable: 1 by g:scene4/explosionsleepquarters.hfs (all); 0 by g:scene4/explosionsleepquarters.hfs (all)
+- `*DOB(ANIMATEDUV){*NOFOG_smoke_BILLBOARD03}` AnimatedUVEnable: 1 by g:scene4/explosionsleepquarters.hfs (all); 0 by g:scene4/explosionsleepquarters.hfs (all)
+- `*DOB(ANIMATEDUV){*NOFOG_smoke_BILLBOARD04}` AnimatedUVEnable: 1 by g:scene4/explosionsleepquarters.hfs (all); 0 by g:scene4/explosionsleepquarters.hfs (all)
+- `*DOB(ANIMATEDUV){*NOFOG_smoke_BILLBOARD05}` AnimatedUVEnable: 1 by g:scene4/explosionsleepquarters.hfs (all); 0 by g:scene4/explosionsleepquarters.hfs (all)
+- `*DOB(ANIMATEDUV){*NOFOG_smoke_BILLBOARD}` AnimatedUVEnable: 1 by g:scene4/explosionsleepquarters.hfs (all); 0 by g:scene4/explosionsleepquarters.hfs (all)
+- `*DOB(ANIMATEDUV){SPARK_01}` AnimatedUVEnable: 1 by g:scene4/explosionsleepquarters.hfs (all); 0 by g:scene4/explosionsleepquarters.hfs (all)
+- `*DOB(ANIMATEDUV){SPARK_02}` AnimatedUVEnable: 1 by g:scene4/explosionsleepquarters.hfs (all); 0 by g:scene4/explosionsleepquarters.hfs (all)
+- `*DOB(ANIMATEDUV){SPARK_03}` AnimatedUVEnable: 1 by g:scene4/explosionsleepquarters.hfs (all); 0 by g:scene4/explosionsleepquarters.hfs (all)
+- `*DOB(ANIMATEDUV){SPARK_04}` AnimatedUVEnable: 1 by g:scene4/explosionsleepquarters.hfs (all); 0 by g:scene4/explosionsleepquarters.hfs (all)
+- `*DOB(ANIMATEDUV){SPARK_05}` AnimatedUVEnable: 1 by g:scene4/explosionsleepquarters.hfs (all); 0 by g:scene4/explosionsleepquarters.hfs (all)
+- `*DOB(ANIMATEDUV){SPARK_06}` AnimatedUVEnable: 1 by g:scene4/explosionsleepquarters.hfs (all); 0 by g:scene4/explosionsleepquarters.hfs (all)
+- `*DOB(ANIMATEDUV){SPARK_07}` AnimatedUVEnable: 1 by g:scene4/explosionsleepquarters.hfs (all); 0 by g:scene4/explosionsleepquarters.hfs (all)
+- **1P** `BRIDGE_WINDOWS_01` AnimatedUVEnable: 0 by g:scene5/playerreturningabovedeck.hfs (1P)
+- **1P** `BRIDGE_WINDOWS_02` AnimatedUVEnable: 0 by g:scene5/playerreturningabovedeck.hfs (1P)
+- **1P** `BRIDGE_WINDOWS_03` AnimatedUVEnable: 0 by g:scene5/playerreturningabovedeck.hfs (1P)
+- **1P** `BRIDGE_WINDOWS_04` AnimatedUVEnable: 0 by g:scene5/playerreturningabovedeck.hfs (1P)
+- **1P** `BRIDGE_WINDOWS_05` AnimatedUVEnable: 0 by g:scene5/playerreturningabovedeck.hfs (1P)
+- **1P** `BRIDGE_WINDOWS_06` AnimatedUVEnable: 0 by g:scene5/playerreturningabovedeck.hfs (1P)
+- **1P** `ENGINE_DRIVE_BELT_01` AnimatedUVEnable: 1 by g:scene5/enginerestore.hfs (1P?); 1 by g:startengineeffects.hfs (1P); 0 by g:stopengineeffects.hfs (1P)
+- **1P** `ENGINE_DRIVE_BELT_02` AnimatedUVEnable: 1 by g:scene5/enginerestore.hfs (1P?); 1 by g:startengineeffects.hfs (1P); 0 by g:stopengineeffects.hfs (1P)
+- **1P** `ENGINE_DRIVE_BELT_03` AnimatedUVEnable: 1 by g:scene5/enginerestore.hfs (1P?); 1 by g:startengineeffects.hfs (1P); 0 by g:stopengineeffects.hfs (1P)
+- **1P** `ENGINE_DRIVE_BELT_04` AnimatedUVEnable: 1 by g:scene5/enginerestore.hfs (1P?); 1 by g:startengineeffects.hfs (1P); 0 by g:stopengineeffects.hfs (1P)
+- **1P** `ENGINE_DRIVE_BELT_05` AnimatedUVEnable: 1 by g:scene5/enginerestore.hfs (1P?); 1 by g:startengineeffects.hfs (1P); 0 by g:stopengineeffects.hfs (1P)
+- **1P** `sparky_01` AnimatedUVEnable: 1 by g:scene4/plantdynamiteinvent.hfs (1P?)
+- **1P** `sparky_02` AnimatedUVEnable: 1 by g:scene4/plantdynamiteinvent.hfs (1P?)
+- **1P** `sparky_03` AnimatedUVEnable: 1 by g:scene4/plantdynamiteinvent.hfs (1P?)
+- **1P** `sparky_04` AnimatedUVEnable: 1 by g:scene4/plantdynamiteinvent.hfs (1P?)
+- **1P** `SHELL_TRAIL` PsSetVisibility: 0 by g:scene6/dagondeath.hfs (1P)
+- `0` EnableGroundFog: set by s:boat.hfs (all)
+
+## Cutscenes and one-time world actions
+
+- AnimatedReachTargetMultiPlayIndex: **1P** `SHIP_VALVE_PARENT_02` in g:scene5/enginefailure.hfs (1P)
+- CreateTidalWave: `BOAT_TIDAL_WAVE` in g:createtidalwave.hfs (all)
+- CullCutScene: `DAGON_ATTACK_FRONT_A` in g:$debug/custom/dagontest.hfs (dbg); **1P** `FURNACE_GLOW_FX_LOOP` in g:actionnodes/importantobjects/furnacedoor.hfs (1P); **1P** `DYNAMITE_FIZZING` in g:scene4/plantdynamiteinvent.hfs (1P?); `FURNACE_GLOW_FX_LOOP` in g:scene4/playerenteredbelowdeck.hfs (all); **1P** `InjuredSailorMessHall` in g:scene4/playerinmesshallvent.hfs (1P); **1P** `WELDING_ALL` in g:scene5/weldpipe.hfs (1P?); **1P** `DEEP_ONE_ATTACK_WELDER` in g:scene6/crossedpastgunonbow.hfs (1P); **1P** `InjuredSailorMessHall` in g:scene6/finishsailorweldingcutscene.hfs (1P); **1P** `DAGON_ATTACK_FRONT_A` in g:scene6/scene6start.hfs (all+1P); **1P** `DEEP_ONE_ATTACK_WELDER` in g:scene6/skipsailorweldingcutscene.hfs (1P?); **1P** `CUT_DEEP_CARGO_HOLD_ATTACK_POV_2` in g:yithmindswaps/ms_cargoholdattack.hfs (1P); `CUT_DEEP_CARGO_HOLD_ATTACK_POV_1` in g:yithmindswaps/ms_cargoholdspy.hfs (all); `CUT_DEEP_CARGO_HOLD_ATTACK_1` in g:yithmindswaps/ms_cargoholdspy.hfs (all); `DEEP_ONE_ATTACK_WELDER` in s:setupcharacters.hfs (all); `DAGON_ATTACK_FRONT_A` in s:setupcharacters.hfs (all); `InjuredSailorMessHall` in s:setupcharacters.hfs (all); `WELDING_ALL` in s:setupcharacters.hfs (all); `DYNAMITE_FIZZING` in s:setupcharacters.hfs (all)
+- EnableAttractMode: **1P** `1` in g:scene1/briefingfinish.hfs (all+1P); `0` in g:scene1/briefingstart.hfs (all); **1P** `0` in g:scene6/crossedpastgunonbow.hfs (1P); **1P** `1` in g:scene6/crossedpastgunonbow.hfs (1P)
+- LoadLevel: **1P** `07_ESOTERIC_ORDER_PT2` in g:scene6/dagondeath.hfs (1P); **1P** `MISC01_CITY_OF_DREAMS_02` in g:scene6/dagondeath.hfs (1P)
+- PlayDobCutScene: `DAGON_HIT` in g:$debug/custom/dagontest.hfs (dbg); `DAGON_HIT_HEAD` in g:$debug/custom/dagontest.hfs (dbg); **1P** `FURNACE_GLOW_FX_CLOSE_DOOR` in g:actionnodes/importantobjects/furnacedoor.hfs (1P); **1P** `DYNAMITE_FIZZING` in g:scene4/plantdynamiteinvent.hfs (1P?); `FURNACE_GLOW_FX_LOOP` in g:scene4/playerenteredbelowdeck.hfs (all); **1P** `InjuredSailorMessHall` in g:scene4/playerinmesshallvent.hfs (1P); **1P** `WELDING_ALL` in g:scene5/weldpipe.hfs (1P?); **1P** `DAGON_ATTACK_FRONT_A` in g:scene6/dagonattack.hfs (1P); **1P** `DAGON_ATTACK_FRONT_B` in g:scene6/dagonattack.hfs (1P); **1P** `DAGON_ATTACK_RIGHT_A` in g:scene6/dagonattack.hfs (1P); **1P** `DAGON_ATTACK_RIGHT_B` in g:scene6/dagonattack.hfs (1P); **1P** `DAGON_ATTACK_LEFT_A` in g:scene6/dagonattack.hfs (1P); **1P** `DAGON_ATTACK_LEFT_B` in g:scene6/dagonattack.hfs (1P); **1P** `DAGON_ATTACK_RAILING` in g:scene6/dagonattack.hfs (1P); **1P** `DAGON_HIT` in g:scene6/dagonattack.hfs (1P); **1P** `DAGON_HIT_HEAD` in g:scene6/dagonattack.hfs (1P); **1P** `DAGON_DEATH` in g:scene6/dagondeath.hfs (1P); **1P** `CUT_DEEP_CARGO_HOLD_ATTACK_POV_2` in g:yithmindswaps/ms_cargoholdattack.hfs (1P); `CUT_DEEP_CARGO_HOLD_ATTACK_POV_1` in g:yithmindswaps/ms_cargoholdspy.hfs (all); `InjuredSailorMessHall` in s:setupcharacters.hfs (all)
+- PlayKfAnimation: `RIFLE_FALLING_OUT_HAND` in g:$debug/debuggreen.hfs (dbg); **1P** `FURNACE_DOOR` in g:actionnodes/importantobjects/furnacedoor.hfs (1P); **1P** `CANNON_BARREL_ANIM` in g:cannonfired.hfs (1P); `BG_DRAG_OUT_OF_WATER_TORCH` in g:scene1/playersavedfromsea.hfs (all); **1P** `INFIRMARY_GIBS_A` in g:scene2/playerapproachinginfirmaryblinds.hfs (1P); **1P** `INFIRMARY_GIBS_B` in g:scene2/playerapproachinginfirmaryblinds.hfs (1P); **1P** `INFIRMARY_GIBS_C` in g:scene2/playerapproachinginfirmaryblinds.hfs (1P); **1P** `INFIRMARY_GIBS_D` in g:scene2/playerapproachinginfirmaryblinds.hfs (1P); **1P** `INFIRMARY_HEAD` in g:scene2/playerenteringinfirmary.hfs (1P); `EXPLODING_GAS_BOTTLE` in g:scene4/explosionsleepquarters.hfs (all); **1P** `BURNING_FUSE` in g:scene4/plantdynamiteinvent.hfs (1P?); **1P** `PuddleUnderCaptain` in g:scene4/playerincaptainsroomvent.hfs (1P); **1P** `Engine` in g:scene5/enginerestore.hfs (1P?); **1P** `EngineRoomLadderAndWinch` in g:scene5/shootladderlock.hfs (1P); **1P** `Engine` in g:startengineeffects.hfs (1P); `RIFLE_FALLING_OUT_HAND` in s:sailors/lightoperator/lightoperatorleavepost.hfs (all); `BRIDGE_WHEEL` in s:sailors/navigator/navigatorstartup.hfs (all)
+- PlayKfAnimationMulti: `SISTER_SHIP_LEFT` in g:createtidalwave.hfs (all); `SISTER_SHIP_RIGHT` in g:createtidalwave.hfs (all); `LOOKOUT` in g:scene2/deeponewave1attacks.hfs (?); **1P** `LOOKOUT` in g:scene2/skipmgconversation.hfs (1P?); **1P** `LOOKOUT` in g:scene3/scene3start.hfs (all+1P); `BG_SORCERER_LEFT` in g:scene3/sorcerercastspellex.hfs (all); **1P** `BG_SORCERER_LEFT` in g:scene3/sorcererhit.hfs (1P); **1P** `BG_SORCERER_MIDDLE` in g:scene3/sorcererhit.hfs (1P); **1P** `BG_SORCERER_RIGHT` in g:scene3/sorcererhit.hfs (1P); `SISTER_SHIP_LEFT` in g:scene3/supportshipridewaveex.hfs (all); `DIAL_BOILER` in g:scene4/playerenteredbelowdeck.hfs (all); **1P** `DIAL_BOILER` in g:scene5/enginefailure.hfs (1P); **1P** `DIAL_BOILER` in g:scene5/enginepressurebuildup.hfs (1P?); **1P** `DIAL_BOILER` in g:scene5/enginerestore.hfs (1P?); **1P** `DIAL_BOILER` in g:scene5/openpressurereleasevalve.hfs (1P?); **1P** `DIAL_BOILER` in g:scene5/openvalveenginepipe.hfs (1P?); `SEARCH_LIGHT` in s:sailors/lightoperator/lightoperatorleavepost.hfs (all); `PLATFORM_GATE` in s:sailors/lightoperator/lightoperatorleavepost.hfs (all); `SEARCH_LIGHT` in s:sailors/lightoperator/lightoperatorstartup.hfs (all); **1P** `LOOKOUT` in s:sailors/mapreader/mapreaderdragoverboard.hfs (1P?)
+- SceneMotionControllerSetFrequencyMultiplier: **1P** `BoatMotion` in g:scene3/scene3start.hfs (all+1P); **1P** `BoatMotion` in g:scene6/dagonabouttorise.hfs (all+1P); **1P** `BoatMotion` in g:scene6/scene6start.hfs (all+1P)
+- SceneMotionControllerSetMagnitudeMultiplier: **1P** `BoatMotion` in g:scene3/scene3start.hfs (all+1P); **1P** `BoatMotion` in g:scene6/dagonabouttorise.hfs (all+1P); **1P** `BoatMotion` in g:scene6/scene6start.hfs (all+1P); **1P** `BoatMotion` in g:yithmindswaps/ms_dagonbelowboatex.hfs (1P)
+- SceneryMorphResetTime: `DECK_FOAM_STARBOARD` in g:createtidalwave.hfs (all); `DECK_FOAM_PORT` in g:createtidalwave.hfs (all)
+- SetSkipCutScene: **1P** `0` in g:scene1/briefingskip.hfs (1P?); `1` in g:scene1/briefingstart.hfs (all); `0` in g:scene1/briefingstart.hfs (all); `1` in g:scene1/playersavedfromsea.hfs (all); `0` in g:scene1/playersavedfromsea.hfs (all); **1P** `0` in g:scene1/playersavedfromseaskip.hfs (1P?); **1P** `0` in g:scene2/skipmgconversation.hfs (1P?); **1P** `1` in g:scene6/crossedpastgunonbow.hfs (1P); **1P** `0` in g:scene6/crossedpastgunonbow.hfs (1P); **1P** `0` in g:scene6/skipsailorweldingcutscene.hfs (1P?); `0` in s:sailors/machinegunner/machinegunnerdefendplayer.hfs (all); **1P** `1` in s:sailors/machinegunner/machinegunnerinteract.hfs (1P?)
+- StopDobCutScene: `DAGON_HIT` in g:$debug/custom/dagontest.hfs (dbg); `DAGON_HIT_HEAD` in g:$debug/custom/dagontest.hfs (dbg); **1P** `FURNACE_GLOW_FX_LOOP` in g:actionnodes/importantobjects/furnacedoor.hfs (1P); **1P** `FURNACE_GLOW_FX_CLOSE_DOOR` in g:actionnodes/importantobjects/furnacedoor.hfs (1P); **1P** `MS_DEEPONE_SWIM_FIRST_ATTACK_PRE_LONG` in g:scene2/skipmgconversation.hfs (1P?); **1P** `MS_DEEPONE_SWIM_FIRST_ATTACK_END_LONG` in g:scene2/skipmgconversation.hfs (1P?); **1P** `WELDING_ALL` in g:scene5/weldpipe.hfs (1P?); **1P** `DEEP_ONE_ATTACK_WELDER_PRE1` in g:scene6/crossedpastgunonbow.hfs (1P); **1P** `DEEP_ONE_ATTACK_WELDER_PRE2` in g:scene6/crossedpastgunonbow.hfs (1P); **1P** `DEEP_ONE_ATTACK_WELDER_PRE3` in g:scene6/crossedpastgunonbow.hfs (1P); **1P** `DEEP_ONE_ATTACK_WELDER` in g:scene6/crossedpastgunonbow.hfs (1P); **1P** `DAGON_ATTACK_FRONT_A` in g:scene6/dagondeath.hfs (1P); **1P** `DAGON_ATTACK_FRONT_B` in g:scene6/dagondeath.hfs (1P); **1P** `DAGON_ATTACK_RIGHT_A` in g:scene6/dagondeath.hfs (1P); **1P** `DAGON_ATTACK_RIGHT_B` in g:scene6/dagondeath.hfs (1P); **1P** `DAGON_ATTACK_LEFT_A` in g:scene6/dagondeath.hfs (1P); **1P** `DAGON_ATTACK_LEFT_B` in g:scene6/dagondeath.hfs (1P); **1P** `DAGON_ATTACK_RAILING` in g:scene6/dagondeath.hfs (1P); **1P** `DAGON_DEATH` in g:scene6/dagondeath.hfs (1P); **1P** `DAGON_ATTACK_FRONT_A` in g:scene6/dagonhit.hfs (1P); **1P** `DAGON_ATTACK_FRONT_B` in g:scene6/dagonhit.hfs (1P); **1P** `DAGON_ATTACK_RIGHT_A` in g:scene6/dagonhit.hfs (1P); **1P** `DAGON_ATTACK_RIGHT_B` in g:scene6/dagonhit.hfs (1P); **1P** `DAGON_ATTACK_LEFT_A` in g:scene6/dagonhit.hfs (1P); **1P** `DAGON_ATTACK_LEFT_B` in g:scene6/dagonhit.hfs (1P); **1P** `DAGON_ATTACK_RAILING` in g:scene6/dagonhit.hfs (1P); **1P** `DEEP_ONE_ATTACK_WELDER_PRE3` in g:scene6/skipsailorweldingcutscene.hfs (1P?); **1P** `DEEP_ONE_ATTACK_WELDER_PRE2` in g:scene6/skipsailorweldingcutscene.hfs (1P?); **1P** `DEEP_ONE_ATTACK_WELDER_PRE1` in g:scene6/skipsailorweldingcutscene.hfs (1P?); **1P** `DEEP_ONE_ATTACK_WELDER` in g:scene6/skipsailorweldingcutscene.hfs (1P?); **1P** `MS_DEEPONE_KILL_SAILORS_CAP_ROOM` in g:yithmindswaps/ms_caproomdeepattack.hfs (1P); **1P** `CUT_DEEP_CARGO_HOLD_ATTACK_2` in g:yithmindswaps/ms_cargoholdattack.hfs (1P); **1P** `CUT_DEEP_CARGO_HOLD_ATTACK_POV_2` in g:yithmindswaps/ms_cargoholdattack.hfs (1P); **1P** `CUT_DEEP_CARGO_HOLD_PROWLING_1` in g:yithmindswaps/ms_cargoholdprowling.hfs (1P); `CUT_DEEP_CARGO_HOLD_ATTACK_1` in g:yithmindswaps/ms_cargoholdspy.hfs (all); `CUT_DEEP_CARGO_HOLD_ATTACK_POV_1` in g:yithmindswaps/ms_cargoholdspy.hfs (all); **1P** `MS_DAGON_APPROACHING_BOAT_1` in g:yithmindswaps/ms_dagonbelowboatex.hfs (1P); **1P** `MS_DAGON_APPROACHING_BOAT_2` in g:yithmindswaps/ms_dagonbelowboatex.hfs (1P); **1P** `MS_DAGON_APPROACHING_BOAT_3` in g:yithmindswaps/ms_dagonbelowboatex.hfs (1P); **1P** `FH_DAGON_BELOW_BOAT_DEEP` in g:yithmindswaps/ms_dagonbelowboatex.hfs (1P) (+7 more)
+- StopKfAnimation: **1P** `Engine` in g:stopengineeffects.hfs (1P)
+- UnlockContent: **1P** `2` in g:scene6/dagondeath.hfs (1P)
+
+## Characters
+
+- `DeepSpawned1` model `DeepModelLight`, starts `08_BOAT/DeepOnes/DeepSpawned/DeepSpawnedStartup.hfs`, added by g:$debug/custom/spawndeep.hfs (dbg)
+- **1P** `$szVar778` model `DeepModelLight`, starts `08_BOAT/DeepOnes/DeepSpawned/DeepSpawnedStartup.hfs`, added by g:deepones/spawndeepones.hfs (all+1P)
+- **1P** `$szVar777` model `$szVar778`, starts `08_BOAT/Sailors/SailorSpawned/SailorSpawnedStartup.hfs`, added by g:sailors/spawnsailors.hfs (all+1P)
+- `CaptainHearst` model `CaptainModel`, starts `08_BOAT/Sailors/CaptainHearst/CaptainHearstStartup.hfs`, added by s:setupcharacters.hfs (all)
+- `OfficerWinter` model `OfficerModel`, starts `08_BOAT/Sailors/OfficerWinter/OfficerWinterStartup.hfs`, added by s:setupcharacters.hfs (all)
+- `MapReader` model `SailorModel1`, starts `08_BOAT/Sailors/MapReader/MapReaderStartup.hfs`, added by s:setupcharacters.hfs (all)
+- `MachineGunner` model `OfficerModel`, starts `08_BOAT/Sailors/MachineGunner/MachineGunnerStartup.hfs`, added by s:setupcharacters.hfs (all)
+- `LightOperator` model `SailorModel2`, starts `08_BOAT/Sailors/LightOperator/LightOperatorStartup.hfs`, added by s:setupcharacters.hfs (all)
+- `Navigator` model `SailorModel3`, starts `08_BOAT/Sailors/Navigator/NavigatorStartup.hfs`, added by s:setupcharacters.hfs (all)
+- `Controller` model `SailorModel4`, starts `08_BOAT/Sailors/Controller/ControllerStartup.hfs`, added by s:setupcharacters.hfs (all)
+- `DeepNeckGrabber` model `DeepModelLight`, starts `08_BOAT/DeepOnes/DeepNeckGrabber/DeepNeckGrabberStartup.hfs`, added by s:setupcharacters.hfs (all)
+- `DeepBackJumper` model `DeepModelMedium`, starts `08_BOAT/DeepOnes/DeepBackJumper/DeepBackJumperStartup.hfs`, added by s:setupcharacters.hfs (all)
+- `DeepInfirmaryKiller` model `DeepModelDark`, starts `08_BOAT/DeepOnes/DeepInfirmaryKiller/DeepInfirmaryKillerStartup.hfs`, added by s:setupcharacters.hfs (all)
+- `Lookout` model `SailorModel3`, starts `08_BOAT/Sailors/Lookout/LookoutStartup.hfs`, added by s:setupcharacters.hfs (all)
+- `YoungCleaner` model `SailorModel1`, starts `08_BOAT/Sailors/YoungCleaner/YoungCleanerStartup.hfs`, added by s:setupcharacters.hfs (all)
+- `NervousShooter` model `SailorModel3`, starts `08_BOAT/Sailors/NervousShooter/NervousShooterStartup.hfs`, added by s:setupcharacters.hfs (all)
+- `DeepDoorCharger` model `DeepModelDark`, starts `08_BOAT/DeepOnes/DeepDoorCharger/DeepDoorChargerStartup.hfs`, added by s:setupcharacters.hfs (all)
+- `DeepSleepPouncer` model `DeepModelDark`, starts `08_BOAT/DeepOnes/DeepSleepPouncer/DeepSleepPouncerStartup.hfs`, added by s:setupcharacters.hfs (all)
+- `DeepArmouryRaider1` model `DeepModelMedium`, starts `08_BOAT/DeepOnes/DeepArmouryRaider1/DeepArmouryRaider1Startup.hfs`, added by s:setupcharacters.hfs (all)
+- `DeepArmouryRaider2` model `DeepModelLight`, starts `08_BOAT/DeepOnes/DeepArmouryRaider2/DeepArmouryRaider2Startup.hfs`, added by s:setupcharacters.hfs (all)
+- `Engineer` model `SailorModel3`, starts `08_BOAT/Sailors/Engineer/EngineerStartup.hfs`, added by s:setupcharacters.hfs (all)
+- `DeepRatMuncher` model `DeepModelDark`, starts `08_BOAT/DeepOnes/DeepRatMuncher/DeepRatMuncherStartup.hfs`, added by s:setupcharacters.hfs (all)
+- `DeepMessRaider1` model `DeepModelDark`, starts `08_BOAT/DeepOnes/DeepMessRaider1/DeepMessRaider1Startup.hfs`, added by s:setupcharacters.hfs (all)
+- `DeepMessRaider2` model `DeepModelMedium`, starts `08_BOAT/DeepOnes/DeepMessRaider2/DeepMessRaider2Startup.hfs`, added by s:setupcharacters.hfs (all)
+- `SailorSpawned1` model `SailorModel1`, starts `08_BOAT/Sailors/SailorSpawned/SailorSpawnedStartup.hfs`, added by s:setupcharacters.hfs (all)
+- `DeepSpawned1` model `DeepModelLight`, starts `08_BOAT/DeepOnes/DeepSpawned/DeepSpawnedStartup.hfs`, added by s:setupcharacters.hfs (all)
+- `DeepSpawned2` model `DeepModelMedium`, starts `08_BOAT/DeepOnes/DeepSpawned/DeepSpawnedStartup.hfs`, added by s:setupcharacters.hfs (all)
+- `DeepSpawned3` model `DeepModelDark`, starts `08_BOAT/DeepOnes/DeepSpawned/DeepSpawnedStartup.hfs`, added by s:setupcharacters.hfs (all)
+
+Models made with CreateModel(name, type, variant): `CaptainModel` 38/0, `DeepModelDark` 42/0, `DeepModelLight` $nVar763/0, `DeepModelMedium` $nVar763/1, `OfficerModel` $nVar764/1, `SailorModel1` $nVar764/0, `SailorModel2` $nVar764/2, `SailorModel3` $nVar764/0, `SailorModel4` $nVar764/2
+
+Character changes made by one-player scripts: ActivateCharacter $cVar779 (x1), ActivateCharacter $cVar783 (x1), ActivateCharacter DeepArmouryRaider1 (x1), ActivateCharacter DeepArmouryRaider2 (x1), ActivateCharacter DeepInfirmaryKiller (x1), ActivateCharacter DeepMessRaider1 (x1), ActivateCharacter DeepMessRaider2 (x1), ActivateCharacter DeepRatMuncher (x1), ActivateCharacter Engineer (x2), ActivateCharacter Lookout (x1), ActivateCharacter OfficerWinter (x1), AddCharacter $szVar777 (x1), AddCharacter $szVar778 (x1), CullCharacter $Me (x2), CullCharacter Engineer (x1), DeactivateCharacter OfficerWinter (x1), DeleteCharacter $Me (x1), DeleteCharacter $cVar763 (x1), DeleteCharacter CaptainHearst (x1), DeleteCharacter Controller (x1), DeleteCharacter DeepArmouryRaider1 (x1), DeleteCharacter DeepArmouryRaider2 (x1), DeleteCharacter DeepBackJumper (x1), DeleteCharacter DeepNeckGrabber (x1), DeleteCharacter DeepRatMuncher (x1), DeleteCharacter LightOperator (x1), DeleteCharacter MapReader (x1), DeleteCharacter Navigator (x1), DeleteCharacter OfficerWinter (x1), DeleteCharacter YoungCleaner (x1), Kill $Me (x3), Kill Engineer (x1), TeleportToPosition $ptVar764 (x1), TeleportToPositionEx CaptainHearst (x1), TeleportToPositionEx OfficerWinter (x2)
+
+## Inventory, weapons and journal
+
+- AddPlayerWeaponItem: `coltrevolver` (all), `coltsemi` (all), `coltsemi` (1P), `crowbar` (all), `knife` (all), `lightninggun` (all), `shotgundouble` (all), `springfieldrifle` (all), `tommygun` (all), `tommygun` (dbg)
+- AddToInventory: `BOATARMOURYKEY` (dbg), `BOATLOWERSTORAGEHOLDKEY` (dbg), `BOATLOWERSTORAGEHOLDKEY` (1P), `BOATSMALLSTORAGEKEY` (dbg), `BOATSMALLSTORAGEKEY` (1P?), `DYNAMITE` (dbg), `MEDICALKITFORNPC` (dbg), `WELDINGKIT` (dbg)
+- IncrementMythosScore: `10F` (1P), `1F` (1P), `3F` (?)
+- JournalAddEntry: `1` (1P)
+- JournalEntryDisplaySuspend: `0` (all)
+- RemoveAllOfItem: `BOATARMOURYKEY` (1P?), `BOATLOWERSTORAGEHOLDKEY` (1P?), `BOATSMALLSTORAGEKEY` (1P?), `DYNAMITE` (1P?), `MEDICALKITFORNPC` (1P), `MEDICALKITFORNPC` (1P?), `NPC_MACHINE_GUNNER_AMMO` (1P), `NPC_MACHINE_GUNNER_AMMO` (1P?), `WELDINGKIT` (all+1P)
+
+## Events (D_GenerateEvent, D_GenerateAiEvent, SendEvent → SetEventResponse)
+
+An answer runs in the game that raised the event.
+
+- `$szVar768` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:sailors/sailorspeaknodanger.hfs
+- `$szVar769` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:sailors/sailorspeakunderattack.hfs
+- `$szVar781` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:sailors/sailorspeakunderattack.hfs
+- `ActionController` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:sailors/sailorspeaknodanger.hfs
+- `ActionEngineer` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:sailors/engineer/engineerinteract.hfs
+- `ActionLightOperator` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:sailors/lightoperator/lightoperatorinteract.hfs
+- `ActionMachineGunner` runs in one player: raised by g:scene2/useammoonmachinegunner.hfs, g:scene2/usemedikitonmachinegunner.hfs → s:sailors/machinegunner/machinegunnerinteract.hfs
+- `ActionMapReader` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:sailors/mapreader/mapreaderinteract.hfs
+- `ActionNavigator` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:sailors/navigator/navigatorconversation.hfs
+- `ActionOfficerWinter` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:sailors/officerwinter/officerwinterinteract.hfs
+- `ActionYoungCleaner` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:sailors/youngcleaner/youngcleanerinteract.hfs
+- `CaptainShootsHimself` runs in one player: raised by g:scene4/captainsuicide.hfs → s:sailors/officerwinter/officerwintercollapse.hfs
+- `Death` runs in every game: raised by g:deepones/enddeeponewave.hfs → s:deepones/deepinfirmarykiller/deepinfirmarykillerdeath.hfs, s:deepones/deepmessraider1/deepmessraider1death.hfs, s:deepones/deepmessraider2/deepmessraider2death.hfs, s:deepones/deepspawned/deepspawneddeath.hfs
+- `DeepOnePerformFidget` runs in every game or one, depending on who started the raiser: raised by g:scene2/monitordeeponetargetting.hfs, g:scene4/playerclosingsternsleepdoor.hfs, s:deepones/deepchaselosetarget.hfs, s:deepones/deepreacttoofficerdeath.hfs → s:deepones/deeponefidget.hfs
+- `DoorChargerInitialiseChase` runs in every game: raised by s:deepones/deepdoorcharger/deepdoorchargerentermeetroom.hfs → s:deepones/deeponeinitialiseforchase.hfs
+- `HeardUrgentSound` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:deepones/deepinfirmarykiller/deepinfirmarykillerattack.hfs
+- `ImportantCharactersTakeCoverFromWave` runs in every game: raised by g:createtidalwave.hfs → s:sailors/officerwinter/officerwintertakecoverfromwave.hfs
+- `OfficerUnlockedInfirmaryDoor` runs in every game: raised by s:sailors/officerwinter/officerwinterescapebelowdeck.hfs → no answer found
+- `OfficerWinterEnteredView` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:deepones/deepchaseattack.hfs
+- `OfficerWinterKilledByDeepOnes` runs in every game: raised by g:scene4/officerwinterkilled.hfs → s:deepones/deepreacttoofficerdeath.hfs
+- `PlayerApproachingCargoHoldDeepOne` runs in one player: raised by g:scene5/pickupweldingkit.hfs → s:deepones/deepratmuncher/deepratmuncherattack.hfs
+- `PlayerEnteredView` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:deepones/deepchaseattack.hfs, s:deepones/deeponeattackplayer.hfs
+- `ResumeAfterPreMindswapIntro` runs in one player: raised by g:yithmindswaps/ms_outsideboatfirstattack.hfs → no answer found
+- `ResumeEndMindSwap` runs in every game or one, depending on who started the raiser: raised by g:scene2/skipmgconversation.hfs, g:scene6/crossedpastgunonbow.hfs, g:scene6/skipsailorweldingcutscene.hfs, g:yithmindswaps/ms_caproomdeepattack.hfs → no answer found
+- `ResumeOfficerWinterInvestigatingReef` runs in every game or one, depending on who started the raiser: raised by g:scene3/scene3start.hfs → no answer found
+- `ResumeReactionToFirstDeepOneAttack` runs in every game: raised by s:sailors/lightoperator/lightoperatorleavepost.hfs → no answer found
+- `ResumeScriptControlAfterMindswap` runs in every game or one, depending on who started the raiser: raised by g:yithmindswaps/attemptdynamicmindswapex.hfs, g:yithmindswaps/ms_caproomdeepattack.hfs, g:yithmindswaps/ms_cargoholdattack.hfs, g:yithmindswaps/ms_cargoholdprowling.hfs → no answer found
+- `ResumeSetCargoHoldDoorClosed` runs in every game: raised by g:yithmindswaps/ms_cargoholdspy.hfs → no answer found
+- `ResumeSetInfirmaryDoorOpen` runs in one player: raised by g:yithmindswaps/ms_sailorescapeinfirmary.hfs → no answer found
+- `ResumeSleepPouncerFinishedAttack` runs in every game: raised by s:sailors/officerwinter/officerwintergotosleepquarters.hfs → no answer found
+- `ResumeSleepPouncerKilledSailor` runs in one player: raised by s:deepones/deepsleeppouncer/deepsleeppouncerattack.hfs → no answer found
+- `RunSailorsAwayFromWave` runs in every game: raised by g:createtidalwave.hfs → s:sailors/machinegunner/machinegunnerstumblebeforewave.hfs, s:sailors/sailorwaveapproaching.hfs
+- `S1CaptainAndOfficerWalkedOff` runs in every game: raised by s:sailors/captainhearst/captainhearstleavebriefing.hfs → s:sailors/mapreader/mapreaderfinishbriefing.hfs
+- `S1CaptainFinishedBreifing` runs in every game: raised by s:sailors/captainhearst/captainhearstleavebriefing.hfs → s:sailors/officerwinter/officerwinterleavebriefing.hfs
+- `S1FinishBriefing` runs in every game: raised by g:scene1/briefingstart.hfs → s:sailors/captainhearst/captainhearstleavebriefing.hfs
+- `S1WaterRescueCutsceneStart` runs in every game: raised by g:scene1/playersavedfromsea.hfs → s:sailors/mapreader/mapreaderrescueplayer.hfs, s:sailors/officerwinter/officerwinterrescueplayer.hfs
+- `S2DefendBoat` runs in every game or one, depending on who started the raiser: raised by g:scene2/skipmgconversation.hfs, s:sailors/machinegunner/machinegunnerdefendplayer.hfs → s:sailors/machinegunner/machinegunnerdefendboat.hfs
+- `S2EnteredPreAttackStage` runs in every game: raised by s:sailors/lightoperator/lightoperatorleavepost.hfs → s:sailors/machinegunner/machinegunnerstopforbreak.hfs, s:sailors/mapreader/mapreadergotoedgedeck.hfs
+- `S2FirstDeepOnesAttack` runs in every game: raised by s:deepones/deepneckgrabber/deepneckgrabberattack.hfs, s:setupcharacters.hfs → s:sailors/machinegunner/machinegunnerdefendplayer.hfs
+- `S2LightOperatorReadyToBePounced` runs in every game or one, depending on who started the raiser: raised by g:$debug/custom/deeponejumponlo.hfs, s:sailors/lightoperator/lightoperatorleavepost.hfs → s:deepones/deepneckgrabber/deepneckgrabberattack.hfs
+- `S2MachineGunnerShoutAtPlayer` runs in every game or one, depending on who started the raiser: raised by g:scene2/deeponewave1attacks.hfs, g:scene2/playerleavingbow.hfs → s:sailors/machinegunner/machinegunnershoutatplayer.hfs
+- `S2PlayerFinishedPreAttackConversation` runs in one player: raised by s:sailors/machinegunner/machinegunnerinteract.hfs → s:sailors/machinegunner/machinegunnerfacemapreader.hfs, s:sailors/mapreader/mapreaderdragoverboard.hfs
+- `S2PlayerLeavingBow` runs in one player: raised by g:scene2/playerleavingbow.hfs → no answer found
+- `S2PlayerPassingInfirmaryBlinds` runs in one player: raised by g:scene2/playerpassinginfirmaryblinds.hfs → s:deepones/deepinfirmarykiller/deepinfirmarykillerattack.hfs
+- `S2PlayerSpokenToNavigator` runs in every game or one, depending on who started the raiser: raised by g:$debug/custom/lightopleavelight.hfs, s:sailors/navigator/navigatorconversation.hfs, s:setupcharacters.hfs → s:sailors/lightoperator/lightoperatorleavepost.hfs
+- `S2StopMachineGunnerAssassination` runs in one player: raised by s:sailors/machinegunner/machinegunnerinteract.hfs → s:deepones/deepstopattackingtarget.hfs
+- `S3FirstWaveAboutToStrike` runs in every game or one, depending on who started the raiser: raised by g:scene3/scene3start.hfs → s:sailors/machinegunner/machinegunnerprepareforwave.hfs
+- `S4DeepContinueChase` runs in every game: raised by s:deepones/deeponeinitialiseforchase.hfs, s:deepones/deepspawned/deepspawnedstartup.hfs → s:deepones/deepcontinuechase.hfs
+- `S4DeepDoorChargerStuckArmThroughPorthole` runs in every game: raised by s:deepones/deepdoorcharger/deepdoorchargerstartup.hfs → no answer found
+- `S4DeepOneChaseFinished` runs in every game: raised by s:sailors/officerwinter/officerwinterescapebelowdeck.hfs, s:setupcharacters.hfs → s:sailors/officerwinter/officerwintergotosleepquarters.hfs
+- `S4DeepOnesInitialiseChase` runs in every game: raised by s:deepones/deepdoorcharger/deepdoorchargerentermeetroom.hfs → s:deepones/deeponeinitialiseforchase.hfs
+- `S4DeepOneWave2Attacks` runs in every game: raised by g:scene4/deeponewave2attacks.hfs → s:sailors/officerwinter/officerwinterruntomeetroom.hfs, s:sailors/youngcleaner/youngcleanerruntomeetroom.hfs
+- `S4NervousShooterOpenedFire` runs in every game: raised by s:sailors/nervousshooter/nervousshooterwalkonscene.hfs → s:sailors/youngcleaner/youngcleanergotosleepquarters.hfs
+- `S4OfficerBeginEscapeDownCorridor` runs in every game: raised by s:sailors/officerwinter/officerwinterruntomeetroom.hfs → s:sailors/officerwinter/officerwinterescapebelowdeck.hfs, s:sailors/youngcleaner/youngcleanerescapebelowdeck.hfs
+- `S4OfficerDescendedSleepStairs` runs in every game: raised by s:sailors/officerwinter/officerwintergotosleepquarters.hfs → s:sailors/nervousshooter/nervousshooterwalkonscene.hfs
+- `S4PlayerClosingDoorInChase` runs in one player: raised by g:scene4/playerclosingdoorinchase.hfs → s:deepones/deepchaselosetarget.hfs
+- `S4PlayerClosingSternToSleepDoor` runs in one player: raised by g:scene4/playerclosingsternsleepdoor.hfs → s:deepones/deepchaselosetarget.hfs
+- `S4PlayerEnteredMeetingRoom` runs in every game: raised by s:sailors/youngcleaner/youngcleanerruntomeetroom.hfs → s:deepones/deeponewaitforchasestart.hfs
+- `S4PlayerReadyToSeeNervousSailorPounced` runs in one player: raised by g:scene4/playerwalkedintosleepquarters.hfs → s:deepones/deepsleeppouncer/deepsleeppouncerattack.hfs, s:sailors/nervousshooter/nervousshootergetjumpedon.hfs
+- `S4PreparedForMeetRoomDoorSmash` runs in every game: raised by s:sailors/officerwinter/officerwinterescapebelowdeck.hfs → s:deepones/deepdoorcharger/deepdoorchargerentermeetroom.hfs
+- `S4SleepQuartersSteamSprayStopped` runs in one player: raised by g:scene4/valvesleepquarters.hfs → s:sailors/officerwinter/officerwintergotocaptainsroom.hfs, s:sailors/youngcleaner/youngcleanergotocaptainsroom.hfs
+- `S5EngineerWarnedAboutMessHallDoor` runs in every game or one, depending on who started the raiser: raised by s:sailors/engineer/engineeropenmesshall.hfs → s:deepones/deepmessraider1/deepmessraider1attack.hfs, s:deepones/deepmessraider2/deepmessraider2attack.hfs
+- `S5MindSwapDeepOneAttackWelder` runs in one player: raised by g:scene6/crossedpastgunonbow.hfs → s:sailors/engineer/engineerattackedbydeepone.hfs
+- `S5PlayerEngineFixedAndReturnedToMess` runs in one player: raised by s:sailors/engineer/engineerexplainsituation.hfs → s:sailors/engineer/engineeropenmesshall.hfs
+- `S5PlayerEnteredMessHallThroughStorage` runs in one player: raised by g:scene5/scene5start.hfs → s:sailors/engineer/engineerexplainsituation.hfs
+- `ShotByPlayer` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:sailors/sailorshotbyplayer.hfs
+- `WaveFirstImpact` runs in every game: raised by g:createtidalwave.hfs → s:sailors/sailorfallwaveimpact1.hfs
+- `WavePrepareForFirstImpact` runs in every game: raised by g:createtidalwave.hfs → s:sailors/machinegunner/machinegunnerfalloffship.hfs
+- `WaveSecondImpact` runs in every game: raised by g:createtidalwave.hfs → no answer found
+- `WaveTriggerLookoutToFall` runs in every game: raised by g:createtidalwave.hfs → s:sailors/lookout/lookoutfallfromnest.hfs
+- `YoungCleanerLeavingInfirmaryInChase` runs in every game: raised by s:sailors/youngcleaner/youngcleanerescapebelowdeck.hfs → no answer found
+
+## Globals that one player's scripts change and other scripts read
+
+These are the candidates for sharing. Names that look per-player (speech, sound, camera, skip, sanity) probably stay local.
+
+- `bActionedFireExtinguisher`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times
+- `bActionedPhone`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times
+- `bBridgeShutOff`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bDeepOneWaveInProgress`: set by one-player scripts 1 times, every-game scripts 2 times, read 2 times
+- `bDistantReefParticlesActive`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `bEngineRunning`: set by one-player scripts 2 times, every-game scripts 1 times, read 3 times
+- `bInfirmaryDoorPassiveAnimActive`: set by one-player scripts 3 times, every-game scripts 2 times, read 1 times
+- `bJackMutteredAboutDagon`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bLookoutSpeak`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `bPlayerActionedCrackedPipe`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `bPlayerBelowEngineFallingLadder`: set by one-player scripts 2 times, every-game scripts 0 times, read 1 times
+- `bPlayerInDamageZone`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `bPlayerNearDoorWay`: set by one-player scripts 2 times, every-game scripts 1 times, read 5 times
+- `bPlayerPickedUpMachineGun`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bPlayerPickedUpRifle`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times
+- `bPlayerTurnedEnginePipeValve`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bPlayerTurnedPressureReleaseValve`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bPlayingMusicHeavyInsanity`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times; looks per-player
+- `bPlayingMusicMain`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times; looks per-player
+- `bPlayingMusicMildInsanity`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times; looks per-player
+- `bPlayingMusicTempo`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times; looks per-player
+- `bS2DeepOneAboutToFinishMaulingPrecan`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bS2DeepOneAttackInProgress`: set by one-player scripts 2 times, every-game scripts 3 times, read 8 times
+- `bS2MachineGunnerAssasinationCancelled`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `bS2MachineGunnerInjured`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bS2MapReaderLeaningOverDeck`: set by one-player scripts 1 times, every-game scripts 2 times, read 1 times
+- `bS2PlayerInFrontOfMachineGunner`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `bS2PlayerMeantToBeGuardingEntrance`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bS2PlayerOutOnBow`: set by one-player scripts 2 times, every-game scripts 5 times, read 25 times
+- `bS2PlayerPassedInfirmaryBlinds`: set by one-player scripts 1 times, every-game scripts 1 times, read 5 times
+- `bS2PlayerSeenDeadMachineGunner`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times
+- `bS2PlayerTriedInfirmaryStarboardDoor`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bS2PreAttackConversationFinished`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times
+- `bS2PreAttackStageInProgress`: set by one-player scripts 2 times, every-game scripts 4 times, read 5 times
+- `bS3PlayerInSailorsRailingArea`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `bS4CaptainShotHimself`: set by one-player scripts 1 times, every-game scripts 1 times, read 4 times
+- `bS4CleanerAndOfficerKilledByArmoury`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bS4FurnaceDoorClosed`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bS4OfficerWinterSlumpedByCaptainsRoom`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times
+- `bS4PlayerClosingChaseSeqenceDoor`: set by one-player scripts 2 times, every-game scripts 1 times, read 6 times
+- `bS4PlayerUnlockedArmoury`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bS4PreparationCompleteForScene5`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bS4SteamSprayingFromSleepQuartersPipe`: set by one-player scripts 1 times, every-game scripts 2 times, read 1 times
+- `bS4VentOneBlockageRemoved`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bS4WinterStartingCaptainConversation`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bS5CargoHoldSoundsPlaying`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times; looks per-player
+- `bS5CargoHoldUnlockedByPlayer`: set by one-player scripts 1 times, every-game scripts 3 times, read 2 times
+- `bS5DeepOnesRaidedMessHall`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bS5EnginePipeValveOpen`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times
+- `bS5EnginePipeWelded`: set by one-player scripts 1 times, every-game scripts 1 times, read 4 times
+- `bS5EnginePressureBuildingUp`: set by one-player scripts 2 times, every-game scripts 1 times, read 3 times
+- `bS5EngineRepaired`: set by one-player scripts 1 times, every-game scripts 1 times, read 6 times
+- `bS5LadderShotDown`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bS5MessHallSailorCroakedIt`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bS5NumDeepMessRaidersKilled`: set by one-player scripts 1 times, every-game scripts 4 times, read 3 times
+- `bS5PlayerReturnedAboveDeckAgain`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times
+- `bS5PressureReleaseValveOpen`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times
+- `bS6BowDamagedFront`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times
+- `bS6BowDamagedLeft`: set by one-player scripts 3 times, every-game scripts 1 times, read 3 times
+- `bS6BowDamagedRight`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times
+- `bS6DagonAbleToCauseDamage`: set by one-player scripts 4 times, every-game scripts 1 times, read 2 times
+- `bS6DagonCurrentAnimationPosition`: set by one-player scripts 4 times, every-game scripts 1 times, read 3 times
+- `bS6DagonEmerged`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bS6DagonKilled`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times
+- `bS6PlayerInAttackZoneFront`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `bS6PlayerInAttackZonePort`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `bS6PlayerInAttackZoneStarboard`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `bSetupDeadSailorOutsideInfirmary`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bSorcererLeftAlive`: set by one-player scripts 1 times, every-game scripts 1 times, read 4 times
+- `bSorcererMiddleAlive`: set by one-player scripts 1 times, every-game scripts 1 times, read 3 times
+- `bSorcererRightAlive`: set by one-player scripts 1 times, every-game scripts 1 times, read 3 times
+- `bSpawnDeepOnes`: set by one-player scripts 2 times, every-game scripts 2 times, read 1 times
+- `bSpawnDeepOnStern`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bSpawnSailors`: set by one-player scripts 2 times, every-game scripts 4 times, read 1 times
+- `bTidalWaveTippingBoat`: set by one-player scripts 2 times, every-game scripts 3 times, read 2 times; looks per-player
+- `bWaterOutsideBoatVisible`: set by one-player scripts 1 times, every-game scripts 1 times, read 5 times
+- `bWinterReachedCaptainsRoom`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bZoomedCannonViewActive`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times
+- `fS6DagonCurrentHealth`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `fTimeMachineGunnerNextFinishesShouting`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `fTimePlayerLastLeftBow`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `nDeepSpawnZonePlayerIn`: set by one-player scripts 5 times, every-game scripts 1 times, read 1 times
+- `nInfiniteAmmoBoxConfiguration`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `nLastDeepFidgetAnimUsed`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `nNumDynamicMindSwapsPlayed`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `nNumSpawnedDeepOnesActive`: set by one-player scripts 1 times, every-game scripts 4 times, read 5 times
+- `nNumSpawnedDeepOnesActiveDesired`: set by one-player scripts 1 times, every-game scripts 5 times, read 4 times
+- `nNumSpawnedSailorsActiveDesired`: set by one-player scripts 1 times, every-game scripts 2 times, read 1 times
+- `nS2SubtaskNumber`: set by one-player scripts 3 times, every-game scripts 2 times, read 4 times
+- `nS6NumTimesDagonShot`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `nSceneNumber`: set by one-player scripts 3 times, every-game scripts 6 times, read 30 times
+- `SH_nDagonBubbles`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `SH_nDagonRoar`: set by one-player scripts 8 times, every-game scripts 1 times, read 2 times
+- `SH_nDagonShakeDeck`: set by one-player scripts 2 times, every-game scripts 0 times, read 2 times
+- `SH_nDagonSmashDeck`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times
+- `SH_nDeepOneBreathing`: set by one-player scripts 4 times, every-game scripts 1 times, read 1 times; looks per-player
+- `SH_nEngineAmbientHum`: set by one-player scripts 2 times, every-game scripts 2 times, read 2 times
+- `SH_nEngineMechanics`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times
+- `SH_nMessHallSailorMoaning`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times
+- `SH_nMindSwapHorrorLoop`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `SH_nSteamSprayFromCrackedEnginePipe`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `SH_nSteamSprayFromPressureRelease`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `SH_nTelescopeSwinging`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `SH_nWaterSprayCargoHold1`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `SH_nWaterSprayCargoHold2`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `SH_nWeldingSound`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times; looks per-player
