@@ -116,6 +116,8 @@ jobs:
           "$godot" --headless --path gui -s ../tests/tool-pick.gd
           "$godot" --headless --path gui -s ../tests/level-problems.gd
           "$godot" --headless --path gui -s ../tests/box-select.gd
+          "$godot" --headless --path gui -s ../tests/play-from-here.gd
+          "$godot" --headless --path gui -s ../tests/older-added.gd
           if [ "$RUNNER_OS" = Windows ]; then
             powershell -NoProfile -ExecutionPolicy Bypass -File build.ps1 -Godot "$(cygpath -w "$godot")" -Hook "$(cygpath -w "$RUNNER_TEMP/launcher")" || {
               cat "$(cygpath "$TEMP")"/dcotemod-godot*.log; exit 1; }

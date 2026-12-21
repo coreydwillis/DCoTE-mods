@@ -125,6 +125,8 @@ const MOVE_INDEX := {"x": 0, "y": 1, "z": 2, "turn": 3, "scale": 4, "tilt": 5, "
 @onready var export_button: Button = %ExportGltf
 @onready var reconvert_button: Button = %Reconvert
 @onready var run_from_level: Button = %RunFromLevel
+## Play from Here: Run from This Level, with the player moved to the middle of the view (made beside Run from This Level)
+var play_here_button: Button
 @onready var viewport_container: SubViewportContainer = %ViewportContainer
 @onready var viewport: SubViewport = %Viewport
 @onready var world_root: Node3D = %World
@@ -173,6 +175,13 @@ func _ready() -> void:
 	export_button.pressed.connect(_on_export_pressed)
 	reconvert_button.pressed.connect(func() -> void: if level != "": open_level(level, true))
 	run_from_level.pressed.connect(func() -> void: Workflow.run_project(level))
+	play_here_button = Button.new()
+	play_here_button.name = "PlayFromHere"
+	play_here_button.text = "Play from Here"
+	play_here_button.tooltip_text = "Start the game and choose New Game: a moment after the level starts, the player is moved to the floor under the middle of the view, facing the way the view does. The short script that does it is taken out when the game closes"
+	play_here_button.visible = false
+	run_from_level.add_sibling(play_here_button)
+	play_here_button.pressed.connect(play_from_here)
 	Global.explore_changed.connect(func(_on: bool) -> void: _update_level_run())
 	Global.busy_changed.connect(func(_busy: bool) -> void: _update_level_run())
 	Global.busy_changed.connect(_on_busy_for_queue)
@@ -3807,6 +3816,15 @@ func open_level(name: String, reconvert := false) -> void:
 		return
 	_queued_level = []
 	level = name
+	# a Play from Here start left when the Studio closed during a run that never ended: take it out of the scripts
+	if Global.has_project and not Workflow.level_run_active and not Global.explore:
+		var left := LevelMade.play_here_groups(Global.work_dir(), name)
+		if not left.is_empty() and LevelMade.remove_play_here(Global.work_dir(), name).is_empty():
+			Global.log_message("Took out a Play from Here start left in %s from an earlier run. Install to take it out of the game too." % name, Global.LogKind.SCRIPT)
+			Global.refresh_script_status()
+		var older := LevelProblems.stale(Global.work_dir(), name, LevelMade.groups(Global.work_dir(), name))
+		if not older.is_empty():
+			Global.log_message("%d thing(s) added to %s were written by an older version of the Studio. Props > Check for Problems lists them, and Write Again writes them as this version does." % [older.size(), name])
 	for i in level_list.item_count:
 		if String(level_list.get_item_metadata(i)).nocasecmp_to(name) == 0:
 			level_list.select(i)
@@ -4048,6 +4066,72 @@ func _set_loaded(loaded: bool) -> void:
 func _update_level_run() -> void:
 	run_from_level.visible = not Global.explore
 	run_from_level.disabled = level.is_empty() or _level_loading or Global.is_busy() or Workflow.game_running
+	if play_here_button:
+		play_here_button.visible = run_from_level.visible
+		play_here_button.disabled = run_from_level.disabled or not is_instance_valid(_scene)
+
+
+# ---- Play from Here ---------------------------------------------------------------------------------
+
+## Levels > Play from Here: writes a short start that moves the player to the floor under the middle of the view, runs
+## the level as Run from This Level does, and takes the start out again when the game closes.
+func play_from_here() -> void:
+	if level.is_empty() or not is_instance_valid(_scene):
+		return
+	var at := floor_below_cm(view_point_cm())
+	var look := play_here_look_cm(at)
+	var lvl := level
+	var work := Global.work_dir()
+	Workflow.play_from_here(lvl, write_play_here.bind(work, lvl, at, look), end_play_here.bind(work, lvl))
+
+
+## The point the player turns to face after Play from Here moves them to at: 5 m ahead the way the view looks, at
+## eye height (the game's centimetres).
+func play_here_look_cm(at: Vector3) -> Vector3:
+	var b := camera.global_transform.basis
+	var ahead := PropEditor.to_game(-b.z)
+	var flat := Vector2(ahead.x, ahead.y)
+	if flat.length() < 0.1:   # looking straight down: the top of the view is ahead
+		var up := PropEditor.to_game(b.y)
+		flat = Vector2(up.x, up.y)
+	flat = flat.normalized() if flat.length() > 0.001 else Vector2(0.0, 1.0)
+	return at + Vector3(flat.x, flat.y, 0.0) * 500.0 + Vector3(0.0, 0.0, 160.0)
+
+
+## Writes the Play from Here start into a level's scripts (any left from before goes first). False: it could not.
+func write_play_here(work: String, lvl: String, at: Vector3, look: Vector3) -> bool:
+	var errors := LevelMade.remove_play_here(work, lvl)
+	if not errors.is_empty():
+		Global.log_error("Taking out the last Play from Here start: " + "; ".join(errors))
+		return false
+	var r := LevelMade.add(work, lvl, LevelMade.play_here_settings(look), at)
+	if r.has("error"):
+		Global.log_error("Play from Here: " + String(r["error"]))
+		if r.has("made"):
+			LevelMade.remove_play_here(work, lvl)
+		return false
+	Global.log_message("Play from Here: choose New Game. %s second after %s starts, the player is moved to where the view looked. The script that does it (%s) is taken out when the game closes." % [
+		ScriptMarkers._num(LevelMade.PLAY_HERE_DELAY), lvl, ", ".join((r["made"] as Array).map(func(f: String) -> String: return f.get_file()))], Global.LogKind.SCRIPT)
+	if lvl == level:
+		scripts_added(r["made"], "", 0)   # its marker shows where the player will start
+	return true
+
+
+## The game closed (or the run did not start): takes the Play from Here start out, and installs the scripts again
+## without it when the game's mods folder had it.
+func end_play_here(installed: bool, work: String, lvl: String) -> void:
+	var errors := LevelMade.remove_play_here(work, lvl)
+	if not errors.is_empty():
+		Global.log_error("Taking out the Play from Here start: %s. Remove it in Levels (its marker), then Install." % "; ".join(errors))
+		return
+	Global.log_message("Took out the Play from Here start%s." % (": installing the scripts again without it" if installed else ""), Global.LogKind.SCRIPT)
+	Workflow.invalidate_reset_outputs(true, PackedStringArray([lvl]))
+	if lvl == level and is_inside_tree():
+		_refresh_added([])
+	else:
+		Global.refresh_script_status()
+	if installed:
+		Workflow.reinstall_scripts()
 
 
 # ---- materials --------------------------------------------------------------------------------------
@@ -4986,6 +5070,7 @@ func _exit_tree() -> void:
 var _problems_dialog: AcceptDialog
 var _problems_list: ItemList
 var _problems_why: Label
+var _problems_fix: Button
 var _problems: Array = []
 
 
@@ -5005,10 +5090,16 @@ func find_problems() -> Array:
 		var d := _ray_level(from, Vector3.DOWN)
 		r.append_array(LevelProblems.air(g, INF if d > 30.0 else maxf(d - 0.3, 0.0) * 100.0))
 	r.append_array(LevelProblems.added(groups))
+	r.append_array(LevelProblems.stale(work, level, groups))
 	r.append_array(LevelProblems.missing_scripts(work, LevelProblems.level_texts(work, level)))
 	var se := get_tree().get_first_node_in_group("script_editor")
 	var names := _script_names(_removed_now().keys())
 	r.append_array(LevelProblems.removed(work, level, names, Callable(se, "open_text") if se else Callable()))
+	for n: Node3D in moved_markers():
+		var p: Dictionary = n.get_meta("marker")
+		var src: Array = (p.get("sources", []) as Array)
+		r.append_array(LevelProblems.moved(marker_label(p), String(p.get("kind", "")), p["pos"], p["orig"],
+			String(src[0][0]) if not src.is_empty() else "", int(src[0][1]) if not src.is_empty() else 0))
 	return r
 
 
@@ -5032,7 +5123,9 @@ func check_problems() -> void:
 		var box := VBoxContainer.new()
 		_problems_list = ItemList.new()
 		_problems_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		_problems_list.item_selected.connect(func(i: int) -> void: _problems_why.text = String(_problems[i]["why"]))
+		_problems_list.item_selected.connect(func(i: int) -> void:
+			_problems_why.text = String(_problems[i]["why"])
+			_problems_fix.disabled = not _problems[i].has("fix"))
 		_problems_list.item_activated.connect(_go_to_problem)
 		box.add_child(_problems_list)
 		_problems_why = Label.new()
@@ -5041,10 +5134,14 @@ func check_problems() -> void:
 		box.add_child(_problems_why)
 		_problems_dialog.add_child(box)
 		_problems_dialog.add_button("Go to It", false, "go")
+		_problems_fix = _problems_dialog.add_button("Write Again", false, "fix")
+		_problems_fix.tooltip_text = "For a thing added by an older Studio: write its scripts as this version does, with the same settings and place"
 		_problems_dialog.add_button("Check Again", false, "again")
 		_problems_dialog.custom_action.connect(func(action: StringName) -> void:
 			if action == &"go" and not _problems_list.get_selected_items().is_empty():
 				_go_to_problem(_problems_list.get_selected_items()[0])
+			elif action == &"fix" and not _problems_list.get_selected_items().is_empty():
+				_fix_problem(_problems_list.get_selected_items()[0])
 			elif action == &"again":
 				_problems = find_problems()
 				_fill_problems())
@@ -5055,6 +5152,7 @@ func check_problems() -> void:
 
 func _fill_problems() -> void:
 	_problems_list.clear()
+	_problems_fix.disabled = true
 	for p: Dictionary in _problems:
 		_problems_list.add_item(String(p["text"]))
 	if _problems.is_empty():
@@ -5064,11 +5162,36 @@ func _fill_problems() -> void:
 	Global.log_message("Check for Problems in %s: %s." % [level, "none found" if _problems.is_empty() else "%d found" % _problems.size()])
 
 
+## Write Again on a row of Check for Problems: a thing added by an older Studio, written as this version does.
+func _fix_problem(i: int) -> void:
+	if i < 0 or i >= _problems.size() or not _problems[i].has("fix") or Global.is_busy() or Workflow.game_running:
+		return
+	var work := Global.work_dir()
+	for g: Dictionary in LevelMade.groups(work, level):
+		if String(g["main"]) == String(_problems[i]["main"]):
+			var errors := LevelMade.change(work, level, g, (g["settings"] as Dictionary).duplicate(true))
+			if not errors.is_empty():
+				Global.log_error("Writing it again: " + "; ".join(errors))
+			else:
+				Global.log_message("Wrote %s again as this version of the Studio does. Build to try it in the game." % g["what"], Global.LogKind.SCRIPT)
+			_refresh_added([])
+			break
+	_problems = find_problems()
+	_fill_problems()
+
+
 ## Selects the marker of a thing made with Add, or opens the script at the line.
 func _go_to_problem(i: int) -> void:
 	if i < 0 or i >= _problems.size():
 		return
 	var p: Dictionary = _problems[i]
+	if p.has("orig"):   # a moved script point: its marker
+		for n: Node3D in moved_markers():
+			if ((n.get_meta("marker") as Dictionary)["orig"] as Vector3).distance_to(p["orig"]) < 0.5:
+				_problems_dialog.hide()
+				_select_marker_node(n)
+				frame_selected()
+				return
 	var main := String(p["main"])
 	if main != "" and markers_node():
 		for n in markers_node().find_children("*", "Node3D", true, false):

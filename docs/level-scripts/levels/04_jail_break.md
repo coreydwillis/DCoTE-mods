@@ -1,0 +1,736 @@
+# 04 Jail Break level scripts
+
+Bundle `Scripts\04_jail_break.bat`. Made by the level script survey on 2026-12-16 from the GOG game files. `dcotemod level logic` gives the same facts for tools.
+
+Sub-levels named here: 04_JAIL_BREAK.
+
+## Who runs what
+
+425 scripts: 18 run in every game (level start and everything it starts), 328 run only in the game of the player who set them off (265 confirmed from the level file, 63 likely), 9 run in both ways, 39 nothing starts by name, 31 debug.
+
+"1P" below marks a change made by a one-player script: in co-op it happens only in that player's game unless the multiplayer layer shares it. "all" means every game does it by itself.
+
+## What co-op has to share in this level
+
+280 changes are made by one-player scripts: 208 world state changes, 50 one-time world actions (cutscenes, animations, level changes), 22 character changes. Each is listed in the sections below with **1P**.
+
+## Level changes
+
+- LoadLevel `05_STREETS_THREE_PT1` from g:garagefadeouttonextlevel.hfs (1P)
+
+## Object hooks (from the level file)
+
+Every hook runs only in the game of the player who set it off.
+
+- 04_JAIL_BREAK `*NDLRM_JAILF02` trigger inside → g:room/enterjailoffice.hfs
+- 04_JAIL_BREAK `*NDLRM_JAILF02` trigger left → g:room/exitjailoffice.hfs
+- 04_JAIL_BREAK `ALLEY_DISTURB_MEETING` trigger walked into → g:planar/alleydisturbmeetingglancecrowbar.hfs
+- 04_JAIL_BREAK `ALLEY_FIRST_CORNER` trigger walked out of → g:planar/playerroundsfirstcornerinjailbreak.hfs
+- 04_JAIL_BREAK `ALLEY_FOLLOW_BRIAN` trigger walked into → g:planar/alleyfollowingbrian.hfs
+- 04_JAIL_BREAK `ALLEY_FOLLOW_BRIAN` trigger walked out of → g:planar/alleyswapnoises.hfs
+- 04_JAIL_BREAK `ALLEY_FOLLOW_BRIAN2` trigger walked into → g:alleyendhenrymuttering.hfs
+- 04_JAIL_BREAK `ALLEY_FOLLOW_BRIAN2` trigger walked out of → g:planar/alleyfollowingbrian2.hfs
+- 04_JAIL_BREAK `ALLEY_HENRY_CELL_WINDOW` trigger walked into → g:cylinder/alleyenterhenrywindowview.hfs
+- 04_JAIL_BREAK `ALLEY_HENRY_CELL_WINDOW` trigger walked out of → g:cylinder/alleyexithenrywindowview.hfs
+- 04_JAIL_BREAK `ALLEY_ROPES_CHECK` trigger walked into → g:planar/alleybackonbalc.hfs
+- 04_JAIL_BREAK `ALLEY_ROPES_CHECK` trigger walked out of → g:planar/alleydisturbropes1.hfs
+- 04_JAIL_BREAK `ALLEY_ROPES_DROP_CHECK` trigger walked into → g:planar/alleydisturbropes2.hfs
+- 04_JAIL_BREAK `ALLEY_START_MEETING` trigger walked into → g:planar/alleystartmeeting.hfs
+- 04_JAIL_BREAK `ALLEY_START_ROPES` trigger walked out of → g:planar/alleystartropes.hfs
+- 04_JAIL_BREAK `BLOCKED_DOOR_JAIL_ALLEY` trigger used → g:general/playerspeech/actionnodeblockedroute.hfs
+- 04_JAIL_BREAK `BLOCKED_DOOR_OPPOSITE_FLAMED_CAR` trigger used → g:general/playerspeech/actionnodeblockedroute.hfs
+- 04_JAIL_BREAK `BLOCKED_PORCH_DOOR` trigger used → g:general/playerspeech/actionnodeblockedroute.hfs
+- 04_JAIL_BREAK `BLOOD_RUBBISH` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 04_JAIL_BREAK `BOXES_TRASHCAN_JAIL_FRONT` trigger used → g:general/playerspeech/actionnodenothingofinterest.hfs
+- 04_JAIL_BREAK `BRIAN_CHARGES1` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 04_JAIL_BREAK `BRIAN_HOTWIRING` trigger used → g:action/brianhotwiring.hfs
+- 04_JAIL_BREAK `BRIAN_IN_CAR` trigger used → g:action/brianincar.hfs
+- 04_JAIL_BREAK `BRIAN_POSTER1` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 04_JAIL_BREAK `BRIAN_POSTER3` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 04_JAIL_BREAK `BRIAN_POSTER4` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 04_JAIL_BREAK `BRIAN_POSTER5` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 04_JAIL_BREAK `BRIAN_SITTING` trigger used → g:action/brianincell.hfs
+- 04_JAIL_BREAK `BRIAN_WINDOW` trigger used → g:action/briancellwindow.hfs
+- 04_JAIL_BREAK `BROACH_PICKUP` maxpickup picked up → g:pickup/pickupbrooch.hfs
+- 04_JAIL_BREAK `BURNING_CAR` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 04_JAIL_BREAK `BURNT_MATTRESS` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 04_JAIL_BREAK `BURNT_WINDOW` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 04_JAIL_BREAK `BrianTrigger` trigger walked into → g:planar/alleystartbrianwindowconversation.hfs
+- 04_JAIL_BREAK `BrianWindowTrigger` trigger walked into → g:cylinder/alleyenterbriancellarea.hfs
+- 04_JAIL_BREAK `BrianWindowTrigger` trigger walked out of → g:cylinder/alleyexitbriancellarea.hfs
+- 04_JAIL_BREAK `CAPT_LOGBOOK` maxpickup picked up → g:pickup/pickupshipslog.hfs
+- 04_JAIL_BREAK `CAR_BONNET` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 04_JAIL_BREAK `CAR_DOOR1` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 04_JAIL_BREAK `CAR_DOOR2` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 04_JAIL_BREAK `CLEANER_SINK` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 04_JAIL_BREAK `CLOSED_SHUTTERS_1` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 04_JAIL_BREAK `CLOSED_SHUTTERS_2` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 04_JAIL_BREAK `COLT_AUTOMATIC` maxpickup picked up → g:pickup/pickupgunsandammo.hfs
+- 04_JAIL_BREAK `CROWBAR` maxpickup picked up → g:pickup/pickupcrowbar.hfs
+- 04_JAIL_BREAK `CYL_JAIL_WAKE_MARTIN` trigger walked into → g:cylinder/jailwakemartin.hfs
+- 04_JAIL_BREAK `DEAD_WAITES` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 04_JAIL_BREAK `DEEP_ONE_ROOF` trigger comes into view → g:vis/alleydeeponesighting.hfs
+- 04_JAIL_BREAK `DEEP_ONE_ROOF_2` trigger comes into view → g:vis/streetdeepone2sighting.hfs
+- 04_JAIL_BREAK `DOOR_KNOCK` playerarmsandcamera starts → g:scene2/knockondoorsynchanimation.hfs
+- 04_JAIL_BREAK `FAKE_DOOR_GARAGE_UPPER_FLOOR` trigger used → g:general/playerspeech/actionnodeblockedroute.hfs
+- 04_JAIL_BREAK `FAKE_DOOR_SNIPER_ROAD` trigger used → g:general/genericactionfakedoor.hfs
+- 04_JAIL_BREAK `FILTHY_SINK` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 04_JAIL_BREAK `GARAGE_BACK_DOOR` trigger walked into → g:garagestophotwiringnoise.hfs
+- 04_JAIL_BREAK `GARAGE_BACK_DOOR` trigger walked out of → g:garagestarthotwiringnoise.hfs
+- 04_JAIL_BREAK `GARAGE_BACK_DOOR_01` door tried → g:door/garagebackdooraction.hfs
+- 04_JAIL_BREAK `GARAGE_BACK_DOOR_01` door opened → g:door/garagebackdooropen.hfs
+- 04_JAIL_BREAK `GARAGE_BACK_DOOR_01` door closed → g:door/garagebackdoorclose.hfs
+- 04_JAIL_BREAK `GARAGE_BACK_DOOR_EXT` trigger used → g:action/wrongsideofgaragebackdoor.hfs
+- 04_JAIL_BREAK `GARAGE_BRIAN_SAFE_CORNER` trigger walked into → g:planar/garagebyeldersign.hfs
+- 04_JAIL_BREAK `GARAGE_BRIAN_SAFE_CORNER` trigger walked out of → g:planar/garageawayfromeldersign.hfs
+- 04_JAIL_BREAK `GARAGE_BRIAN_SHUTS_DOOR` trigger walked into → g:streetendburningcarnoise.hfs
+- 04_JAIL_BREAK `GARAGE_BRIAN_SHUTS_DOOR` trigger walked out of → g:planar/garagebrianclosedoor.hfs
+- 04_JAIL_BREAK `GARAGE_DOUBLE_DOOR_EXTERIOR` fakedoor tried → g:door/garagedoors.hfs
+- 04_JAIL_BREAK `GARAGE_DOUBLE_DOOR_INT` fakedoor tried → g:action/garagedoors.hfs
+- 04_JAIL_BREAK `GARAGE_ENTER_TRUCK` trigger walked into → g:cylinder/garageentertruck.hfs
+- 04_JAIL_BREAK `GARAGE_ENTER_TRUCK` trigger walked out of → g:cylinder/garageexittruck.hfs
+- 04_JAIL_BREAK `GARAGE_EXIT_TOP_OF_LADDER` trigger walked out of → g:cylinder/garagemackeyconversation.hfs
+- 04_JAIL_BREAK `GARAGE_MIDDLE_CROSS` trigger walked into → g:planar/garagebackdoorreachdisable.hfs
+- 04_JAIL_BREAK `GARAGE_MIDDLE_CROSS` trigger walked out of → g:planar/garagebackdoorreachenable.hfs
+- 04_JAIL_BREAK `GARAGE_NEAR_ELDER` trigger walked into → g:planar/garageawayfromeldersign.hfs
+- 04_JAIL_BREAK `GARAGE_NEAR_ELDER` trigger walked out of → g:planar/garagebyeldersign.hfs
+- 04_JAIL_BREAK `GARAGE_REACTIVATE_MACKEY` trigger walked into → g:planar/streetreactivatemackey.hfs
+- 04_JAIL_BREAK `GARRISON_CELL_DOOR` trigger walked into → g:cylinder/garrisonentercelldoorarea.hfs
+- 04_JAIL_BREAK `GARRISON_CELL_DOOR` trigger walked out of → g:cylinder/garrisonexitcelldoorarea.hfs
+- 04_JAIL_BREAK `GOT_RAT0` trigger used → g:action/alreadygotrat.hfs
+- 04_JAIL_BREAK `GOT_RAT1` trigger used → g:action/alreadygotrat.hfs
+- 04_JAIL_BREAK `GOT_RAT2` trigger used → g:action/alreadygotrat.hfs
+- 04_JAIL_BREAK `GOT_RAT3` trigger used → g:action/alreadygotrat.hfs
+- 04_JAIL_BREAK `GOT_RAT4` trigger used → g:action/alreadygotrat.hfs
+- 04_JAIL_BREAK `GOT_RAT5` trigger used → g:action/alreadygotrat.hfs
+- 04_JAIL_BREAK `GUN_CABINET` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 04_JAIL_BREAK `GunCabinet2` trigger inside → g:rigidbodies/pushedguncabinet.hfs
+- 04_JAIL_BREAK `HENRY_BODY` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 04_JAIL_BREAK `HENRY_CHARGES` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 04_JAIL_BREAK `HENRY_CURLED` trigger used → g:action/henrycurledup.hfs
+- 04_JAIL_BREAK `HENRY_WINDOW` trigger used → g:action/henrycellwindow.hfs
+- 04_JAIL_BREAK `HIDING_SPOT` trigger used → g:action/actionhidingspotbackdoor.hfs
+- 04_JAIL_BREAK `HYBRID_SOUND_01` trigger walked into → g:cylinder/sewerentermoanarea.hfs
+- 04_JAIL_BREAK `HYBRID_SOUND_01` trigger walked out of → g:cylinder/sewerexitmoanarea.hfs
+- 04_JAIL_BREAK `HYBRID_SOUND_02` trigger walked into → g:cylinder/sewerentermoanarea2.hfs
+- 04_JAIL_BREAK `HYBRID_SOUND_02` trigger walked out of → g:cylinder/sewerexitmoanarea2.hfs
+- 04_JAIL_BREAK `HarlanCell` trigger walked into → g:cylinder/alleyenterhenrycellarea.hfs
+- 04_JAIL_BREAK `HarlanCell` trigger walked out of → g:cylinder/alleyexithenrycellarea.hfs
+- 04_JAIL_BREAK `JAILBREAK_INTGARAGE_DOOR_01` fakedoor tried → g:general/genericactionfakedoor.hfs
+- 04_JAIL_BREAK `JAILBREAK_INTGARAGE_DOOR_02` fakedoor tried → g:general/genericactionfakedoor.hfs
+- 04_JAIL_BREAK `JAILHOUSE_ENTRANCE_01` door tried → g:door/openjailfrontdoor.hfs
+- 04_JAIL_BREAK `JAILHOUSE_ENTRANCE_01` door opened → g:door/dooropenjailofficedoor.hfs
+- 04_JAIL_BREAK `JAILHOUSE_ENTRANCE_01` door closed → g:door/doorclosejailofficedoor.hfs
+- 04_JAIL_BREAK `JAIL_ALARM1` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 04_JAIL_BREAK `JAIL_ALARM2` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 04_JAIL_BREAK `JAIL_ALERT_ROPES` trigger walked into → g:planar/jailexitofficetocells.hfs
+- 04_JAIL_BREAK `JAIL_ALERT_ROPES` trigger walked out of → g:planar/jailenterofficefromcells.hfs
+- 04_JAIL_BREAK `JAIL_ALLEY_CROWBAR_HINT` trigger walked into → g:vis/viewcrowbar.hfs
+- 04_JAIL_BREAK `JAIL_ALLEY_EXIT_TO_STREET` trigger walked into → g:cylinder/alleyenterfromstreet.hfs
+- 04_JAIL_BREAK `JAIL_ALLEY_EXIT_TO_STREET` trigger walked out of → g:cylinder/alleyexittostreet.hfs
+- 04_JAIL_BREAK `JAIL_ALLEY_HIDING_SPOT` trigger walked out of → g:planar/enternearhidingspotbackdoor.hfs
+- 04_JAIL_BREAK `JAIL_ALLEY_NEARING_BACKDOOR` trigger walked into → g:henrystartmoaning.hfs
+- 04_JAIL_BREAK `JAIL_ALLEY_NEARING_BACKDOOR` trigger walked out of → g:henrystopmoaning.hfs
+- 04_JAIL_BREAK `JAIL_BATH` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 04_JAIL_BREAK `JAIL_BATHROOM` trigger walked out of → g:planar/jailalertmartinbathroom.hfs
+- 04_JAIL_BREAK `JAIL_BATHROOM_STORAGE` trigger walked into → g:planar/enterbathroomarea.hfs
+- 04_JAIL_BREAK `JAIL_BATHROOM_STORAGE` trigger walked out of → g:planar/exitbathroomarea.hfs
+- 04_JAIL_BREAK `JAIL_BEDROOM` trigger walked into → g:planar/jailawaymartinroom.hfs
+- 04_JAIL_BREAK `JAIL_BEDROOM` trigger walked out of → g:planar/jailnearmartinroom.hfs
+- 04_JAIL_BREAK `JAIL_BRIAN_REACT1` trigger walked into → g:planar/jailexitbriancommentarea.hfs
+- 04_JAIL_BREAK `JAIL_BRIAN_REACT1` trigger walked out of → g:planar/jailenterbriancommentarea.hfs
+- 04_JAIL_BREAK `JAIL_BRIAN_REACT2` trigger walked into → g:planar/jailexitbriancommentarea.hfs
+- 04_JAIL_BREAK `JAIL_BRIAN_REACT2` trigger walked out of → g:planar/jailenterbriancommentarea.hfs
+- 04_JAIL_BREAK `JAIL_CABINET` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 04_JAIL_BREAK `JAIL_CELL_DOOR_01` kfanimdoor opened → g:door/celldoor1open.hfs
+- 04_JAIL_BREAK `JAIL_CELL_DOOR_02` kfanimdoor opened → g:door/dooropenbrianjailcell.hfs
+- 04_JAIL_BREAK `JAIL_CELL_DOOR_03` kfanimdoor opened → g:door/celldoor3open.hfs
+- 04_JAIL_BREAK `JAIL_CELL_DOOR_04` kfanimdoor opened → g:door/celldoor4open.hfs
+- 04_JAIL_BREAK `JAIL_DESK` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 04_JAIL_BREAK `JAIL_DESK_2` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 04_JAIL_BREAK `JAIL_DOLL` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 04_JAIL_BREAK `JAIL_ENTER_BACK` trigger walked into → g:planar/jailexitback.hfs
+- 04_JAIL_BREAK `JAIL_ENTER_BACK` trigger walked out of → g:planar/jailenterback.hfs
+- 04_JAIL_BREAK `JAIL_ENTER_BEDROOM` trigger walked out of → g:planar/jailenterbedroom.hfs
+- 04_JAIL_BREAK `JAIL_ENTER_FRONT` trigger walked into → g:planar/jailenterfront.hfs
+- 04_JAIL_BREAK `JAIL_ENTER_FRONT` trigger walked out of → g:planar/jailexitfront.hfs
+- 04_JAIL_BREAK `JAIL_ENTER_INNER_BATHROOM` trigger walked out of → g:planar/jailenterinnerbathroom.hfs
+- 04_JAIL_BREAK `JAIL_FIRE_PLACE` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 04_JAIL_BREAK `JAIL_HENRY_CELL` trigger walked into → g:planar/jailhenrycellenter.hfs
+- 04_JAIL_BREAK `JAIL_HENRY_CELL` trigger walked out of → g:planar/jailhenrycellexit.hfs
+- 04_JAIL_BREAK `JAIL_KEY` maxpickup picked up → g:pickup/pickupkeys.hfs
+- 04_JAIL_BREAK `JAIL_NEAR_FRONT_WINDOW` trigger walked into → g:cylinder/jailenterwindowarea.hfs
+- 04_JAIL_BREAK `JAIL_NEAR_FRONT_WINDOW` trigger walked out of → g:cylinder/jailexitwindowviewarea.hfs
+- 04_JAIL_BREAK `JAIL_OFFICE_SIGN` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 04_JAIL_BREAK `JAIL_OFFICE_TO_CELLS_01` door tried → g:door/openjailofficedoor.hfs
+- 04_JAIL_BREAK `JAIL_ROPES_VIEW_BOUNDARY` trigger walked into → g:planar/jailexitropesviewzone.hfs
+- 04_JAIL_BREAK `JAIL_ROPES_VIEW_BOUNDARY` trigger walked out of → g:planar/jailenterropesviewzone.hfs
+- 04_JAIL_BREAK `JAIL_SEWER_DEADRAT_01` maxpickup picked up → g:pickup/pickuprat1.hfs
+- 04_JAIL_BREAK `JAIL_SEWER_DEADRAT_02` maxpickup picked up → g:pickup/pickuprat2.hfs
+- 04_JAIL_BREAK `JAIL_SEWER_DEADRAT_03` maxpickup picked up → g:pickup/pickuprat3.hfs
+- 04_JAIL_BREAK `JAIL_SEWER_DEADRAT_04` maxpickup picked up → g:pickup/pickuprat4.hfs
+- 04_JAIL_BREAK `JAIL_SEWER_DEADRAT_05` maxpickup picked up → g:pickup/pickuprat5.hfs
+- 04_JAIL_BREAK `JAIL_SEWER_DEADRAT_06` maxpickup picked up → g:pickup/pickuprat6.hfs
+- 04_JAIL_BREAK `JAIL_STAIRS` trigger walked into → g:planar/jaildownstairs.hfs
+- 04_JAIL_BREAK `JAIL_STAIRS` trigger walked out of → g:planar/jailupstairs.hfs
+- 04_JAIL_BREAK `JAIL_STAIRS_TO_LANDING` trigger walked into → g:planar/jailenterdownstairs.hfs
+- 04_JAIL_BREAK `JAIL_STAIRS_TO_LANDING` trigger walked out of → g:planar/jailenterupstairs.hfs
+- 04_JAIL_BREAK `JAIL_TOILET` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 04_JAIL_BREAK `JAIL_TOWEL` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 04_JAIL_BREAK `LIFT_SEWER_GRATE` playerarmsandcamera starts → g:use/usecrowbarsewergratesyncanimation.hfs
+- 04_JAIL_BREAK `MEDICAL_POSTER1` trigger used → g:general/playerspeech/actionnodemedicalposter.hfs
+- 04_JAIL_BREAK `MEDICAL_POSTER2` trigger used → g:general/playerspeech/actionnodemedicalposter.hfs
+- 04_JAIL_BREAK `MEDICAL_POSTER3` trigger used → g:general/playerspeech/actionnodemedicalposter.hfs
+- 04_JAIL_BREAK `MEDICAL_POSTER4` trigger used → g:general/playerspeech/actionnodemedicalposter.hfs
+- 04_JAIL_BREAK `NOTICE_BOARD1` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 04_JAIL_BREAK `NOTICE_BOARD2` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 04_JAIL_BREAK `OPEN_BOX_POSITION` playerarmsandcamera starts → g:scene2/truckammosynchanim.hfs
+- 04_JAIL_BREAK `OPEN_BOX_POSITION` playerarmsandcamera ends → g:garagefadeouttonextlevel.hfs
+- 04_JAIL_BREAK `PH_JAILBREAK_FAKE_DOOR_01` fakedoor tried → g:general/genericactionfakedoor.hfs
+- 04_JAIL_BREAK `PH_JAILBREAK_FAKE_DOOR_05` fakedoor tried → g:general/genericactionfakedoor.hfs
+- 04_JAIL_BREAK `PH_WOOD_BUILDING_02_SECTION_25` fakedoor tried → g:general/genericactionfakedoor.hfs
+- 04_JAIL_BREAK `POLICE_VAN1` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 04_JAIL_BREAK `POLICE_VAN2` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 04_JAIL_BREAK `POLICE_VAN3` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 04_JAIL_BREAK `Police_Whistle` maxpickup picked up → g:pickup/pickupwhistle.hfs
+- 04_JAIL_BREAK `SAFE` safeview solved → g:safe/solvedcombination.hfs
+- 04_JAIL_BREAK `SAFE` safeview wrong combination → g:safe/wrongcombination.hfs
+- 04_JAIL_BREAK `SAFE` safeview disabled → g:safe/safeisdisabled.hfs
+- 04_JAIL_BREAK `SAFE` safeview used → g:safe/actionsafe.hfs
+- 04_JAIL_BREAK `SAFEDOOR_JAIL_INTERIOR` door opened → g:safe/opensafedoor.hfs
+- 04_JAIL_BREAK `SAFEDOOR_JAIL_INTERIOR` door closed → g:safe/closesafedoor.hfs
+- 04_JAIL_BREAK `SAFE_CONTENTS` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 04_JAIL_BREAK `SCRUNCH_PAPER` maxpickup picked up → g:pickup/pickupoaths.hfs
+- 04_JAIL_BREAK `SEE_CROWBAR` trigger comes into view → g:vis/viewcrowbar.hfs
+- 04_JAIL_BREAK `SEWER_BRIAN_REMARK` trigger walked into → g:planar/sewerbrianremark.hfs
+- 04_JAIL_BREAK `SEWER_DEACTIVATE_MACKEY` trigger walked out of → g:planar/sewerawayfromgarage.hfs
+- 04_JAIL_BREAK `SEWER_ENTER_AREA` trigger walked into → g:planar/sewerenterarea.hfs
+- 04_JAIL_BREAK `SEWER_ENTER_AREA` trigger walked out of → g:planar/sewerexitarea.hfs
+- 04_JAIL_BREAK `SEWER_ENTER_GARAGE` trigger walked into → g:garagestophotwiringnoisesewer.hfs
+- 04_JAIL_BREAK `SEWER_ENTER_GARAGE` trigger walked out of → g:planar/garageleavesewerarea.hfs
+- 04_JAIL_BREAK `SEWER_HYBRID_MOAN1` trigger walked out of → g:planar/sewertriggermoan.hfs
+- 04_JAIL_BREAK `SEWER_HYBRID_MOAN2` trigger walked out of → g:planar/sewertriggermoan2.hfs
+- 04_JAIL_BREAK `SEWER_HYBRID_MOAN3` trigger walked out of → g:planar/sewertriggermoan3.hfs
+- 04_JAIL_BREAK `SEWER_RAMONA_HUM` trigger walked into → g:planar/sewerexitrebeccahumarea.hfs
+- 04_JAIL_BREAK `SEWER_RAMONA_HUM` trigger walked out of → g:planar/sewerenterrebeccahumarea.hfs
+- 04_JAIL_BREAK `SEWER_RAMONA_TRIGGER1` trigger walked out of → g:planar/sewertriggerramona.hfs
+- 04_JAIL_BREAK `SEWER_RAMONA_TRIGGER2` trigger walked out of → g:planar/sewertriggerramona.hfs
+- 04_JAIL_BREAK `SOUND_CRACKED_PIPE` trigger walked into → g:cylinder/sound/turnonpipesteam.hfs
+- 04_JAIL_BREAK `SOUND_CRACKED_PIPE` trigger walked out of → g:cylinder/sound/turnoffpipesteam.hfs
+- 04_JAIL_BREAK `SOUND_VENT_FIVE` trigger walked into → g:cylinder/sound/turnonvent5.hfs
+- 04_JAIL_BREAK `SOUND_VENT_FIVE` trigger walked out of → g:cylinder/sound/turnoffvent5.hfs
+- 04_JAIL_BREAK `SOUND_VENT_FOUR` trigger walked into → g:cylinder/sound/turnonvent4.hfs
+- 04_JAIL_BREAK `SOUND_VENT_FOUR` trigger walked out of → g:cylinder/sound/turnoffvent4.hfs
+- 04_JAIL_BREAK `SOUND_VENT_ONE` trigger walked into → g:cylinder/sound/turnonvent1.hfs
+- 04_JAIL_BREAK `SOUND_VENT_ONE` trigger walked out of → g:cylinder/sound/turnoffvent1.hfs
+- 04_JAIL_BREAK `SOUND_VENT_THREE` trigger walked into → g:cylinder/sound/turnonvent3.hfs
+- 04_JAIL_BREAK `SOUND_VENT_THREE` trigger walked out of → g:cylinder/sound/turnoffvent3.hfs
+- 04_JAIL_BREAK `SOUND_VENT_TWO` trigger walked into → g:cylinder/sound/turnonvent2.hfs
+- 04_JAIL_BREAK `SOUND_VENT_TWO` trigger walked out of → g:cylinder/sound/turnoffvent2.hfs
+- 04_JAIL_BREAK `STREETS_2_WINDOW` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 04_JAIL_BREAK `STREET_BURNING_CAR` trigger walked into → g:cylinder/streetenterburningcararea.hfs
+- 04_JAIL_BREAK `STREET_BURNING_CAR` trigger walked out of → g:cylinder/streetexitburningcararea.hfs
+- 04_JAIL_BREAK `STREET_BURNING_CAR_2` trigger walked into → g:firedamage.hfs
+- 04_JAIL_BREAK `STREET_BURNING_CAR_2` trigger walked out of → g:firedamagestopcheck.hfs
+- 04_JAIL_BREAK `STREET_DEEP_ONE_SOUND` trigger walked into → g:planar/streetenddeeponemunching.hfs
+- 04_JAIL_BREAK `STREET_DEEP_ONE_SOUND` trigger walked out of → g:planar/streetstartdeeponemunching.hfs
+- 04_JAIL_BREAK `STREET_ENTER_SEWER_ALLEY` trigger walked out of → g:planar/playerenteralley.hfs
+- 04_JAIL_BREAK `STREET_GIVE_WARNING` trigger walked into → g:planar/streetawayfromsentinel.hfs
+- 04_JAIL_BREAK `STREET_GIVE_WARNING` trigger walked out of → g:planar/streetwarnplayer.hfs
+- 04_JAIL_BREAK `STREET_GUARD_WARNING` trigger walked out of → g:planar/streetwarning.hfs
+- 04_JAIL_BREAK `STREET_HYBRID_SHUTTER2` trigger walked into → g:streetstartburningcarnoise.hfs
+- 04_JAIL_BREAK `STREET_HYBRID_SHUTTER2` trigger walked out of → g:planar/jailfrontstreetenterplanar.hfs
+- 04_JAIL_BREAK `STREET_JAIL_OFFICE_FRONT` trigger walked into → g:cylinder/jailfrontstreetenter.hfs
+- 04_JAIL_BREAK `STREET_JAIL_OFFICE_FRONT` trigger walked out of → g:cylinder/jailfrontstreetexit.hfs
+- 04_JAIL_BREAK `STREET_KILL_PLAYER` trigger walked into → g:planar/streetkillplayerleave.hfs
+- 04_JAIL_BREAK `STREET_KILL_PLAYER` trigger walked out of → g:planar/streetkillplayer.hfs
+- 04_JAIL_BREAK `STREET_MARTIN_STARES` trigger walked into → g:planar/streetneargarage.hfs
+- 04_JAIL_BREAK `STREET_MARTIN_STARES` trigger walked out of → g:planar/streetawayfromgarage.hfs
+- 04_JAIL_BREAK `STREET_NEAR_GARAGE` trigger walked into → g:cylinder/streetapproachgarage.hfs
+- 04_JAIL_BREAK `STREET_NEAR_GARAGE` trigger walked out of → g:cylinder/streetawayfromgarage.hfs
+- 04_JAIL_BREAK `STREET_SEWER_ALLEY_CORNER` trigger walked out of → g:planar/streetscaredeepone.hfs
+- 04_JAIL_BREAK `STREET_SWAP_CHARS` trigger walked out of → g:planar/alleydeactivatehenry.hfs
+- 04_JAIL_BREAK `STREET_SWAP_CHARSB` trigger walked into → g:planar/alleyactivatehenry.hfs
+- 04_JAIL_BREAK `STREET_SWAP_CHARSB` trigger walked out of → g:planar/streettriggerhybridshutter2.hfs
+- 04_JAIL_BREAK `STREET_VIEW_DEEP_ONEB` trigger walked into → g:planar/streetdeactivatedeepone.hfs
+- 04_JAIL_BREAK `TRASHCAN_BACKDOOR` trigger used → g:general/playerspeech/actionnodeliddedtrashcan.hfs
+- 04_JAIL_BREAK `TRASHCAN_COLLAPSED_STEPS` trigger used → g:general/playerspeech/actionnodeemptytrashcan.hfs
+- 04_JAIL_BREAK `TRASHCAN_CORNER` trigger used → g:general/playerspeech/actionnodeliddedtrashcan.hfs
+- 04_JAIL_BREAK `TRASHCAN_ELDER_ALLEY_1` trigger used → g:general/playerspeech/actionnodeliddedtrashcan.hfs
+- 04_JAIL_BREAK `TRASHCAN_ELDER_ALLEY_2` trigger used → g:general/playerspeech/actionnodeemptytrashcan.hfs
+- 04_JAIL_BREAK `TRASHCAN_FIRE_ESCAPE_START` trigger used → g:general/playerspeech/actionnodeliddedtrashcan.hfs
+- 04_JAIL_BREAK `TRASHCAN_JAIL_FRONT` trigger used → g:general/playerspeech/actionnodeliddedtrashcan.hfs
+- 04_JAIL_BREAK `TRASHCAN_PORCH_OPPOSITE_JAIL` trigger used → g:general/playerspeech/actionnodeliddedtrashcan.hfs
+- 04_JAIL_BREAK `TRASHCAN_SNIPER_ROAD` trigger used → g:general/playerspeech/actionnodeliddedtrashcan.hfs
+- 04_JAIL_BREAK `TRASHCAN_STEPS_TO_RAISED_PORCH` trigger used → g:general/playerspeech/actionnodeemptytrashcan.hfs
+- 04_JAIL_BREAK `TRASHCAN_TIPPED_MAINSTREET` trigger used → g:general/playerspeech/actionnodeemptytrashcan.hfs
+- 04_JAIL_BREAK `WAITES_CELL_DOOR` trigger walked into → g:cylinder/waitesentercelldoorarea.hfs
+- 04_JAIL_BREAK `WAITES_CELL_DOOR` trigger walked out of → g:cylinder/waitesexitcelldoorarea.hfs
+- 04_JAIL_BREAK `WAITES_WINDOW` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 04_JAIL_BREAK `WARDROBE1` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 04_JAIL_BREAK `WARDROBE2` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 04_JAIL_BREAK `WINDOW_TO_STREET_1` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+- 04_JAIL_BREAK `WINDOW_TO_STREET_2` trigger used → g:general/playerspeech/actionnodegeneric.hfs
+
+## Collision barriers (static physics)
+
+- **1P** `SEWER_GRATE` SetStaticPhysicsCollidable: 0/0 by g:use/usecrowbarsewergratesyncanimation.hfs (1P)
+- **1P** `SEWER_GRATE_OPEN` SetStaticPhysicsCollidable: 1/1 by g:use/usecrowbarsewergratesyncanimation.hfs (1P)
+
+## Triggers
+
+- **1P** `ALLEY_DISTURB_MEETING` EnablePlanarTrigger: 0 by g:planar/alleydisturbmeetingglancecrowbar.hfs (1P); 0 by g:planar/alleydisturbropes2.hfs (1P); 0 by g:scene1skip.hfs (all); 0 by g:scene2skip.hfs (all) (+2 more)
+- **1P** `ALLEY_FIRST_CORNER` EnablePlanarTrigger: 0 by g:planar/playerroundsfirstcornerinjailbreak.hfs (1P)
+- `ALLEY_ROPES_CHECK` EnablePlanarTrigger: 0 by g:scene1skip.hfs (all); 0 by g:scene2skip.hfs (all); 0 by g:scene3skip.hfs (all)
+- **1P** `ALLEY_ROPES_DROP_CHECK` EnablePlanarTrigger: 0 by g:planar/alleydisturbropes2.hfs (1P); 0 by g:scene1skip.hfs (all); 0 by g:scene2skip.hfs (all); 0 by g:scene3skip.hfs (all)
+- **1P** `ALLEY_START_MEETING` EnablePlanarTrigger: 0 by g:planar/alleystartmeeting.hfs (1P); 0 by g:scene1skip.hfs (all); 0 by g:scene2skip.hfs (all); 0 by g:scene3skip.hfs (all)
+- **1P** `ALLEY_START_ROPES` EnablePlanarTrigger: 0 by g:planar/alleystartropes.hfs (1P); 0 by g:scene1skip.hfs (all); 0 by g:scene2skip.hfs (all); 0 by g:scene3skip.hfs (all)
+- **1P** `BrianTrigger` EnablePlanarTrigger: 0 by g:planar/alleydisturbropes2.hfs (1P); 0 by g:planar/alleystartbrianwindowconversation.hfs (1P); 0 by g:scene2skip.hfs (all); 0 by g:scene3skip.hfs (all) (+1 more)
+- **1P** `GARAGE_REACTIVATE_MACKEY` EnablePlanarTrigger: 1 by g:planar/garageleavesewerarea.hfs (1P)
+- **1P** `JAIL_ALLEY_CROWBAR_HINT` EnablePlanarTrigger: 1 by g:planar/alleydisturbmeetingglancecrowbar.hfs (1P)
+- **1P** `JAIL_BATHROOM` EnablePlanarTrigger: 0 by s:martin/martinstopprecan.hfs (1P); 1 by s:martin/martinwash.hfs (1P); 0 by s:martin/martinwash.hfs (1P)
+- **1P** `JAIL_ENTER_INNER_BATHROOM` EnablePlanarTrigger: 0 by g:planar/jailenterinnerbathroom.hfs (1P)
+- **1P** `JAIL_WAKE_MARTIN` EnablePlanarTrigger: 0 by s:martin/martinwash.hfs (1P)
+- **1P** `SEWER_HYBRID_MOAN1` EnablePlanarTrigger: 0 by g:planar/sewertriggermoan.hfs (1P); 1 by s:brian/brianfollowplayer.hfs (all+1P)
+- **1P** `SEWER_HYBRID_MOAN2` EnablePlanarTrigger: 0 by g:planar/sewertriggermoan2.hfs (1P); 1 by s:brian/brianfollowplayer.hfs (all+1P)
+- **1P** `SEWER_HYBRID_MOAN3` EnablePlanarTrigger: 0 by g:planar/sewertriggermoan3.hfs (1P); 1 by s:brian/brianfollowplayer.hfs (all+1P)
+- **1P** `SEWER_RAMONA_HUM` EnablePlanarTrigger: 0 by g:planar/sewertriggerramona.hfs (1P)
+- **1P** `SEWER_RAMONA_TRIGGER1` EnablePlanarTrigger: 0 by g:planar/sewertriggerramona.hfs (1P)
+- **1P** `SEWER_RAMONA_TRIGGER2` EnablePlanarTrigger: 0 by g:planar/sewertriggerramona.hfs (1P)
+- **1P** `STREET_DEEP_ONE_SOUND` EnablePlanarTrigger: 0 by g:planar/streetscaredeepone.hfs (1P)
+- **1P** `STREET_GUARD_WARNING` EnablePlanarTrigger: 0 by g:planar/streetwarning.hfs (1P)
+- **1P** `STREET_SEWER_ALLEY_CORNER` EnablePlanarTrigger: 0 by g:planar/streetscaredeepone.hfs (1P)
+- **1P** `ALLEY_HENRY_CELL_WINDOW` EnableCylinderTrigger: 1 by g:scene1skip.hfs (all); 1 by g:scene2skip.hfs (all); 1 by g:scene3skip.hfs (all); 1 by s:brian/brianendwindowconversation.hfs (1P)
+- **1P** `BrianWindowTrigger` EnableCylinderTrigger: 1 by g:planar/alleydisturbropes2.hfs (1P); 1 by g:scene2skip.hfs (all); 1 by g:scene3skip.hfs (all); 0 by g:sceneskips/skipbriangivenphotoconversation.hfs (1P?) (+2 more)
+- **1P** `CYL_JAIL_WAKE_MARTIN` EnableCylinderTrigger: 0 by s:martin/martinheardsoundsuspicious.hfs (?); 0 by s:martin/martinheardsoundurgent.hfs (?); 0 by s:martin/martinrespondwhistle.hfs (1P?); 1 by s:martin/martinsleep.hfs (1P) (+2 more)
+- **1P** `GARAGE_ENTER_TRUCK` EnableCylinderTrigger: 0 by g:cylinder/garageentertruck.hfs (1P); 1 by g:cylinder/garageentertruck.hfs (1P)
+- **1P** `HYBRID_SOUND_01` EnableCylinderTrigger: 1 by s:brian/brianfollowplayer.hfs (all+1P)
+- **1P** `HYBRID_SOUND_02` EnableCylinderTrigger: 1 by s:brian/brianfollowplayer.hfs (all+1P)
+- **1P** `HarlanCell` EnableCylinderTrigger: 1 by g:scene1skip.hfs (all); 1 by g:scene2skip.hfs (all); 1 by g:scene3skip.hfs (all); 1 by s:brian/brianendwindowconversation.hfs (1P)
+- **1P** `JAIL_NEAR_FRONT_WINDOW` EnableCylinderTrigger: 0 by s:birch/birchgetoutofchair.hfs (1P)
+- **1P** `STREET_NEAR_GARAGE` EnableCylinderTrigger: 0 by g:cylinder/streetapproachgarage.hfs (1P); 0 by g:scene2skip.hfs (all); 0 by g:scene3skip.hfs (all); 0 by s:brian/brianfleetoeldersign.hfs (1P?) (+1 more)
+- **1P** `WAITES_CELL_DOOR` EnableCylinderTrigger: 0 by g:cylinder/waitesentercelldoorarea.hfs (1P)
+- **1P** `DEEP_ONE_ROOF` EnableVisibilityTrigger: 0 by g:vis/alleydeeponesighting.hfs (1P)
+- **1P** `DEEP_ONE_ROOF_2` EnableVisibilityTrigger: 0 by g:vis/streetdeepone2sighting.hfs (1P)
+- **1P** `SEE_CROWBAR` EnableVisibilityTrigger: 1 by g:planar/alleydisturbmeetingglancecrowbar.hfs (1P); 0 by g:vis/viewcrowbar.hfs (1P)
+- `0` EnableTriggers: set by s:jailhouse.hfs (all)
+
+## Action nodes (things the player can use)
+
+- **1P** `BRIAN_HOTWIRING` EnableActionNode: 0 by g:action/brianhotwiring.hfs (1P); 1 by g:planar/garageleavesewerarea.hfs (1P); 1 by g:planar/streetreactivatemackey.hfs (1P); 0 by g:use/usebroochbrianhotwiring.hfs (1P) (+3 more)
+- **1P** `BRIAN_IN_CAR` EnableActionNode: 0 by g:action/brianincar.hfs (1P); 1 by g:action/brianincar.hfs (1P); 0 by g:cylinder/garageentertruck.hfs (1P); 1 by g:cylinder/garageentertruck.hfs (1P) (+3 more)
+- **1P** `BRIAN_SITTING` EnableActionNode: 0 by g:sceneskips/skipbriangivenphotoconversation.hfs (1P?); 0 by s:brian/briancellstand.hfs (1P?)
+- **1P** `BRIAN_WINDOW` EnableActionNode: 1 by g:planar/alleydisturbropes2.hfs (1P); 0 by g:scene3skip.hfs (all); 0 by g:sceneskips/skipbriangivenphotoconversation.hfs (1P?); 0 by s:brian/briancellstand.hfs (1P?) (+1 more)
+- **1P** `CAR_BONNET` EnableActionNode: 0 by s:brian/brianstandbycar.hfs (1P)
+- **1P** `CAR_DOOR1` EnableActionNode: 0 by s:brian/brianstandbycar.hfs (1P)
+- **1P** `CAR_DOOR2` EnableActionNode: 0 by s:brian/brianstandbycar.hfs (1P)
+- **1P** `GARAGE_BACK_DOOR_EXT` EnableActionNode: 0 by g:action/wrongsideofgaragebackdoor.hfs (1P); 1 by g:action/wrongsideofgaragebackdoor.hfs (1P); 1 by g:door/garagebackdoorclose.hfs (1P)
+- **1P** `GOT_RAT` EnableActionNode: 1 by g:pickup/pickupratgeneric.hfs (1P)
+- **1P** `GOT_RAT0` EnableActionNode: 0 by g:use/userathenry.hfs (1P?)
+- **1P** `GOT_RAT1` EnableActionNode: 0 by g:use/userathenry.hfs (1P?)
+- **1P** `GOT_RAT2` EnableActionNode: 0 by g:use/userathenry.hfs (1P?)
+- **1P** `GOT_RAT3` EnableActionNode: 0 by g:use/userathenry.hfs (1P?)
+- **1P** `GOT_RAT4` EnableActionNode: 0 by g:use/userathenry.hfs (1P?)
+- **1P** `GOT_RAT5` EnableActionNode: 0 by g:use/userathenry.hfs (1P?)
+- `GRATE_USE_CROWBAR` EnableActionNode: 1 by g:scene1skip.hfs (all); 1 by g:scene2skip.hfs (all); 1 by g:scene3skip.hfs (all)
+- **1P** `GUN_CABINET` EnableActionNode: 1 by g:pickup/pickupgunsandammo.hfs (1P)
+- **1P** `HENRY_BODY` EnableActionNode: 1 by s:henry/henrygiverat.hfs (1P?); 0 by s:henry/henrygiverat.hfs (1P?)
+- **1P** `HENRY_CURLED` EnableActionNode: 0 by g:action/actionlockedcell3.hfs (1P?); 1 by g:action/actionlockedcell3.hfs (1P?); 0 by g:action/henrycurledup.hfs (1P); 1 by g:action/henrycurledup.hfs (1P) (+4 more)
+- **1P** `HENRY_WINDOW` EnableActionNode: 0 by g:action/henrycellwindow.hfs (1P); 1 by g:action/henrycellwindow.hfs (1P); 1 by g:disturbhenry.hfs (1P)
+- **1P** `JAIL_CABINET` EnableActionNode: 0 by g:rigidbodies/pushedguncabinet.hfs (1P)
+- **1P** `SAFE_CONTENTS` EnableActionNode: 1 by g:$debug/standard/ls_giveallitems.hfs (dbg); 1 by g:pickup/pickupbrooch.hfs (1P); 0 by g:safe/closesafedoor.hfs (1P); 1 by g:safe/opensafedoor.hfs (1P)
+- **1P** `STREET_GARAGE_DOORS` EnableActionNode: 0 by g:action/garagedoors.hfs (1P); 1 by g:action/garagedoors.hfs (1P)
+- **1P** `WAITES_WINDOW` EnableActionNode: 0 by g:action/waitescellwindow.hfs (1P?); 1 by g:action/waitescellwindow.hfs (1P?)
+
+## Doors
+
+- **1P** `JAIL_CELL_DOOR_01` SetDoorLocked: 0 by g:$debug/standard/ls_unlockalldoors.hfs (dbg); 0 by g:use/usekeycelldoor1.hfs (1P?)
+- **1P** `JAIL_CELL_DOOR_02` SetDoorLocked: 0 by g:$debug/standard/ls_unlockalldoors.hfs (dbg); 0 by g:use/usekeycelldoor2.hfs (1P?)
+- **1P** `JAIL_CELL_DOOR_03` SetDoorLocked: 0 by g:$debug/standard/ls_unlockalldoors.hfs (dbg); 0 by g:use/usekeycelldoor3.hfs (1P?)
+- **1P** `JAIL_CELL_DOOR_04` SetDoorLocked: 0 by g:$debug/standard/ls_unlockalldoors.hfs (dbg); 0 by g:use/usekeycelldoor4.hfs (1P?)
+- **1P** `SAFEDOOR_JAIL_INTERIOR` SetDoorLocked: 0 by g:safe/solvedcombination.hfs (1P)
+- **1P** `GARAGE_BACK_DOOR_01` SetDoorOpen: 0 by g:planar/garagebrianclosedoor.hfs (1P); 0 by g:planar/sewerawayfromgarage.hfs (1P); 1 by s:brian/brianopendoorforplayer.hfs (1P)
+- **1P** `JAILHOUSE_ENTRANCE_01` SetDoorOpen: 0 by g:sceneskips/skipbrianwindowconversation.hfs (1P?); 0 by s:birch/birchreturntooffice.hfs (1P); 0 by s:ropes/ropeshenrydisturbed.hfs (1P); 0 by s:ropes/ropesinvestigatefront.hfs (1P)
+- **1P** `JAILHOUSE_EXIT_01` SetDoorOpen: 1 by s:nodemap/unlockbackdoor.hfs (1P); 0 by s:ropes/ropesreturntooffice.hfs (1P)
+- **1P** `JAIL_CELL_DOOR_01` SetDoorOpen: 1 by g:action/actionlockedcell1.hfs (1P?)
+- **1P** `JAIL_CELL_DOOR_02` SetDoorOpen: 1 by g:action/actionlockedcell2.hfs (1P?); 1 by g:door/dooropenbrianjailcell.hfs (1P)
+- **1P** `JAIL_CELL_DOOR_03` SetDoorOpen: 1 by g:action/actionlockedcell3.hfs (1P?)
+- **1P** `JAIL_CELL_DOOR_04` SetDoorOpen: 1 by g:action/actionlockedcell4.hfs (1P?)
+- **1P** `JAIL_OFFICE_TO_CELLS_01` SetDoorOpen: 0 by s:ropes/ropesreturntooffice.hfs (1P)
+- **1P** `SAFEDOOR_JAIL_INTERIOR` SetDoorOpenPlayer: 1 by g:safe/solvedcombination.hfs (1P)
+- **1P** `BOLT_BACK02` SetDoorBoltLock: 0 by g:$debug/standard/ls_unlockalldoors.hfs (dbg); 0 by s:nodemap/unlockbackdoor.hfs (1P); 1 by s:ropes/ropesreturntooffice.hfs (1P)
+- **1P** `BOLT_BACK03` SetDoorBoltLock: 0 by g:$debug/standard/ls_unlockalldoors.hfs (dbg); 0 by s:brian/brianopendoorforplayer.hfs (1P)
+- **1P** `JAILHOUSE_ENTRANCE_01` SetDoorAutoClose: 1 by s:police/policeblowbrianwhistle.hfs (1P)
+- **1P** `JAILHOUSE_EXIT_01` SetDoorAutoClose: 1 by s:police/policeblowbrianwhistle.hfs (1P)
+- **1P** `GARAGE_BACK_DOOR_01` SetDoorReachTargetsEnabled: 0 by g:door/garagebackdooraction.hfs (1P); 1 by g:door/garagebackdoorclose.hfs (1P); 0 by g:door/garagebackdooropen.hfs (1P); 1 by g:door/garagebackdooropen.hfs (1P) (+2 more)
+- **1P** `JAIL_CELL_DOOR_01` SetDoorReachTargetsEnabled: 0 by g:door/celldoor1open.hfs (1P)
+- **1P** `JAIL_CELL_DOOR_02` SetDoorReachTargetsEnabled: 0 by g:door/dooropenbrianjailcell.hfs (1P)
+- **1P** `JAIL_CELL_DOOR_03` SetDoorReachTargetsEnabled: 0 by g:door/celldoor3open.hfs (1P)
+- **1P** `JAIL_CELL_DOOR_04` SetDoorReachTargetsEnabled: 0 by g:door/celldoor4open.hfs (1P)
+- **1P** `SAFEDOOR_JAIL_INTERIOR` SetDoorReachTargetsEnabled: 1 by g:safe/solvedcombination.hfs (1P); 0 by s:jailhouse.hfs (all)
+
+## Ladders
+
+- **1P** `GARAGE_03` SetLadderEnable: 1 by g:sceneskips/skipmackeygarageconversation.hfs (1P?); 0 by s:mackey/mackeystartmackeyconversation.hfs (1P); 1 by s:mackey/mackeystartmackeyconversation.hfs (1P)
+- **1P** `JAIL_EXTERIOR_TO_SEWER_02` SetLadderEnable: 1 by g:use/usecrowbarsewergratesyncanimation.hfs (1P); 0 by s:jailhouse.hfs (all)
+
+## Geometry shown or hidden
+
+- **1P** `*DOB(ANIMATEDREACHTARGETMULTI){$SEWER_GRATE_CROWBARLIFT}` CullGeometry: 1 by g:yithmindswaps/ms_deeponesewerpeek.hfs (1P); 0 by g:yithmindswaps/ms_deeponesewerpeek.hfs (1P)
+- **1P** `*DOB(ANIMATEDUV){SINK_DRIP_JAIL}` CullGeometry: 1 by g:reachtargets/turnoffbathroom.hfs (1P?); 0 by g:reachtargets/turnonbathroom.hfs (1P?)
+- **1P** `AN_AMMO_BOX` CullGeometry: 0 by g:cylinder/garageentertruck.hfs (1P); 1 by s:jailhouse.hfs (all)
+- **1P** `INN_FEMALE_LOWER_TORSO[R:02]` CullGeometry: 1 by g:planar/playerroundsfirstcornerinjailbreak.hfs (1P)
+- **1P** `Robert_M_Broach` CullGeometry: 1 by g:yithmindswaps/ms_marshwithbrooch.hfs (1P)
+- `CULL_SHUTTER_PARENT_01` TaggedGeomCull: 1 by s:jailhouse.hfs (all)
+- `CULL_SHUTTER_PARENT_02` TaggedGeomCull: 1 by s:jailhouse.hfs (all)
+
+## Scenery morphs, animated physics and reach targets
+
+- **1P** `$SEWER_GRATE_CROWBARLIFT` EnableAnimatedReachTargetMulti: 0 by g:action/sewergratetooheavy.hfs (1P?); 1 by g:action/sewergratetooheavy.hfs (1P?); 1 by g:use/usecrowbarsewergrate.hfs (1P?); 0 by g:use/usecrowbarsewergratesyncanimation.hfs (1P)
+- **1P** `VALVE_BATHROOM` EnableAnimatedReachTargetMulti: 0 by g:reachtargets/turnoffbathroom.hfs (1P?); 1 by g:reachtargets/turnoffbathroom.hfs (1P?); 0 by g:reachtargets/turnonbathroom.hfs (1P?); 1 by g:reachtargets/turnonbathroom.hfs (1P?)
+- **1P** `VALVE_BEDROOM` EnableAnimatedReachTargetMulti: 0 by g:reachtargets/turnoffbedroom.hfs (1P?); 1 by g:reachtargets/turnoffbedroom.hfs (1P?); 0 by g:reachtargets/turnonbedroom.hfs (1P?); 1 by g:reachtargets/turnonbedroom.hfs (1P?)
+
+## Pickups placed in the level
+
+- `44_REVOLVER` DobPickUpShow: 0 by g:$debug/standard/ls_giveallitems.hfs (dbg)
+- **1P** `BROACH_PICKUP` DobPickUpShow: 0 by g:$debug/standard/ls_giveallitems.hfs (dbg); 0 by g:yithmindswaps/ms_marshwithbrooch.hfs (1P); 1 by g:yithmindswaps/ms_marshwithbrooch.hfs (1P)
+- `CAPT_LOGBOOK` DobPickUpShow: 0 by g:$debug/standard/ls_giveallitems.hfs (dbg)
+- `CROWBAR` DobPickUpShow: 0 by g:$debug/standard/ls_giveallitems.hfs (dbg); 0 by g:scene1skip.hfs (all); 0 by g:scene2skip.hfs (all); 0 by g:scene3skip.hfs (all)
+- `JAIL_KEY` DobPickUpShow: 0 by g:$debug/standard/ls_giveallitems.hfs (dbg); 0 by g:scene3skip.hfs (all)
+- `JAIL_SEWER_DEADRAT_01` DobPickUpShow: 0 by g:$debug/standard/ls_giveallitems.hfs (dbg)
+- `Police_Whistle` DobPickUpShow: 0 by g:$debug/standard/ls_giveallitems.hfs (dbg)
+- `SCRUNCH_PAPER` DobPickUpShow: 0 by g:$debug/standard/ls_giveallitems.hfs (dbg)
+- `44_REVOLVER` DobPickUpEnable: 0 by g:$debug/standard/ls_giveallitems.hfs (dbg)
+- **1P** `BROACH_PICKUP` DobPickUpEnable: 0 by g:$debug/standard/ls_giveallitems.hfs (dbg); 0 by g:safe/closesafedoor.hfs (1P); 1 by g:safe/opensafedoor.hfs (1P); 1 by g:safe/solvedcombination.hfs (1P)
+- `CAPT_LOGBOOK` DobPickUpEnable: 0 by g:$debug/standard/ls_giveallitems.hfs (dbg)
+- `CROWBAR` DobPickUpEnable: 0 by g:$debug/standard/ls_giveallitems.hfs (dbg); 0 by g:scene1skip.hfs (all); 0 by g:scene2skip.hfs (all); 0 by g:scene3skip.hfs (all)
+- `JAIL_KEY` DobPickUpEnable: 0 by g:$debug/standard/ls_giveallitems.hfs (dbg); 0 by g:scene3skip.hfs (all)
+- **1P** `JAIL_SEWER_DEADRAT_01` DobPickUpEnable: 0 by g:$debug/standard/ls_giveallitems.hfs (dbg); 0 by g:pickup/pickupratgeneric.hfs (1P); 1 by g:use/userathenry.hfs (1P?)
+- **1P** `JAIL_SEWER_DEADRAT_02` DobPickUpEnable: 0 by g:pickup/pickupratgeneric.hfs (1P); 1 by g:use/userathenry.hfs (1P?)
+- **1P** `JAIL_SEWER_DEADRAT_03` DobPickUpEnable: 0 by g:pickup/pickupratgeneric.hfs (1P); 1 by g:use/userathenry.hfs (1P?)
+- **1P** `JAIL_SEWER_DEADRAT_04` DobPickUpEnable: 0 by g:pickup/pickupratgeneric.hfs (1P); 1 by g:use/userathenry.hfs (1P?)
+- **1P** `JAIL_SEWER_DEADRAT_05` DobPickUpEnable: 0 by g:pickup/pickupratgeneric.hfs (1P); 1 by g:use/userathenry.hfs (1P?)
+- **1P** `JAIL_SEWER_DEADRAT_06` DobPickUpEnable: 0 by g:pickup/pickupratgeneric.hfs (1P); 1 by g:use/userathenry.hfs (1P?)
+- `Police_Whistle` DobPickUpEnable: 0 by g:$debug/standard/ls_giveallitems.hfs (dbg)
+- **1P** `SCRUNCH_PAPER` DobPickUpEnable: 0 by g:$debug/standard/ls_giveallitems.hfs (dbg); 1 by g:planar/jailhenrycellenter.hfs (1P); 0 by g:planar/jailhenrycellexit.hfs (1P)
+- `INVENTORY_USE_LIST` InitaliseInventoryUseDOB: set by s:jailhouse2.hfs (all)
+
+## Other world state (lights, particles, water, weather, insanity emitters)
+
+- **1P** `SL_SCR_GARRISON_BRAINS` SmInsanityEmitterActivate: 1 by s:henry/henrygiverat.hfs (1P?)
+- **1P** `SL_SCR_RAMONA_SHOCK` SmInsanityEmitterActivate: 1 by g:planar/sewertriggerramona.hfs (1P)
+- **1P** `SL_SCR_SEWERS` SmInsanityEmitterActivate: 1 by g:garagestophotwiringnoisesewer.hfs (1P); 0 by g:planar/garageleavesewerarea.hfs (1P); 1 by g:planar/sewerenterarea.hfs (1P); 0 by g:planar/sewerexitarea.hfs (1P)
+- **1P** `ELDERSIGN_EYE_JAILSTART` EnableElderSign: 0 by g:planar/alleydisturbropes2.hfs (1P)
+- **1P** `SINK_DRIP_JAIL` AnimatedUVEnable: 0 by g:reachtargets/turnoffbathroom.hfs (1P?); 1 by g:reachtargets/turnonbathroom.hfs (1P?)
+- **1P** `SAFE` EnableSafeDOB: 1 by g:safe/safedoorcanbeopened.hfs (1P); 0 by g:safe/safedoorcanbeopened.hfs (1P); 0 by g:safe/solvedcombination.hfs (1P)
+- **1P** `GARRISON_BLOOD` PsSetActive: 3 by s:henry/henrygiverat.hfs (1P?); 0 by s:henry/henrygiverat.hfs (1P?)
+- **1P** `TRUCK_EXHAUST` PsSetActive: 1 by g:sceneskips/skipbriangivenbrooch.hfs (1P?); 1 by s:brian/briangivenbrooch.hfs (1P)
+
+## Cutscenes and one-time world actions
+
+- AnimatedReachTargetMultiPlayIndex: **1P** `$SEWER_GRATE_CROWBARLIFT` in g:planar/streetscaredeepone.hfs (1P); **1P** `$SEWER_GRATE_CROWBARLIFT` in g:use/usecrowbarsewergratesyncanimation.hfs (1P)
+- AnimatedReachTargetMultiSetNextIndex: **1P** `$SEWER_GRATE_CROWBARLIFT` in g:action/sewergratetooheavy.hfs (1P?)
+- CullCutScene: **1P** `RAMONA_SEWER_SCENE` in g:planar/sewertriggerramona.hfs (1P); **1P** `GIVE_RAT` in g:stopgiveratcutscene.hfs (1P?); **1P** `DEEP_ONE_ROOF_1_LOOP` in g:vis/alleydeeponesighting.hfs (1P); **1P** `DEEP_ONE_ROOF_1_LOOP` in g:yithmindswaps/ms_deeponehighonroof.hfs (1P); **1P** `MS_MARSH_WITH_BROOCH` in g:yithmindswaps/ms_marshwithbrooch.hfs (1P); `RAMONA_SEWER_SCENE` in s:jailhouse.hfs (all); `MS_MARSH_WITH_BROOCH` in s:jailhouse.hfs (all)
+- LoadLevel: **1P** `05_STREETS_THREE_PT1` in g:garagefadeouttonextlevel.hfs (1P)
+- PlayDobCutScene: **1P** `RAMONA_SEWER_SCENE` in g:planar/sewertriggerramona.hfs (1P); **1P** `DEEP_ONE_ROOF_2_ANIM` in g:vis/streetdeepone2sighting.hfs (1P)
+- PlayKfAnimation: **1P** `TRUCK_LID_AND_AMMO` in g:scene2/truckammosynchanim.hfs (1P)
+- PlayKfAnimationMulti: **1P** `HYBRID_SHUTTER_CLOSE1` in g:planar/playerroundsfirstcornerinjailbreak.hfs (1P); **1P** `BIN_PUSH_OVER` in g:planar/streetscaredeepone.hfs (1P); **1P** `HYBRID_SHUTTER_CLOSE2` in g:planar/streettriggerhybridshutter2.hfs (1P); **1P** `BIRCH_CHAIR` in s:birch/birchgetoutofchair.hfs (1P); `BIRCH_CHAIR` in s:birch/birchpev.hfs (?); **1P** `CAR_BONNET_ANIM` in s:brian/briangetincar.hfs (1P); **1P** `CAR_DOOR_ANIM` in s:brian/briangetincar.hfs (1P); **1P** `CAR_BONNET_ANIM` in s:brian/brianhotwirecar.hfs (1P)
+- SetNextCutScene: **1P** `DEEP_ONE_ROOF_1_LOOP` in g:vis/alleydeeponesighting.hfs (1P)
+- SetSkipCutScene: **1P** `1` in g:action/briancellwindow.hfs (1P); **1P** `0` in g:action/briancellwindow.hfs (1P); **1P** `1` in g:action/brianincell.hfs (1P); **1P** `0` in g:action/brianincell.hfs (1P); **1P** `0` in g:sceneskips/skipbrianactioned.hfs (1P?); **1P** `0` in g:sceneskips/skipbriancellwindow.hfs (1P?); **1P** `0` in g:sceneskips/skipbriangarageconversation.hfs (1P?); **1P** `0` in g:sceneskips/skipbriangivenbrooch.hfs (1P?); **1P** `0` in g:sceneskips/skipbriangivenphotoconversation.hfs (1P?); **1P** `0` in g:sceneskips/skipbrianincell.hfs (1P?); **1P** `0` in g:sceneskips/skipbrianwindowconversation.hfs (1P?); **1P** `0` in g:sceneskips/skipmackeyactioned.hfs (1P?); **1P** `0` in g:sceneskips/skipmackeygarageconversation.hfs (1P?); `1` in s:brian/brianactioned.hfs (?); `0` in s:brian/brianactioned.hfs (?); **1P** `1` in s:brian/briangarageconversation.hfs (1P); **1P** `0` in s:brian/briangarageconversation.hfs (1P); **1P** `1` in s:brian/briangivenbrooch.hfs (1P); **1P** `0` in s:brian/briangivenbrooch.hfs (1P); **1P** `1` in s:brian/briangivenphoto.hfs (1P?); **1P** `0` in s:brian/briangivenphoto.hfs (1P?); **1P** `1` in s:brian/brianwindowconversation.hfs (1P); **1P** `0` in s:brian/brianwindowconversation.hfs (1P); `1` in s:mackey/mackeyactioned.hfs (?); `0` in s:mackey/mackeyactioned.hfs (?); **1P** `1` in s:mackey/mackeystartmackeyconversation.hfs (1P); **1P** `0` in s:mackey/mackeystartmackeyconversation.hfs (1P)
+- SkipDobCutScene: **1P** `DEEP_ONE_ROOF_1_LOOP` in g:vis/alleydeeponesighting.hfs (1P)
+- StopDobCutScene: **1P** `RAMONA_SEWER_SCENE` in g:planar/sewertriggerramona.hfs (1P); **1P** `DEEPONE_ROOF_POV` in g:yithmindswaps/ms_deeponehighonroof.hfs (1P); **1P** `SEWER_PEEK` in g:yithmindswaps/ms_deeponesewerpeek.hfs (1P); **1P** `MS_MARSH_WITH_BROOCH` in g:yithmindswaps/ms_marshwithbrooch.hfs (1P)
+
+## Characters
+
+- **1P** `$szVar772` model `PoliceModel1`, starts `04_JAIL_BREAK/Police/PoliceStartUp.hfs`, added by g:spawnhybrid.hfs (all+1P)
+- `Brian` model `BrianModel`, starts `04_JAIL_BREAK/Brian/BrianStartup.hfs`, added by s:jailhouse2.hfs (all)
+- `Henry` model `HenryModel`, starts `04_JAIL_BREAK/Henry/HenryStartup.hfs`, added by s:jailhouse2.hfs (all)
+- `Ropes` model `RopesModel`, starts `04_JAIL_BREAK/Ropes/RopesStartup.hfs`, added by s:jailhouse2.hfs (all)
+- `Birch` model `BirchModel`, starts `04_JAIL_BREAK/Birch/BirchStartup.hfs`, added by s:jailhouse2.hfs (all)
+- `Martin` model `MartinModel`, starts `04_JAIL_BREAK/Martin/MartinStartup.hfs`, added by s:jailhouse2.hfs (all)
+- `Mackey` model `MackeyModel`, starts `04_JAIL_BREAK/Mackey/MackeyStartup.hfs`, added by s:jailhouse2.hfs (all)
+- `Sentinel` model `SentinelModel`, starts `04_JAIL_BREAK/Sentinel/SentinelStartup.hfs`, added by s:jailhouse2.hfs (all)
+
+Models made with CreateModel(name, type, variant): `BirchModel` 2/0, `BrianModel` 11/0, `HenryModel` 0/0, `MackeyModel` 14/0, `MartinModel` 1/0, `PoliceModel1` 5/1, `PoliceModel2` 5/2, `PoliceModel3` 5/3, `PoliceModel4` 51/1, `RopesModel` 3/0, `SentinelModel` 5/6
+
+Character changes made by one-player scripts: ActivateCharacter $cVar770 (x1), AddCharacter $szVar772 (x1), DeactivateCharacter $cVar769 (x1), DeleteCharacter $Me (x1), Kill $Me (x4), TeleportToPosition $ptVar767 (x1), TeleportToPosition $ptVar768 (x1), TeleportToPosition $ptVar769 (x1), TeleportToPositionEx Birch (x2), TeleportToPositionEx Brian (x8), TeleportToPositionEx Mackey (x1)
+
+## Inventory, weapons and journal
+
+- AddPlayerWeaponItem: `coltrevolver` (all), `coltrevolver` (dbg), `coltsemi` (all), `coltsemi` (1P), `crowbar` (all), `crowbar` (1P), `knife` (all), `lightninggun` (all), `shotgundouble` (all), `shotgundouble` (dbg), `shotgundouble` (1P), `springfieldrifle` (all), `tommygun` (all)
+- AddToInventory: `BRIAN_PHOTO` (all), `BROOCH` (dbg), `CROWBAR` (dbg), `CROWBAR_USE` (all), `CROWBAR_USE` (dbg), `DEADRAT` (dbg), `JAILKEYS` (all), `JAILKEYS` (dbg), `OATHS` (dbg), `REVOLVER` (dbg), `SHIPS_LOG` (dbg), `SHOTGUN` (dbg), `WHISTLE` (dbg), `coltrevolverammo` (dbg), `shotgundoubleammo` (dbg)
+- IncrementMythosScore: `1F` (1P), `2F` (1P), `5F` (1P)
+- JournalAddEntry: `1` (1P), `2` (1P)
+- RemoveAllOfItem: `BRIAN_PHOTO` (1P?), `BROOCH` (1P), `CROWBAR_USE` (1P), `DEADRAT` (1P), `DEADRAT` (1P?), `JAILKEYS` (1P), `WHISTLE` (1P)
+
+## Events (D_GenerateEvent, D_GenerateAiEvent, SendEvent → SetEventResponse)
+
+An answer runs in the game that raised the event.
+
+- `ActionBrian` runs in every game or one, depending on who started the raiser: raised by g:brianrandomspeech.hfs → s:brian/brianactioned.hfs
+- `ActionMackey` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:mackey/mackeyactioned.hfs
+- `AlleyMeeting` runs in one player: raised by s:ropes/ropeswalktoalleymeeting.hfs → s:birch/birchalleymeeting.hfs, s:ropes/ropesalleymeeting.hfs
+- `BirchAlertedAtStart` runs in every game or one, depending on who started the raiser: raised by s:police/policeblowwhistle.hfs → s:birch/birchalertedatstart.hfs
+- `BirchGetOutOfChair` runs in every game or one, depending on who started the raiser: raised by s:birch/birchbrianescaped.hfs, s:birch/birchheardsoundurgent.hfs, s:birch/birchpev.hfs, s:birch/birchrespondwhistle.hfs → s:birch/birchgetoutofchair.hfs
+- `BirchSawPlayerInWindow` runs in one player: raised by g:cylinder/jailenterwindowarea.hfs → s:birch/birchsawplayerinwindow.hfs
+- `BirchStartAlert` runs in one player: raised by g:jailropenotreturned.hfs → s:birch/birchstartalert.hfs
+- `BlowBrianWhistle` runs in one player: raised by s:birch/birchstartalert.hfs, s:ropes/ropeshenrydisturbed.hfs, s:ropes/ropesnoticebrian.hfs → s:police/policeblowbrianwhistle.hfs
+- `BlowWhistle` runs in every game or one, depending on who started the raiser: raised by g:whistletriggerblow.hfs → s:police/policeblowwhistle.hfs
+- `BrianActionWhileHotwiring` runs in one player: raised by g:action/brianhotwiring.hfs → s:brian/brianactionwhilehotwiring.hfs
+- `BrianCellStand` runs in every game or one, depending on who started the raiser: raised by g:$debug/standard/ls_giveallitems.hfs, s:brian/briangivenphoto.hfs → s:brian/briancellstand.hfs
+- `BrianEndGivenPhoto` runs in one player: raised by g:sceneskips/skipbriangivenphotoconversation.hfs, s:brian/briangivenphoto.hfs → s:brian/brianendgivenphoto.hfs
+- `BrianEndWindowConversation` runs in one player: raised by g:sceneskips/skipbrianwindowconversation.hfs, s:brian/brianwindowconversation.hfs → s:brian/brianendwindowconversation.hfs
+- `BrianEnteredView` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:police/policespottedbrian.hfs
+- `BrianEnterGarage` runs in one player: raised by g:cylinder/garagemackeyconversation.hfs → s:brian/brianentergarage.hfs
+- `BrianEscaped` runs in one player: raised by s:police/policeblowbrianwhistle.hfs → s:birch/birchbrianescaped.hfs, s:martin/martinbrianescaped.hfs, s:police/policebrianescaped.hfs, s:ropes/ropesbrianescaped.hfs
+- `BrianFleeToElderSign` runs in every game or one, depending on who started the raiser: raised by g:brianfleestreets.hfs, s:brian/brianhearalarm.hfs, s:police/policegeneralpev.hfs, s:police/policespottedbrian.hfs → s:brian/brianfleetoeldersign.hfs
+- `BrianFollowPlayer` runs in every game or one, depending on who started the raiser: raised by g:brianstopfleeing.hfs, g:door/dooropenbrianjailcell.hfs, g:scene2skip.hfs, g:scene3skip.hfs → s:brian/brianfollowplayer.hfs
+- `BrianFreakedOut` runs in one player: raised by g:cylinder/sewerentermoanarea.hfs, g:cylinder/sewerentermoanarea2.hfs, g:planar/sewertriggermoan.hfs, g:planar/sewertriggermoan2.hfs → s:brian/brianfreakedout.hfs
+- `BrianGarageConversation` runs in one player: raised by g:sceneskips/skipmackeygarageconversation.hfs, s:mackey/mackeystartmackeyconversation.hfs → s:brian/briangarageconversation.hfs
+- `BrianGetInCar` runs in one player: raised by g:sceneskips/skipbriangivenbrooch.hfs, s:brian/briangivenbrooch.hfs → s:brian/briangetincar.hfs
+- `BrianGivenBrooch` runs in one player: raised by g:use/usebroochbrianhotwiring.hfs → s:brian/briangivenbrooch.hfs
+- `BrianGivenPhoto` runs in one player: raised by g:use/usephotobrian.hfs, g:use/usephotobriannode.hfs → s:brian/briangivenphoto.hfs
+- `BrianHotWireCar` runs in one player: raised by s:brian/brianopendoorforplayer.hfs, s:brian/brianstandbycar.hfs → s:brian/brianhotwirecar.hfs
+- `BrianLookAtPlayer` runs in every game or one, depending on who started the raiser: raised by g:brianstopfleeing.hfs, g:door/dooropenbrianjailcell.hfs, g:garagestophotwiringnoisesewer.hfs, s:brian/brianfleetoeldersign.hfs → s:brian/brianlookatplayer.hfs
+- `BrianOpenDoorForPlayer` runs in one player: raised by g:scene2/knockondoorsynchanimation.hfs → s:brian/brianopendoorforplayer.hfs
+- `BrianReactAlarm` runs in one player: raised by g:brianreacttoalarm.hfs → s:brian/brianreactalarm.hfs
+- `BrianResumeFollowPlayer` runs in every game or one, depending on who started the raiser: raised by g:garagestophotwiringnoisesewer.hfs, g:scene1/briancheckstatus.hfs → s:brian/brianresumefollowplayer.hfs
+- `BrianRunToGarage` runs in one player: raised by g:planar/alleyfollowingbrian.hfs, g:planar/alleyfollowingbrian2.hfs → s:brian/brianruntogarage.hfs
+- `BrianRunToGarageHalfWay` runs in one player: raised by g:door/dooropenbrianjailcell.hfs → s:brian/brianruntogaragehalfway.hfs
+- `BrianSlyMove` runs in one player: raised by g:cylinder/garagemackeyconversation.hfs → s:brian/brianslymove.hfs
+- `BrianStandByCar` runs in one player: raised by g:sceneskips/skipbriangarageconversation.hfs, s:brian/briangarageconversation.hfs → s:brian/brianstandbycar.hfs
+- `BrianTryToOpenGarage` runs in one player: raised by g:cylinder/streetapproachgarage.hfs, s:brian/brianruntogarage.hfs → s:brian/briantrytoopengarage.hfs
+- `BrianWindowConversation` runs in one player: raised by g:planar/alleystartbrianwindowconversation.hfs → s:brian/brianwindowconversation.hfs
+- `CheckFrontOffice` runs in one player: raised by g:checkjailtimer.hfs → s:birch/birchcheckfrontoffice.hfs
+- `Death` runs in one player: raised by s:brian/brianfleetoeldersign.hfs → s:brian/briandeath.hfs, s:mackey/mackeydeath.hfs, s:police/policedeath.hfs, s:sentinel/sentineldeath.hfs
+- `DeepOneRoofAnim2` runs in every game or one, depending on who started the raiser: raised by g:$debug/debugdpadleft.hfs → no answer found
+- `EnteringZone_ELDER_SIGN_BACK` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:police/policefleeeldersign.hfs
+- `HeardNoisePhrase` runs in every game or one, depending on who started the raiser: raised by s:birch/birchheardsoundsuspicious.hfs, s:birch/birchheardsoundurgent.hfs, s:birch/birchpev.hfs, s:martin/martinheardnoise.hfs → s:birch/birchheardnoisephrase.hfs, s:martin/martinheardnoisephrase.hfs, s:police/policeheardnoisephrase.hfs, s:ropes/ropesheardnoisephrase.hfs
+- `HeardSuspiciousSound` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:birch/birchheardsoundsuspicious.hfs, s:martin/martinheardsoundsuspicious.hfs, s:police/policeheardsoundsuspicious.hfs, s:ropes/ropesheardsoundsuspicious.hfs
+- `HeardUrgentSound` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:birch/birchheardsoundurgent.hfs, s:martin/martinheardsoundurgent.hfs, s:police/policeheardsoundurgent.hfs, s:ropes/ropesheardsoundurgent.hfs
+- `HenryCallOut` runs in one player: raised by g:generatehenrycallout.hfs → s:henry/henrycallout.hfs
+- `HenryCowerFromRopes` runs in one player: raised by s:ropes/ropeshenrydisturbed.hfs → s:henry/henrycowerfromropes.hfs
+- `HenryDisturbed` runs in one player: raised by g:disturbhenry.hfs → s:henry/henrydisturbed.hfs
+- `HenryGiveRat` runs in one player: raised by g:use/userathenry.hfs → s:henry/henrygiverat.hfs
+- `LostTrackOfPlayer` runs in every game or one, depending on who started the raiser: raised by g:deactivatecharacterex.hfs, s:police/policefleeeldersign.hfs → s:police/policelosttrack.hfs
+- `MartinDisturbed` runs in one player: raised by g:jailmartinnextsleepstage.hfs, g:planar/jaildisturbmartin.hfs → s:martin/martindisturbed.hfs
+- `MartinDisturbedAnim0` runs in one player: raised by s:martin/martindisturbed.hfs → s:martin/martindisturbedanim0.hfs
+- `MartinDisturbedAnim1` runs in one player: raised by s:martin/martindisturbed.hfs → s:martin/martindisturbedanim1.hfs
+- `MartinDisturbWashing` runs in one player: raised by g:reachtargets/turnoffbedroom.hfs → s:martin/martindisturbwashing.hfs
+- `MartinEnteredView` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:police/policespottedbrian.hfs
+- `MartinGoToBed` runs in one player: raised by s:martin/martindisturbwashing.hfs, s:martin/martinwash.hfs → s:martin/martingotobed.hfs
+- `MartinSleep` runs in one player: raised by s:martin/martindisturbedanim0.hfs, s:martin/martindisturbedanim1.hfs, s:martin/martingotobed.hfs → s:martin/martinsleep.hfs
+- `MartinStopPrecan` runs in every game or one, depending on who started the raiser: raised by s:martin/martinbrianescaped.hfs, s:martin/martinheardsoundsuspicious.hfs, s:martin/martinheardsoundurgent.hfs, s:martin/martinpev.hfs → s:martin/martinstopprecan.hfs
+- `MartinWash` runs in one player: raised by g:jailmartinstartwash.hfs → s:martin/martinwash.hfs
+- `OfficeWaiting` runs in every game or one, depending on who started the raiser: raised by g:scene1skip.hfs, g:scene2skip.hfs, g:scene3skip.hfs, g:sceneskips/skipbrianwindowconversation.hfs → s:birch/birchofficewaiting.hfs, s:ropes/ropesofficewaiting.hfs
+- `PlayerEnteredView` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:birch/birchpev.hfs, s:martin/martinpev.hfs, s:police/policepev.hfs, s:ropes/ropespev.hfs
+- `PoliceAttackBrian` runs in every game or one, depending on who started the raiser: raised by s:police/policegeneralpev.hfs, s:police/policespottedbrian.hfs → s:police/policeattackbrian.hfs
+- `PoliceDeploy` runs in every game or one, depending on who started the raiser: raised by s:police/policestartup.hfs → s:police/policepatrolalleyzone.hfs, s:police/policepatrolzone.hfs
+- `PoliceForgetBrian` runs in one player: raised by s:brian/briandeath.hfs → s:police/policeforgetbrian.hfs
+- `PoliceGeneralPEV` runs in every game or one, depending on who started the raiser: raised by s:birch/birchpev.hfs, s:martin/martinpev.hfs, s:police/policepev.hfs, s:ropes/ropespev.hfs → s:police/policegeneralpev.hfs
+- `PoliceHenryDisturbed` runs in one player: raised by s:henry/henrydisturbed.hfs → s:police/policehenrydisturbed.hfs
+- `PolicePatrolZone` runs in one player: raised by g:whistleresponsetimeout.hfs, s:birch/birchstartalert.hfs, s:police/policeblowbrianwhistle.hfs, s:police/policeforgetbrian.hfs → s:police/policepatrolalleyzone.hfs, s:police/policepatrolzone.hfs
+- `RespondWhistle` runs in one player: raised by g:whistleresponse.hfs → s:birch/birchrespondwhistle.hfs, s:brian/brianhearalarm.hfs, s:martin/martinrespondwhistle.hfs, s:police/policerespondwhistle.hfs
+- `ResumeEndMindSwap` runs in one player: raised by g:yithmindswaps/ms_deeponehighonroof.hfs, g:yithmindswaps/ms_deeponesewerpeek.hfs, g:yithmindswaps/ms_marshwithbrooch.hfs → no answer found
+- `ResumeJailbreakInitialSetup` runs in every game: raised by g:activateallstartingcharacter.hfs → no answer found
+- `ResumeScriptAfterCellDoorGreeting` runs in one player: raised by g:scene1/briancelldoorconversationpieceex.hfs → no answer found
+- `ResumeScriptControlAfterMindswap` runs in one player: raised by g:yithmindswaps/ms_deeponehighonroof.hfs, g:yithmindswaps/ms_deeponesewerpeek.hfs, g:yithmindswaps/ms_marshwithbrooch.hfs → no answer found
+- `ReturnToOffice` runs in one player: raised by g:alleymeeting.hfs, s:ropes/ropeshenrydisturbed.hfs → s:birch/birchreturntooffice.hfs, s:ropes/ropesreturntooffice.hfs
+- `RopesCheckOnBrian` runs in every game or one, depending on who started the raiser: raised by g:jaildiscoverbrianescape.hfs → s:ropes/ropescheckonbrian.hfs
+- `RopesGetOutOfChair` runs in every game or one, depending on who started the raiser: raised by s:ropes/ropesbrianescaped.hfs, s:ropes/ropescheckonbrian.hfs, s:ropes/ropesheardsoundsuspicious.hfs, s:ropes/ropesheardsoundurgent.hfs → s:ropes/ropesgetoutofchair.hfs
+- `RopesHenryDisturbed` runs in one player: raised by s:henry/henrydisturbed.hfs → s:ropes/ropeshenrydisturbed.hfs
+- `RopesInitial` runs in every game: raised by s:jailhouse2.hfs → no answer found
+- `RopesInvestigateFront` runs in one player: raised by s:birch/birchsawplayerinwindow.hfs → s:ropes/ropesinvestigatefront.hfs
+- `RopesNoticeBrian` runs in every game or one, depending on who started the raiser: raised by s:ropes/ropescheckonbrian.hfs, s:ropes/ropeshenrydisturbed.hfs, s:ropes/ropesreturntooffice.hfs → s:ropes/ropesnoticebrian.hfs
+- `RopesPlayerTooClose` runs in one player: raised by g:alleyplayervisibleonbalccheck.hfs, g:planar/alleydisturbropes2.hfs, g:planar/alleystartmeeting.hfs → s:ropes/ropesplayertooclose.hfs
+- `RopesStartMove` runs in one player: raised by g:planar/alleystartropes.hfs → s:ropes/ropesstartmove.hfs
+- `SentinelFireAtPlayer` runs in every game: raised by s:sentinel/sentinelstartup.hfs → s:sentinel/sentinelfireatplayer.hfs
+- `SentinelRunForCover` runs in every game: raised by s:sentinel/sentinelfireatplayer.hfs → s:sentinel/sentinelrunforcover.hfs
+- `SentinelWarning` runs in every game or one, depending on who started the raiser: raised by g:planar/streetwarnplayer.hfs, s:sentinel/sentinelfireatplayer.hfs → s:sentinel/sentinelwarning.hfs
+- `ShotByPlayer` runs in the game where the engine raises it (no script raises it): raised by nothing found → s:sentinel/sentinelshotat.hfs
+- `StartMackeyConversation` runs in one player: raised by g:cylinder/garagemackeyconversation.hfs → s:mackey/mackeystartmackeyconversation.hfs
+- `WalkToAlleyMeeting` runs in every game or one, depending on who started the raiser: raised by g:planar/alleystartmeeting.hfs, s:birch/birchalertedatstart.hfs → s:birch/birchwalktoalleymeeting.hfs, s:ropes/ropeswalktoalleymeeting.hfs
+
+## Globals that one player's scripts change and other scripts read
+
+These are the candidates for sharing. Names that look per-player (speech, sound, camera, skip, sanity) probably stay local.
+
+- `$szVar766` (array): set by one-player scripts 2 times, every-game scripts 0 times, read 2 times
+- `abDeadRatPickedUp` (array): set by one-player scripts 6 times, every-game scripts 2 times, read 1 times
+- `aszAlleyHybrid` (array): set by one-player scripts 1 times, every-game scripts 2 times, read 4 times
+- `aszFirstHybridResponding` (array): set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `aszGarageSoundName` (array): set by one-player scripts 1 times, every-game scripts 2 times, read 3 times; looks per-player
+- `aszMainStreetFarEndHybrid` (array): set by one-player scripts 1 times, every-game scripts 2 times, read 2 times
+- `aszMainStreetFrontChatHybrids` (array): set by one-player scripts 2 times, every-game scripts 3 times, read 17 times
+- `aszMainStreetSideHybrid` (array): set by one-player scripts 1 times, every-game scripts 2 times, read 5 times
+- `bActiveSearch`: set by one-player scripts 2 times, every-game scripts 1 times, read 8 times
+- `bAICallTimerRunning`: set by one-player scripts 1 times, every-game scripts 0 times, read 2 times
+- `bAlerted`: set by one-player scripts 4 times, every-game scripts 1 times, read 22 times
+- `bAlleyConversationStopped`: set by one-player scripts 1 times, every-game scripts 1 times, read 8 times
+- `bAlleyPatrolTaken`: set by one-player scripts 1 times, every-game scripts 2 times, read 3 times
+- `bAlleyPlayerLeftStartBalc`: set by one-player scripts 1 times, every-game scripts 4 times, read 2 times
+- `bAlleyPlayerVisibleOnBalc`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `bAllowedToUnlockHenryCell`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bAlreadyRespondingToWhistle`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `bAlreadyRunningActionLockedCell3`: set by one-player scripts 4 times, every-game scripts 1 times, read 1 times
+- `bAlreadyRunningDoorOpenBrianJailCell`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bAlreadyRunningGarageDoors`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `bAlreadyRunningUseKeyCellDoor2`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `bAlreadyRunningUsePhotoScript`: set by one-player scripts 4 times, every-game scripts 1 times, read 2 times
+- `bAlreadyRunningUseRatHenry`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `bBathroomSinkOn`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times
+- `bBedroomSinkOn`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times
+- `bBirchSpottedPlayerAtWindow`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `bBonnetOpen`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bBrianActiveFollowing`: set by one-player scripts 9 times, every-game scripts 1 times, read 1 times
+- `bBrianAlreadyMadePlayerComment`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bBrianCellDoorActionedByPlayer`: set by one-player scripts 4 times, every-game scripts 1 times, read 2 times
+- `bBrianCurrentlyAttacked`: set by one-player scripts 3 times, every-game scripts 1 times, read 1 times
+- `bBrianEscaped`: set by one-player scripts 1 times, every-game scripts 3 times, read 9 times
+- `bBrianFleeing`: set by one-player scripts 2 times, every-game scripts 1 times, read 5 times
+- `bBrianFollowing`: set by one-player scripts 4 times, every-game scripts 1 times, read 28 times
+- `bBrianFreaks`: set by one-player scripts 8 times, every-game scripts 1 times, read 4 times
+- `bBrianHotwiring`: set by one-player scripts 2 times, every-game scripts 1 times, read 8 times
+- `bBrianInGarage`: set by one-player scripts 1 times, every-game scripts 1 times, read 16 times
+- `bBrianInPosForMackeyConversation`: set by one-player scripts 2 times, every-game scripts 1 times, read 3 times
+- `bBrianInSewer`: set by one-player scripts 4 times, every-game scripts 2 times, read 6 times
+- `bBrianKnowsJacksName`: set by one-player scripts 4 times, every-game scripts 1 times, read 1 times
+- `bBrianMentionsRats`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bBrianRunningAway`: set by one-player scripts 3 times, every-game scripts 1 times, read 4 times
+- `bBrianRunningToGarageHalfwayPoint`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times
+- `bBrianSaidUpstairsComment`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bBrianSatInCar`: set by one-player scripts 3 times, every-game scripts 1 times, read 1 times
+- `bBrianSayAboutCreatureNoise`: set by one-player scripts 3 times, every-game scripts 1 times, read 1 times
+- `bBrianSpeaking`: set by one-player scripts 36 times, every-game scripts 1 times, read 19 times
+- `bBrianToldPlayerMackeyLeft`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bBrianTriedGarageDoor`: set by one-player scripts 2 times, every-game scripts 2 times, read 2 times
+- `bBrianTrustsPlayer`: set by one-player scripts 2 times, every-game scripts 3 times, read 9 times
+- `bBrianWaitingByElderSign`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `bBrianWaitingByGarage`: set by one-player scripts 3 times, every-game scripts 1 times, read 1 times
+- `bBrianWindowConversationTriggered`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times
+- `bCarReady`: set by one-player scripts 1 times, every-game scripts 1 times, read 4 times
+- `bCommentingOnDisabledSafe`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `bCrowbarHintPlayer`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times; looks per-player
+- `bCurrentlySpawning`: set by one-player scripts 4 times, every-game scripts 1 times, read 3 times
+- `bDeepOneBreathingOver`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times; looks per-player
+- `bEnemiesPaused`: set by one-player scripts 31 times, every-game scripts 1 times, read 1 times
+- `bEngineStartedUp`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `bEnterBrianCommentAreaFirstTime`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bFirstTimeSafeDoorOpened`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bGarageOnMissingHandleSideOfBackDoor`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times; looks per-player
+- `bGrateOpened`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times
+- `bHarderPatrols`: set by one-player scripts 2 times, every-game scripts 1 times, read 3 times
+- `bHenryDead`: set by one-player scripts 1 times, every-game scripts 1 times, read 6 times
+- `bHenryDisturbed`: set by one-player scripts 2 times, every-game scripts 1 times, read 8 times
+- `bHenryDying`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `bHenryHasBeenDisturbedOnce`: set by one-player scripts 1 times, every-game scripts 1 times, read 3 times
+- `bHenryInValidRange`: set by one-player scripts 2 times, every-game scripts 1 times, read 3 times
+- `bHenryMoaningPreviouslyTriggered`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bHenryShoutingTimerStarted`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `bHenryShoutSuspend`: set by one-player scripts 9 times, every-game scripts 1 times, read 1 times
+- `bHenryWailing`: set by one-player scripts 3 times, every-game scripts 1 times, read 1 times
+- `bHidingSpotPhraseHasRunOnce`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times; looks per-player
+- `bHidingSpotPhraseRunning`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times; looks per-player
+- `bHybridBlowingWhistle`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bInCarFireArea`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `bInHenryDisturbArea`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `bInMartinBedroomArea`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `bInViewOfHenryCell`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `bJackMentionedOrderToHenry`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bJailBrianEscapeDiscovered`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times
+- `bJailOfficeChairKnockedOver`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bJailTriggeredInstantMartinWash`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bLeftGarage`: set by one-player scripts 5 times, every-game scripts 1 times, read 2 times
+- `bLucasLeftGarage`: set by one-player scripts 2 times, every-game scripts 1 times, read 5 times
+- `bMainStreetFarEndPatrolTaken`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times
+- `bMainStreetFrontPatrolTaken`: set by one-player scripts 2 times, every-game scripts 2 times, read 5 times
+- `bMainStreetSidePatrolTaken`: set by one-player scripts 1 times, every-game scripts 2 times, read 3 times
+- `bMartinCurrentlyFidgeting`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `bMartinDisturbedFirstTime`: set by one-player scripts 1 times, every-game scripts 1 times, read 4 times
+- `bMartinSnoring`: set by one-player scripts 6 times, every-game scripts 1 times, read 1 times
+- `bMoaningOver`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times
+- `bNoNeedToCalcWhistleArea`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bOfficeChatInProgress`: set by one-player scripts 2 times, every-game scripts 1 times, read 3 times
+- `bOfficeChatInValidRange`: set by one-player scripts 3 times, every-game scripts 1 times, read 2 times
+- `bOfficeChatPreviouslyTriggered`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bOfficeChatSuspend`: set by one-player scripts 10 times, every-game scripts 1 times, read 2 times
+- `bOfficeChatTimerStarted`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `bPickedUpCrowbar`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bPickedUpShipLogs`: set by one-player scripts 1 times, every-game scripts 1 times, read 4 times
+- `bPlayerByGarage`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `bPlayerCanKnock`: set by one-player scripts 5 times, every-game scripts 1 times, read 1 times
+- `bPlayerDescribingAnObject`: set by one-player scripts 6 times, every-game scripts 1 times, read 3 times
+- `bPlayerEverEnteredJail`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `bPlayerFollowingBrian`: set by one-player scripts 4 times, every-game scripts 1 times, read 8 times
+- `bPlayerGotWeapons`: set by one-player scripts 1 times, every-game scripts 1 times, read 5 times
+- `bPlayerHasBeenInBedroom`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bPlayerInBrianWindowArea`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `bPlayerInCarBack`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `bPlayerInGarrisonCellDoorArea`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `bPlayerInHiddenCorner`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `bPlayerInHotwireNoiseArea`: set by one-player scripts 4 times, every-game scripts 1 times, read 1 times
+- `bPlayerInJail`: set by one-player scripts 4 times, every-game scripts 1 times, read 2 times
+- `bPlayerInJailFrontOffice`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times
+- `bPlayerInPosBrianComment`: set by one-player scripts 2 times, every-game scripts 1 times, read 4 times
+- `bPlayerInRopesPeripheralZone`: set by one-player scripts 6 times, every-game scripts 1 times, read 2 times
+- `bPlayerInSewer`: set by one-player scripts 4 times, every-game scripts 2 times, read 25 times
+- `bPlayerInWindowView`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times
+- `bPlayerNearGarage`: set by one-player scripts 3 times, every-game scripts 1 times, read 1 times
+- `bPlayerOpenedSafe`: set by one-player scripts 1 times, every-game scripts 1 times, read 7 times
+- `bPlayerPickedUpBrooch`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bPlayerSafeInGarage`: set by one-player scripts 4 times, every-game scripts 1 times, read 1 times
+- `bPlayerSaidCurrentSpecificPhrase`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times; looks per-player
+- `bPlayerSpeaking`: set by one-player scripts 4 times, every-game scripts 1 times, read 2 times
+- `bPlayerUpstairs`: set by one-player scripts 2 times, every-game scripts 1 times, read 12 times
+- `bPlayingMusicHeavyInsanity`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times; looks per-player
+- `bPlayingMusicMain`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times; looks per-player
+- `bPlayingMusicMildInsanity`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times; looks per-player
+- `bPlayingMusicTempo`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times; looks per-player
+- `bReadyBrianComment`: set by one-player scripts 3 times, every-game scripts 1 times, read 1 times
+- `bRunBrianNoTrustConversation`: set by one-player scripts 1 times, every-game scripts 1 times, read 3 times
+- `bSeenDeepOneRunAway`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bSentinelForceKillPlayer`: set by one-player scripts 1 times, every-game scripts 2 times, read 2 times
+- `bSentinelGivenWarning`: set by one-player scripts 1 times, every-game scripts 2 times, read 2 times
+- `bSewerEnteredMoanArea`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `bSewerEnteredMoanArea2`: set by one-player scripts 2 times, every-game scripts 1 times, read 1 times
+- `bStartedCheckJailTimer`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times
+- `bTriggeredHybridShutter2`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `fTimeHenryLastSpoke`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `fTimeLastPhraseWillFinish`: set by one-player scripts 2 times, every-game scripts 0 times, read 1 times; looks per-player
+- `GS_bSpecificConversationInProgress`: set by one-player scripts 1 times, every-game scripts 0 times, read 1 times
+- `nBrianKeyPuzzleClueStatus`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times
+- `nCurrentHenryPhrase`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times; looks per-player
+- `nFreeHybridSlots`: set by one-player scripts 2 times, every-game scripts 1 times, read 6 times
+- `nHybridsAttackingPlayer`: set by one-player scripts 2 times, every-game scripts 1 times, read 3 times
+- `nHybridsResponding`: set by one-player scripts 2 times, every-game scripts 1 times, read 3 times
+- `nHybridsSpawned`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times
+- `nJailCharSpeech`: set by one-player scripts 7 times, every-game scripts 1 times, read 1 times; looks per-player
+- `nLastHenryPhrase`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times; looks per-player
+- `nOfficeChatCurrentLangId`: set by one-player scripts 1 times, every-game scripts 2 times, read 2 times
+- `nRamonaScareTriggered`: set by one-player scripts 1 times, every-game scripts 1 times, read 5 times
+- `nTimesAskedHenry`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `nWhistleArea`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `nWhistleNoise`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `P04_OathsOfDagonTaken` (persistent, carries to later levels): set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `ptSewerMoanPoint`: set by one-player scripts 5 times, every-game scripts 1 times, read 1 times
+- `ptWhistlePoint`: set by one-player scripts 1 times, every-game scripts 1 times, read 3 times
+- `SH_nBangingShutters`: set by one-player scripts 2 times, every-game scripts 2 times, read 2 times
+- `SH_nBedroomValve`: set by one-player scripts 3 times, every-game scripts 1 times, read 3 times
+- `SH_nBurningCarNoise`: set by one-player scripts 3 times, every-game scripts 1 times, read 4 times
+- `SH_nDeepOneBreathingHandle`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times; looks per-player
+- `SH_nDeepOneMunching`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times
+- `SH_nHenryMuttering`: set by one-player scripts 2 times, every-game scripts 1 times, read 3 times
+- `SH_nHotwiringNoise`: set by one-player scripts 3 times, every-game scripts 1 times, read 4 times
+- `SH_nMartinSnoring`: set by one-player scripts 2 times, every-game scripts 1 times, read 6 times
+- `SH_nMoaningHandle`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times; looks per-player
+- `SH_nPlayerWhistle`: set by one-player scripts 4 times, every-game scripts 1 times, read 1 times
+- `SH_nPursuit`: set by one-player scripts 1 times, every-game scripts 1 times, read 2 times
+- `SH_nRamonaHumming`: set by one-player scripts 2 times, every-game scripts 1 times, read 3 times
+- `SH_nSewerPipeSteam`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `SH_nTapDripping`: set by one-player scripts 2 times, every-game scripts 1 times, read 2 times
+- `SH_nTapNoise`: set by one-player scripts 1 times, every-game scripts 1 times, read 3 times
+- `SH_nVentFiveSteam`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `SH_nVentFourSteam`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `SH_nVentOneSteam`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `SH_nVentThreeSteam`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
+- `SH_nVentTwoSteam`: set by one-player scripts 1 times, every-game scripts 1 times, read 1 times
